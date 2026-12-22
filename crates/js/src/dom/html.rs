@@ -25,6 +25,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .property(js_string!("localStorage"), local, Attribute::all())
         .property(js_string!("sessionStorage"), session, Attribute::all())
         .function(super::on_arg(submit), js_string!("submit"), 1)
+        .function(NativeFunction::from_fn_ptr(super::url::param), js_string!("param"), 2) // E147-M7
         .function(super::on_arg(super::handler::get), js_string!("handler"), 2) // E108-M2
         .function(super::on_arg(super::handler::set), js_string!("setHandler"), 3)
         .property(js_string!("handlers"), handlers, Attribute::all())

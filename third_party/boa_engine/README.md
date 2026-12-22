@@ -26,7 +26,8 @@ workspace's `Cargo.toml`. The changes are marked `// starfish:`.
   waits for once for all its modules; a throw after an `await` was told to the
   wrong module; the promise of a module that runs already for another root never
   settled; each linked module left its registers on the VM stack. An export is
-  found by an index. Tests: the same file.
+  found by an index, once for each module, and a chain of `export *` is gone
+  through with a list as well. Tests: the same file.
 
 - For a host that loads the graphs of modules itself: `Module::requests`,
   `loaded`, `set_loaded`; `Module::parse_with` and `Script::parse_with` take the

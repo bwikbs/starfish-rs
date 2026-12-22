@@ -31,6 +31,7 @@ impl Site {
         let asked = Arc::new(Mutex::new(Vec::new()));
         let log = asked.clone();
         std::thread::spawn(move || {
+            let mut seen = std::collections::HashSet::new();
             for stream in listener.incoming().flatten() {
                 let mut lines = BufReader::new(&stream).lines().map_while(Result::ok);
                 let path = lines.next().unwrap_or_default();
@@ -42,6 +43,9 @@ impl Site {
                 };
                 log.lock().unwrap().push(format!("{path} {}", get("origin:")));
                 let found = files.iter().find(|(p, _, _)| *p == path);
+                // (One with `second` in its path is there from the second time on.)
+                let first = path.contains("second") && seen.insert(path.clone());
+                let found = found.filter(|_| !first);
                 let (status, more, body) = match found {
                     Some((_, to, _)) if to.contains("Location") => ("302 Found", *to, ""),
                     Some((_, more, body)) => ("200 OK", *more, &**body),
@@ -483,4 +487,149 @@ fn urls_and_their_params_follow_each_other() {
             "TypeError",
         ]
     );
+}
+
+/// E147-M7: a page that clears every timer it knows of does not clear an `import()`.
+#[test]
+fn clearing_all_timers_leaves_imports() {
+    let site = Site::new(|_, _| vec![js("/app/x.js", "export let x = 1;")]);
+    let got = site.lines(
+        "<script>const say = (n) => (m) => console.log(n, m.x);\
+         import('./x.js').then(say('first'));\
+         const all = () => { let id = setTimeout(() => console.log('cleared'), 0);\
+           while (id--) clearTimeout(id + 1); };\
+         all(); setTimeout(() => { import('./x.js#2').then(say('second')); all();\
+           const s = document.createElement('script'); \
+           s.src = 'data:text/javascript,console.log(3)';\
+           document.head.append(s); all(); }, 5);</script>",
+    );
+    assert_eq!(got.iter().filter(|l| l.contains(' ')).count(), 2, "{got:?}");
+    assert!(got.contains(&"3".to_string()) && !got.contains(&"cleared".to_string()), "{got:?}");
+}
+
+/// E147-M7: a module that could not be fetched is asked for again; one that is wrong
+/// stays wrong.
+#[test]
+fn a_failed_fetch_is_not_kept() {
+    let site = Site::new(|_, _| {
+        vec![
+            js("/app/second.js", "export let x = 1;"),
+            js("/app/needs.js", "import './second.js?dep'; export let x = 2;"),
+            js("/app/second.js?dep", ""),
+            js("/app/wrong.js", "let a; let a;"),
+        ]
+    });
+    let got = site.lines(
+        "<script type=module>for (const f of ['second', 'needs', 'wrong']) for (let i = 0; i < 2; \
+            i++)\
+         await import(`./${f}.js`).then((m) => console.log(f, m.x), (e) => console.log(f, \
+         e.name));</script>",
+    );
+    let want = ["second TypeError", "second 1", "needs TypeError", "needs 2"];
+    assert_eq!(got[..4], want);
+    assert_eq!(got[4..], ["wrong SyntaxError", "wrong SyntaxError"]);
+    assert_eq!(site.asked().iter().filter(|a| a.contains("wrong")).count(), 1);
+}
+
+/// E147-M7: a module `document.write()` makes runs at its place among the others.
+#[test]
+fn written_modules_run_in_their_order() {
+    let site = Site::new(|_, _| {
+        vec![js("/app/d.js", "console.log('d1')"), js("/app/e.js", "console.log('d2')")]
+    });
+    let write = |n: &str| {
+        format!("document.write('<script type=module>console.log(\"{n}\")<\\/script>');")
+    };
+    let html = format!(
+        "<script defer src=d.js></script><script>{}{} console.log('now')</script>\
+         <script defer src=e.js></script><script type=module>console.log('m')</script>\
+         <script>{}</script><script>addEventListener('DOMContentLoaded', \
+         () => console.log('dcl'))</script>",
+        write("w1"),
+        write("w2"),
+        write("w3"),
+    );
+    assert_eq!(site.lines(&html), ["now", "d1", "w1", "w2", "d2", "m", "w3", "dcl"]);
+    let alone = format!("<script>{} console.log('now')</script>", write("w"));
+    assert_eq!(site.lines(&alone), ["now", "w"]);
+}
+
+/// E147-M7: what a module worker imports is asked for by the policy of its page, what
+/// it `import()`s by its own, which is the page's for a `blob:` one. A worker does not
+/// come from another origin.
+#[cfg(feature = "workers")]
+#[test]
+fn workers_keep_to_the_policies() {
+    let site = Site::new(|_, other| {
+        let far = format!("{other}/far.js");
+        vec![
+            ("/far.js", "Access-Control-Allow-Origin: *", "export let far = 'far';".into()),
+            js("/app/static.js", &format!("import {{ far }} from '{far}'; postMessage(far);")),
+            js("/app/dynamic.js", &format!(
+                "import('{far}').then((m) => postMessage(m.far), (e) => postMessage(e.name));")),
+            ("/app/own.js", "Content-Security-Policy: script-src 'self'", format!(
+                "import('{far}').then((m) => postMessage(m.far), (e) => postMessage(e.name));")),
+            ("/app/scripts.js", "Content-Security-Policy: script-src 'self'", format!(
+                "try {{ importScripts('{far}'); }} catch (e) {{ postMessage(e.name); }}")),
+            ("/app/moved.js", leak(format!("Location: {other}/app/dynamic.js")), String::new()),
+            ("/app/round.js", leak(format!("Location: {other}/back")), String::new()),
+            ("/back", "Location: /app/dynamic.js", String::new()),
+        ]
+    });
+    let run = |url: &str, ty: &str, policy: &str| {
+        let make = match url {
+            "blob" => format!(
+                "URL.createObjectURL(new Blob([`import('http://localhost:{}/far.js')\
+                 .then((m) => postMessage(m.far), (e) => postMessage(e.name));`],\
+                 {{ type: 'text/javascript' }}))", site.port),
+            url => format!("'{url}'"),
+        };
+        let html = format!(
+            "<script>const w = new Worker({make}, {{ type: '{ty}' }});\
+             const end = (what) => {{ console.log(what); w.terminate(); }};\
+             w.onmessage = (e) => end(e.data); w.onerror = () => end('error');</script>"
+        );
+        let got = lines(&site.run(&html, policy));
+        got.last().cloned().unwrap_or_default()
+    };
+    let own = "script-src 'self' blob: 'unsafe-inline'";
+    let far = &format!("{own} http://localhost:*");
+    for (url, policy, says) in [
+        ("static.js", "", "far"),
+        ("static.js", own, "error"),
+        ("static.js", far, "far"),
+        ("static.js", &format!("{own}; worker-src *"), "far"),
+        ("static.js", &format!("{far}; worker-src 'self'"), "error"),
+        ("dynamic.js", own, "far"), // its answer has no policy
+        ("own.js", "", "TypeError"),
+        ("own.js", far, "TypeError"),
+        ("blob", own, "TypeError"),
+        ("blob", far, "far"),
+        ("blob", "script-src 'self' 'unsafe-inline'", "error"),
+        ("moved.js", "", "error"),
+        ("round.js", "", "error"),
+    ] {
+        assert_eq!(run(url, "module", policy), says, "{url} {policy}");
+    }
+    assert_eq!(run("moved.js", "classic", ""), "error");
+    assert_eq!(run("dynamic.js", "classic", ""), "far");
+    assert_eq!(run("blob", "classic", own), "TypeError");
+    assert_eq!(run("scripts.js", "classic", ""), "NetworkError");
+}
+
+/// E147-M7
+#[test]
+fn small_things_loaders_ask_for() {
+    let site = Site::new(|_, _| vec![]);
+    let got = site.lines(
+        "<script>const l = document.createElement('link').relList;\
+         console.log(l.supports('modulepreload'), l.supports('nope'));\
+         try { new URL('/x', null); } catch (e) { console.log(e.name); }\
+         const p = new URLSearchParams('a=1&b=2&c=3'); const seen = [];\
+         for (const [k] of p) { seen.push(k); if (k === 'a') p.delete('b'); \
+         } console.log(seen.join());\
+         console.log([...p.keys()].join(), [...p.values()].join(), String(p.entries()));</script>",
+    );
+    let end = "a,c 1,3 [object URLSearchParams Iterator]";
+    assert_eq!(got, ["true false", "TypeError", "a,c", end]);
 }

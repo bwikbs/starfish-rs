@@ -135,6 +135,11 @@ pub(crate) struct Modules {
     import_map: RefCell<ImportMap>,
     /// The module scripts of elements that wait for their turn.
     ready: boa_gc::GcRefCell<HashMap<u32, Loaded>>,
+    /// While the script of a module worker loads: the policy of the page that made the
+    /// worker, which is asked for it and for what it imports; an `import()` later asks
+    /// the worker's own.
+    #[unsafe_ignore_trace]
+    outside: RefCell<Option<Csp>>,
     /// The `import()` calls whose modules are to be fetched.
     waiting: boa_gc::GcRefCell<Vec<Call>>,
 }
@@ -180,16 +185,27 @@ fn integrity_of(ctx: &Context, url: &Url) -> String {
 /// Who asks: the document or worker, as it is when a graph starts to load.
 struct Client {
     csp: Csp,
+    /// `csp` is `Modules::outside`.
+    outside: bool,
     /// Its origin, serialized, and its URL.
     origin: String,
     page: Url,
 }
 
-struct Answer {
-    bytes: Vec<u8>,
-    content_type: Option<String>,
+impl Client {
+    fn directive(&self, kind: Kind) -> &'static str {
+        match kind {
+            Kind::Js if self.outside => "worker-src",
+            kind => kind.directive(),
+        }
+    }
+}
+
+pub(crate) struct Answer {
+    pub bytes: Vec<u8>,
+    pub content_type: Option<String>,
     /// After redirects.
-    url: Url,
+    pub url: Url,
 }
 
 /// The one place that says whether a module may be loaded and read: the policy of
@@ -208,7 +224,7 @@ fn ask(
     let refused = Cell::new(false);
     let mut allowed = |to: &Url| {
         let nonce = options.nonce.as_deref();
-        let ok = client.csp.allows_script(want.kind.directive(), to, nonce, options.parser);
+        let ok = client.csp.allows_script(client.directive(want.kind), to, nonce, options.parser);
         if !ok && !refused.replace(true) {
             block();
         }
@@ -243,6 +259,12 @@ fn ask(
         None if refused.get() => return Err(why("Content-Security-Policy refused it")),
         None => return Err(why("there is no such file, or its server does not share it")),
     };
+    accept(want, res)
+}
+
+/// Is `res`, which the page may read, what `want` asks for?
+fn accept(want: &Want, res: Answer) -> Result<Answer, String> {
+    let why = |why: &str| format!("failed to load module {}: {why}", want.url);
     if !starfish_net::csp::integrity_matches(&want.integrity, &res.bytes) {
         return Err(why("integrity mismatch"));
     }
@@ -272,8 +294,11 @@ fn is_json(essence: &str) -> bool {
         || essence.ends_with("+json") && essence.split_once('/').is_some_and(valid)
 }
 
-/// Have the map entries of `wants`; what is missing is asked for together.
-fn fill(ctx: &mut Context, wants: &[Want]) {
+/// Have the map entries of `wants`; what is missing is asked for together. Returns why
+/// those that failed did. (They get no entry: the next one that wants them asks again,
+/// as in Chrome; HTML would keep them.)
+fn fill(ctx: &mut Context, wants: &[Want]) -> HashMap<Key, String> {
+    let mut failed = HashMap::new();
     let mut seen = HashSet::new();
     let missing = with(ctx, |s| {
         let map = s.modules.map.borrow();
@@ -282,14 +307,15 @@ fn fill(ctx: &mut Context, wants: &[Want]) {
     });
     let missing = missing.filter(|m| !m.is_empty()).unwrap_or_default();
     let Some((loader, _)) = super::loader_and_base(ctx).filter(|_| !missing.is_empty()) else {
-        return;
+        return failed;
     };
     let origin = crate::frames::own_origin(ctx);
     let client = with(ctx, |s| {
-        let csp = Csp::of(s.doc.borrow().csp());
-        Client { csp, origin, page: s.current_url.borrow().clone() }
+        let outside = s.modules.outside.borrow().clone();
+        let (own, page) = (|| Csp::of(s.doc.borrow().csp()), s.current_url.borrow().clone());
+        Client { outside: outside.is_some(), csp: outside.unwrap_or_else(own), origin, page }
     });
-    let Some(client) = client else { return };
+    let Some(client) = client else { return failed };
     let own: Vec<bool> =
         missing.iter().map(|w| super::resource::same_origin(ctx, &w.url)).collect();
     let blocked = RefCell::new(Vec::new());
@@ -299,15 +325,18 @@ fn fill(ctx: &mut Context, wants: &[Want]) {
     });
     for i in blocked.take() {
         let w = &missing[i];
-        super::csp::violation(ctx, None, w.kind.directive(), w.url.as_str());
+        super::csp::violation(ctx, None, client.directive(w.kind), w.url.as_str());
     }
     for (want, got) in missing.into_iter().zip(got) {
-        let entry = match got {
-            Ok(answer) => create(ctx, &want, answer).map_err(|e| refused_by(e, ctx)),
-            Err(why) => Err(Refused::Fetch(why)),
-        };
-        with(ctx, |s| s.modules.map.borrow_mut().insert(want.key(), entry));
+        match got {
+            Ok(answer) => {
+                let entry = create(ctx, &want, answer).map_err(|e| refused_by(e, ctx));
+                with(ctx, |s| s.modules.map.borrow_mut().insert(want.key(), entry));
+            }
+            Err(why) => drop(failed.insert(want.key(), why)),
+        }
     }
+    failed
 }
 
 /// The module script `want` came as.
@@ -442,11 +471,12 @@ fn load(ctx: &mut Context, mut also: Vec<Want>, roots: Vec<Root>) -> Vec<Loaded>
         if wants.is_empty() {
             break;
         }
-        fill(ctx, &wants);
+        let failed = fill(ctx, &wants);
         for graph in &mut graphs {
             for (want, by) in std::mem::take(&mut graph.wants) {
                 let entry = with(ctx, |s| s.modules.map.borrow().get(&want.key()).cloned());
-                match entry.flatten().unwrap_or(Err(Refused::Fetch("no loader".into()))) {
+                let missing = || failed.get(&want.key()).map_or("no loader", String::as_str);
+                match entry.flatten().unwrap_or_else(|| Err(Refused::Fetch(missing().into()))) {
                     Ok(module) => graph.found(module, by),
                     Err(Refused::Error(e)) => {
                         graph.refused.get_or_insert(Refused::Error(e));
@@ -565,7 +595,7 @@ impl ModuleLoader for Loader {
                 Ok(JsValue::undefined())
             });
             let task = JsObject::from(task.to_js_function(&realm));
-            super::timer::schedule(ctx, task, 0, None, false, &[]);
+            super::timer::enqueue(ctx, task, 0, None, false, &[]);
         }
         None
     }
@@ -793,13 +823,26 @@ fn preloaded(ctx: &Context, id: NodeId) -> Option<Want> {
     Some(Want { url, kind, options, integrity })
 }
 
-/// Run the module script `url` of a worker: the promise of its end, or why a part of its
-/// graph could not be loaded or is wrong.
+/// Run the module script of a worker, which came from `url` as `answer`: the promise of
+/// its end, or why a part of its graph could not be loaded or is wrong. `outside`: the
+/// policy of the page that made the worker.
 #[cfg(feature = "workers")]
-pub(crate) fn run_worker(ctx: &mut Context, url: &Url, cookies: bool) -> Result<JsPromise, String> {
+pub(crate) fn run_worker(
+    ctx: &mut Context,
+    (url, cookies): (&Url, bool),
+    answer: Answer,
+    outside: Csp,
+) -> Result<JsPromise, String> {
     let options = Rc::new(Options { cookies, ..Options::default() });
     let want = Want { url: url.clone(), kind: Kind::Js, options, integrity: String::new() };
-    let loaded = load(ctx, Vec::new(), vec![Root::Want(want)]).pop();
+    let answer = accept(&want, answer)?;
+    let made = create(ctx, &want, answer).map_err(|e| e.to_string())?;
+    with(ctx, |s| {
+        s.modules.map.borrow_mut().insert(want.key(), Ok(made.clone()));
+        s.modules.outside.replace(Some(outside));
+    });
+    let loaded = load(ctx, Vec::new(), vec![Root::Inline(made)]).pop();
+    with(ctx, |s| s.modules.outside.take());
     let module = loaded.unwrap_or(Err(Refused::Fetch("no module".into()))).map_err(|e| match e {
         Refused::Error(error) => JsError::from_opaque(error).to_string(),
         Refused::Fetch(why) => why,

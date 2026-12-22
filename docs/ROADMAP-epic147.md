@@ -10,7 +10,11 @@ bundle for old browsers ran in its place.
 Whatever a page does to its built-ins:
 
 - A module is loaded only if the policy of the page allows each URL on the way to
-  it. One of another origin is asked for with CORS, and its server has to agree.
+  it. The script of a worker and what a module worker imports have to be allowed by
+  the policy of the page that made it (`worker-src`), what it `import()`s by its own:
+  that of its response, or of the page for a `blob:` or `data:` one.
+- The script of a worker comes from the origin of its URL, over all redirects.
+- A module of another origin is asked for with CORS, and its server has to agree.
 - A `file:` URL is loaded for a page that is a file itself, for no other. Boa never
   reads a file by itself.
 - A module needs its MIME type and, where one is given, its `integrity`.
@@ -64,6 +68,12 @@ Vue, React, Preact and Lit run from a CDN through an import map.
   pure functions. What was resolved stays, whatever a later map says.
 - **M5**: `<link rel=modulepreload>` fills the module map; the links beside a module
   script are loaded with it. A module worker has a module map of its own.
+- **M7**, after a review against Chrome: modules as minifiers write them
+  (`third_party/boa_parser`); an export is resolved once for each module, without a
+  native call for each `export *`; the tasks of the engine are not among the timers a
+  page can clear; a module that could not be fetched is asked for again, as in Chrome
+  (HTML keeps it); a module that `document.write()` makes runs in its place among the
+  deferred ones.
 - **M6** (`js/src/dom/url.rs`): the setters of `URL`, which the routers of these
   sites use, over the `quirks` of the `url` crate; `searchParams` is live.
 
@@ -80,7 +90,8 @@ imports 0.32 s (release build, local files, the start of the engine included).
 | **E147-M4** | Import maps. | `js/src/importmap.rs` | `import-maps/*` | ✅ |
 | **E147-M5** | `modulepreload`, module workers, modules in frames. | `js/src/dom/resource.rs`, `js/src/worker/` | `preload/modulepreload*`, `workers/modules/*` | ✅ |
 | **E147-M6** | The parts of a `URL`; live `searchParams`. | `js/src/dom/url.rs` | `url/*` | ✅ |
-| **E147-M7** | Integration. | | | |
+| **E147-M7** | What a review against Chrome found: the grammar, workers, timers, failed fetches, written modules, long chains of re-exports. | `third_party/boa_{parser,engine}`, `js/src/dom/{module,script,timer,url}.rs`, `js/src/worker/` | `js/tests/{boa_patches,e147_modules}.rs` | ✅ |
+| **E147-M8** | Integration. | | | |
 
 ## Left
 

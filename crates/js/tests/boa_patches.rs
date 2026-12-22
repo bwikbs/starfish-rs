@@ -253,3 +253,40 @@ fn random_module_graphs_end() {
         assert_eq!(once.len(), ran.len(), "{all:?} {roots:?} {log}");
     }
 }
+
+/// E147-M7, `third_party/boa_parser`: what minifiers leave of modules.
+#[test]
+fn module_declarations_as_minifiers_write_them() {
+    let ctx = &mut Context::default();
+    let mut parses = |code: &str| Module::parse(Source::from_bytes(code), None, ctx).is_ok();
+    let good = [
+        "let a;export{a}", "let a;export{a as b}", "export{}", "let a;export{a}\n",
+        "let a;export{a}/* c */", "let a;export{a} // c", "let a;export{a}\nlet b",
+        "export{}from'x'", "export*from'x'", "export*as n from'x'", "import'x'", "import{}from'x'",
+        "export default async () => {}", "export default async x => x", "export default async",
+        "export default\nasync x => x", "export default async\nfunction f(){}",
+        "export default async function(){}", "export default\nasync function f(){}",
+        "export default async function*(){}",
+        "import{as}from'x'", "import{as as x}from'x'", "import{as as as}from'x'",
+        "import async from'x'", "import{x as async}from'x'", "let async;async",
+        "let as;export{as}", "let as;export{as as as}", "let as;export{as as x}",
+    ];
+    for code in good {
+        assert!(parses(code), "{code}");
+    }
+    for code in ["let a;export{a}let b", "export{a", "import{as as}from'x'", "export default"] {
+        assert!(!parses(code), "{code}");
+    }
+}
+
+/// E147-M7: each module of a long chain of re-exports is gone into once.
+#[test]
+fn chains_of_re_exports_are_not_gone_through_again() {
+    for link in ["export { v } from '@';", "export * from '@';"] {
+        let mut all: Vec<(String, String)> =
+            (0..10_000).map(|i| (i.to_string(), link.replace('@', &(i + 1).to_string()))).collect();
+        all.push(("10000".into(), "export let v = 7;".into()));
+        all.push(("root".into(), "import { v } from '0'; log.push(v);".into()));
+        assert_eq!(modules(&all, &["root"]).1, "7", "{link}");
+    }
+}

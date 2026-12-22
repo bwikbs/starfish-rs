@@ -1,6 +1,5 @@
 use std::{
     cell::{Cell, OnceCell, RefCell},
-    collections::HashSet,
     hash::BuildHasherDefault,
     mem::MaybeUninit,
     path::PathBuf,
@@ -263,6 +262,9 @@ pub(crate) struct SourceTextModule {
     loaded_modules: GcRefCell<FxHashMap<super::ModuleRequest, Module>>,
     async_parent_modules: GcRefCell<Vec<Module>>,
     import_meta: GcRefCell<Option<JsObject>>,
+    // starfish: what its exports were found to be: a chain of `export { v } from` is
+    // not gone through again for each module of it.
+    resolved: GcRefCell<FxHashMap<JsString, ResolvedBinding>>,
     #[unsafe_ignore_trace]
     code: ModuleCode,
 }
@@ -486,6 +488,7 @@ impl SourceTextModule {
             loaded_modules: GcRefCell::default(),
             async_parent_modules: GcRefCell::default(),
             import_meta: GcRefCell::default(),
+            resolved: GcRefCell::default(),
             code: ModuleCode {
                 has_tla,
                 requested_modules,
@@ -635,208 +638,6 @@ impl SourceTextModule {
                 }
             }
         }
-    }
-
-    /// Concrete method [`GetExportedNames ( [ exportStarSet ] )`][spec].
-    ///
-    /// [spec]: https://tc39.es/ecma262/#sec-getexportednames
-    pub(super) fn get_exported_names(
-        &self,
-        module_self: &Module,
-        export_star_set: &mut Vec<Module>,
-        interner: &Interner,
-    ) -> FxHashSet<JsString> {
-        // 1. Assert: module.[[Status]] is not new.
-        // 2. If exportStarSet is not present, set exportStarSet to a new empty List.
-
-        // 3. If exportStarSet contains module, then
-        if export_star_set.contains(module_self) {
-            // a. Assert: We've reached the starting point of an export * circularity.
-            // b. Return a new empty List.
-            return FxHashSet::default();
-        }
-
-        // 4. Append module to exportStarSet.
-        export_star_set.push(module_self.clone());
-
-        // 5. Let exportedNames be a new empty List.
-        let mut exported_names = FxHashSet::default();
-
-        // 6. For each ExportEntry Record e of module.[[LocalExportEntries]], do
-        for e in &self.code.local_export_entries {
-            // a. Assert: module provides the direct binding for this export.
-            // b. Append e.[[ExportName]] to exportedNames.
-            let name = e.export_name().to_js_string(interner);
-            exported_names.insert(name);
-        }
-
-        // 7. For each ExportEntry Record e of module.[[IndirectExportEntries]], do
-        for e in &self.code.indirect_export_entries {
-            // a. Assert: module imports a specific binding for this export.
-            // b. Append e.[[ExportName]] to exportedNames.
-            let name = e.export_name().to_js_string(interner);
-            exported_names.insert(name);
-        }
-
-        // 8. For each ExportEntry Record e of module.[[StarExportEntries]], do
-        for e in &self.code.star_export_entries {
-            // a. Let requestedModule be GetImportedModule(module, e.[[ModuleRequest]]).
-            let requested_module = self.loaded_modules.borrow()[e].clone();
-
-            // b. Let starNames be requestedModule.GetExportedNames(exportStarSet).
-            // c. For each element n of starNames, do
-            for n in requested_module.get_exported_names(export_star_set, interner) {
-                // i. If SameValue(n, "default") is false, then
-                if n != js_str!("default") {
-                    // 1. If exportedNames does not contain n, then
-                    //    a. Append n to exportedNames.
-                    exported_names.insert(n);
-                }
-            }
-        }
-
-        // 9. Return exportedNames.
-        exported_names
-    }
-
-    /// Concrete method [`ResolveExport ( exportName [ , resolveSet ] )`][spec]
-    ///
-    /// [spec]: https://tc39.es/ecma262/#sec-resolveexport
-    #[allow(clippy::mutable_key_type)]
-    pub(super) fn resolve_export(
-        &self,
-        module_self: &Module,
-        export_name: &JsString,
-        resolve_set: &mut FxHashSet<(Module, JsString)>,
-        interner: &Interner,
-    ) -> Result<ResolvedBinding, ResolveExportError> {
-        // 1. Assert: module.[[Status]] is not new.
-        // 2. If resolveSet is not present, set resolveSet to a new empty List.
-        // 3. For each Record { [[Module]], [[ExportName]] } r of resolveSet, do
-        //    a. If module and r.[[Module]] are the same Module Record and SameValue(exportName, r.[[ExportName]]) is true, then
-        let value = (module_self.clone(), export_name.clone());
-        if resolve_set.contains(&value) {
-            //   i. Assert: This is a circular import request.
-            //   ii. Return null.
-            return Err(ResolveExportError::NotFound);
-        }
-
-        // 4. Append the Record { [[Module]]: module, [[ExportName]]: exportName } to resolveSet.
-        resolve_set.insert(value);
-
-        // starfish: with an index: a module of a thousand icons is asked for each of them.
-        let index = self.code.export_index.get_or_init(|| {
-            let locals = self.code.local_export_entries.iter().map(|e| e.export_name());
-            let indirect = self.code.indirect_export_entries.iter().map(|e| e.export_name());
-            let names = locals.chain(indirect).map(|name| name.to_js_string(interner));
-            names.enumerate().map(|(i, name)| (name, i)).collect()
-        });
-        let found = index.get(export_name).copied();
-        let locals = self.code.local_export_entries.len();
-
-        // 5. For each ExportEntry Record e of module.[[LocalExportEntries]], do
-        if let Some(e) = found.and_then(|i| self.code.local_export_entries.get(i)) {
-            // a. If SameValue(exportName, e.[[ExportName]]) is true, then
-            // i. Assert: module provides the direct binding for this export.
-            // ii. Return ResolvedBinding Record { [[Module]]: module, [[BindingName]]:
-            //    e.[[LocalName]] }.
-            return Ok(ResolvedBinding {
-                module: module_self.clone(),
-                binding_name: BindingName::Name(e.local_name().to_js_string(interner)),
-            });
-        }
-
-        // 6. For each ExportEntry Record e of module.[[IndirectExportEntries]], do
-        let indirect = found.and_then(|i| i.checked_sub(locals));
-        if let Some(e) = indirect.and_then(|i| self.code.indirect_export_entries.get(i)) {
-            // a. If SameValue(exportName, e.[[ExportName]]) is true, then
-            // i. Let importedModule be GetImportedModule(module, e.[[ModuleRequest]]).
-            let module_request = super::ModuleRequest::from_ast(
-                e.module_request().to_js_string(interner),
-                e.attributes(),
-                interner,
-            );
-            let imported_module = self.loaded_modules.borrow()[&module_request].clone();
-            return match e.import_name() {
-                // ii. If e.[[ImportName]] is all, then
-                //    1. Assert: module does not provide the direct binding for this export.
-                //    2. Return ResolvedBinding Record { [[Module]]: importedModule,
-                //       [[BindingName]]: namespace }.
-                ReExportImportName::Star => Ok(ResolvedBinding {
-                    module: imported_module,
-                    binding_name: BindingName::Namespace,
-                }),
-                // iii. Else,
-                //    1. Assert: module imports a specific binding for this export.
-                //    2. Return importedModule.ResolveExport(e.[[ImportName]], resolveSet).
-                ReExportImportName::Name(name) => {
-                    let name = name.to_js_string(interner);
-                    imported_module.resolve_export(&name, resolve_set, interner)
-                }
-            };
-        }
-
-        // 7. If SameValue(exportName, "default") is true, then
-        if export_name == &js_str!("default") {
-            // a. Assert: A default export was not explicitly defined by this module.
-            // b. Return null.
-            // c. NOTE: A default export cannot be provided by an export * from "mod" declaration.
-            return Err(ResolveExportError::NotFound);
-        }
-
-        // 8. Let starResolution be null.
-        let mut star_resolution: Option<ResolvedBinding> = None;
-
-        // 9. For each ExportEntry Record e of module.[[StarExportEntries]], do
-        for e in &self.code.star_export_entries {
-            // a. Let importedModule be GetImportedModule(module, e.[[ModuleRequest]]).
-            let imported_module = self.loaded_modules.borrow()[e].clone();
-            // b. Let resolution be importedModule.ResolveExport(exportName, resolveSet).
-            let resolution =
-                match imported_module.resolve_export(export_name, resolve_set, interner) {
-                    // d. If resolution is not null, then
-                    Ok(resolution) => resolution,
-                    // c. If resolution is ambiguous, return ambiguous.
-                    Err(e @ ResolveExportError::Ambiguous) => return Err(e),
-                    Err(ResolveExportError::NotFound) => continue,
-                };
-
-            // i. Assert: resolution is a ResolvedBinding Record.
-            if let Some(star_resolution) = &star_resolution {
-                // iii. Else,
-                //    1. Assert: There is more than one * import that includes the requested name.
-                //    2. If resolution.[[Module]] and starResolution.[[Module]] are not the same Module Record,
-                //       return ambiguous.
-                if resolution.module() != star_resolution.module() {
-                    return Err(ResolveExportError::Ambiguous);
-                }
-                // 3. If resolution.[[BindingName]] is not starResolution.[[BindingName]] and either
-                //    resolution.[[BindingName]] or starResolution.[[BindingName]] is namespace,
-                //    return ambiguous.
-                // 4. If resolution.[[BindingName]] is a String, starResolution.[[BindingName]] is a
-                //    String, and SameValue(resolution.[[BindingName]], starResolution.[[BindingName]])
-                //    is false, return ambiguous.
-                match (resolution.binding_name(), star_resolution.binding_name()) {
-                    (BindingName::Namespace, BindingName::Name(_))
-                    | (BindingName::Name(_), BindingName::Namespace) => {
-                        // See step 3 above.
-                        return Err(ResolveExportError::Ambiguous);
-                    }
-                    (BindingName::Name(res), BindingName::Name(star)) if res != star => {
-                        // See step 4 above.
-                        return Err(ResolveExportError::Ambiguous);
-                    }
-                    _ => {}
-                }
-            } else {
-                // ii. If starResolution is null, then
-                //    1. Set starResolution to resolution.
-                star_resolution = Some(resolution);
-            }
-        }
-
-        // 10. Return starResolution.
-        star_resolution.ok_or(ResolveExportError::NotFound)
     }
 
     /// Concrete method [`Link ( )`][spec].
@@ -1200,7 +1001,6 @@ impl SourceTextModule {
                 module_self
                     .resolve_export(
                         &e.export_name().to_js_string(context.interner()),
-                        &mut HashSet::default(),
                         context.interner(),
                     )
                     // b. If resolution is either null or ambiguous, throw a SyntaxError exception.
@@ -1275,7 +1075,7 @@ impl SourceTextModule {
                     // c. Else,
                     //    i. Let resolution be importedModule.ResolveExport(in.[[ImportName]]).
                     let resolution = imported_module
-                        .resolve_export(&name, &mut HashSet::default(), compiler.interner())
+                        .resolve_export(&name, compiler.interner())
                         // ii. If resolution is either null or ambiguous, throw a SyntaxError exception.
                         .map_err(|err| match err {
                             ResolveExportError::NotFound => JsNativeError::syntax()
@@ -1622,6 +1422,16 @@ impl SourceTextModule {
         }
     }
 
+    /// starfish: the names of `local_export_entries`, then `indirect_export_entries`.
+    fn export_index(&self, interner: &Interner) -> &FxHashMap<JsString, usize> {
+        self.code.export_index.get_or_init(|| {
+            let locals = self.code.local_export_entries.iter().map(|e| e.export_name());
+            let indirect = self.code.indirect_export_entries.iter().map(|e| e.export_name());
+            let names = locals.chain(indirect).map(|name| name.to_js_string(interner));
+            names.enumerate().map(|(i, name)| (name, i)).collect()
+        })
+    }
+
     /// starfish: what this module imports, each once.
     pub(crate) fn requests(&self) -> impl Iterator<Item = &super::ModuleRequest> {
         self.code.requested_modules.iter()
@@ -1642,6 +1452,171 @@ impl SourceTextModule {
     pub(crate) fn environment(&self) -> Option<Gc<DeclarativeEnvironment>> {
         self.status.borrow().environment()
     }
+}
+
+/// Abstract method [`GetExportedNames ( [ exportStarSet ] )`][spec].
+///
+/// starfish: with a list of the modules left, as a chain of `export *` may be longer
+/// than the native stack.
+///
+/// [spec]: https://tc39.es/ecma262/#sec-getexportednames
+pub(super) fn exported_names(root: &Module, interner: &Interner) -> FxHashSet<JsString> {
+    let mut names = FxHashSet::default();
+    #[allow(clippy::mutable_key_type)]
+    let mut seen = FxHashSet::default();
+    let mut left = vec![root.clone()];
+    while let Some(module) = left.pop() {
+        if !seen.insert(module.clone()) {
+            continue;
+        }
+        let own: Vec<JsString> = match module.kind() {
+            ModuleKind::Synthetic(synth) => synth.get_exported_names().into_iter().collect(),
+            ModuleKind::SourceText(src) => {
+                let loaded = src.loaded_modules.borrow();
+                left.extend(src.code.star_export_entries.iter().map(|e| loaded[e].clone()));
+                src.export_index(interner).keys().cloned().collect()
+            }
+        };
+        // `export *` leaves out the default export.
+        let passes = |name: &JsString| module == *root || name != &js_str!("default");
+        names.extend(own.into_iter().filter(passes));
+    }
+    names
+}
+
+/// Abstract method [`ResolveExport ( exportName [ , resolveSet ] )`][spec].
+///
+/// starfish: with a list of the modules whose `export *` are gone through, not a call
+/// for each.
+///
+/// [spec]: https://tc39.es/ecma262/#sec-resolveexport
+pub(super) fn resolve_export(
+    root: &Module,
+    export_name: &JsString,
+    interner: &Interner,
+) -> Result<ResolvedBinding, ResolveExportError> {
+    /// A module that asks its `export *`s for a name.
+    struct Stars {
+        module: Module,
+        name: JsString,
+        /// How many were asked, and what was found.
+        done: usize,
+        found: Option<ResolvedBinding>,
+    }
+
+    #[allow(clippy::mutable_key_type)]
+    let mut resolve_set = FxHashSet::default();
+    let mut stars: Vec<Stars> = Vec::new();
+    let mut ask = Some((root.clone(), export_name.clone()));
+    let mut answer = Err(ResolveExportError::NotFound);
+    let answer = loop {
+        while let Some((module, name)) = ask.take() {
+            let src = match module.kind() {
+                ModuleKind::SourceText(src) => src,
+                ModuleKind::Synthetic(synth) => {
+                    answer = synth.resolve_export(&module, &name);
+                    continue;
+                }
+            };
+            // 3. For each Record { [[Module]], [[ExportName]] } r of resolveSet, do
+            //    a. If module and r.[[Module]] are the same Module Record and
+            //       SameValue(exportName, r.[[ExportName]]) is true, then
+            //       i. Assert: This is a circular import request.
+            //       ii. Return null.
+            // 4. Append the Record { [[Module]]: module, [[ExportName]]: exportName } to
+            //    resolveSet.
+            if !resolve_set.insert((module.clone(), name.clone())) {
+                answer = Err(ResolveExportError::NotFound);
+                continue;
+            }
+            // What another one was told before holds here: it found all there is.
+            if let Some(known) = src.resolved.borrow().get(&name) {
+                answer = Ok(known.clone());
+                continue;
+            }
+            let locals = &src.code.local_export_entries;
+            let found = src.export_index(interner).get(&name).copied();
+            // 5. For each ExportEntry Record e of module.[[LocalExportEntries]], do
+            if let Some(e) = found.and_then(|i| locals.get(i)) {
+                // i. Assert: module provides the direct binding for this export.
+                // ii. Return ResolvedBinding Record { [[Module]]: module, [[BindingName]]: e.[[LocalName]] }.
+                answer = Ok(ResolvedBinding {
+                    module: module.clone(),
+                    binding_name: BindingName::Name(e.local_name().to_js_string(interner)),
+                });
+                continue;
+            }
+            // 6. For each ExportEntry Record e of module.[[IndirectExportEntries]], do
+            let indirect = found.and_then(|i| i.checked_sub(locals.len()));
+            if let Some(e) = indirect.and_then(|i| src.code.indirect_export_entries.get(i)) {
+                // i. Let importedModule be GetImportedModule(module, e.[[ModuleRequest]]).
+                let module_request = super::ModuleRequest::from_ast(
+                    e.module_request().to_js_string(interner),
+                    e.attributes(),
+                    interner,
+                );
+                let imported_module = src.loaded_modules.borrow()[&module_request].clone();
+                match e.import_name() {
+                    // ii. If e.[[ImportName]] is all, then
+                    //    2. Return ResolvedBinding Record { [[Module]]: importedModule, [[BindingName]]: namespace }.
+                    ReExportImportName::Star => {
+                        answer = Ok(ResolvedBinding {
+                            module: imported_module,
+                            binding_name: BindingName::Namespace,
+                        });
+                    }
+                    // iii. Else,
+                    //    2. Return importedModule.ResolveExport(e.[[ImportName]], resolveSet).
+                    ReExportImportName::Name(name) => {
+                        ask = Some((imported_module, name.to_js_string(interner)));
+                    }
+                }
+                continue;
+            }
+            answer = Err(ResolveExportError::NotFound);
+            // 7. If SameValue(exportName, "default") is true, then
+            //    c. NOTE: A default export cannot be provided by an export * from "mod"
+            //       declaration.
+            if name != js_str!("default") && !src.code.star_export_entries.is_empty() {
+                // 8. Let starResolution be null.
+                let module = module.clone();
+                stars.push(Stars { module, name, done: 0, found: None });
+            }
+        }
+
+        let Some(star) = stars.last_mut() else {
+            break answer;
+        };
+        // 9.d. If resolution is not null, then
+        match (std::mem::replace(&mut answer, Err(ResolveExportError::NotFound)), &star.found) {
+            // iii.2 to 4. If they are not the same binding, return ambiguous.
+            (Ok(resolution), Some(found)) if !resolution.is(found) => {
+                break Err(ResolveExportError::Ambiguous);
+            }
+            // ii. If starResolution is null, then
+            (Ok(resolution), None) => star.found = Some(resolution),
+            // c. If resolution is ambiguous, return ambiguous.
+            (Err(ResolveExportError::Ambiguous), _) => break Err(ResolveExportError::Ambiguous),
+            _ => {}
+        }
+        // 9. For each ExportEntry Record e of module.[[StarExportEntries]], do
+        let ModuleKind::SourceText(src) = star.module.kind() else {
+            unreachable!("only source text modules have `export *`");
+        };
+        if let Some(e) = src.code.star_export_entries.get(star.done) {
+            star.done += 1;
+            ask = Some((src.loaded_modules.borrow()[e].clone(), star.name.clone()));
+        } else {
+            // 10. Return starResolution.
+            answer = star.found.take().ok_or(ResolveExportError::NotFound);
+            stars.pop();
+        }
+    };
+    if let (ModuleKind::SourceText(src), Ok(resolution)) = (root.kind(), &answer) {
+        let mut resolved = src.resolved.borrow_mut();
+        resolved.entry(export_name.clone()).or_insert_with(|| resolution.clone());
+    }
+    answer
 }
 
 /// starfish: what browsers say; it names the module the export is missing from.

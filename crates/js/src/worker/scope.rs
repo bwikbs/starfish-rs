@@ -20,7 +20,8 @@ use boa_engine::{
     NativeFunction, Script, Source, Trace,
 };
 use starfish_dom::Document;
-use starfish_net::{ResourceLoader, RouterLoader, Url};
+use starfish_net::csp::Csp;
+use starfish_net::{Resource, ResourceLoader, RouterLoader, Url};
 
 use super::{clone, FromWorker, ToWorker};
 use crate::dom::interfaces::dom_err;
@@ -36,6 +37,8 @@ const POLL_MS: u64 = 2;
 /// What a worker thread starts from.
 pub(super) struct Job {
     pub url: Url,
+    /// E145-M2: the policies of the page (a `data:` / `blob:` worker has them too).
+    pub csp: Option<(String, Vec<String>)>,
     pub name: String,
     /// E147-M5: a module, asked for with cookies when `true`.
     pub module: Option<bool>,
@@ -67,6 +70,7 @@ struct Scope {
 pub(super) fn run(job: Job) {
     let Job {
         url,
+        csp,
         name,
         module,
         rx,
@@ -78,21 +82,27 @@ pub(super) fn run(job: Job) {
     // `.test` hosts resolve to loopback), share the page's jar and timeout
     // once loaders can be handed to threads.
     let loader = RouterLoader::for_wpt(Duration::from_secs(30));
-    let code = match module {
-        Some(_) => Ok(String::new()), // E147-M5: `dom::module` fetches it
-        None => loader.fetch(&url).map(|res| decode(&res.bytes)),
-    };
-    let Ok(code) = code else {
+    let Some(res) = fetch(&loader, &url) else {
         let _ = tx.send(FromWorker::LoadFailed);
         return;
     };
+    // E147-M7: its own policies are those of its answer (as Epic 145 has it).
+    let outside = Csp::of(csp.as_ref());
+    let own = || {
+        let policies = res.header_values("content-security-policy");
+        (url.to_string(), policies.map(str::to_string).collect())
+    };
+    let local = matches!(url.scheme(), "data" | "blob");
+    let (self_url, policies) = if local { csp.unwrap_or_else(own) } else { own() };
     // Declared after `loader`, so dropped first (`DomState` points at it).
     let mut ctx = Context::builder()
         .module_loader(Rc::new(dom::module::Loader)) // E147-M2
         .build()
         .unwrap_or_default();
     let sink = crate::console::install(&mut ctx);
-    let doc = Rc::new(RefCell::new(Document::new()));
+    let mut doc = Document::new();
+    doc.set_csp(self_url, policies);
+    let doc = Rc::new(RefCell::new(doc));
     crate::globals::install(&mut ctx, &doc, &url, &loader, None, VIEWPORT_WIDTH.into());
     if let Err(e) = install_scope(&mut ctx, &url, &name, &tx) {
         debug_assert!(false, "worker scope shim failed: {e}");
@@ -101,7 +111,7 @@ pub(super) fn run(job: Job) {
     let ctx = &mut ctx;
     let _ = tx.send(FromWorker::Alive);
     let done = match module {
-        Some(cookies) => match dom::module::run_worker(ctx, &url, cookies) {
+        Some(cookies) => match run_module(ctx, (&url, cookies), res, outside) {
             Ok(done) => {
                 watch(ctx, &done);
                 Some(Ok(()))
@@ -113,6 +123,7 @@ pub(super) fn run(job: Job) {
             }
         },
         None => {
+            let code = decode(&res.bytes);
             let src = Source::from_bytes(&code).with_path(Path::new(url.as_str()));
             let script = Script::parse(src, None, ctx).ok();
             script.map(|s| s.evaluate(ctx).map(|_| ()))
@@ -160,6 +171,35 @@ pub(super) fn run(job: Job) {
         let _ = tx.send(FromWorker::Console(m));
     }
     dom::clear_loader(ctx);
+}
+
+/// E147-M7: the script of the worker. A redirect may not leave its origin.
+fn fetch(loader: &RouterLoader, url: &Url) -> Option<Resource> {
+    if !matches!(url.scheme(), "http" | "https") {
+        return loader.fetch(url).ok();
+    }
+    let origin = url.origin().ascii_serialization();
+    let ask = starfish_net::CorsRequest { origin: &origin, page: url, cors: None };
+    let res = starfish_net::fetch_cors(loader, url, &ask, &mut |_| true)?;
+    let mut headers = res.headers.iter();
+    let ty = headers.find(|(n, _)| n.eq_ignore_ascii_case("content-type"));
+    Some(Resource {
+        content_type: ty.map(|(_, v)| v.clone()),
+        bytes: res.body,
+        final_url: Some(res.url),
+        headers: res.headers,
+    })
+}
+
+fn run_module(
+    ctx: &mut Context,
+    of: (&Url, bool),
+    res: Resource,
+    outside: Csp,
+) -> Result<JsPromise, String> {
+    let url = res.final_url.unwrap_or_else(|| of.0.clone());
+    let answer = dom::module::Answer { bytes: res.bytes, content_type: res.content_type, url };
+    dom::module::run_worker(ctx, of, answer, outside)
 }
 
 /// Script bytes as text: always UTF-8 (HTML §10.2.4), BOM dropped.
@@ -409,7 +449,8 @@ fn import_scripts(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         }
     }
     for url in urls {
-        let code = match fetch_script(loader, &url) {
+        let allowed = dom::csp::allows_url(ctx, "script-src", &url, None); // E147-M7
+        let code = match allowed.then(|| fetch_script(loader, &url)).flatten() {
             Some(code) => code,
             None => {
                 let msg = format!(

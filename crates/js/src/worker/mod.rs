@@ -155,18 +155,24 @@ fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     let (to_main, from_worker) = mpsc::channel();
     let stop = Arc::new(AtomicBool::new(false));
     let job = scope::Job {
-        url,
+        csp: super::dom::doc_state_shared(ctx)?.borrow().csp().cloned(),
+        url: url.clone(),
         name,
         module,
         rx: from_main,
         tx: to_main,
         stop: stop.clone(),
     };
-    std::thread::Builder::new()
-        .name("starfish-worker".into())
-        .stack_size(STACK_BYTES)
-        .spawn(move || scope::run(job))
-        .map_err(|e| type_err(&format!("could not start a worker: {e}")))?;
+    // E147-M7: one the page's policy blocks fails as one that does not load.
+    if super::dom::csp::allows_url(ctx, "worker-src", &url, None) {
+        std::thread::Builder::new()
+            .name("starfish-worker".into())
+            .stack_size(STACK_BYTES)
+            .spawn(move || scope::run(job))
+            .map_err(|e| type_err(&format!("could not start a worker: {e}")))?;
+    } else {
+        let _ = job.tx.send(FromWorker::LoadFailed);
+    }
     let id = {
         let host = ctx.realm().host_defined();
         let host = host

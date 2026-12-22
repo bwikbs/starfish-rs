@@ -48,6 +48,9 @@ pub(crate) struct ScriptState {
     /// E147-M3: the scripts a script made, and where external ones came from.
     made: RefCell<HashSet<u32>>,
     bases: RefCell<HashMap<u32, Url>>,
+    /// E147-M7: the modules `document.write()` made while the document loads: they run
+    /// with the `defer` scripts.
+    written: RefCell<Vec<NodeId>>,
     /// What the script handed to `frames::eval` keeps.
     pub origin: RefCell<Option<super::module::Origin>>,
     /// Throws and load failures of dynamic scripts, drained by `lib.rs`.
@@ -212,6 +215,13 @@ fn prepare(ctx: &mut Context, id: NodeId) {
         Kind::Module => {
             let parser = !by_script(ctx, id);
             super::module::start(ctx, &[], &[id], parser);
+            let waits = parser && super::write::loading(ctx) && {
+                shared.borrow().get_attribute(id, "async").is_none()
+            };
+            if waits {
+                with(ctx, |s| s.written.borrow_mut().push(id));
+                return;
+            }
             return queue(ctx, id, None);
         }
         _ => {}
@@ -265,6 +275,34 @@ pub(crate) fn eval_as(ctx: &mut Context, id: Option<NodeId>, code: &str) -> JsRe
     let r = crate::frames::eval(ctx, code);
     with(ctx, |s| s.current.set(prev));
     r
+}
+
+/// E147-M7: run the modules `document.write()` made that come before `next` in the
+/// document, or all.
+pub(crate) fn run_written(ctx: &mut Context, next: Option<NodeId>) {
+    if with(ctx, |s| s.written.borrow().is_empty()) != Some(false) {
+        return; // the common case
+    }
+    let due = with(ctx, |s| std::mem::take(&mut *s.written.borrow_mut())).unwrap_or_default();
+    let Ok(shared) = super::doc_state_shared(ctx) else {
+        return;
+    };
+    let before: HashSet<NodeId> = {
+        let doc = shared.borrow();
+        let mut stack = vec![doc.root()];
+        let walk = std::iter::from_fn(|| {
+            let n = stack.pop()?;
+            stack.extend(doc.children(n).into_iter().rev());
+            Some(n).filter(|&n| Some(n) != next)
+        });
+        walk.collect()
+    };
+    let (due, rest): (Vec<_>, Vec<_>) =
+        due.into_iter().partition(|id| next.is_none() || before.contains(id));
+    with(ctx, |s| s.written.borrow_mut().extend(rest));
+    for id in due {
+        super::module::run(ctx, id);
+    }
 }
 
 /// E147-M3: the code of the external script `id` came from `base`.

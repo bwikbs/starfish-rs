@@ -69,7 +69,9 @@ impl Csp {
         parser: bool,
     ) -> bool {
         self.policies.iter().all(|p| match p.list(directive) {
-            Some(list) if directive == "script-src" && is_strict(list) => {
+            Some(list)
+                if matches!(directive, "script-src" | "worker-src") && is_strict(list) =>
+            {
                 !parser || has_nonce(list, nonce)
             }
             None => true,
@@ -210,7 +212,14 @@ impl Policy {
             return Some(&[]);
         }
         let find = |name: &str| self.0.iter().find(|(n, _)| n == name).map(|(_, l)| &l[..]);
-        find(directive).or_else(|| find("default-src"))
+        // E145-M2: CSP3 §6.8.3 "directive fallback list".
+        let others: &[&str] = match directive {
+            "worker-src" => &["child-src", "script-src"],
+            "frame-src" => &["child-src"],
+            _ => &[],
+        };
+        let names = [directive].into_iter().chain(others.iter().copied()).chain(["default-src"]);
+        names.into_iter().find_map(find)
     }
 }
 

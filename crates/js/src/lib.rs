@@ -1000,7 +1000,11 @@ fn run_collected(
     dom::write::set_loading(ctx, true); // E105-M3b
     dom::script::scan(ctx); // E143-M5
     let mut scripts = scripts.into_iter().peekable();
+    let mut ended = false;
     while let Some(src) = scripts.next() {
+        if ended {
+            dom::script::run_written(ctx, Some(src.id)); // E147-M7
+        }
         // E147-M3: what is not a classic script. The graphs the parser would start to
         // load one after another are loaded together.
         use collect::What;
@@ -1030,6 +1034,7 @@ fn run_collected(
                 continue;
             }
             What::End => {
+                ended = true;
                 dom::write::become_ready(ctx, "interactive");
                 continue;
             }
@@ -1058,6 +1063,7 @@ fn run_collected(
             dom::script::run_pending(ctx);
         }
     }
+    dom::script::run_written(ctx, None); // E147-M7
     dom::write::set_loading(ctx, false);
     executed
 }

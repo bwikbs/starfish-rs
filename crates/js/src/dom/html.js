@@ -45,7 +45,9 @@
       return true;
     },
     supports(t) {
-      const known = { rel: ['stylesheet', 'icon', 'noopener', 'noreferrer', 'opener'] }[this[ATTR]];
+      const known = {
+        rel: ['stylesheet', 'icon', 'modulepreload', 'noopener', 'noreferrer', 'opener'],
+      }[this[ATTR]];
       if (!known || this[ATTR] === 'class') throw new TypeError('This DOMTokenList has no supported tokens.');
       return known.includes(String(t).toLowerCase());
     },
@@ -1473,11 +1475,28 @@
 
   // --- Iteration of the Rust-side pair lists ---
   const Params = g.URLSearchParams.prototype;
-  const pairs = (p) => { const out = []; p.forEach((v, k) => out.push([k, v])); return out; };
+  // E147-M7: an iterator goes over the pairs as they are when it comes to them.
+  const Pairs = Object.setPrototypeOf({
+    next() {
+      const pair = this[PAIRS] && native.param(this[PAIRS], this[AT]++);
+      if (!pair) return this[PAIRS] = null, { value: undefined, done: true };
+      return { value: this[PICK] === undefined ? pair : pair[this[PICK]], done: false };
+    },
+  }, Object.getPrototypeOf(Object.getPrototypeOf([].values())));
+  define(Pairs, Symbol.toStringTag, { value: 'URLSearchParams Iterator', configurable: true });
+  const PAIRS = Symbol('pairs'), AT = Symbol('at'), PICK = Symbol('pick');
+  const over = (params, pick) => {
+    native.param(params, 0); // throws for anything else
+    return Object.create(Pairs, {
+      [PAIRS]: { value: params, writable: true },
+      [AT]: { value: 0, writable: true },
+      [PICK]: { value: pick },
+    });
+  };
   methods(Params, {
-    entries() { return pairs(this).values(); },
-    keys() { return pairs(this).map((p) => p[0]).values(); },
-    values() { return pairs(this).map((p) => p[1]).values(); },
+    entries() { return over(this); },
+    keys() { return over(this, 0); },
+    values() { return over(this, 1); },
   });
   define(Params, Symbol.iterator, { value: Params.entries, writable: true, configurable: true });
 })

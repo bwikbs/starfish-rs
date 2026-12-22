@@ -214,7 +214,8 @@ impl ModuleKind {
 /// Return value of the [`Module::resolve_export`] operation.
 ///
 /// Indicates how to access a specific export in a module.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Trace, Finalize)]
+#[boa_gc(unsafe_no_drop)] // starfish: kept with the module
 pub(crate) struct ResolvedBinding {
     module: Module,
     binding_name: BindingName,
@@ -224,7 +225,8 @@ pub(crate) struct ResolvedBinding {
 ///
 /// Note that a resolved binding can resolve to a single binding inside a module (`export var a = 1"`)
 /// or to a whole module namespace (`export * as ns from "mod.js"`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Trace, Finalize)]
+#[boa_gc(unsafe_no_drop)]
 pub(crate) enum BindingName {
     /// A local binding.
     Name(JsString),
@@ -236,6 +238,16 @@ impl ResolvedBinding {
     /// Gets the module from which the export resolved.
     pub(crate) const fn module(&self) -> &Module {
         &self.module
+    }
+
+    /// starfish: whether both are the same binding.
+    pub(crate) fn is(&self, other: &Self) -> bool {
+        self.module == other.module
+            && match (&self.binding_name, &other.binding_name) {
+                (BindingName::Name(a), BindingName::Name(b)) => a == b,
+                (BindingName::Namespace, BindingName::Namespace) => true,
+                _ => false,
+            }
     }
 
     /// Consumes `self` and returns the module from which the export resolved.
@@ -518,15 +530,8 @@ impl Module {
     /// This must only be called if the [`JsPromise`] returned by [`Module::load`] has fulfilled.
     ///
     /// [spec]: https://tc39.es/ecma262/#table-abstract-methods-of-module-records
-    fn get_exported_names(
-        &self,
-        export_star_set: &mut Vec<Module>,
-        interner: &Interner,
-    ) -> FxHashSet<JsString> {
-        match self.kind() {
-            ModuleKind::SourceText(src) => src.get_exported_names(self, export_star_set, interner),
-            ModuleKind::Synthetic(synth) => synth.get_exported_names(),
-        }
+    fn get_exported_names(&self, interner: &Interner) -> FxHashSet<JsString> {
+        source::exported_names(self, interner)
     }
 
     /// Abstract method [`ResolveExport(exportName [, resolveSet])`][spec].
@@ -540,19 +545,12 @@ impl Module {
     /// This must only be called if the [`JsPromise`] returned by [`Module::load`] has fulfilled.
     ///
     /// [spec]: https://tc39.es/ecma262/#table-abstract-methods-of-module-records
-    #[allow(clippy::mutable_key_type)]
     pub(crate) fn resolve_export(
         &self,
         export_name: &JsString,
-        resolve_set: &mut FxHashSet<(Self, JsString)>,
         interner: &Interner,
     ) -> Result<ResolvedBinding, ResolveExportError> {
-        match self.kind() {
-            ModuleKind::SourceText(src) => {
-                src.resolve_export(self, export_name, resolve_set, interner)
-            }
-            ModuleKind::Synthetic(synth) => synth.resolve_export(self, export_name),
-        }
+        source::resolve_export(self, export_name, interner)
     }
 
     /// Abstract method [`Link() `][spec].
@@ -677,7 +675,7 @@ impl Module {
             .get_or_insert_with(|| {
                 // a. Let exportedNames be module.GetExportedNames().
                 let exported_names =
-                    self.get_exported_names(&mut Vec::default(), context.interner());
+                    self.get_exported_names(context.interner());
 
                 // b. Let unambiguousNames be a new empty List.
                 let unambiguous_names = exported_names
@@ -686,7 +684,7 @@ impl Module {
                     .filter_map(|name| {
                         // i. Let resolution be module.ResolveExport(name).
                         // ii. If resolution is a ResolvedBinding Record, append name to unambiguousNames.
-                        self.resolve_export(&name, &mut HashSet::default(), context.interner())
+                        self.resolve_export(&name, context.interner())
                             .ok()
                             .map(|_| name)
                     })

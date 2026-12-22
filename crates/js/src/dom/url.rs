@@ -1,7 +1,6 @@
 //! E8-M3, E147-M6: `URL` / `URLSearchParams` (URL §6) — native classes over the `url`
 //! crate, whose `quirks` are the getters and setters of the standard. A `URL` and its
 //! `searchParams` follow each other. The iterators of the params are in html.js.
-// shortcut: those go over the pairs there were when they were made.
 
 use std::cell::RefCell;
 
@@ -35,7 +34,7 @@ fn usv(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {
 fn parse(args: &[JsValue], ctx: &mut Context) -> JsResult<Result<Url, String>> {
     let input = usv(args, 0, ctx)?;
     let base = match args.get(1) {
-        Some(v) if !v.is_undefined() && !v.is_null() => match Url::parse(&usv(args, 1, ctx)?) {
+        Some(v) if !v.is_undefined() => match Url::parse(&usv(args, 1, ctx)?) {
             Ok(base) => Some(base),
             Err(e) => return Ok(Err(format!("Invalid base URL: {e}"))),
         },
@@ -424,6 +423,15 @@ fn usp_sort(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsVa
 
 fn usp_size(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     with_usp(this, |p| (p.pairs.borrow().len() as u32).into())
+}
+
+/// `param(params, i)`: pair `i` as `[name, value]`, for the iterators.
+pub(crate) fn param(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let params = args.first().cloned().unwrap_or_default();
+    let i = args.get(1).and_then(JsValue::as_number).unwrap_or(0.0) as usize;
+    let pair = with_usp(&params, |p| p.pairs.borrow().get(i).cloned())?;
+    let pair = pair.map(|(k, v)| [k, v].map(|s| JsValue::from(JsString::from(s))));
+    Ok(pair.map_or(JsValue::undefined(), |pair| JsArray::from_iter(pair, ctx).into()))
 }
 
 fn usp_to_string(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
