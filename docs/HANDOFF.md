@@ -167,10 +167,14 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
 - **사용자에게는 한국어로 답합니다.** 코드·식별자·커밋 메시지는 영어입니다.
 - **커밋 메시지 끝에는 정확히 아래 두 줄만 둡니다.** `Claude-Session:` 줄은 넣지 않습니다.
   ```
-  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+  Co-Authored-By: Claude Code <noreply@anthropic.com>
   Signed-off-by: MuHong Byun <mh.byun@samsung.com>
   ```
-- **수정하면 항상 커밋하고 `main`에 푸쉬합니다.** 푸쉬는 이 본체 저장소에만 합니다.
+- **`main`에 직접 푸쉬하지 않습니다(2026-12-22부터).** 에픽이나 독립된 수정마다 브랜치에서 구현하고,
+  PR을 올리고, 리뷰 결과를 PR에 남기고, CI의 세 작업(`ci`, `minimal`, `features`)이 모두 통과하면
+  머지합니다(merge commit). 푸쉬는 이 본체 저장소에만 합니다.
+  `minimal`은 로컬에서 `RUSTFLAGS="-D warnings" cargo test --workspace --exclude starfish-cdp
+  --no-default-features`로 확인합니다: 스크립트에서만 쓰는 코드와 테스트는 `#[cfg(feature = "js")]`.
   서브모듈은 푸쉬하지 않고, 서브모듈 포인터 변경도 커밋하지 않습니다.
 - 최소 변경 원칙:
   - Epic 117(`docs/ROADMAP-epic117.md`): SVG 요소 인터페이스와 스크립트의 문서 타임라인(`setCurrentTime` 등, M1), SVG DOM
