@@ -2485,7 +2485,18 @@ mod tests {
             crate::cascade::CASCADE_CALLS.get() - calls
         };
         assert!(restyled("li { color: red }") < 5);
-        assert!(restyled("li:last-child { color: red }") > 200);
+        // E139-M23: but for those whose place says something else now.
+        for css in [
+            "li:last-child { color: red }",
+            "li:nth-child(2n) { color: red }",
+            "li + li { color: red }",
+            "li ~ li { color: red }",
+            "li:has(b) { color: red }",
+            "li:not(:last-child)::after { content: ',' }",
+        ] {
+            assert!(restyled(css) < 7, "{css}: {}", restyled(css));
+        }
+        assert!(restyled("li:nth-last-child(2n) { color: red }") > 200);
     }
 
     // E139-M9, M10: a change of one element is not a look at all of them, and

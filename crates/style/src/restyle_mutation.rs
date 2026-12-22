@@ -32,7 +32,7 @@ use starfish_css::{
 use starfish_dom::{Document, Node, NodeId, NodeKind};
 
 use crate::cascade::Origin;
-use crate::matching::compound_matches;
+use crate::matching::{compound_matches, nth_matches};
 use crate::{
     active_rules, is_auto_direction, restyle_marked, ua, ActiveSheets, RestyleDamage, StyledTree,
     Viewport,
@@ -62,10 +62,67 @@ struct Reach<'a> {
     /// with its level: an element matching one may restyle that far.
     has_left: Vec<(Compound, u8)>,
     /// E139-M18: the compounds that read the element's place among its siblings,
-    /// or these, each with its level: an element that got others restyles so far.
-    placed: Vec<(Compound, u8)>,
+    /// or these, each with its level: an element for which the answer is another
+    /// restyles so far.
+    placed: Vec<(Compound, Place<'a>, u8)>,
+    /// E139-M23: a `:has(+ …)` or `:has(~ …)`, which looks at later siblings.
+    beside: bool,
     /// A rule reads more of a changed list of children than that.
     whole: bool,
+}
+
+/// E139-M23: what a compound asks about the siblings of its element.
+enum Place<'a> {
+    /// `:nth-child()` and the like.
+    Index(&'a PseudoClass),
+    /// The element right before it (`+`).
+    Next,
+    /// Whether one before it (`~`) matches this, but for its pseudo-classes.
+    After(Compound),
+}
+
+/// The compound without its pseudo-classes, whose answers may be others now.
+fn bare(c: &Compound) -> Compound {
+    let mut c = c.clone();
+    c.pseudos.clear();
+    c
+}
+
+/// The place of each of `list`: from the start and the end, and the same among
+/// those of its type (only with `types`), each from 1.
+fn places(doc: &Document, list: &[NodeId], types: bool) -> Vec<[i32; 4]> {
+    let n = list.len() as i32;
+    let mut out: Vec<[i32; 4]> = (0..n).map(|i| [i + 1, n - i, 0, 0]).collect();
+    if types {
+        // An element keeps its name.
+        for (at, back) in [(2, false), (3, true)] {
+            let mut seen: HashMap<Option<&str>, i32> = HashMap::new();
+            for i in 0..list.len() {
+                let i = if back { list.len() - 1 - i } else { i };
+                let count = seen.entry(doc.tag_name(list[i])).or_default();
+                *count += 1;
+                out[i][at] = *count;
+            }
+        }
+    }
+    out
+}
+
+/// The answer of the structural pseudo-class `p` at a place.
+fn at_place(p: &PseudoClass, [start, end, first, last]: [i32; 4]) -> bool {
+    match p {
+        PseudoClass::FirstChild => start == 1,
+        PseudoClass::LastChild => end == 1,
+        PseudoClass::OnlyChild => start == 1 && end == 1,
+        PseudoClass::NthChild(n) => nth_matches(*n, start),
+        PseudoClass::NthLastChild(n) => nth_matches(*n, end),
+        PseudoClass::FirstOfType => first == 1,
+        PseudoClass::LastOfType => last == 1,
+        PseudoClass::OnlyOfType => first == 1 && last == 1,
+        PseudoClass::NthOfType(n) => nth_matches(*n, first),
+        PseudoClass::NthLastOfType(n) => nth_matches(*n, last),
+        _ => false,
+    }
 }
 
 fn widen<'a>(map: &mut HashMap<&'a str, u8>, name: &'a str, level: u8) {
@@ -81,12 +138,15 @@ impl<'a> Reach<'a> {
         for (i, part) in sel.parts.iter().enumerate().rev() {
             match part {
                 SelectorPart::Compound(c) => {
-                    let after = i.checked_sub(1).map(|i| &sel.parts[i]);
-                    if let Some(SelectorPart::Combinator(
-                        Combinator::NextSibling | Combinator::SubsequentSibling,
-                    )) = after
-                    {
-                        self.place(c, level);
+                    let before = &sel.parts[..i];
+                    if let [.., left, SelectorPart::Combinator(by)] = before {
+                        match (by, left) {
+                            (Combinator::NextSibling, _) => self.place(c, Place::Next, level),
+                            (Combinator::SubsequentSibling, SelectorPart::Compound(a)) => {
+                                self.place(c, Place::After(bare(a)), level)
+                            }
+                            _ => {}
+                        }
                     }
                     self.compound(c, level)?
                 }
@@ -101,11 +161,12 @@ impl<'a> Reach<'a> {
         Ok(())
     }
 
-    /// E139-M18: without the pseudo-classes, which may have matched before.
-    fn place(&mut self, c: &Compound, level: u8) {
-        let mut rest = c.clone();
-        rest.pseudos.clear();
-        self.placed.push((rest, level));
+    fn place(&mut self, c: &Compound, place: Place<'a>, level: u8) {
+        // What an argument of `:has()` finds is below the changed parent, or
+        // beside one above it: `has`.
+        if !self.in_has {
+            self.placed.push((bare(c), place, level));
+        }
     }
 
     fn compound(&mut self, c: &'a Compound, level: u8) -> Result<(), ()> {
@@ -147,7 +208,7 @@ impl<'a> Reach<'a> {
                 | PseudoClass::LastOfType
                 | PseudoClass::OnlyOfType
                 | PseudoClass::NthLastChild(_)
-                | PseudoClass::NthLastOfType(_) => self.place(c, level),
+                | PseudoClass::NthLastOfType(_) => self.place(c, Place::Index(p), level),
                 PseudoClass::Root
                 | PseudoClass::Scope
                 | PseudoClass::Visited
@@ -185,8 +246,13 @@ impl<'a> Reach<'a> {
                 // (`matching::has_matches_memo`), reading what a selector
                 // reads around that element.
                 PseudoClass::Has(list) if !self.in_has => {
-                    (self.has, self.in_has, self.whole) = (true, true, true);
+                    (self.has, self.in_has) = (true, true);
                     for r in list {
+                        self.beside |= matches!(
+                            r.combinator,
+                            Combinator::NextSibling | Combinator::SubsequentSibling
+                        );
+                        self.whole |= self.beside;
                         self.selector(&r.selector, 0)?;
                     }
                     self.in_has = false;
@@ -382,11 +448,59 @@ pub fn restyle_mutation(
             false => mid.iter().copied().filter(|n| !order || !old.contains(n)).collect(),
         };
         if new.len() < now.len() && !reach.placed.is_empty() {
-            let new: HashSet<NodeId> = new.iter().copied().collect();
-            for &n in now.iter().filter(|n| !new.contains(n)) {
-                let matched = |r: &&(Compound, u8)| compound_matches(doc, n, &r.0, None);
-                let level = reach.placed.iter().filter(matched).map(|r| r.1).max();
-                marks.extend(level.map(|level| (n, level)));
+            // E139-M23: those that stayed, by where they were and are.
+            let typed = |r: &(Compound, Place, u8)| {
+                use PseudoClass::{FirstOfType, LastOfType, NthLastOfType, NthOfType, OnlyOfType};
+                matches!(
+                    r.1,
+                    Place::Index(
+                        FirstOfType | LastOfType | OnlyOfType | NthOfType(_) | NthLastOfType(_)
+                    )
+                )
+            };
+            let types = reach.placed.iter().any(typed);
+            let (then, at) = (places(doc, &before, types), places(doc, &now, types));
+            let (b, n) = (before.len() - tail, now.len() - tail);
+            let ends = (0..head).map(|i| (i, i)).chain((0..tail).map(|i| (b + i, n + i)));
+            let mut stayed: Vec<(usize, usize)> = ends.collect();
+            if order {
+                let was = (head..b).filter(|&i| here.contains(&before[i]));
+                stayed.extend(was.zip((head..n).filter(|&i| old.contains(&now[i]))));
+                stayed.sort_unstable();
+            }
+            // The first that may match `a` and came or went.
+            let may = |x: NodeId, a: &Compound| {
+                let old = changed.get(&x).and_then(Option::as_ref);
+                old.is_some_and(|o| o.kind != doc.node(x).kind)
+                    || compound_matches(doc, x, a, None)
+            };
+            let first = |a: &Compound| {
+                let came = (head..n).find(|&i| !(order && old.contains(&now[i])) && may(now[i], a));
+                let went = (head..b)
+                    .find(|&i| !(order && here.contains(&before[i])) && may(before[i], a));
+                (went.unwrap_or(b + tail), came.unwrap_or(n + tail))
+            };
+            let from: Vec<(usize, usize)> = reach
+                .placed
+                .iter()
+                .map(|r| match &r.1 {
+                    Place::After(a) => first(a),
+                    _ => (0, 0),
+                })
+                .collect();
+            for (b, n) in stayed {
+                let other = |(r, &(went, came)): &(&(Compound, Place, u8), &(usize, usize))| {
+                    let another = match &r.1 {
+                        Place::Index(p) => at_place(p, then[b]) != at_place(p, at[n]),
+                        Place::Next => {
+                            b.checked_sub(1).map(|b| before[b]) != n.checked_sub(1).map(|n| now[n])
+                        }
+                        Place::After(_) => b > went || n > came,
+                    };
+                    another && compound_matches(doc, now[n], &r.0, None)
+                };
+                let level = reach.placed.iter().zip(&from).filter(other).map(|r| r.0 .2).max();
+                marks.extend(level.map(|level| (now[n], level)));
                 if level == Some(2) {
                     break; // the later ones with it
                 }
@@ -419,13 +533,13 @@ pub fn restyle_mutation(
     }
     if reach.has {
         // What a `:has()` may have read: anything about an element that
-        // changed, from it, an ancestor or an earlier sibling of it.
+        // changed, from it, an ancestor or (`beside`) an earlier sibling of it.
         for &t in edited.iter().chain(&texts) {
             let up = std::iter::successors(Some(t), |&c| doc.parent(c));
             let back = std::iter::successors(doc.prev_element_sibling(t), |&s| {
                 doc.prev_element_sibling(s)
             });
-            for a in up.chain(back).filter(is_el) {
+            for a in up.chain(back.filter(|_| reach.beside)).filter(is_el) {
                 let matched = |r: &&(Compound, u8)| compound_matches(doc, a, &r.0, None);
                 let level = reach.has_left.iter().filter(matched).map(|r| r.1).max();
                 marks.push((a, level.unwrap_or(0)));

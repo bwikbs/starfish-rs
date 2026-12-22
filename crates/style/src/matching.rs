@@ -774,7 +774,7 @@ fn has_descendant(
 
 /// Whether a 1-based index `i` (`i ≥ 1`) matches `An+B`, i.e. `∃ n ≥ 0 :
 /// i = a·n + b`.
-fn nth_matches(nth: Nth, i: i32) -> bool {
+pub(crate) fn nth_matches(nth: Nth, i: i32) -> bool {
     let Nth { a, b } = nth;
     if a == 0 {
         return i == b;
