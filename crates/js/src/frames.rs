@@ -116,6 +116,9 @@ pub(crate) struct FrameState {
     /// The document's mutation version `children` was derived at.
     #[unsafe_ignore_trace]
     scanned: Cell<Option<u64>>,
+    /// E144-M8: in the top realm: the realms custom elements of other realms
+    /// moved to. Such an element outlives a frame that is removed.
+    kept: boa_gc::GcRefCell<Vec<Realm>>,
     /// Loads run since the last [`reset_budget`] (counted in the top realm).
     #[unsafe_ignore_trace]
     loads: Cell<u32>,
@@ -210,6 +213,26 @@ fn attached(realm: &Realm) -> bool {
         realm = parent;
     }
     true
+}
+
+/// E144-M8: the realm whose document `node` is in, when that is another than
+/// the current one. A node of a document that is gone is refused: its id means
+/// nothing here.
+pub(crate) fn elsewhere(node: &JsValue, ctx: &Context) -> JsResult<Option<Realm>> {
+    let Some(object) = node.as_object() else { return Ok(None) };
+    let Some(h) = object.downcast_ref::<NodeHandle>() else { return Ok(None) };
+    let has = |r: &Realm| {
+        r.host_defined().get::<DomState>().is_none_or(|ds| Rc::ptr_eq(&ds.doc, &h.shared))
+    };
+    if has(ctx.realm()) {
+        return Ok(None);
+    }
+    let top = top_of(ctx.realm());
+    let kept = host(&top, |fs, _| fs.kept.borrow().clone()).unwrap_or_default();
+    match subtree(&top).into_iter().chain(kept).find(has) {
+        Some(realm) => Ok(Some(realm)),
+        None => Err(dom::type_err("The document of the node is gone")),
+    }
 }
 
 /// `root` and every loaded frame below it, parents first.
@@ -419,6 +442,7 @@ fn create(
         origin: origin.unwrap_or(inherited),
         children: boa_gc::GcRefCell::new(Vec::new()),
         scanned: Cell::new(None),
+        kept: Default::default(),
         loads: Cell::new(0),
         clean: Default::default(),
         code: RefCell::new(None),
@@ -657,6 +681,7 @@ pub(crate) fn install(ctx: &mut Context) {
             origin,
             children: boa_gc::GcRefCell::new(Vec::new()),
             scanned: Cell::new(None),
+            kept: Default::default(),
             loads: Cell::new(0),
             clean: Default::default(),
             code: RefCell::new(None),
@@ -827,7 +852,15 @@ pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) {
                 id: new,
             };
         }
-        if !custom {
+        // E144-M8: a custom element keeps its class (`dom::on_this`).
+        if custom {
+            host(&top_of(&here), |fs, _| {
+                let mut kept = fs.kept.borrow_mut();
+                if !kept.contains(&here) {
+                    kept.push(here.clone());
+                }
+            });
+        } else {
             dom::interfaces::set_proto(&wrapper, new, ctx);
         }
         host(&here, |_, ds| {

@@ -442,6 +442,40 @@ fn nodes_move_between_frame_documents() {
     assert!(text(&out.frames[0].doc).ends_with("text"));
 }
 
+/// E144-M8: a custom element keeps its class when it moves to a frame's
+/// document, and its members work on that document, also once the frame is gone.
+#[test]
+fn a_custom_element_moves_to_a_frame() {
+    let out = run(
+        "<body><iframe id=f></iframe><script>\
+         class X extends HTMLElement { go() { return super.closest('body'); } }\
+         customElements.define('x-a', X);\
+         onload = function () {\
+         var d = document.getElementById('f').contentDocument, e = document.createElement('x-a');\
+         for (var i = 0; i < 50; i++) document.createElement('i');\
+         d.body.append(e, 'end'); e.innerHTML = '<b>1</b>'; e.append(d.createElement('i'));\
+         console.log(e.outerHTML, e instanceof X, e.parentNode === d.body, e.ownerDocument === d,\
+           e.nextSibling === d.body.lastChild, e.go() === d.body,\
+           e.firstChild === d.querySelector('b'));\
+         e.title = 't'; e.dataset.k = 'v';\
+         console.log(d.querySelector('[title=t]') === e, e.attributes.title.value,\
+           e.getAttribute('data-k'));\
+         document.getElementById('f').remove(); e.innerHTML = '<u></u>';\
+         console.log(e.firstChild.localName); e.remove(); document.body.append(e);\
+         console.log(e.ownerDocument === document, e.go() === document.body) }</script>",
+        &Files(&[]),
+    );
+    assert_eq!(
+        lines(&out),
+        [
+            "<x-a><b>1</b><i></i></x-a> true true true true true true",
+            "true t v",
+            "u",
+            "true true"
+        ]
+    );
+}
+
 /// A page without a script context reports no frames (the render loads
 /// them itself).
 #[test]

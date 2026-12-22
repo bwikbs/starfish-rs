@@ -605,10 +605,42 @@ pub(crate) fn method(
     len: usize,
     f: fn(&JsValue, &[JsValue], &mut Context) -> JsResult<JsValue>,
 ) {
-    class.method(js_string!(name), len, NativeFunction::from_fn_ptr(f));
+    class.method(js_string!(name), len, on_this(f));
 }
 
 pub(crate) type NativeFn = fn(&JsValue, &[JsValue], &mut Context) -> JsResult<JsValue>;
+
+/// E144-M8: a member of a node. A custom element keeps its prototypes when it
+/// moves to the document of another frame, but a native works on the document
+/// of its own realm: run the one of the realm the node is in.
+pub(crate) fn on_this(f: NativeFn) -> NativeFunction {
+    NativeFunction::from_copy_closure(move |this, args, ctx| run_at(f, this, this, args, ctx))
+}
+
+/// As [`on_this`], for a shim's native: the node is its first argument.
+pub(crate) fn on_arg(f: NativeFn) -> NativeFunction {
+    NativeFunction::from_copy_closure(move |this, args, ctx| {
+        let node = args.first().cloned().unwrap_or_default();
+        run_at(f, &node, this, args, ctx)
+    })
+}
+
+fn run_at(
+    f: NativeFn,
+    node: &JsValue,
+    this: &JsValue,
+    args: &[JsValue],
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
+    match crate::frames::elsewhere(node, ctx)? {
+        None => f(this, args, ctx),
+        Some(realm) => {
+            let f = NativeFunction::from_fn_ptr(f);
+            let f = boa_engine::object::FunctionObjectBuilder::new(&realm, f).build();
+            f.call(this, args, ctx)
+        }
+    }
+}
 
 /// Helper: a getter (and optional setter) accessor on the class prototype, so
 /// it re-resolves against the live (possibly mutated) tree on each access.
@@ -619,8 +651,8 @@ pub(crate) fn accessor(
     set: Option<NativeFn>,
 ) {
     let realm = class.context().realm().clone();
-    let getter = NativeFunction::from_fn_ptr(get).to_js_function(&realm);
-    let setter = set.map(|s| NativeFunction::from_fn_ptr(s).to_js_function(&realm));
+    let getter = on_this(get).to_js_function(&realm);
+    let setter = set.map(|s| on_this(s).to_js_function(&realm));
     class.accessor(
         js_string!(name),
         Some(getter),

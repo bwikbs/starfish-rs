@@ -10,7 +10,7 @@
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::{FunctionObjectBuilder, ObjectInitializer};
 use boa_engine::property::PropertyDescriptor;
-use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, NativeFunction, Source};
+use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, Source};
 use starfish_dom::{Document, NodeId, NodeKind};
 
 use super::interfaces::{
@@ -33,7 +33,7 @@ pub(crate) fn define(
     };
     let realm = ctx.realm().clone();
     for &(name, len, f) in methods {
-        let func = FunctionObjectBuilder::new(&realm, NativeFunction::from_fn_ptr(f))
+        let func = FunctionObjectBuilder::new(&realm, super::on_this(f))
             .name(JsString::from(name))
             .length(len)
             .build();
@@ -49,11 +49,11 @@ pub(crate) fn define(
     }
     for &(name, get, set) in accessors {
         let mut d = PropertyDescriptor::builder()
-            .get(FunctionObjectBuilder::new(&realm, NativeFunction::from_fn_ptr(get)).build())
+            .get(FunctionObjectBuilder::new(&realm, super::on_this(get)).build())
             .enumerable(true)
             .configurable(true);
         if let Some(set) = set {
-            d = d.set(FunctionObjectBuilder::new(&realm, NativeFunction::from_fn_ptr(set)).build());
+            d = d.set(FunctionObjectBuilder::new(&realm, super::on_this(set)).build());
         }
         p.define_property_or_throw(JsString::from(name), d, ctx)?;
     }
@@ -664,7 +664,7 @@ pub(crate) fn install_attrs(ctx: &mut Context, document: &JsObject) -> JsResult<
     ];
     let mut native = ObjectInitializer::new(ctx);
     for (name, f) in natives {
-        native.function(NativeFunction::from_fn_ptr(f), JsString::from(name), 1);
+        native.function(super::on_arg(f), JsString::from(name), 1);
     }
     let native = native.build();
     shim.call(&JsValue::undefined(), &[document.clone().into(), native.into()], ctx).map(drop)

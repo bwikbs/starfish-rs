@@ -277,17 +277,17 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
     let svg = JsArray::from_iter(svg, ctx);
     let native = ObjectInitializer::new(ctx)
         .function(
-            NativeFunction::from_fn_ptr(super::event::add_event_listener),
+            super::on_this(super::event::add_event_listener),
             js_string!("addEventListener"),
             2,
         )
         .function(
-            NativeFunction::from_fn_ptr(super::event::remove_event_listener),
+            super::on_this(super::event::remove_event_listener),
             js_string!("removeEventListener"),
             2,
         )
         .function(
-            NativeFunction::from_fn_ptr(super::event::dispatch_event),
+            super::on_this(super::event::dispatch_event),
             js_string!("dispatchEvent"),
             1,
         )

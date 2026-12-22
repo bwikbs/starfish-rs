@@ -6,7 +6,7 @@
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::object::builtins::JsArray;
-use boa_engine::{js_string, Context, JsResult, JsString, JsValue, NativeFunction, Source};
+use boa_engine::{js_string, Context, JsResult, JsString, JsValue, Source};
 use starfish_style::serialize::{self, Used};
 use starfish_style::{ComputedStyle, Display, Float, Position, PseudoElement};
 
@@ -28,8 +28,8 @@ pub(crate) fn install(ctx: &mut Context) {
         let names: Vec<JsValue> = serialize::PROPERTIES.iter().map(|p| JsString::from(p.0).into()).collect();
         let names = JsArray::from_iter(names, ctx);
         let native = ObjectInitializer::new(ctx)
-            .function(NativeFunction::from_fn_ptr(value), js_string!("value"), 3)
-            .function(NativeFunction::from_fn_ptr(pseudo), js_string!("pseudo"), 1)
+            .function(super::on_arg(value), js_string!("value"), 3)
+            .function(super::on_arg(pseudo), js_string!("pseudo"), 1)
             .property(js_string!("names"), names, Attribute::all())
             .build();
         shim.call(&JsValue::undefined(), &[native.into()], ctx).map(drop)

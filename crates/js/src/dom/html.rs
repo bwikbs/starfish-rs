@@ -24,18 +24,18 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
     let native = ObjectInitializer::new(ctx)
         .property(js_string!("localStorage"), local, Attribute::all())
         .property(js_string!("sessionStorage"), session, Attribute::all())
-        .function(NativeFunction::from_fn_ptr(submit), js_string!("submit"), 1)
-        .function(NativeFunction::from_fn_ptr(super::handler::get), js_string!("handler"), 2) // E108-M2
-        .function(NativeFunction::from_fn_ptr(super::handler::set), js_string!("setHandler"), 3)
+        .function(super::on_arg(submit), js_string!("submit"), 1)
+        .function(super::on_arg(super::handler::get), js_string!("handler"), 2) // E108-M2
+        .function(super::on_arg(super::handler::set), js_string!("setHandler"), 3)
         .property(js_string!("handlers"), handlers, Attribute::all())
         .function(NativeFunction::from_fn_ptr(on_toggle), js_string!("onToggle"), 1) // E108-M5
-        .function(NativeFunction::from_fn_ptr(top_layer), js_string!("topLayer"), 2)
-        .function(NativeFunction::from_fn_ptr(inert), js_string!("inert"), 1)
-        .function(NativeFunction::from_fn_ptr(reset), js_string!("reset"), 1) // E114-M3
-        .function(NativeFunction::from_fn_ptr(version), js_string!("version"), 1) // E123-M1
+        .function(super::on_arg(top_layer), js_string!("topLayer"), 2)
+        .function(super::on_arg(inert), js_string!("inert"), 1)
+        .function(super::on_arg(reset), js_string!("reset"), 1) // E114-M3
+        .function(super::on_arg(version), js_string!("version"), 1) // E123-M1
         .function(NativeFunction::from_fn_ptr(named), js_string!("named"), 2) // E144-M6
         .function(
-            NativeFunction::from_fn_ptr(indeterminate),
+            super::on_arg(indeterminate),
             js_string!("indeterminate"),
             2,
         )
