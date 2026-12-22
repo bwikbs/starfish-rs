@@ -829,7 +829,9 @@ fn wake(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let host = ctx.realm().host_defined();
     if let Some(reg) = host.get::<Registry>() {
         let more = more.transpose()?.is_some_and(|v| v.to_boolean());
-        reg.waits.borrow_mut().script |= more;
+        let mut w = reg.waits.borrow_mut();
+        w.script |= more || w.heard; // which only `due` asks for
+        drop(w);
         reg.arm(ctx);
     }
     Ok(JsValue::undefined())
@@ -1781,6 +1783,15 @@ mod e100_tests {
                   setTimeout(() => b.addEventListener('animationiteration', (e) =>
                     console.log(e.elapsedTime), { once: true }), 900);";
         assert_eq!(styled(css, js), "1.2");
+        // And one that comes while an event is on its way.
+        let css = format!("{css} #t {{ width: 0; transition: width .4s linear }}");
+        let js = "t.innerHTML = '<b></b>'; const [b] = t.children; t.offsetTop; const log = [];
+                  setTimeout(() => { t.style.width = '9px';
+                    for (const e of ['transitionrun', 'transitionend', 'animationiteration'])
+                      document.addEventListener(e, () => log.push(performance.now()));
+                    b.getAnimations() }, 50);
+                  setTimeout(() => console.log(log.join()), 900);";
+        assert_eq!(styled(&css, js), "50,400,450,800");
     }
 
     /// The outcome of the scripts on a page with a style sheet.
