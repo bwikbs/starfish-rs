@@ -7894,5 +7894,21 @@ mod tests {
         assert_eq!(parts_of(html, css, "b"), below);
         assert_eq!(parts_of(html, css, "m")[0].3, 70.0);
     }
+
+    /// E142-M4: a relatively positioned float moves; what is beside it does not.
+    #[test]
+    fn a_float_is_relatively_positioned() {
+        let (doc, t) = build(
+            "<div id='p'><div id='a'></div><div id='b'></div></div>",
+            "body{margin:0} #p{height:80px} #a,#b{float:left;width:30px;height:10px} \
+             #a{position:relative;left:5px;top:calc(50% - 10px)}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let at = |id| {
+            let c = box_for(&root, find_id(&doc, id)).unwrap().dimensions.content;
+            (c.x, c.y)
+        };
+        assert_eq!((at("a"), at("b")), ((5.0, 30.0), (30.0, 0.0)));
+    }
 }
 

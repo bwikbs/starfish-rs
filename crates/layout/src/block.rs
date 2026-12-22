@@ -1143,7 +1143,10 @@ pub(crate) fn layout_block_children(
                         Float::Right => FloatSide::Right,
                         _ => FloatSide::Left,
                     };
-                    let mb = child.dimensions.margin_box();
+                    let mut mb = child.dimensions.margin_box();
+                    let cbw = d.content.width;
+                    let by = relative_offset(&cstyle, cbw, child.cb_height, child.cb_rtl);
+                    (mb.x, mb.y) = (mb.x - by.0, mb.y - by.1); // E142-M4
                     child_floats.add(side, mb, shape_outside_of(&cstyle), cstyle.shape_margin);
                     continue;
                 }
@@ -1404,7 +1407,7 @@ pub(crate) fn place_float(
             let cur_mb = child.dimensions.margin_box();
             translate_box(child, x - cur_mb.x, y - cur_mb.y);
             floats.add(side, child.dimensions.margin_box(), shape_outside_of(cstyle), cstyle.shape_margin);
-            return;
+            break;
         }
         // Drop below the nearest float bottom and retry.
         let next = floats.next_bottom(y);
@@ -1417,10 +1420,13 @@ pub(crate) fn place_float(
             let cur_mb = child.dimensions.margin_box();
             translate_box(child, x - cur_mb.x, y - cur_mb.y);
             floats.add(side, child.dimensions.margin_box(), shape_outside_of(cstyle), cstyle.shape_margin);
-            return;
+            break;
         }
         y = next.unwrap_or(y);
     }
+    // E142-M4: `position: relative` moves it after that, not the space it takes.
+    let (dx, dy) = relative_offset(cstyle, cbw, child.cb_height, child.cb_rtl);
+    translate_box(child, dx, dy);
 }
 
 fn clear_sides(clear: Clear) -> Option<ClearSides> {
