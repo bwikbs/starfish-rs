@@ -24,6 +24,7 @@ mod selection; // E101-M2
 pub mod serialize; // E108-M3
 pub mod shorthands; // E108-M3
 mod supports;
+mod space; // E148-M1
 mod svg; // E137-M1
 mod ua;
 
@@ -63,6 +64,9 @@ pub use computed::{
 };
 pub use computed::RestyleDamage; // E103-M1
 pub use svg::SvgValue; // E137-M1
+pub use space::sin_cos; // E148-M5
+pub use space::{from_2d, matrix4, mul4, perspective4, to_2d, translate4}; // E148-M1
+pub use space::{Mat4, Space, SpaceFn, TransformBox, IDENTITY4};
 pub use computed::{REFLOW_FIELDS, REPAINT_FIELDS}; // E103-M2
 pub use computed::AS_STORED; // E108-M9
 pub use computed::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
@@ -6598,114 +6602,59 @@ mod tests {
         );
     }
 
-    // E45-M2: 3D transform functions flattened to 2D `TransformFn`.
+    // E148-M1: a 3D function is kept as one, unless it stays in the plane.
     #[test]
-    fn transform_3d_flatten() {
-        // rotateY(60deg) → Scale(cos60=0.5, 1).
-        match xform("<div>x</div>", "div { transform: rotateY(60deg) }", "div").as_slice() {
-            [TransformFn::Scale(sx, sy)] => {
-                assert!((sx - 0.5).abs() < 1e-3, "sx={sx}");
-                assert!((sy - 1.0).abs() < 1e-3, "sy={sy}");
-            }
-            o => panic!("{o:?}"),
+    fn transform_functions_in_space() {
+        let all = |v: &str| xform("<div>x</div>", &format!("div {{ transform: {v} }}"), "div");
+        let one = |v: &str| match all(v).as_slice() {
+            [f] => *f,
+            o => panic!("{v}: {o:?}"),
+        };
+        let px = LengthPct::Px;
+        let turn = std::f32::consts::FRAC_PI_2;
+        for (v, want) in [
+            ("rotateX(90deg)", SpaceFn::Rotate([1.0, 0.0, 0.0], turn)),
+            ("rotateY(.25turn)", SpaceFn::Rotate([0.0, 1.0, 0.0], turn)),
+            ("rotate3d(1, 2, 3, 90deg)", SpaceFn::Rotate([1.0, 2.0, 3.0], turn)),
+            ("translate3d(1px, 2px, 5px)", SpaceFn::Translate(px(1.0), px(2.0), 5.0)),
+            ("translateZ(5px)", SpaceFn::Translate(px(0.0), px(0.0), 5.0)),
+            ("scale3d(2, 3, calc(2 * 2))", SpaceFn::Scale(2.0, 3.0, 4.0)),
+            ("perspective(500px)", SpaceFn::Perspective(500.0)),
+        ] {
+            assert_eq!(one(v), TransformFn::Space(want), "{v}");
         }
-        // rotateX(60deg) → Scale(1, cos60=0.5).
-        match xform("<div>x</div>", "div { transform: rotateX(60deg) }", "div").as_slice() {
-            [TransformFn::Scale(sx, sy)] => {
-                assert!((sx - 1.0).abs() < 1e-3, "sx={sx}");
-                assert!((sy - 0.5).abs() < 1e-3, "sy={sy}");
-            }
-            o => panic!("{o:?}"),
-        }
-        // rotateZ(90deg) == rotate(90deg) → Rotate(~PI/2).
-        match xform("<div>x</div>", "div { transform: rotateZ(90deg) }", "div").as_slice() {
-            [TransformFn::Rotate(r)] => {
-                assert!((r - std::f32::consts::FRAC_PI_2).abs() < 1e-3, "r={r}")
-            }
-            o => panic!("{o:?}"),
-        }
-        // translate3d(10px,20px,5px) → Translate(10,20).
-        assert_eq!(
-            xform(
-                "<div>x</div>",
-                "div { transform: translate3d(10px,20px,5px) }",
-                "div"
+        for (v, want) in [
+            ("rotateZ(90deg)", TransformFn::Rotate(turn)),
+            ("rotate3d(0, 0, 2, 90deg)", TransformFn::Rotate(turn)),
+            ("translate3d(10px, 20px, 0)", TransformFn::Translate(px(10.0), px(20.0))),
+            ("scale3d(2, 3, 1)", TransformFn::Scale(2.0, 3.0)),
+            (
+                "matrix3d(1,0,0,0, 0,1,0,0, 0,0,1,0, 7,8,0,1)",
+                TransformFn::Matrix([1.0, 0.0, 0.0, 1.0, 7.0, 8.0]),
             ),
-            vec![TransformFn::Translate(LengthPct::Px(10.0), LengthPct::Px(20.0))]
-        );
-        // scale3d(2,3,4) → Scale(2,3).
-        assert_eq!(
-            xform("<div>x</div>", "div { transform: scale3d(2,3,4) }", "div"),
-            vec![TransformFn::Scale(2.0, 3.0)]
-        );
-        // translateZ(5px) → identity Translate(0,0).
-        assert_eq!(
-            xform("<div>x</div>", "div { transform: translateZ(5px) }", "div"),
-            vec![TransformFn::Translate(LengthPct::Px(0.0), LengthPct::Px(0.0))]
-        );
-        // scaleZ(4) → identity Scale(1,1).
-        assert_eq!(
-            xform("<div>x</div>", "div { transform: scaleZ(4) }", "div"),
-            vec![TransformFn::Scale(1.0, 1.0)]
-        );
-        // perspective(500px) → identity Scale(1,1) (M2 ignores it).
-        assert_eq!(
-            xform("<div>x</div>", "div { transform: perspective(500px) }", "div"),
-            vec![TransformFn::Scale(1.0, 1.0)]
-        );
-        // matrix3d(...) → 2D affine [m0,m1,m4,m5,m12,m13].
-        assert_eq!(
-            xform(
-                "<div>x</div>",
-                "div { transform: matrix3d(1,0,0,0, 0,1,0,0, 0,0,1,0, 7,8,0,1) }",
-                "div"
-            ),
-            vec![TransformFn::Matrix([1.0, 0.0, 0.0, 1.0, 7.0, 8.0])]
-        );
+        ] {
+            assert_eq!(one(v), want, "{v}");
+        }
+        // One bad function makes the declaration invalid.
+        assert!(all("translateZ(5%) rotate(1deg)").is_empty());
     }
 
-    // E45-M2: rotate3d axis-dominant flattening.
+    // E148-M1: the properties around `transform`.
     #[test]
-    fn transform_rotate3d_axes() {
-        // ~z axis → Rotate(a).
-        match xform(
+    fn perspective_and_third_values() {
+        let (doc, t) = style(
             "<div>x</div>",
-            "div { transform: rotate3d(0,0,1,90deg) }",
-            "div",
-        )
-        .as_slice()
-        {
-            [TransformFn::Rotate(r)] => {
-                assert!((r - std::f32::consts::FRAC_PI_2).abs() < 1e-3, "r={r}")
-            }
-            o => panic!("{o:?}"),
-        }
-        // ~x axis → rotateX flatten: Scale(1, cos60).
-        match xform(
-            "<div>x</div>",
-            "div { transform: rotate3d(1,0,0,60deg) }",
-            "div",
-        )
-        .as_slice()
-        {
-            [TransformFn::Scale(sx, sy)] => {
-                assert!((sx - 1.0).abs() < 1e-3 && (sy - 0.5).abs() < 1e-3, "{sx},{sy}")
-            }
-            o => panic!("{o:?}"),
-        }
-        // ~y axis → rotateY flatten: Scale(cos60, 1).
-        match xform(
-            "<div>x</div>",
-            "div { transform: rotate3d(0,1,0,60deg) }",
-            "div",
-        )
-        .as_slice()
-        {
-            [TransformFn::Scale(sx, sy)] => {
-                assert!((sx - 0.5).abs() < 1e-3 && (sy - 1.0).abs() < 1e-3, "{sx},{sy}")
-            }
-            o => panic!("{o:?}"),
-        }
+            "div { perspective: 500px; perspective-origin: left 10px; scale: 1 2 3;
+                   transform-origin: right 10px 20px; translate: 1px 2px 3px;
+                   rotate: x 90deg; transform-box: fill-box }",
+        );
+        let c = t.computed(find(&doc, "div"));
+        assert_eq!(c.perspective(), Some(500.0));
+        let v = |n| serialize::value(c, None, n).unwrap_or_default();
+        assert_eq!(v("perspective-origin"), "0% 10px");
+        assert_eq!(v("transform-origin"), "100% 10px 20px");
+        assert_eq!([v("translate"), v("rotate"), v("scale")], ["1px 2px 3px", "x 90deg", "1 2 3"]);
+        assert_eq!(v("transform-box"), "fill-box");
     }
 
     #[test]
@@ -6730,9 +6679,7 @@ mod tests {
     fn transform_none_and_bad_fn() {
         let (doc, t) = style("<div>x</div>", "div { transform: none }");
         assert!(t.computed(find(&doc, "div")).transform.is_empty());
-        // unknown function → skipped → empty → leaves initial (empty).
-        // (`perspective` now flattens to identity in E45-M2, so use only
-        // genuinely-unknown functions here.)
+        // unknown function → invalid → leaves initial (empty).
         let (doc2, t2) = style("<div>x</div>", "div { transform: foo(1) bar(2) }");
         assert!(t2.computed(find(&doc2, "div")).transform.is_empty());
     }
@@ -6764,17 +6711,17 @@ mod tests {
             Some(r) => assert!((r - 45.0f32.to_radians()).abs() < 1e-3, "{r}"),
             None => panic!("expected rotate"),
         }
-        // axis z form keeps the angle; x/y forms flatten to 0 in M1.
+        // axis z form keeps the angle.
         let (doc2, t2) = style("<div>x</div>", "div { rotate: z 90deg }");
         match t2.computed(find(&doc2, "div")).individual_transform.as_deref().unwrap().rotate {
             Some(r) => assert!((r - std::f32::consts::FRAC_PI_2).abs() < 1e-3, "{r}"),
             None => panic!("expected rotate"),
         }
-        let (doc3, t3) = style("<div>x</div>", "div { rotate: x 90deg }");
-        assert_eq!(
-            t3.computed(find(&doc3, "div")).individual_transform.as_deref().unwrap().rotate,
-            Some(0.0)
-        );
+        // E148-M1: another axis is kept.
+        let (doc3, t3) = style("<div>x</div>", "div { rotate: 90deg 0 1 0 }");
+        let own = t3.computed(find(&doc3, "div")).individual_transform.as_deref().unwrap();
+        let turn = std::f32::consts::FRAC_PI_2;
+        assert_eq!((own.rotate, own.rotate_axis), (Some(turn), Some([0.0, 1.0, 0.0])));
     }
 
     #[test]
