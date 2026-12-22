@@ -8026,6 +8026,17 @@ mod tests {
         assert_eq!(parts_of(html, css, "m")[0].3, 70.0);
     }
 
+    /// E142-M3: the search for the height of the columns ends also where a step is
+    /// less than such a number can show, and columns in columns in columns are not
+    /// laid out many times for each level.
+    #[test]
+    fn huge_and_deep_columns_end() {
+        let css = "#a{height:12345678901234px} #b{height:12345678901234px}";
+        assert_eq!(parts_of("<div id='m'><p id='a'></p><p id='b'></p></div>", css, "b").len(), 1);
+        let deep = format!("{}x{}", "<div class='c'>".repeat(40), "</div>".repeat(40));
+        assert_eq!(text_lines(&deep, ".c{columns:2}").len(), 1);
+    }
+
     /// E142-M5: what is contained counts for no size, `inline-size` for no width;
     /// a table keeps the size of its content.
     #[test]
