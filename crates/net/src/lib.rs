@@ -8,7 +8,7 @@
 //! `HttpLoader` (E3-M2) and a scheme-routing composite slot in without any
 //! trait change — every consumer takes `&dyn ResourceLoader`.
 
-pub use url::Url;
+pub use url::{quirks, Url}; // E147-M6: `quirks`
 
 mod blob_store; // E98-M4
 mod cache;

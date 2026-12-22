@@ -432,3 +432,39 @@ fn frames_and_workers_have_modules() {
     let want = ["frame,1,true", "page 1", "worker failed error", "worker,1,1,hi,function,true"];
     assert_eq!(got, want);
 }
+
+/// E147-M6: the routers of bundled apps set the parts of a `URL` and read its params.
+#[test]
+fn urls_and_their_params_follow_each_other() {
+    let site = Site::new(|_, _| vec![]);
+    let got = site.lines(
+        "<script>const u = new URL('../b?x=1#h', 'http://u:p@h:81/a/c/d'); \
+            const p = u.searchParams;\
+         u.pathname = '/new path'; u.hash = ''; u.port = '80'; u.protocol = 'https'; \
+         console.log(u.href, u.port, u.username);\
+         p.append('y', 'a b'); p.set('x', '2'); console.log(u.search, u.searchParams === p, \
+         p.size);\
+         u.search = '?q=1&q=2&a=3'; p.delete('q', '1'); p.sort(); \
+         console.log([...p].join(';'), String(u.search));\
+         u.host = 'other:9'; u.port = 'bad'; try { u.href = 'no'; \
+         } catch (e) { console.log(e.name, JSON.stringify(u)); }\
+         console.log(String(new URLSearchParams({ a: 1, b: 'x&y' })), \
+         String(new URLSearchParams([['k', 'v'], ['k', '#']])),\
+           new URLSearchParams('?a=1').has('a', '2'), URL.canParse('x'), URL.parse('/z', \
+           'http://h').pathname);\
+         for (const bad of [[1], [['a']]]) try { new URLSearchParams(bad); \
+         } catch (e) { console.log(e.name); }</script>",
+    );
+    assert_eq!(
+        got,
+        [
+            "https://u:p@h/new%20path?x=1  u",
+            "?x=2&y=a+b true 2",
+            "a,3;q,2 ?a=3&q=2",
+            "TypeError \"https://u:p@other:9/new%20path?a=3&q=2\"",
+            "a=1&b=x%26y k=v&k=%23 false false /z",
+            "TypeError",
+            "TypeError",
+        ]
+    );
+}
