@@ -39,7 +39,7 @@ pub use counters::{format_counter, CounterStyleData, CounterStyleKind, CounterSy
 pub use grid::{LineName, ListPart, NamedLine}; // E108-M7
 pub use computed::{
     ContentSize, AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
-    BgGeometryBox,
+    BgGeometryBox, Break,
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
     BorderImageSlice, BorderImageWidth,
@@ -48,7 +48,7 @@ pub use computed::{
     ContentVisibility, Direction, Display, Easing, EmphasisMark, EmphasisShape,
     FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
     FontVariantLigatures, FontVariantNumeric, FontWeight, GradientStop, GradientStopPos,
-    AutoRepeatKind, GridAutoRepeat, GridLine,
+    AutoRepeatKind, GridAutoRepeat, GridLine, SubgridLines,
     GridPlacement, Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm,
     JustifyContent, Length, LengthPct,
     LineHeight, LinearGradient, ListStylePosition, ListStyleType, MaskComposite,
@@ -58,6 +58,7 @@ pub use computed::{
     TextDecorationLine, UnderlinePosition, DecorationPaint, TextDecorationStyle, TextJustify, TextOrientation, TextOverflow, TextShadow,
     TextTransform, TextWrap,
     TrackSize, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak, LineBreak,
+    TextSpacingTrim, // E140-M2
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 pub use computed::RestyleDamage; // E103-M1
@@ -2826,6 +2827,22 @@ mod tests {
         assert_eq!(t2.computed(find_id(&d2, "f")).color, black());
     }
 
+    /// E140-M2: `font-variant-east-asian`, `text-spacing-trim`, and the features of
+    /// a mark of half width.
+    #[test]
+    fn east_asian_features() {
+        let of = |css: &str| {
+            let (d, t) = style("<p>x</p>", &format!("p {{ {css} }}"));
+            t.computed(find(&d, "p")).clone()
+        };
+        let s = of("font-variant-east-asian: ruby full-width jis78; text-spacing-trim: trim-both");
+        let tags = |half| s.run_features(half).iter().map(|f| f.0).collect::<Vec<_>>();
+        assert_eq!(tags(false), [*b"jp78", *b"fwid", *b"ruby"]);
+        assert_eq!(tags(true)[3..], [*b"halt", *b"vhal"]);
+        assert_eq!(s.text_spacing_trim, TextSpacingTrim::TrimBoth);
+        assert!(of("font-variant-east-asian: jis78 jis83").run_features(false).is_empty());
+    }
+
     #[test]
     fn lang_pseudo_matches_prefix() {
         let (d, t) = style(
@@ -4465,6 +4482,9 @@ mod tests {
         assert_eq!(font_p("p { font: calc(10px + 5px) serif }").font_size, 15.0);
         // An `em` line-height resolves against the shorthand's size.
         assert_eq!(font_p("p { font: 20px/1.5em serif }").line_height, LineHeight::Px(30.0));
+        // E141-M2: of the element's own size.
+        let s = font_p("p { font: 20px/1.5em serif; font-size: 40px }");
+        assert_eq!(s.line_height, LineHeight::Px(60.0));
         assert_eq!(font_p("p { --f: bold 20px serif; font: var(--f) }").font_size, 20.0);
     }
 
@@ -5248,12 +5268,12 @@ mod tests {
             (1.0, 1.0, Length::Auto)
         );
 
-        // single number = grow; omitted basis defaults to 0.
+        // single number = grow; omitted basis defaults to 0%.
         let (doc3, t3) = style("<div>x</div>", "div { flex: 1 }");
         let d3 = t3.computed(find(&doc3, "div"));
         assert_eq!(
             (d3.flex_grow, d3.flex_shrink, d3.flex_basis.clone()),
-            (1.0, 1.0, Length::Px(0.0))
+            (1.0, 1.0, Length::Percent(0.0))
         );
 
         let (doc4, t4) = style("<div>x</div>", "div { flex: 2 3 40px }");
@@ -5278,7 +5298,7 @@ mod tests {
 
         let (doc3, t3) = style("<div>x</div>", "div { column-gap: 12px }");
         let d3 = t3.computed(find(&doc3, "div"));
-        assert_eq!(d3.row_gap, Length::Px(0.0));
+        assert_eq!(d3.row_gap, Length::Auto); // `normal`
         assert_eq!(d3.column_gap, Length::Px(12.0));
     }
 
@@ -5352,6 +5372,38 @@ mod tests {
         // default.
         let (doc3, t3) = style("<div>x</div>", "div { color: red }");
         assert_eq!(t3.computed(find(&doc3, "div")).column_span, ColumnSpan::None);
+    }
+
+    // E142-M1
+    #[test]
+    fn overflow_clip_margin_parsing() {
+        let of = |v: &str| {
+            let (doc, t) = style("<div>x</div>", &format!("div {{ overflow-clip-margin: {v} }}"));
+            t.computed(find(&doc, "div")).overflow_clip_margin
+        };
+        assert_eq!(of("3px"), (BgGeometryBox::PaddingBox, 3.0));
+        assert_eq!(of("-2px content-box"), (BgGeometryBox::ContentBox, -2.0));
+        assert_eq!(of("border-box"), (BgGeometryBox::BorderBox, 0.0));
+        for wrong in ["margin-box", "1px 2px", "border-box content-box", "10%"] {
+            assert_eq!(of(wrong), (BgGeometryBox::PaddingBox, 0.0), "{wrong}");
+        }
+    }
+
+    // E142-M3
+    #[test]
+    fn break_parsing() {
+        let of = |css: &str| {
+            let (doc, t) = style("<div><p>x</div>", &format!("div {{ {css} }}"));
+            let (d, p) = (t.computed(find(&doc, "div")), t.computed(find(&doc, "p")));
+            (d.breaks, (p.orphans, p.widows), p.breaks)
+        };
+        let auto = (Break::Auto, Break::Auto, Break::Auto);
+        assert_eq!(of(""), (auto, (2, 2), auto));
+        let css = "break-before:column;break-after:avoid;page-break-inside:avoid;\
+                   orphans:3;widows:0";
+        assert_eq!(of(css), ((Break::Column, Break::Avoid, Break::Avoid), (3, 2), auto));
+        assert_eq!(of("-webkit-column-break-before:always").0 .0, Break::Column);
+        assert_eq!(of("break-inside:column;break-after:nonsense").0, auto);
     }
 
     // E66-M3: `column-fill: balance | auto`.
@@ -6021,7 +6073,7 @@ mod tests {
         let p = t.computed(find(&doc, "p"));
         assert_eq!(p.flex_grow, 0.0);
         assert_eq!(p.align_items, AlignItems::Normal);
-        assert_eq!(p.row_gap, Length::Px(0.0));
+        assert_eq!(p.row_gap, Length::Auto);
         assert_ne!(p.display, Display::Flex);
     }
 

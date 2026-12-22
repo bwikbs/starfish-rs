@@ -27,11 +27,12 @@ mod rects;
 mod table;
 pub use pin::{pin, unpin}; // E108-M8
 pub use rects::{transform_matrix, transform_of, untransform, Rects}; // E108-M7
+use rects::{concat, transformed, Matrix};
 pub use table::BorderLine; // E108-M7
 mod tracks;
 
 use starfish_dom::{Document, NodeKind};
-use starfish_style::{Overflow, Overflows, StyledTree};
+use starfish_style::{BgGeometryBox, ContentVisibility, Display, Overflow, Overflows, StyledTree};
 #[cfg(test)]
 use starfish_style::Viewport;
 
@@ -102,8 +103,52 @@ impl LayoutBox {
         match self.window {
             Some(root) if root == self.style.node() => Overflows::VISIBLE,
             Some(root) if of(styled.get(root)).visible() => Overflows::VISIBLE,
-            _ => of(self.own_style(styled)),
+            _ => match of(self.own_style(styled)) {
+                // E142-M1: paint containment clips what `overflow` does not
+                // (CSS Contain 2 §3.4).
+                o if !o.scrolls() && self.contained(styled).1 => {
+                    Overflows { x: Overflow::Clip, y: Overflow::Clip }
+                }
+                o => o,
+            },
         }
+    }
+
+    /// E142-M1: whether the box has layout and paint containment, of `contain` or
+    /// of `content-visibility`; a box they have no effect on has none.
+    pub fn contained(&self, styled: &StyledTree) -> (bool, bool) {
+        let boxed = !matches!(self.kind, BoxKind::InlineBox | BoxKind::TextRun | BoxKind::LineBox);
+        self.own_style(styled).filter(|_| boxed).map_or((false, false), |s| {
+            let part = s.display.is_row_group() || s.display == Display::TableRow;
+            let both = s.content_visibility != ContentVisibility::Visible;
+            (!part && (both || s.contain_layout), !part && (both || s.contain_paint))
+        })
+    }
+
+    /// E142-M1: what `overflow` cuts at (CSS Overflow 3 §3.2): the padding box, or
+    /// what `overflow-clip-margin` makes of it. It makes no scroll container larger.
+    pub fn clip_edge(&self, styled: &StyledTree) -> Rect {
+        let (d, own) = (&self.dimensions, self.overflow(styled));
+        let pad = d.padding_box();
+        let style = self.own_style(styled).filter(|_| !own.visible());
+        let margin = style.map(|s| s.overflow_clip_margin);
+        let Some((edge, by)) = margin.filter(|&m| m != (BgGeometryBox::PaddingBox, 0.0)) else {
+            return pad;
+        };
+        let edge = match edge {
+            BgGeometryBox::BorderBox if own.scrolls() => return pad,
+            BgGeometryBox::BorderBox => d.border_box(),
+            BgGeometryBox::ContentBox => d.content,
+            _ => pad,
+        };
+        let edge = edge.expanded_by(&EdgeSizes { top: by, right: by, bottom: by, left: by });
+        if !own.scrolls() {
+            return edge;
+        }
+        let (x, y) = (edge.x.max(pad.x), edge.y.max(pad.y));
+        let width = (edge.x + edge.width).min(pad.x + pad.width) - x;
+        let height = (edge.y + edge.height).min(pad.y + pad.height) - y;
+        Rect { x, y, width: width.max(0.0), height: height.max(0.0) }
     }
 
     /// The `scrollWidth` and `scrollHeight` of the box: how far what is in it
@@ -111,7 +156,7 @@ impl LayoutBox {
     pub fn scroll_extent(&self, styled: &StyledTree) -> (f32, f32) {
         let pad = self.dimensions.padding_box();
         let mut to = (pad.x + pad.width, pad.y + pad.height);
-        self.reach(styled, self.holds(styled), &mut to);
+        self.reach(styled, self.holds(styled), None, &mut to);
         // A scroll container's end padding comes after what flows in it.
         if self.overflow(styled).scrolls() {
             let flows = |c: &&LayoutBox| c.style(styled).is_some_and(boxtree::is_normal_flow);
@@ -133,7 +178,7 @@ impl LayoutBox {
         let margin = self.dimensions.margin_box();
         let mut to = (min.0, min.1.max(margin.y + margin.height));
         // The root's own `overflow` is the window's.
-        self.reach(styled, (true, false), &mut to);
+        self.reach(styled, (true, false), None, &mut to);
         to
     }
 
@@ -151,10 +196,15 @@ impl LayoutBox {
 
     /// Grow `to` to the right and bottom of everything in the box that it
     /// would scroll to; `held`: an ancestor up to it is the containing
-    /// block of absolutely positioned boxes, of fixed ones.
-    // shortcut: transforms are not looked at; map the boxes when a page
-    // scrolls to what only a transform moved.
-    fn reach(&self, styled: &StyledTree, held: (bool, bool), to: &mut (f32, f32)) {
+    /// block of absolutely positioned boxes, of fixed ones. E142-M2: `m`: the
+    /// transforms around the box, below the scroll container.
+    fn reach(
+        &self,
+        styled: &StyledTree,
+        held: (bool, bool),
+        m: Option<Matrix>,
+        to: &mut (f32, f32),
+    ) {
         for c in &self.children {
             // A line, a text or an anonymous box borrows its element's style.
             let own = !matches!(c.kind, BoxKind::LineBox | BoxKind::AnonymousBlock | BoxKind::TextRun);
@@ -166,19 +216,30 @@ impl LayoutBox {
             }
             // E108-M6: a stuck box overflows from where it was (Chrome).
             let (sx, sy) = c.stuck;
-            let b = c.dimensions.border_box();
+            let m = match (m, transform_of(c, styled)) {
+                (Some(m), Some(own)) => Some(concat(m, own)),
+                (m, own) => own.or(m),
+            };
+            let seen_at = |r: Rect| m.map_or(r, |m| transformed(m, r));
+            let b = seen_at(c.dimensions.border_box());
             // An empty box overflows nothing.
             if b.width > 0.0 && b.height > 0.0 {
                 *to = (to.0.max(b.x - sx + b.width), to.1.max(b.y - sy + b.height));
             }
             let overflow = if own { c.overflow(styled) } else { Overflows::VISIBLE };
-            let (x, y) = (overflow.x == Overflow::Visible, overflow.y == Overflow::Visible);
-            if x || y {
+            // E142-M1: what overflows a box with layout containment is only seen.
+            if !overflow.scrolls() && !c.contained(styled).0 {
                 let holds = c.holds(styled);
                 let mut inner = (to.0 + sx, to.1 + sy);
-                c.reach(styled, (held.0 || holds.0, held.1 || holds.1), &mut inner);
-                let inner = (inner.0 - sx, inner.1 - sy);
-                *to = (if x { inner.0 } else { to.0 }, if y { inner.1 } else { to.1 });
+                c.reach(styled, (held.0 || holds.0, held.1 || holds.1), m, &mut inner);
+                let edge = seen_at(c.clip_edge(styled));
+                // E142-M1: what is clipped is scrolled to as far as it is seen.
+                let seen = |o, inner: f32, to: f32, edge: f32| match o {
+                    Overflow::Clip => to.max(inner.min(edge)),
+                    _ => inner,
+                };
+                to.0 = seen(overflow.x, inner.0, to.0 + sx, edge.x + edge.width) - sx;
+                to.1 = seen(overflow.y, inner.1, to.1 + sy, edge.y + edge.height) - sy;
             }
         }
     }
@@ -257,7 +318,11 @@ fn lay_out(
     };
 
     // E12-M1: one cache shared across this whole layout() pass (stack-local).
-    let mut cache = LayoutCache { measures: measures.into(), reuse: None };
+    let mut cache = LayoutCache {
+        viewport_height: vp.height,
+        measures: measures.into(),
+        ..Default::default()
+    };
     if let Some((prev, damaged)) = prev {
         // E103-M4
         let mut dirty = std::collections::HashSet::new();
@@ -314,7 +379,7 @@ fn lay_out(
     let html = root.style.node();
     let contained = |n| {
         styled.get(n).is_none_or(|s: &ComputedStyle| {
-            s.contain_size || s.contain_layout || s.contain_paint || s.display == starfish_style::Display::None
+            s.contains() || s.display == starfish_style::Display::None
         })
     };
     root.window = Some(html);
@@ -512,7 +577,7 @@ pub fn first_difference(a: &LayoutBox, b: &LayoutBox) -> Option<String> {
             b.style,
             b.text,
             b.dimensions,
-            b.subgrid_cols,
+            (&b.subgrid_cols, &b.subgrid_rows),
             b.initial_letter_scale,
             b.replaced_block,
             b.first_line,
@@ -6837,6 +6902,133 @@ mod tests {
         }
     }
 
+    /// E140-M2: each character 10px, 5px with `halt`: the lines of `#p`, each run
+    /// with its width.
+    fn trimmed_lines(html: &str, css: &str) -> Vec<String> {
+        struct Halt;
+        impl TextMeasurer for Halt {
+            fn measure(&self, text: &str, q: &FontQuery) -> f32 {
+                let halt = q.features.contains(&(*b"halt", 1));
+                text.chars().count() as f32 * if halt { 5.0 } else { 10.0 }
+            }
+        }
+        let css = format!("body{{margin:0}} #p{{margin:0;font-size:10px;{css}}}");
+        let (doc, t) = build(html, &css);
+        let root = layout(&doc, &t, 800.0, &Halt, &NoImages);
+        let run = |c: &LayoutBox| {
+            format!("{}{}", c.text().unwrap_or(""), c.dimensions().content.width)
+        };
+        line_boxes_of(&root, &doc, "p")
+            .iter()
+            .map(|l| l.children.iter().map(run).collect::<Vec<_>>().join(" "))
+            .collect()
+    }
+
+    #[test]
+    fn text_spacing_trim_between_marks() {
+        let lines = |text: &str, css| trimmed_lines(&format!("<div id=p>{text}</div>"), css);
+        assert_eq!(lines("国（（国", ""), ["国10 （10 （5 国10"]);
+        assert_eq!(lines("国））（国", ""), ["国10 ）5 ）10 （5 国10"]);
+        assert_eq!(lines("国）<b>（国</b>", ""), ["国）20 （5 国10"]);
+        assert_eq!(lines("国） （国", "").join(""), "国）20 （国20");
+        for css in ["text-spacing-trim:space-all", "font-feature-settings:'palt'"] {
+            assert_eq!(lines("国）（国", css), ["国）20 （国20"]);
+        }
+        assert_eq!(lines("国（国", "text-spacing-trim:trim-all"), ["国10 （5 国10"]);
+        // By the language: a colon closes in Simplified Chinese alone.
+        assert_eq!(lines("国：・", ""), ["国：・30"]);
+        let zh = trimmed_lines("<div id=p lang=zh-Hans>国：・</div>", "");
+        assert_eq!(zh, ["国10 ：5 ・10"]);
+    }
+
+    #[test]
+    fn text_spacing_trim_at_line_ends() {
+        let lines = |text: &str, css| trimmed_lines(&format!("<div id=p>{text}</div>"), css);
+        // The closing mark that does not fit is half width, the one that does is not.
+        assert_eq!(lines("国国）国", "width:25px"), ["国10 国10 ）5", "国10"]);
+        assert_eq!(lines("国国）国", "width:30px"), ["国10 国）20", "国10"]);
+        // An opening mark beside another one is full width again at the start of a line.
+        assert_eq!(lines("国）（国", "width:20px"), ["国）20", "（10 国10"]);
+        let first = "width:20px;text-spacing-trim:space-first";
+        assert_eq!(lines("（国（国", first), ["（国20", "（5 国10"]);
+        let start = "width:20px;text-spacing-trim:trim-start";
+        assert_eq!(lines("（国（国", start), ["（5 国10", "（5 国10"]);
+        assert_eq!(lines("国）", "text-spacing-trim:trim-both"), ["国10 ）5"]);
+        // `break-word` does not part a mark set on its own from its text.
+        let css = "width:30px;overflow-wrap:break-word";
+        assert_eq!(lines("国（（国", css), ["国10", "（10 （5 国10"]);
+    }
+
+    /// E140-M5, E140-M6, E140-M7: breaks inside of words, justified tabs.
+    #[test]
+    fn breaks_inside_words() {
+        let lines = |text: &str, css| trimmed_lines(&format!("<div id=p>{text}</div>"), css);
+        // After a hyphen, not before a digit.
+        assert_eq!(lines("ab-cd-ef", "width:60px"), ["ab-cd-60", "ef20"]);
+        assert_eq!(lines("ab-<b>cd</b>", "width:30px"), ["ab-30", "cd20"]);
+        assert_eq!(lines("ab-12", "width:30px"), ["ab-1250"]);
+        // A soft hyphen also at the start of a line, and beside an inline box.
+        assert_eq!(lines("abc&shy;def", "width:40px"), ["abc\u{2010}40", "def30"]);
+        assert_eq!(lines("<b>abc&shy;</b>def", "width:40px"), ["abc\u{2010}40", "def30"]);
+        assert_eq!(lines("abc&shy;def", "width:40px;hyphens:none"), ["abcdef60"]);
+        // Thai: a vowel stays with its letter.
+        assert_eq!(lines("กรุงเท", "width:30px"), ["กรุ30", "งเท30"]);
+        // The min-content width counts `anywhere`, not `break-word`.
+        assert_eq!(lines("abcd", "width:min-content;overflow-wrap:break-word"), ["abcd40"]);
+        assert_eq!(lines("abcd", "width:min-content;overflow-wrap:anywhere").len(), 4);
+    }
+
+    /// E140-M6: what is measured for a min-content width is not taken for the real
+    /// layout, where `break-word` breaks: a box is as high in a table as outside.
+    #[test]
+    fn min_content_measures_stay_apart() {
+        let word = "<div class=w>abcdefghijklmnopqrstuvwxyz</div>";
+        let inner = format!("<div class=r><div class=c>{word}</div></div>");
+        let css = "body,td{margin:0;padding:0} .w{width:50px;overflow-wrap:break-word;\
+                   font-size:10px;line-height:20px;flex:none} .g{display:grid} .r{display:flex}\
+                   .c{display:flex;flex-direction:column}";
+        let cases = [("g", word), ("r", word), ("c", word), ("r", &inner), ("g", &inner)];
+        for (class, content) in cases {
+            let one = |id| format!("<div id={id} class={class}>{content}</div>");
+            let html = format!("<table><td>{}</table>{}", one("in"), one("out"));
+            let (doc, t) = build(&html, css);
+            let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+            let height = |id| box_for(&root, find_id(&doc, id)).unwrap().dimensions.content.height;
+            assert_eq!((height("in"), height("out")), (120.0, 120.0), "{class}: {content}");
+        }
+        // The state is put back after a probe in a probe (that of the inline-block).
+        let text = "<i style='display:inline-block'>a b</i> <b>abcd</b>";
+        let lines = trimmed_lines(
+            &format!("<div id=p>{text}</div>"),
+            "width:min-content;overflow-wrap:break-word",
+        );
+        assert_eq!(lines.last().unwrap(), "abcd40");
+    }
+
+    #[test]
+    fn justify_leaves_what_is_before_a_tab() {
+        let css = "body{margin:0} #p{font-size:10px;width:105px;white-space:pre-wrap;\
+                   text-align:justify;tab-size:4}";
+        let (doc, t) = build("<div id=p>a b\tc d eeeeee</div>", css);
+        let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let line = &line_boxes_of(&root, &doc, "p")[0];
+        let xs: Vec<f32> = line.children.iter().map(|c| c.dimensions().content.x).collect();
+        assert_eq!(xs, [0.0, 20.0, 30.0, 40.0, 95.0]);
+    }
+
+    /// E140-M4: a vertical block without a height is one column, down which an
+    /// atomic inline takes its height.
+    #[test]
+    fn vertical_block_of_no_height_is_one_column() {
+        let html = "<div id=p>aa <img style='width:9px;height:30px'> bb</div>";
+        let (doc, t) = build(html, "body{margin:0} #p{writing-mode:vertical-lr;font-size:10px}");
+        let root = layout(&doc, &t, 800.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let lines = line_boxes_of(&root, &doc, "p");
+        assert_eq!(lines.len(), 1);
+        let ys: Vec<f32> = lines[0].children.iter().map(|c| c.dimensions().content.y).collect();
+        assert_eq!(ys, [0.0, 30.0, 70.0]);
+    }
+
     #[test]
     fn soft_hyphen_breaks_under_manual() {
         // "aaa\u{ad}bbb" after a leading word "x" lands on a non-empty line where
@@ -6859,7 +7051,7 @@ mod tests {
             .filter_map(|c| c.text().map(|s| s.to_string()))
             .collect();
         assert!(
-            texts.iter().any(|s| s == "aaa-"),
+            texts.iter().any(|s| s == "aaa\u{2010}"),
             "a piece ends with a hyphen: {texts:?}"
         );
         // The soft hyphen is never rendered.
@@ -7104,17 +7296,17 @@ mod tests {
 
     // E66-M3: `column-fill: auto` with a DEFINITE height fills column 0 to the
     // fill height before column 1 starts (sequential), so column 0 holds more
-    // than under balance. Five 20px children, column-count:2, height:60px.
+    // than under balance. Five 20px children, column-count:2, height:80px.
     #[test]
     fn multicol_column_fill_auto_fills_first_column() {
         let css = "body{margin:0} \
-             #mc{margin:0;width:220px;column-count:2;column-gap:20px;height:60px} \
-             #mc>div{margin:0;height:20px}";
+             #mc{margin:0;width:220px;column-count:2;column-gap:20px;height:80px} \
+             #mc>div{margin:0;height:20px;line-height:20px}";
         let html = "<html><body><div id='mc'>\
              <div id='a'>a</div><div id='b'>b</div><div id='c'>c</div>\
              <div id='d'>d</div><div id='e'>e</div></div></body></html>";
 
-        // column-fill: auto → sequential fill to 60px. col0={a,b,c}, col1={d,e}.
+        // column-fill: auto → sequential fill to 80px. col0={a,b,c,d}, col1={e}.
         let (doc, t) = build(html, &format!("{css} #mc{{column-fill:auto}}"));
         let root = layout(&doc, &t, 400.0, &DefaultMeasurer, &NoImages);
         let pos = |id: &str| {
@@ -7124,25 +7316,22 @@ mod tests {
         assert_eq!(pos("a"), (0.0, 0.0));
         assert_eq!(pos("b"), (0.0, 20.0));
         assert_eq!(pos("c"), (0.0, 40.0));
-        assert_eq!(pos("d"), (120.0, 0.0));
-        assert_eq!(pos("e"), (120.0, 20.0));
+        assert_eq!(pos("d"), (0.0, 60.0));
+        assert_eq!(pos("e"), (120.0, 0.0));
 
-        // column 0 holds 3 children, column 1 holds 2 — distinctly unbalanced.
-        // Under balance (target 50) col0 would hold only {a,b}.
         let (doc_b, t_b) = build(html, css);
         let root_b = layout(&doc_b, &t_b, 400.0, &DefaultMeasurer, &NoImages);
         let posb = |id: &str| {
             let bx = box_for(&root_b, find_id(&doc_b, id)).unwrap();
             (bx.dimensions.content.x, bx.dimensions.content.y)
         };
-        // balance: col0={a,b}(40), col1={c,d,e}(60).
-        assert_eq!(posb("c"), (120.0, 0.0));
+        // balance: col0={a,b,c}(60), col1={d,e}(40).
+        assert_eq!(posb("d"), (120.0, 0.0));
     }
 
-    // E66-M3 regression: `column-fill: auto` with AUTO height (no definite fill
-    // height) behaves exactly as balance — same positions.
+    // E142-M3: `column-fill: auto` with AUTO height: nothing ends the first column.
     #[test]
-    fn multicol_column_fill_auto_auto_height_is_balance() {
+    fn multicol_column_fill_auto_auto_height_is_one_column() {
         let html = "<html><body><div id='mc'>\
              <div id='a'>a</div><div id='b'>b</div>\
              <div id='c'>c</div><div id='d'>d</div></div></body></html>";
@@ -7156,11 +7345,10 @@ mod tests {
             let bx = box_for(&root, find_id(&doc, id)).unwrap();
             (bx.dimensions.content.x, bx.dimensions.content.y)
         };
-        // Identical to the balance regression case.
         assert_eq!(pos("a"), (0.0, 0.0));
         assert_eq!(pos("b"), (0.0, 30.0));
-        assert_eq!(pos("c"), (120.0, 0.0));
-        assert_eq!(pos("d"), (120.0, 30.0));
+        assert_eq!(pos("c"), (0.0, 60.0));
+        assert_eq!(pos("d"), (0.0, 90.0));
     }
 
     // --- E18-M3: vertical writing modes ---
@@ -7734,5 +7922,358 @@ mod tests {
         let td = box_for(&root, find_id(&doc, "t")).unwrap();
         assert_eq!(td.dimensions.content.width, 40.0);
     }
-}
 
+    /// E142-M1: what is scrolled to of a clipped box goes to its clip edge; of a
+    /// box with layout containment, to its border.
+    #[test]
+    fn clip_margin_and_containment_in_the_scrollable_overflow() {
+        let width = |css: &str| {
+            let (doc, t) = build(
+                "<div id='s'><div id='p'><div id='c'></div></div></div>",
+                &format!(
+                    "body{{margin:0}} #s{{width:100px;height:100px;overflow:hidden}} \
+                     #p{{width:80px;height:80px;{css}}} #c{{width:300px;height:10px}}"
+                ),
+            );
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            box_for(&root, find_id(&doc, "s")).unwrap().scroll_extent(&t).0
+        };
+        assert_eq!(width(""), 300.0);
+        assert_eq!(width("overflow:clip"), 100.0);
+        assert_eq!(width("overflow:clip;overflow-clip-margin:50px"), 130.0);
+        assert_eq!(width("contain:paint;overflow-clip-margin:border-box 30px"), 110.0);
+        assert_eq!(width("contain:layout"), 100.0);
+    }
+
+    /// E142-M2: a box is scrolled to where its transform puts it, with what is
+    /// in it; not to where it would be without.
+    #[test]
+    fn transforms_in_the_scrollable_overflow() {
+        let extent = |css: &str| {
+            let (doc, t) = build(
+                "<div id='s'><div id='p'><div id='c'></div></div></div>",
+                &format!(
+                    "body{{margin:0}} #s{{width:100px;height:100px;overflow:hidden}} \
+                     #p{{width:50px;height:50px;{css}}} #c{{width:60px;height:10px}}"
+                ),
+            );
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            box_for(&root, find_id(&doc, "s")).unwrap().scroll_extent(&t)
+        };
+        assert_eq!(extent("transform:translate(200px,300px)"), (260.0, 350.0));
+        let back = "position:absolute;margin-left:80px;transform:translateX(-80px)";
+        assert_eq!(extent(back), (100.0, 100.0));
+        assert_eq!(extent("transform-origin:0 0;transform:scale(3)"), (180.0, 150.0));
+    }
+
+    /// E142-M3: the x, y, width and height of the border boxes of `#id`.
+    fn parts_of(html: &str, css: &str, id: &str) -> Vec<(f32, f32, f32, f32)> {
+        let css = format!("body{{margin:0}} #m{{width:220px;columns:2;column-gap:20px}} {css}");
+        let (doc, t) = build(html, &css);
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let node = find_id(&doc, id);
+        let mut parts = Vec::new();
+        root.walk(&mut |b| {
+            if b.style == BoxStyleRef::Node(node) && b.kind == BoxKind::BlockContainer {
+                let r = b.dimensions.border_box();
+                parts.push((r.x, r.y, r.width, r.height));
+            }
+        });
+        parts
+    }
+
+    #[test]
+    fn a_cut_block_has_a_rectangle_in_each_column() {
+        let (doc, t) = build(
+            "<div id='m'><div><div id='a'></div></div></div>",
+            "body{margin:0} #m{width:220px;columns:2;column-gap:20px} #a{height:90px}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let (measurer, area) = (&DefaultMeasurer, Dimensions::border_box);
+        let rects = Rects { doc: &doc, styled: &t, measurer, area, seen: true };
+        let rects = rects.of(&root, find_id(&doc, "a"));
+        let rects: Vec<_> = rects.iter().map(|r| (r.x, r.height)).collect();
+        assert_eq!(rects, [(0.0, 45.0), (120.0, 45.0)]);
+    }
+
+    #[test]
+    fn a_block_is_cut_between_columns() {
+        let html = "<div id='m'><div id='a'></div><div id='b'></div></div>";
+        let css = "#a{height:90px;border:5px solid} #b{height:50px;margin-top:10px}";
+        // 100 + 10 + 50: two columns of 80; the border is only at the ends.
+        assert_eq!(parts_of(html, css, "a"), [(0.0, 0.0, 100.0, 80.0), (120.0, 0.0, 100.0, 20.0)]);
+        assert_eq!(parts_of(html, css, "b"), [(120.0, 30.0, 100.0, 50.0)]);
+        // The margin at the top of a column is dropped.
+        let css = "#a{height:60px} #b{height:60px;margin-top:30px}";
+        assert_eq!(parts_of(html, css, "b"), [(120.0, 0.0, 100.0, 60.0)]);
+        // `break-inside: avoid` and `break-before: column`.
+        let css = "#a{height:20px} #b{height:80px;break-inside:avoid}";
+        assert_eq!(parts_of(html, css, "b"), [(120.0, 0.0, 100.0, 80.0)]);
+        let css = "#m{height:200px} #a{height:20px} #b{height:20px;break-before:column}";
+        assert_eq!(parts_of(html, css, "b"), [(120.0, 0.0, 100.0, 20.0)]);
+        // A gap of 0 is not the `normal` one.
+        let css = "#m{column-gap:0} #a{height:20px} #b{height:20px}";
+        assert_eq!(parts_of(html, css, "b"), [(110.0, 0.0, 110.0, 20.0)]);
+    }
+
+    #[test]
+    fn lines_go_from_column_to_column() {
+        let html = "<div id='m'>a<br>b<br>c<br>d<br>e</div>";
+        let xs = |css: &str| {
+            let css = format!("body{{margin:0}} #m{{width:220px;line-height:20px;{css}}}");
+            let (doc, t) = build(html, &css);
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            let m = box_for(&root, find_id(&doc, "m")).unwrap();
+            let at = |l: &LayoutBox| (l.dimensions.content.x, l.dimensions.content.y);
+            let at: Vec<_> = m.children.iter().map(at).collect();
+            (at, m.dimensions.content.height)
+        };
+        let (a, h) = xs("columns:2;column-gap:20px");
+        assert_eq!((a[2], a[3], a[4], h), ((0.0, 40.0), (120.0, 0.0), (120.0, 20.0), 60.0));
+        // Two lines at least on each side of a break, unless `widows` says one.
+        let css = "columns:2;column-gap:20px;column-fill:auto;height:80px";
+        assert_eq!(xs(css).0[3], (120.0, 0.0));
+        assert_eq!(xs(&format!("{css};widows:1")).0[3], (0.0, 60.0));
+    }
+
+    #[test]
+    fn a_spanner_in_a_block_divides_the_columns() {
+        let html = "<div id='m'><p><i id='a'></i><i id='s'></i><i id='b'></i></p></div>";
+        let css = "p{margin:0} i{display:block;height:40px} #s{height:30px;column-span:all}";
+        assert_eq!(parts_of(html, css, "a"), [(0.0, 0.0, 100.0, 20.0), (120.0, 0.0, 100.0, 20.0)]);
+        assert_eq!(parts_of(html, css, "s"), [(0.0, 20.0, 220.0, 30.0)]);
+        let below = [(0.0, 50.0, 100.0, 20.0), (120.0, 50.0, 100.0, 20.0)];
+        assert_eq!(parts_of(html, css, "b"), below);
+        assert_eq!(parts_of(html, css, "m")[0].3, 70.0);
+    }
+
+    /// E142-M5: what is contained counts for no size, `inline-size` for no width;
+    /// a table keeps the size of its content.
+    #[test]
+    fn size_containment_of_width_and_height() {
+        let size = |css: &str| {
+            let (doc, t) = build(
+                "<div id='p'><div id='c'></div></div>",
+                &format!("body{{margin:0}} #p{{float:left;{css}}} #c{{width:70px;height:30px}}"),
+            );
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            let c = box_for(&root, find_id(&doc, "p")).unwrap().dimensions.content;
+            (c.width, c.height)
+        };
+        assert_eq!(size(""), (70.0, 30.0));
+        assert_eq!(size("contain:size"), (0.0, 0.0));
+        assert_eq!(size("contain:size;min-width:5px;min-height:20px"), (5.0, 20.0));
+        assert_eq!(size("contain:inline-size"), (0.0, 30.0));
+        assert_eq!(size("container-type:inline-size"), (0.0, 30.0));
+        assert_eq!(size("contain:size;display:table"), (70.0, 30.0));
+        // The inline axis of a vertical writing mode is the height.
+        assert_eq!(size("contain:inline-size;writing-mode:vertical-rl"), (70.0, 0.0));
+    }
+
+    /// E142-M3: where the lines with text of a page are.
+    fn text_lines(html: &str, css: &str) -> Vec<(f32, f32)> {
+        let css = format!("body,p{{margin:0}} *{{font-size:10px;line-height:20px}} {css}");
+        let (doc, t) = build(html, &css);
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let mut at = Vec::new();
+        root.walk(&mut |b| {
+            if b.kind == BoxKind::TextRun && b.text().is_some_and(|t| !t.trim().is_empty()) {
+                at.push((b.dimensions.content.x, b.dimensions.content.y));
+            }
+        });
+        at
+    }
+
+    /// A multi-column box in a column fills it row by row: no overflow column of
+    /// one row is under what goes on in the next column around it.
+    #[test]
+    fn nested_columns_go_on_in_rows() {
+        let distinct = |mut at: Vec<(f32, f32)>| {
+            let n = at.len();
+            at.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            at.dedup();
+            (n, at.len())
+        };
+        // Fuzzer seed 758: the inner columns overflowed to where they went on.
+        let nest = |s: &str| format!("<div id='o'><div id='m'><div id='i'>{s}</div></div></div>");
+        let html = &nest("<p>a<br>b<br>c<br>d<br>e<br>f<br>g</p>");
+        let css = "#o{width:500px;columns:2;column-gap:0;column-fill:auto;height:50px} \
+                   #m{columns:2;column-gap:0} #i{columns:2;column-gap:0;height:64px} \
+                   p{orphans:1;widows:1}";
+        assert_eq!(distinct(text_lines(html, css)), (7, 7));
+        // Seed 88, with columns that have a width (at 0px, two of them can meet).
+        let html = &nest("<ul><li>a<br>b</li><li>c</li></ul>");
+        let css = "#o{width:500px;columns:3;column-gap:20px;column-fill:auto;height:47px} \
+                   #m,#i{columns:2;column-gap:4px} #i{height:39px}";
+        let (n, places) = distinct(text_lines(html, css));
+        assert_eq!(n, places);
+        // The rows: two columns to the end of the outer one, then two in the next.
+        let html = "<div id='o'><div id='i'>a<br>b<br>c<br>d<br>e<br>f</div></div>";
+        let css = "#o{width:400px;columns:2;column-gap:0;column-fill:auto;height:40px} \
+                   #i{columns:2;column-gap:0;orphans:1;widows:1}";
+        let at = [(0.0, 0.0), (0.0, 20.0), (100.0, 0.0), (100.0, 20.0), (200.0, 0.0), (300.0, 0.0)];
+        let found = text_lines(html, css);
+        let found: Vec<_> = found.iter().map(|p| (p.0, (p.1 - found[0].1).round())).collect();
+        assert_eq!(found, at);
+    }
+
+    /// Fuzzer seed 251: a line that sticks out of a box with a height is as far
+    /// from what comes after the box in columns as in one column of their width.
+    #[test]
+    fn overflowing_lines_meet_in_columns_as_in_one() {
+        let html = "<div id='m'><div id='h'>a<br>b<br>c<br>d</div><p>e</p></div>";
+        let css = "#h{height:20px;margin-bottom:40px;orphans:1;widows:1} #m{width:100px}";
+        let one = text_lines(html, css);
+        assert_eq!(one[3], one[4]);
+        let columns = "width:200px;columns:2;column-gap:0;column-fill:auto;height:40px";
+        let css = format!("{css} #m{{{columns}}}");
+        let two = text_lines(html, &css);
+        assert_eq!(two[3], two[4]);
+        assert_eq!(two[3].0, 100.0);
+    }
+
+    /// E141: the border boxes of the elements `ids` in a page 200 wide.
+    fn border_boxes(body: &str, css: &str, ids: &[&str]) -> Vec<(f32, f32, f32, f32)> {
+        let css = format!("body{{margin:0}} {css}");
+        let (doc, t) = build(&format!("<html><body>{body}</body></html>"), &css);
+        let root = layout(&doc, &t, 200.0, &DefaultMeasurer, &StubImages);
+        let rect = |id: &&str| {
+            let r = box_for(&root, find_id(&doc, id)).unwrap().dimensions.border_box();
+            (r.x, r.y, r.width, r.height)
+        };
+        ids.iter().map(rect).collect()
+    }
+
+    #[test]
+    fn logical_floats_follow_the_containing_block() {
+        // E141-M1: not the direction of the float itself.
+        let html = "<div dir=x><div id=a></div><div id=b></div><div id=c></div></div>";
+        let css = "[dir]{direction:rtl} #a,#b,#c{direction:ltr;width:20px;height:10px} \
+                   #a{float:inline-start} #b{float:inline-end} #c{clear:inline-end}";
+        let boxes = border_boxes(html, css, &["a", "b", "c"]);
+        assert_eq!((boxes[0].0, boxes[1].0, boxes[2].1), (180.0, 0.0, 10.0));
+    }
+
+    #[test]
+    fn relative_float_is_moved_after_it_is_placed() {
+        // E141-M1: the next float is where it would be without the move.
+        let html = "<div id=a></div><div id=b></div>";
+        let css = "div{float:left;width:20px;height:10px} #a{position:relative;left:3px;top:-4px}";
+        let boxes = border_boxes(html, css, &["a", "b"]);
+        assert_eq!(boxes, [(3.0, -4.0, 20.0, 10.0), (20.0, 0.0, 20.0, 10.0)]);
+    }
+
+    #[test]
+    fn flex_percentages_are_of_what_they_should_be() {
+        // E141-M2: a gap, of the container's own width; an item's percentage
+        // minimum in a probe, of nothing (a table here); `flex: 1` in a column
+        // without a height, the content's height; what is in an item, of its
+        // used height.
+        let html = "<div class=f style='width:100px;column-gap:10%'><p id=a></p><p id=b></p></div>\
+                    <div class=f style='width:100px'>\
+                    <p id=t style='display:table;min-width:50%'></p></div>\
+                    <div class='f c'><p id=c style='flex:1;min-height:0'><b></b></p></div>\
+                    <div class='f c'><p style='flex-basis:30px;height:60px'><b id=d></b></p></div>\
+                    <div class=f><p><i id=e></i></p><p style='height:40px'></p></div>";
+        let css = ".f{display:flex} .c{flex-direction:column} p{margin:0;width:10px} \
+                   b{display:block;height:100%} #c b{height:8px} \
+                   i{display:block;position:relative;top:50%}";
+        let boxes = border_boxes(html, css, &["a", "b", "t", "c", "d", "e"]);
+        assert_eq!((boxes[0].0, boxes[1].0), (0.0, 20.0));
+        assert_eq!((boxes[2].2, boxes[3].3, boxes[4].3), (50.0, 8.0, 30.0));
+        assert_eq!(boxes[5].1, boxes[4].1 + 30.0 + 20.0);
+    }
+
+    #[test]
+    fn form_control_with_a_percentage_width_shrinks() {
+        // E141-M2: its automatic minimum is its content's size.
+        let html = "<div><input type=checkbox id=a><p id=b></p></div>";
+        let css = "div{display:flex;width:100px} input,p{margin:0;width:100%}";
+        let boxes = border_boxes(html, css, &["a", "b"]);
+        assert_eq!((boxes[0].2, boxes[1].2), (50.0, 50.0));
+    }
+
+    #[test]
+    fn subgrid_items_size_the_tracks_of_the_grid() {
+        // E141-M3: `a` the first column and the second row of the grid, with
+        // the padding of the subgrid around it; `b` starts at the line `x`.
+        let html = "<div id=g><div id=s><p id=a></p><p id=b></p></div><p id=c></p></div>";
+        let css = "#g{display:inline-grid} p{margin:0} #c{grid-area:1/1;height:7px} \
+                   #s{display:grid;grid:subgrid/subgrid [] repeat(auto-fill,[x]);padding:5px;\
+                      grid-area:1/1/span 2/span 2;column-gap:10px} \
+                   #a{width:30px;height:20px;grid-row:2} #b{width:15px;height:9px;grid-area:1/x}";
+        let boxes = border_boxes(html, css, &["g", "s", "a", "b"]);
+        assert_eq!(boxes[0], (0.0, 0.0, 65.0, 39.0));
+        assert_eq!(boxes[1], boxes[0]);
+        assert_eq!(boxes[2], (5.0, 14.0, 30.0, 20.0));
+        assert_eq!(boxes[3], (45.0, 5.0, 15.0, 9.0));
+    }
+
+    #[test]
+    fn grid_with_direction_rtl_starts_at_the_right() {
+        // E141-M4: its columns, its items in them, and where an abs child is
+        // that has no insets; one with lines is in the area they name.
+        let html = "<div id=g><p id=a></p><p id=b></p><p id=c></p><p id=d></p></div>";
+        let css = "#g{display:grid;direction:rtl;grid:30px/50px 20px;position:relative} \
+                   p{margin:0;width:10px;height:10px} #c,#d{position:absolute} \
+                   #d{grid-column:2/3;left:0;align-self:last baseline}";
+        let boxes = border_boxes(html, css, &["a", "b", "c", "d"]);
+        let at: Vec<_> = boxes.iter().map(|b| (b.0, b.1)).collect();
+        assert_eq!(at, [(190.0, 0.0), (140.0, 0.0), (190.0, 0.0), (130.0, 20.0)]);
+    }
+
+    #[test]
+    fn each_ruby_base_has_its_annotation() {
+        // E141-M5: above it, by its place; a float in one is beside the ruby.
+        let html = "<ruby>A<rt id=a>x</rt>B<rt id=b>y</rt></ruby> \
+                    <ruby><rb>C</rb><rb>D</rb><rtc><rt id=c>u</rt><rt id=d>v</rt></rtc></ruby> \
+                    <ruby>E<rtc><i id=f></i>w</rtc></ruby>";
+        let css = "i{float:right;width:9px;height:9px}";
+        let boxes = border_boxes(html, css, &["a", "b", "c", "d", "f"]);
+        assert!(boxes[0].0 < boxes[1].0 && boxes[1].0 < boxes[2].0 && boxes[2].0 < boxes[3].0);
+        assert!(boxes[..4].iter().all(|b| b.1 == boxes[0].1 && b.3 > 0.0));
+        assert_eq!(boxes[4].0, 191.0);
+    }
+
+    #[test]
+    fn a_vertical_box_is_as_high_as_its_lines() {
+        // E141-M6: and its vertical children as high as it is; the first line of
+        // `vertical-rl` is at the right of the box, not of the page.
+        let html = "<div id=v><p id=a><img src=img><img src=img></p><p id=b></p></div>";
+        let css = "#v{writing-mode:vertical-rl} p{margin:0;line-height:10px} #b{width:5px}";
+        let boxes = border_boxes(html, css, &["v", "a", "b"]);
+        assert_eq!(boxes[0], (0.0, 0.0, 45.0, 40.0)); // (an image is 40 × 20)
+        assert_eq!(boxes[1], (5.0, 0.0, 40.0, 40.0));
+        assert_eq!(boxes[2], (0.0, 0.0, 5.0, 40.0));
+    }
+
+    #[test]
+    fn a_flex_row_runs_down_in_a_vertical_writing_mode() {
+        // E141-M6: its lines from the right in `vertical-rl`; it is as wide as
+        // they need.
+        let html = "<div id=f><p id=a></p><p id=b></p><p id=c></p></div>";
+        let css = "#f{writing-mode:vertical-rl;display:flex;flex-wrap:wrap;height:50px;\
+                      row-gap:3px;column-gap:4px} \
+                   p{margin:0;width:10px;height:20px} #b{flex-grow:1}";
+        let boxes = border_boxes(html, css, &["f", "a", "b", "c"]);
+        assert_eq!(boxes[0], (0.0, 0.0, 23.0, 50.0));
+        assert_eq!(boxes[1], (13.0, 0.0, 10.0, 20.0));
+        assert_eq!(boxes[2], (13.0, 24.0, 10.0, 26.0));
+        assert_eq!(boxes[3], (0.0, 0.0, 10.0, 20.0));
+    }
+
+    #[test]
+    fn containers_measure_their_items_as_they_are() {
+        // E141-M7: an image stretched in a probe is not as wide as the probe; an
+        // item over a flexible and a fixed column has no automatic minimum;
+        // white space alone is no item, preserved or not.
+        let html = "<div id=a><img src=img></div><div id=b><p></p></div>\
+                    <pre id=c> \n<p></p>\t</pre>";
+        let css = "#a{display:inline-flex;flex-direction:column} \
+                   #b{display:grid;grid-template-columns:1fr 30px;width:min-content} \
+                   #b p{grid-column:1/3} #c{display:grid} p{width:90px;height:5px;margin:0} \
+                   pre{margin:0}";
+        let boxes = border_boxes(html, css, &["a", "b", "c"]);
+        assert_eq!((boxes[0].2, boxes[1].2, boxes[2].3), (40.0, 30.0, 5.0));
+    }
+}

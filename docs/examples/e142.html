@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<title>Epic 142: columns, containment, clip edges</title>
+<style>
+  body { margin: 0; font: 15px/1.4 sans-serif; }
+  header { position: sticky; top: 0; padding: 8px 16px; background: #246; color: #fff; }
+  main { padding: 0 16px; }
+  .text { columns: 3; column-gap: 24px; column-rule: 1px solid #bbb; }
+  .text p { margin: 0 0 10px; }
+  .text h2 { column-span: all; margin: 8px 0; font-size: 18px; background: #def; }
+  .note { break-inside: avoid; border: 2px solid #c80; padding: 6px; background: #ffd; }
+  .long { height: 240px; background: linear-gradient(#cec, #7b7); }
+  .row { display: flex; gap: 60px; margin: 40px 24px; }
+  .row > div { width: 100px; height: 60px; border: 3px solid #246; }
+  .row i { display: block; width: 160px; height: 80px; margin: -10px; background: #fa86; }
+  .clip { overflow: clip; overflow-clip-margin: 8px; }
+  .paint { contain: paint; }
+  .size { contain: size; min-height: 40px; background: #eee; }
+</style>
+<header>A sticky header</header>
+<main>
+  <div class="text">
+    <p>Lines go from column to column, two at least on each side of a break. The columns
+      are as low as three of them can be, and the rule is drawn between those there are.</p>
+    <div class="long"></div>
+    <p class="note">This note stays whole.</p>
+    <div>
+      <p>A spanner divides the columns, also from in a block.</p>
+      <h2>column-span: all</h2>
+      <p>What comes after it starts new columns, with a balance of their own.</p>
+    </div>
+    <p>A block without lines is cut where a column ends.</p>
+  </div>
+  <div class="row">
+    <div><i></i></div>
+    <div class="clip"><i></i></div>
+    <div class="paint"><i></i></div>
+  </div>
+  <div class="size">contain: size with min-height: 40px</div>
+</main>
+</html>

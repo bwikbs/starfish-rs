@@ -6,7 +6,7 @@
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::object::builtins::JsArray;
-use boa_engine::{js_string, Context, JsResult, JsString, JsValue, NativeFunction, Source};
+use boa_engine::{js_string, Context, JsResult, JsString, JsValue, Source};
 use starfish_style::serialize::{self, Used};
 use starfish_style::{ComputedStyle, Display, Float, Position, PseudoElement};
 
@@ -28,8 +28,8 @@ pub(crate) fn install(ctx: &mut Context) {
         let names: Vec<JsValue> = serialize::PROPERTIES.iter().map(|p| JsString::from(p.0).into()).collect();
         let names = JsArray::from_iter(names, ctx);
         let native = ObjectInitializer::new(ctx)
-            .function(NativeFunction::from_fn_ptr(value), js_string!("value"), 3)
-            .function(NativeFunction::from_fn_ptr(pseudo), js_string!("pseudo"), 1)
+            .function(super::on_arg(value), js_string!("value"), 3)
+            .function(super::on_arg(pseudo), js_string!("pseudo"), 1)
             .property(js_string!("names"), names, Attribute::all())
             .build();
         shim.call(&JsValue::undefined(), &[native.into()], ctx).map(drop)
@@ -149,7 +149,10 @@ fn style_of(el: &NodeHandle, pseudo: Option<PseudoElement>, ctx: &Context) -> Op
         .unwrap_or_else(ComputedStyle::initial);
     // E107-M6: `min-width/height: auto` resolves to `auto` only on a
     // generated flex / grid item or a box with an `aspect-ratio`, else 0px.
-    let parent = doc.parent(el.id).and_then(|p| tree.get(p));
+    // E141-M2: a `display: contents` box in between is not there.
+    let parent = std::iter::successors(doc.parent(el.id), |&p| doc.parent(p))
+        .filter_map(|p| tree.get(p))
+        .find(|p| p.display != Display::Contents);
     let item = parent.is_some_and(|p| {
         matches!(p.display, Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid)
     });

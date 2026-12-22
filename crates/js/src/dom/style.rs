@@ -84,7 +84,8 @@ const STYLE_PROPS: &[&str] = &[
     "mix-blend-mode", "object-fit", "object-position", "object-view-box", "offset",
     "offset-anchor", "offset-distance", "offset-path", "offset-rotate", "opacity", "order",
     "orphans", "outline", "outline-color", "outline-offset", "outline-style", "outline-width",
-    "overflow", "overflow-block", "overflow-inline", "overflow-wrap", "overflow-x",
+    "overflow", "overflow-block", "overflow-clip-margin", "overflow-inline",
+    "overflow-wrap", "overflow-x",
     "overflow-y", "overscroll-behavior", "overscroll-behavior-block",
     "overscroll-behavior-inline", "overscroll-behavior-x", "overscroll-behavior-y", "padding",
     "padding-block", "padding-block-end", "padding-block-start", "padding-bottom",
@@ -203,9 +204,30 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
         }
         _ => {}
     }
+    // E141-M2: a number is canonical; so are the rows of `grid-template-areas`.
+    if matches!(prop, "flex-grow" | "flex-shrink") {
+        return Some(raw.trim().parse::<f32>().map_or_else(|_| raw.to_string(), |n| n.to_string()));
+    }
+    if prop == "grid-template-areas" && lower != "none" {
+        let cell = |word: &str| {
+            if word.chars().all(|c| c == '.') { ".".to_string() } else { word.to_string() }
+        };
+        let row = |c: starfish_css::Component| match c {
+            starfish_css::Component::Str(s) => {
+                let cells: Vec<_> = s.split_ascii_whitespace().map(cell).collect();
+                Some(format!("\"{}\"", cells.join(" ")))
+            }
+            _ => None,
+        };
+        let rows: Option<Vec<_>> =
+            starfish_css::parse_component_values(raw).into_iter().map(row).collect();
+        return Some(rows?.join(" "));
+    }
     // E113-M1: a gap of `0` is written `0px`; E116-M3: an outline width or
     // offset too.
-    if prop.ends_with("gap") || matches!(prop, "outline-width" | "outline-offset") {
+    // E140-M8: and `letter-spacing`, `word-spacing`.
+    let lengths = ["outline-width", "outline-offset", "letter-spacing", "word-spacing"];
+    if prop.ends_with("gap") || lengths.contains(&prop) {
         let words = starfish_css::split_ws_top(raw).into_iter().map(|t| if t == "0" { "0px" } else { t });
         return Some(words.collect::<Vec<_>>().join(" "));
     }

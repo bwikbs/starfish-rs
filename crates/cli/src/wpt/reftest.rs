@@ -61,7 +61,16 @@ fn judge(
     let Some(text) = html(test) else {
         return WptOutcome::Error;
     };
-    let meta = Meta::parse(&text, test);
+    let mut meta = Meta::parse(&text, test);
+    // E140-M1: the variant of a test is its references', too (WPT's manifest).
+    if test.query().is_some() {
+        let keys = meta.fuzzy.iter_mut().filter_map(|f| f.0.as_mut());
+        for r in meta.refs.iter_mut().map(|r| &mut r.0).chain(keys) {
+            if r.query().is_none() {
+                r.set_query(test.query());
+            }
+        }
+    }
     if meta.refs.is_empty() {
         // Not a reftest.
         return WptOutcome::Error;
@@ -382,6 +391,19 @@ mod e97_tests {
             run(&[("t.html", mm, solid(GREEN)), ("ref.html", "", solid(GREEN))]),
             WptOutcome::Fail
         );
+    }
+
+    /// E140-M1: a reference is rendered with the variant of its test.
+    #[test]
+    fn a_reference_takes_the_variant() {
+        let m = "<link rel=match href=ref.html><meta name=fuzzy content='ref.html:0-1;0-9'>";
+        let near = with_pixels(GREEN, 9, [0, 129, 0]);
+        let pages = [
+            ("t.html?class=a", m, solid(GREEN)),
+            ("ref.html", "", solid(WHITE)),
+            ("ref.html?class=a", "", near),
+        ];
+        assert_eq!(run(&pages), WptOutcome::Pass);
     }
 
     #[test]

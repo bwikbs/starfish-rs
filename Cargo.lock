@@ -2345,6 +2345,7 @@ dependencies = [
  "cookie_store",
  "encoding_rs",
  "ring",
+ "rustls",
  "tiny_http",
  "tungstenite",
  "ureq",

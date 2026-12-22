@@ -48,6 +48,10 @@ pub fn value(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<Strin
 
 /// A longhand's value: what the engine computes, or Chrome's initial one.
 fn longhand(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String> {
+    // E140-M8: a legacy name alias (CSS Text 3 §5.5).
+    if name == "word-wrap" {
+        return longhand(c, used, "overflow-wrap");
+    }
     if let Some(physical) = physical(c, name) {
         return longhand(c, used, &physical);
     }
@@ -427,6 +431,14 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             k if matches!(k.as_str(), "tabular" | "proportional" | "oldstyle" | "lining") => k + "-nums",
             k => k,
         },
+        "font-variant-east-asian" if c.font_variant_east_asian == 0 => "normal".into(),
+        "font-variant-east-asian" => {
+            let on = |(i, e): (usize, &(&'static str, _))| {
+                (c.font_variant_east_asian & 1 << i != 0).then_some(e.0)
+            };
+            let on = crate::computed::EAST_ASIAN.iter().enumerate().filter_map(on);
+            on.collect::<Vec<_>>().join(" ")
+        }
         "font-size" => px(c.font_size),
         "font-weight" => c.font_weight.0.to_string(),
         "font-family" if c.font_family.is_empty() => "\"Times New Roman\"".into(),
@@ -451,6 +463,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "word-spacing" => px(c.word_spacing),
         "word-break" => kw(&c.word_break)?,
         "line-break" => kw(&c.line_break)?,
+        "text-spacing-trim" => kw(&c.text_spacing_trim)?,
         "overflow-wrap" => kw(&c.overflow_wrap)?,
         "hyphens" => kw(&c.hyphens)?,
         "tab-size" => match c.tab_size {
@@ -576,6 +589,11 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "outline-width" if c.outline.style == BorderStyle::None && c.outline.width == 0.0 => "3px".into(),
         "outline-width" => px(c.outline.width),
         "outline-offset" => px(c.outline.offset),
+        "overflow-clip-margin" => match c.overflow_clip_margin {
+            (BgGeometryBox::PaddingBox, by) => px(by),
+            (edge, 0.0) => kw(&edge)?,
+            (edge, by) => format!("{} {}", kw(&edge)?, px(by)),
+        },
         "column-rule-width" if c.column_rule_style == BorderStyle::None && c.column_rule_width == 0.0 => "3px".into(),
         "column-rule-width" => px(c.column_rule_width),
         "column-rule-style" => kw(&c.column_rule_style)?,
@@ -584,8 +602,13 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "column-width" => c.column_width.as_ref().map_or("auto".into(), length),
         "column-span" => kw(&c.column_span)?,
         "column-fill" => kw(&c.column_fill)?,
+        "break-before" => kw(&c.breaks.0)?,
+        "break-after" => kw(&c.breaks.1)?,
+        "break-inside" => kw(&c.breaks.2)?,
+        "orphans" => c.orphans.to_string(),
+        "widows" => c.widows.to_string(),
         "row-gap" | "column-gap" => match [&c.row_gap, &c.column_gap][(name == "column-gap") as usize] {
-            Length::Px(n) if *n == 0.0 => "normal".into(),
+            Length::Auto => "normal".into(),
             l => length(l),
         },
         "transform" => matrix(&c.transform, (w, h)),
@@ -672,7 +695,13 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "-webkit-border-vertical-spacing" => px(c.border_spacing.1),
         "content-visibility" => kw(&c.content_visibility)?,
         "contain" => {
-            let on: Vec<_> = [(c.contain_size, "size"), (c.contain_layout, "layout"), (c.contain_paint, "paint")]
+            let on = [
+                (c.contain_size, "size"),
+                (c.contain_inline_size, "inline-size"),
+                (c.contain_layout, "layout"),
+                (c.contain_paint, "paint"),
+            ];
+            let on: Vec<_> = on
                 .iter()
                 .filter(|p| p.0)
                 .map(|p| p.1)

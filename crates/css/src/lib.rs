@@ -224,6 +224,33 @@ mod tests {
         assert_eq!(rule_sel(&s, 0), ".a .b .c");
     }
 
+    /// E140-M3: the parent applies to each selector of a nested list, and a list
+    /// of parents to the nested selector as a whole.
+    #[test]
+    fn nesting_selector_lists() {
+        let texts = |css: &str| {
+            let s = parse_stylesheet(css);
+            s.rules[0].selectors.iter().map(fmt_selector).collect::<Vec<_>>()
+        };
+        assert_eq!(texts(".a { b, i { color: red } }"), [".a b", ".a i"]);
+        assert_eq!(texts(".a { &.b, i { color: red } }"), [".a.b", ".a i"]);
+        assert_eq!(texts(".a, .b { i { color: red } }"), texts(":is(.a, .b) i { color: red }"));
+        assert!(parse_stylesheet(".a { b,, i { color: red } }").rules.is_empty());
+        // A comma in a string, in brackets, in parentheses or escaped parts nothing.
+        let strings = [r#"[title="x,y"]"#, r"[title='p\,q']", r#"[title="]),"]"#];
+        for one in strings.into_iter().chain([":is(b, i)", r"b\,c"]) {
+            let flat = |css: String| texts(&css);
+            let nested = flat(format!(".a {{ {one} {{ color: red }} }}"));
+            assert_eq!(nested, flat(format!(".a {one} {{ color: red }}")), "{one}");
+            assert_eq!(nested.len(), 1, "{one}");
+            // Beside another selector, and as the parent.
+            let list = flat(format!(".a {{ {one}, u {{ color: red }} }}"));
+            assert_eq!(list, [&nested[0], ".a u"], "{one}");
+            let parent = flat(format!("{one} {{ b {{ color: red }} }}"));
+            assert_eq!(parent, flat(format!("{one} b {{ color: red }}")), "{one}");
+        }
+    }
+
     #[test]
     fn nesting_child_combinator() {
         let s = parse_stylesheet(".list { & > li { color: red } }");

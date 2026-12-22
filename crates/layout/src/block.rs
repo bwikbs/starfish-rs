@@ -371,7 +371,7 @@ pub(crate) fn layout_block_sized(
         // E95-M4: a flexed / stretched size fixed by the caller is this flex
         // container's own definite height for its items.
         let h =
-            crate::flex::layout_flex(b, containing, &style, def_h, styled, doc, m, images, cache);
+            crate::flex::layout_flex(b, &style, def_h, styled, doc, m, images, cache);
         b.dimensions.content.height = h;
     } else if matches!(style.display, Display::Grid | Display::InlineGrid) {
         // Grid container: the grid algorithm replaces the children+height phase.
@@ -382,16 +382,12 @@ pub(crate) fn layout_block_sized(
         let h = crate::table::layout_table(b, containing, &style, def_h, styled, doc, m, images, cache);
         b.dimensions.content.height = h;
     } else if (style.column_count.is_some() || style.column_width.is_some())
-        && b.children
-            .iter()
-            .any(|c| !c.is_inline_level())
+        && !style.writing_mode.is_vertical()
+        && !b.children.is_empty()
     {
-        // Multi-column container with block children (E18-M2): distribute the
-        // block children across N columns. A pure-inline multicol container has
-        // no block child here and falls through to the normal children path,
-        // which lays it out as a single column (documented MVP limit).
-        let h =
-            crate::multicol::layout_multicol(b, containing, &style, styled, doc, m, images, cache);
+        // Multi-column container (E18-M2).
+        // shortcut: columns of vertical lines are one; upgrade with the vertical flow.
+        let h = crate::multicol::layout_multicol(b, own_h, &style, styled, doc, m, images, cache);
         b.dimensions.content.height = h;
     } else {
         layout_block_children(b, &style, containing, styled, doc, m, images, floats, cache);
@@ -405,6 +401,9 @@ pub(crate) fn layout_block_sized(
     }
     if let Some((at, legend)) = legend {
         put_legend(b, at, legend);
+    }
+    if style.size_contained().1 {
+        b.dimensions.content.height = 0.0; // E142-M5: as if it were empty
     }
     let natural = b.dimensions.content.height;
     // (A table has seen to its height, which is at least what its rows need.)
@@ -425,10 +424,6 @@ pub(crate) fn layout_block_sized(
             translate_box(child, 0.0, free / 2.0);
         }
     }
-    // Size containment / hidden: the used height doesn't depend on contents.
-    if hidden || style.contain_size {
-        b.dimensions.content.height = resolve(&style.height, containing.content.height).unwrap_or(0.0);
-    }
     place_static_children(b, &style, styled);
 
     // position:relative — reserve space in flow (already done), then translate
@@ -447,19 +442,18 @@ pub(crate) fn layout_block_sized(
 /// container (Flexbox §4.1: its content box, `justify-content` and
 /// `align-self`) or of a grid area on its content edges (Grid §10.2:
 /// `justify-self` and `align-self`).
-// shortcut: in a grid only a child without `grid-row` / `grid-column` lines
-// (its area is the content box) is placed; a container in a vertical
-// writing mode leaves them at the start, `direction: rtl` does not flip the
-// inline axis and baselines align as start; upgrade when a page needs them.
+/// E141-M4: the alignment is on the axes of the container's writing mode, whose
+/// ends `direction: rtl` and `vertical-rl` put at the left. In a grid that is
+/// its containing block a child is in the area its lines name.
 fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTree) {
-    use starfish_style::{AlignItems, AlignSelf, FlexDirection, FlexWrap, GridLine, JustifyContent};
+    use starfish_style::{AlignItems, AlignSelf, FlexDirection, FlexWrap, JustifyContent};
     let flex = matches!(s.display, Display::Flex | Display::InlineFlex);
     let grid = matches!(s.display, Display::Grid | Display::InlineGrid);
-    if !(flex || grid) || s.writing_mode.is_vertical() {
+    if !(flex || grid) {
         return;
     }
     let d = b.dimensions;
-    let area = d.content;
+    let holds = b.holds(styled).0;
     let of = |own: AlignSelf, def: AlignItems| match (own, def) {
         (AlignSelf::FlexEnd, _) | (AlignSelf::Auto, AlignItems::FlexEnd) => (1.0, false),
         (AlignSelf::Center, _) | (AlignSelf::Auto, AlignItems::Center) => (0.5, false),
@@ -467,12 +461,14 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
         (AlignSelf::SafeCenter, _) | (AlignSelf::Auto, AlignItems::SafeCenter) => (0.5, true),
         _ => (0.0, false),
     };
+    let vertical = s.writing_mode.is_vertical();
+    let mirrored = [s.direction == Direction::Rtl, s.writing_mode == WritingMode::VerticalRl];
     for c in &mut b.children {
         let cs = style_of(styled, c);
-        let placed = !flex && (cs.grid_row != GridLine::AUTO || cs.grid_column != GridLine::AUTO);
-        if placed || !matches!(cs.position, Position::Absolute | Position::Fixed) {
+        if !matches!(cs.position, Position::Absolute | Position::Fixed) {
             continue;
         }
+        // On the inline axis, then on the block axis.
         let f = if flex {
             let main = match s.justify_content {
                 JustifyContent::FlexEnd => (1.0, false),
@@ -497,11 +493,31 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
         } else {
             [of(cs.justify_self, s.justify_items), of(cs.align_self, s.align_items)]
         };
+        let physical = |i: usize| {
+            let (at, safe) = f[i];
+            let start = f32::from(u8::from(mirrored[i]));
+            (if mirrored[i] { 1.0 - at } else { at }, safe.then_some(start))
+        };
+        let inline = usize::from(vertical);
+        let f = [physical(inline), physical(1 - inline)];
+        let area = c.grid_area.filter(|_| holds).map_or(d.content, |a| grid_area(&d, a));
         c.oof_on_line = true;
         c.dimensions = Dimensions::default();
         (c.dimensions.content.x, c.dimensions.content.y) = (area.x, area.y);
         c.static_align = Some((area.width, area.height, f));
     }
+}
+
+/// E141-M4: the area `edges` (`LayoutBox::grid_area`) of a grid sized `d`.
+fn grid_area(d: &Dimensions, [x, y]: [(Option<f32>, Option<f32>); 2]) -> Rect {
+    let pad = d.padding_box();
+    let span = |(start, end): (Option<f32>, Option<f32>), at: f32, from: f32, size: f32| {
+        let start = start.map_or(from, |v| at + v);
+        (start, (end.map_or(from + size, |v| at + v) - start).max(0.0))
+    };
+    let (x, width) = span(x, d.content.x, pad.x, pad.width);
+    let (y, height) = span(y, d.content.y, pad.y, pad.height);
+    Rect { x, y, width, height }
 }
 
 /// E133-M2: the part of `free` that goes to the left of a box with these
@@ -753,12 +769,13 @@ fn shrink_to_fit(
     images: &dyn ImageSource,
     cache: &LayoutCache,
 ) -> Option<f32> {
-    // shortcut: a vertical writing mode keeps the fill width; upgrade when
-    // shrink-to-fit is measured along the vertical inline axis.
+    // A box in a vertical writing mode comes out as wide as its content.
+    // shortcut: a grid does not follow the writing mode, and shrinks as others do.
+    let grid = matches!(s.display, Display::Grid | Display::InlineGrid);
     if !matches!(s.width, Length::Auto | Length::Content(ContentSize::Fit))
         || b.replaced_block
         || matches!(s.display, Display::Table | Display::InlineTable)
-        || s.writing_mode.is_vertical()
+        || s.writing_mode.is_vertical() && !grid
         || (box_ratio(s).is_some() && specified_height(s, b.cb_height).is_some())
     {
         return None;
@@ -1004,23 +1021,36 @@ pub(crate) fn layout_block_children(
         // content height. In vertical mode it is the block-axis (X) extent → the
         // container's width; the height (inline extent) keeps its definite value
         // unless auto (then it stays at whatever the width algorithm produced).
+        let own_h = b.children[0].cb_height;
         if vertical {
-            // The inline axis is HEIGHT, normally resolved after children. Resolve
-            // a definite (Px) height NOW so `layout_inline` has a wrap extent; an
-            // indefinite height stays 0 → a single overflowing column (MVP limit).
-            if let Length::Px(h) = self_style.height {
-                let pb_v = b.dimensions.padding.top
-                    + b.dimensions.padding.bottom
-                    + b.dimensions.border.top
-                    + b.dimensions.border.bottom;
-                b.dimensions.content.height =
-                    content_from_specified(h, self_style.box_sizing, pb_v);
-            }
+            // The inline axis is HEIGHT, normally resolved after children: a
+            // definite one is what the lines wrap in. E141-M6: else the box is as
+            // high as its longest line, at most its containing block (E140-M4) or,
+            // where that has no height either, the viewport (Writing Modes 4 §7.3.1).
+            let room = b.cb_height.filter(|h| *h > 0.0).unwrap_or(cache.viewport_height);
+            let most = || clamp_height(room, self_style, b.cb_height, pb_v(b));
+            b.dimensions.content.height = own_h.unwrap_or_else(most);
         }
         let ext = layout_inline(b, doc, styled, m, images, child_floats, cache);
         if vertical {
             if matches!(self_style.width, Length::Auto) {
+                // E141-M6: the first line of `vertical-rl` is at the right of
+                // that, not of the containing block.
+                let over = (b.dimensions.content.width - ext).max(0.0);
+                if self_style.writing_mode == WritingMode::VerticalRl {
+                    b.children.iter_mut().for_each(|l| translate_box(l, -over, 0.0));
+                }
                 b.dimensions.content.width = ext;
+            }
+            if own_h.is_none() {
+                let top = b.dimensions.content.y;
+                let ends = b.children.iter().flat_map(|l| &l.children).map(|c| {
+                    let mb = c.dimensions.margin_box();
+                    mb.y + mb.height - top
+                });
+                let h = ends.fold(0.0, f32::max);
+                b.dimensions.content.height = h;
+                b.children.iter_mut().for_each(|l| l.dimensions.content.height = h);
             }
         } else {
             b.dimensions.content.height = enclosed(child_floats, ext);
@@ -1028,64 +1058,12 @@ pub(crate) fn layout_block_children(
         return;
     }
 
-    let mut d = b.dimensions;
     if vertical {
-        // Vertical block flow (E18-M3): the block axis is X. The containing block's
-        // writing mode drives child placement, so the cursor is applied HERE (in
-        // the container) rather than in each child's self-positioning — a child
-        // positions itself with the verbatim horizontal formula (x at the
-        // container content-left, y at content-top since height=0), then we
-        // translate it along X by the running block cursor. Children's own
-        // (inherited-vertical) content then flows vertically by recursion.
-        let width_is_auto = matches!(self_style.width, Length::Auto);
-        d.content.height = 0.0; // children share the inline (Y) start
-        let cbw = d.content.width;
-        let mut children = std::mem::take(&mut b.children);
-        let mut cursor = 0.0f32; // block-axis (X) running offset from content-left
-        for child in &mut children {
-            let cstyle = style_of(styled, child);
-            // E133-M2: the static position, as the parent may not be at the left.
-            // shortcut: in vertical-rl its left edge, too; upgrade with
-            // `static_align` when these blocks fill their containing block.
-            if matches!(cstyle.position, Position::Absolute | Position::Fixed) {
-                child.oof_on_line = true;
-                child.dimensions = Dimensions::default();
-                child.dimensions.content.x = d.content.x + cursor;
-                child.dimensions.content.y = d.content.y;
-                continue;
-            }
-            // Floats/clear in vertical mode are deferred: treat every child as
-            // in-flow (documented MVP limit §3).
-            layout_block(child, d, styled, doc, m, images, child_floats, cache);
-            // The horizontal width algorithm absorbs CB underflow into the right
-            // margin to fill the line; in vertical flow the horizontal axis is the
-            // BLOCK axis, so a child wants a tight margin-box. Re-pin the specified
-            // horizontal margins (auto→0), collapsing the spurious fill.
-            child.dimensions.margin.left = resolve_or_zero(&cstyle.margin_left, cbw);
-            child.dimensions.margin.right = resolve_or_zero(&cstyle.margin_right, cbw);
-            translate_box(child, cursor, 0.0);
-            cursor += child.dimensions.margin_box().width;
-        }
-        let extent = cursor;
-        // vertical-rl: the block axis grows leftward — the FIRST child sits at the
-        // right edge. Children were placed left-to-right; mirror each within the
-        // block extent. vertical-lr is left-origin (natural), no mirror.
-        if self_style.writing_mode == WritingMode::VerticalRl {
-            let cb_left = d.content.x;
-            for child in &mut children {
-                let mb = child.dimensions.margin_box();
-                let rel = mb.x - cb_left; // left-to-right offset from container left
-                let new_left = cb_left + (extent - rel - mb.width);
-                translate_box(child, new_left - mb.x, 0.0);
-            }
-        }
-        b.children = children;
-        if width_is_auto {
-            b.dimensions.content.width = extent;
-        }
+        layout_vertical_blocks(b, self_style, styled, doc, m, images, child_floats, cache);
         return;
     }
 
+    let d = b.dimensions;
     // E108-M7: the margins not yet passed, and where they start. Those at the
     // top edge are above it already: it was placed below them.
     let edges = (b.dimensions.border, b.dimensions.padding);
@@ -1122,12 +1100,14 @@ pub(crate) fn layout_block_children(
                 0.0
             };
             child.oof_on_line = true;
-            child.static_align = rtl.then_some((0.0, 0.0, [(1.0, false), (0.0, false)]));
+            child.static_align = rtl.then_some((0.0, 0.0, [(1.0, None), (0.0, None)]));
             child.dimensions = Dimensions::default();
             child.dimensions.content.x = left + x;
             child.dimensions.content.y = at;
             continue;
         }
+
+        child.cb_rtl = rtl;
 
         // float — place out of flow; does not advance the y-cursor (§3.3).
         if cstyle.float != Float::None {
@@ -1143,11 +1123,8 @@ pub(crate) fn layout_block_children(
                     *child = p;
                     #[cfg(test)]
                     crate::cache::REUSED_BOXES.with(|c| c.set(c.get() + 1));
-                    let side = match cstyle.float {
-                        Float::Right => FloatSide::Right,
-                        _ => FloatSide::Left,
-                    };
-                    let mb = child.dimensions.margin_box();
+                    let side = float_side(cstyle.float, rtl);
+                    let mb = unmoved_margin_box(child, &cstyle, d.content.width);
                     child_floats.add(side, mb, shape_outside_of(&cstyle), cstyle.shape_margin);
                     continue;
                 }
@@ -1170,13 +1147,12 @@ pub(crate) fn layout_block_children(
         }
 
         debug_assert!(is_normal_flow(&cstyle));
-        child.cb_rtl = rtl;
 
         // E108-M7: the top border edge, below the margins that meet there.
         let cbw = d.content.width;
         let alone = independent(child, &cstyle, styled, doc);
         let below = |clear: Clear, at: f32| {
-            let Some(sides) = clear_sides(clear) else { return at };
+            let Some(sides) = clear_sides(clear, rtl) else { return at };
             child_floats.clearance_y(sides, d.content.y + at) - d.content.y
         };
         let here = y + pending.sum();
@@ -1284,6 +1260,117 @@ pub(crate) fn layout_block_children(
     b.dimensions.content.height = enclosed(child_floats, height.max(0.0));
 }
 
+/// Vertical block flow (E18-M3): the block axis is X. The containing block's
+/// writing mode drives child placement, so the cursor is applied HERE (in
+/// the container) rather than in each child's self-positioning — a child
+/// positions itself with the verbatim horizontal formula (x at the
+/// container content-left, y at content-top since height=0), then we
+/// translate it along X by the running block cursor. Children's own
+/// (inherited-vertical) content then flows vertically by recursion.
+// A frame of its own (see `replaced_used_size`).
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn layout_vertical_blocks(
+    b: &mut LayoutBox,
+    self_style: &ComputedStyle,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    child_floats: &mut FloatContext,
+    cache: &LayoutCache,
+) {
+    let mut d = b.dimensions;
+    let width_is_auto = matches!(self_style.width, Length::Auto);
+    d.content.height = 0.0; // children share the inline (Y) start
+    let cbw = d.content.width;
+    let mut children = std::mem::take(&mut b.children);
+    // E141-M6: the length of the inline axis: a vertical child of no height of
+    // its own is as long; where nothing gives it, the longest one's.
+    let fill = |c: &LayoutBox, s: &ComputedStyle, h: f32| {
+        let r = |l: &Length| resolve_or_zero(l, cbw);
+        let edges = r(&s.margin_top) + r(&s.margin_bottom);
+        let borders = s.border_top_width + s.border_bottom_width;
+        let pb = r(&s.padding_top) + r(&s.padding_bottom) + borders;
+        let table = matches!(s.display, Display::Table | Display::InlineTable);
+        let fills = s.height == Length::Auto && s.writing_mode.is_vertical();
+        (fills && !c.replaced_block && !table)
+            .then(|| clamp_height((h - edges - pb).max(0.0), s, Some(h), pb))
+    };
+    // A horizontal child is as wide as its content asks for.
+    let shrink = |c: &mut LayoutBox, s: &ComputedStyle| {
+        let own = s.writing_mode.is_vertical();
+        (!own).then(|| shrink_to_fit(c, s, cbw, 0.0, styled, doc, m, images, cache)).flatten()
+    };
+    let flows = |s: &ComputedStyle| !matches!(s.position, Position::Absolute | Position::Fixed);
+    let own_h = children.first().and_then(|c| c.cb_height);
+    let own_h = own_h.unwrap_or_else(|| {
+        let mut longest = 0.0f32;
+        for child in &mut children {
+            let s = style_of(styled, child);
+            if !flows(&s) {
+                continue;
+            }
+            let fit = shrink(child, &s);
+            layout_block_sized(
+                child, d, fit, None, None, styled, doc, m, images, child_floats, cache,
+            );
+            longest = longest.max(child.dimensions.margin_box().height);
+        }
+        longest
+    });
+    b.dimensions.content.height = own_h;
+    let mut cursor = 0.0f32; // block-axis (X) running offset from content-left
+    for child in &mut children {
+        let cstyle = style_of(styled, child);
+        // E133-M2: the static position, as the parent may not be at the left.
+        // E141-M6: that of its right edge in vertical-rl.
+        if matches!(cstyle.position, Position::Absolute | Position::Fixed) {
+            child.oof_on_line = true;
+            child.dimensions = Dimensions::default();
+            child.dimensions.content.x = d.content.x + cursor;
+            child.dimensions.content.y = d.content.y;
+            let vrl = self_style.writing_mode == WritingMode::VerticalRl;
+            child.static_align = vrl.then_some((0.0, 0.0, [(1.0, None), (0.0, None)]));
+            continue;
+        }
+        // Floats/clear in vertical mode are deferred: treat every child as
+        // in-flow (documented MVP limit §3).
+        let (h, fit) = (fill(child, &cstyle, own_h), shrink(child, &cstyle));
+        layout_block_sized(
+            child, d, fit, None, h, styled, doc, m, images, child_floats, cache,
+        );
+        child.dimensions.content.height = h.unwrap_or(child.dimensions.content.height);
+        // The horizontal width algorithm absorbs CB underflow into the right
+        // margin to fill the line; in vertical flow the horizontal axis is the
+        // BLOCK axis, so a child wants a tight margin-box. Re-pin the specified
+        // horizontal margins (auto→0), collapsing the spurious fill.
+        child.dimensions.margin.left = resolve_or_zero(&cstyle.margin_left, cbw);
+        child.dimensions.margin.right = resolve_or_zero(&cstyle.margin_right, cbw);
+        translate_box(child, cursor, 0.0);
+        cursor += child.dimensions.margin_box().width;
+    }
+    let extent = cursor;
+    // vertical-rl: the block axis grows leftward — the FIRST child sits at the
+    // right edge. Children were placed left-to-right; mirror each within the
+    // width (E141-M6: its own, else the block extent). vertical-lr is
+    // left-origin (natural), no mirror.
+    if self_style.writing_mode == WritingMode::VerticalRl {
+        let room = if width_is_auto { extent } else { d.content.width };
+        let cb_left = d.content.x;
+        for child in &mut children {
+            let mb = child.dimensions.margin_box();
+            let rel = mb.x - cb_left; // left-to-right offset from container left
+            let new_left = cb_left + (room - rel - mb.width);
+            translate_box(child, new_left - mb.x, 0.0);
+        }
+    }
+    b.children = children;
+    if width_is_auto {
+        b.dimensions.content.width = extent;
+    }
+}
+
 /// E108-M7: a box that lays its content out on its own stays clear of the
 /// floats (§9.5): `lay` it out in what is left beside them of the containing
 /// block `d`, with its top border edge at `at` or below the floats it does not
@@ -1358,11 +1445,7 @@ pub(crate) fn place_float(
     floats: &mut FloatContext,
     cache: &LayoutCache,
 ) {
-    let side = if cstyle.float == Float::Right {
-        FloatSide::Right
-    } else {
-        FloatSide::Left
-    };
+    let side = float_side(cstyle.float, child.cb_rtl);
     let cb_left = containing.content.x;
     let cb_right = cb_left + containing.content.width;
 
@@ -1385,7 +1468,7 @@ pub(crate) fn place_float(
     // E108-M4: no float is above an earlier one.
     let mut y = floats.lowest_top(containing.content.y + cur_rel_y);
     // E133-M3: nor above the bottom of those it clears (§9.5.2).
-    if let Some(sides) = clear_sides(cstyle.clear) {
+    if let Some(sides) = clear_sides(cstyle.clear, child.cb_rtl) {
         y = floats.clearance_y(sides, y);
     }
     loop {
@@ -1399,38 +1482,50 @@ pub(crate) fn place_float(
             FloatSide::Right => right_inset.max(floats.left_offset(y, fh, cb_right - fw)),
         };
         // Parts of a whole (3 × 33.3333%) may add up to a bit more.
-        if fw <= avail + 0.01 || meets <= 0.01 {
-            // Fits beside existing floats on this band.
-            let x = match side {
-                FloatSide::Left => cb_left + left_inset,
-                FloatSide::Right => (cb_right - right_inset) - fw,
-            };
-            let cur_mb = child.dimensions.margin_box();
-            translate_box(child, x - cur_mb.x, y - cur_mb.y);
-            floats.add(side, child.dimensions.margin_box(), shape_outside_of(cstyle), cstyle.shape_margin);
-            return;
+        let fits = fw <= avail + 0.01 || meets <= 0.01;
+        // Drop below the nearest float bottom and retry; with no lower band,
+        // place at current y overflowing.
+        if let Some(next) = floats.next_bottom(y).filter(|_| !fits) {
+            y = next;
+            continue;
         }
-        // Drop below the nearest float bottom and retry.
-        let next = floats.next_bottom(y);
-        if next.is_none() {
-            // No lower band — place at current y overflowing.
-            let x = match side {
-                FloatSide::Left => cb_left + left_inset,
-                FloatSide::Right => (cb_right - right_inset) - fw,
-            };
-            let cur_mb = child.dimensions.margin_box();
-            translate_box(child, x - cur_mb.x, y - cur_mb.y);
-            floats.add(side, child.dimensions.margin_box(), shape_outside_of(cstyle), cstyle.shape_margin);
-            return;
-        }
-        y = next.unwrap_or(y);
+        let x = match side {
+            FloatSide::Left => cb_left + left_inset,
+            FloatSide::Right => (cb_right - right_inset) - fw,
+        };
+        let cur_mb = unmoved_margin_box(child, cstyle, cbw);
+        translate_box(child, x - cur_mb.x, y - cur_mb.y);
+        let mb = unmoved_margin_box(child, cstyle, cbw);
+        floats.add(side, mb, shape_outside_of(cstyle), cstyle.shape_margin);
+        return;
     }
 }
 
-fn clear_sides(clear: Clear) -> Option<ClearSides> {
+/// E141-M1: the margin box of a float in a containing block `cbw` wide, before
+/// `position: relative` moves it.
+fn unmoved_margin_box(b: &LayoutBox, s: &ComputedStyle, cbw: f32) -> Rect {
+    let (dx, dy) = relative_offset(s, cbw, b.cb_height, b.cb_rtl);
+    let mb = b.dimensions.margin_box();
+    Rect { x: mb.x - dx, y: mb.y - dy, ..mb }
+}
+
+/// E141-M1: the side a box floats to; `rtl`: its containing block's direction.
+pub(crate) fn float_side(float: Float, rtl: bool) -> FloatSide {
+    match float {
+        Float::Right => FloatSide::Right,
+        Float::InlineStart if rtl => FloatSide::Right,
+        Float::InlineEnd if !rtl => FloatSide::Right,
+        _ => FloatSide::Left,
+    }
+}
+
+fn clear_sides(clear: Clear, rtl: bool) -> Option<ClearSides> {
     match clear {
         Clear::Left => Some(ClearSides::Left),
         Clear::Right => Some(ClearSides::Right),
+        Clear::InlineStart if rtl => Some(ClearSides::Right), // E141-M1
+        Clear::InlineEnd if !rtl => Some(ClearSides::Right),
+        Clear::InlineStart | Clear::InlineEnd => Some(ClearSides::Left),
         Clear::Both => Some(ClearSides::Both),
         Clear::None => None,
     }
@@ -1592,8 +1687,10 @@ pub(crate) fn layout_absolutes(
     let child_abs_cb = if holds_abs { own } else { abs_cb };
     let child_fixed_cb = if holds_fixed { Some(own) } else { fixed_cb };
     for c in &mut b.children {
+        let area = c.grid_area.filter(|_| holds_abs);
+        let cb = area.map_or(child_abs_cb, |a| (grid_area(&b.dimensions, a), own.1));
         let inner = layout_absolutes(
-            c, child_abs_cb, viewport, child_fixed_cb, styled, doc, m, images, cache, anchors,
+            c, cb, viewport, child_fixed_cb, styled, doc, m, images, cache, anchors,
         );
         (0..3).for_each(|i| reads[i] |= inner[i]);
     }
@@ -1628,7 +1725,10 @@ fn layout_abs_box(
     // E132-M1: aligned in its area once its size is known.
     let (area_w, area_h, aligned) = b.static_align.unwrap_or_default();
     // E132-M2: `safe` is `start` where the box overflows the area.
-    let shift = |free: f32, (f, safe): (f32, bool)| f * if safe { free.max(0.0) } else { free };
+    let shift = |free: f32, (f, safe): (f32, Option<f32>)| match safe {
+        Some(start) if free < 0.0 => free * start,
+        _ => free * f,
+    };
 
     // E71-M1: per-side `anchor()` insets, resolved against the referenced
     // anchor's border box (page space) and converted to insets relative to `cb`.

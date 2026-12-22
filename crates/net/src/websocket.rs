@@ -121,11 +121,14 @@ fn run(
     let tcp = TcpStream::connect_timeout(&addr, HANDSHAKE).map_err(|_| ())?;
     tcp.set_read_timeout(Some(HANDSHAKE)).map_err(|_| ())?;
     let reader = tcp.try_clone().map_err(|_| ())?;
+    let test_host = url.host_str().is_some_and(is_wpt_host);
+    let pem = if test_host { crate::http::wpt_ca() } else { None };
+    let connector = pem.and_then(|pem| test_ca(&pem));
     // shortcut: tungstenite fails the handshake when protocols were offered
     // and the server selected none (the spec allows it, `protocol` = ""),
     // check the subprotocol ourselves if a page needs that.
     let (mut ws, res) =
-        tungstenite::client_tls_with_config(req, tcp, None, None).map_err(|_| ())?;
+        tungstenite::client_tls_with_config(req, tcp, None, connector).map_err(|_| ())?;
     reader.set_read_timeout(Some(POLL)).map_err(|_| ())?;
     let header = |name: &str| {
         let v = res.headers().get(name);
@@ -181,8 +184,10 @@ fn run(
             Ok(_) => {}
             Err(Error::Io(e))
                 if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
-            Err(Error::ConnectionClosed) => {
+            Err(_) => {
                 // A closing handshake ended it; no close frame is an abnormal close.
+                // E144-M1: however the server then drops the connection (many
+                // TLS servers do so without a `close_notify`).
                 let (code, reason) = close.ok_or(())?;
                 return Ok(WsEvent::Closed {
                     code,
@@ -190,9 +195,17 @@ fn run(
                     clean: true,
                 });
             }
-            Err(_) => return Err(()),
         }
     }
+}
+
+/// E144-M1: `wss:` trusts the CA of `wpt serve` as `https:` does (`wpt_tls`).
+fn test_ca(pem: &[u8]) -> Option<tungstenite::Connector> {
+    use rustls::pki_types::{pem::PemObject, CertificateDer};
+    let mut roots = rustls::RootCertStore::empty();
+    roots.add(CertificateDer::from_pem_slice(pem).ok()?).ok()?;
+    let config = rustls::ClientConfig::builder().with_root_certificates(roots);
+    Some(tungstenite::Connector::Rustls(config.with_no_client_auth().into()))
 }
 
 #[cfg(test)]
@@ -215,6 +228,34 @@ mod e102_tests {
             }
         });
         port
+    }
+
+    /// E144-M1: `wss:` with the test CA, to a server that answers the close
+    /// frame but drops the TLS connection without a `close_notify`.
+    #[test]
+    fn wss_closes_cleanly_without_a_close_notify() {
+        use rustls::pki_types::{pem::PemObject, CertificateDer, PrivateKeyDer};
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata");
+        std::env::set_var("STARFISH_WPT_CA", format!("{dir}/wss-ca.pem"));
+        let pem = std::fs::read(format!("{dir}/wss-server.pem")).unwrap();
+        let cert = CertificateDer::from_pem_slice(&pem).unwrap();
+        let key = PrivateKeyDer::from_pem_slice(&pem).unwrap();
+        let config = rustls::ServerConfig::builder().with_no_client_auth();
+        let config = config.with_single_cert(vec![cert], key).unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            let (s, _) = listener.accept().unwrap();
+            let tls = rustls::ServerConnection::new(config.into()).unwrap();
+            let mut ws = tungstenite::accept(rustls::StreamOwned::new(tls, s)).unwrap();
+            assert!(ws.read().unwrap().is_close());
+            let _ = ws.flush();
+        });
+        let url = Url::parse(&format!("wss://web-platform.test:{port}/")).unwrap();
+        let conn = connect(&url, &[], "null", "");
+        assert!(matches!(next(&conn), WsEvent::Open { .. }));
+        conn.commands.send(WsCommand::Close(None, String::new())).unwrap();
+        assert!(matches!(next(&conn), WsEvent::Closed { clean: true, .. }));
     }
 
     fn next(conn: &WsConnection) -> WsEvent {

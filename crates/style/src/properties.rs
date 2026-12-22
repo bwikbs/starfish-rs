@@ -10,7 +10,7 @@ use crate::grid;
 use crate::computed::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
 use crate::computed::{
     ContentSize,     AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BackgroundLists, BgAttachment,
-    BgGeometryBox,
+    BgGeometryBox, Break,
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
     BorderImageSlice, BorderImageWidth,
@@ -26,6 +26,7 @@ use crate::computed::{
     Overflow, OverflowWrap, PointerEvents, Position, ScrollbarGutter, ScrollbarWidth, TabSize, TextAlign,
     TextDecorationLine, TextDecorationStyle, UnderlinePosition,
     TableLayout, TextJustify, TextOrientation, TextOverflow, TextShadow, TextTransform,     TextWrap, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak, LineBreak,
+    TextSpacingTrim, EAST_ASIAN, // E140-M2
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 use crate::counters::{parse_counter_args, parse_counters_args, CounterState, QuoteOp};
@@ -364,14 +365,13 @@ pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
         return Some(true);
     }
     // E98-M6: a valid value the cascade doesn't apply stays undecided rather
-    // than invalid: a sizing / flow-relative keyword, a string, or a
+    // than invalid: a sizing keyword, a string, or a
     // single length math function (`calc(40% + 5px)`). Anything else — extra
     // components, a malformed or mistyped function — is still probed.
     let v = value.trim().to_ascii_lowercase();
     let sizing = name.ends_with("width") || name.ends_with("height") || name == "flex-basis";
     let keyword = match v.as_str() {
         "stretch" => sizing,
-        "inline-start" | "inline-end" => name == "float" || name == "clear",
         _ => false,
     };
     let strings = name != "grid-template-areas"; // which reads them all
@@ -421,7 +421,11 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     grid-template-areas:\"a\";aspect-ratio:7;object-fit:cover;isolation:isolate;mix-blend-mode:multiply;\
     clip-path:circle(7px);outline-width:7px;outline-style:solid;outline-offset:7px;\
     border-image-outset:7px;border-image-width:7px;border-image-repeat:round;border-image-source:url(x);\
-    text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;clip:rect(1px,2px,3px,4px)";
+    text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;\
+    text-spacing-trim:space-all;font-variant-east-asian:ruby;clip:rect(1px,2px,3px,4px);\
+    overflow-clip-margin:7px;break-before:column;break-after:column;break-inside:avoid;\
+    orphans:7;widows:7;\
+    direction:rtl"; // E141-M2
 
 fn perturbed_style() -> ComputedStyle {
     thread_local! {
@@ -939,6 +943,11 @@ pub(crate) fn apply_declaration(
                 style.font_variant_numeric = v;
             }
         }
+        "font-variant-east-asian" => {
+            if let Some(v) = font_variant_east_asian_of(comps) {
+                style.font_variant_east_asian = v;
+            }
+        }
         // E46-M2 `font-variant` shorthand (MVP: normal | small-caps | a few keywords).
         "font-variant" => {
             apply_font_variant_shorthand(style, comps);
@@ -1010,6 +1019,19 @@ pub(crate) fn apply_declaration(
             if let Some(v) = v {
                 style.line_break = v;
             }
+        }
+        "text-spacing-trim" => {
+            let [Component::Keyword(k)] = comps else { return false };
+            style.text_spacing_trim = match k.to_ascii_lowercase().as_str() {
+                "normal" => TextSpacingTrim::Normal,
+                "auto" => TextSpacingTrim::Auto,
+                "space-all" => TextSpacingTrim::SpaceAll,
+                "space-first" => TextSpacingTrim::SpaceFirst,
+                "trim-start" => TextSpacingTrim::TrimStart,
+                "trim-both" => TextSpacingTrim::TrimBoth,
+                "trim-all" => TextSpacingTrim::TrimAll,
+                _ => return false,
+            };
         }
         "overflow-wrap" => {
             if let Some(w) = overflow_wrap_of(comps) {
@@ -1475,6 +1497,34 @@ pub(crate) fn apply_declaration(
                 _ => o.y = first,
             }
         }
+        // E142-M1: `<visual-box> || <length>`
+        "overflow-clip-margin" => {
+            let (mut edge, mut by) = (None, None);
+            for c in comps {
+                let named = match c {
+                    Component::Keyword(k) => match k.to_ascii_lowercase().as_str() {
+                        "border-box" => Some(BgGeometryBox::BorderBox),
+                        "padding-box" => Some(BgGeometryBox::PaddingBox),
+                        "content-box" => Some(BgGeometryBox::ContentBox),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                if named.is_some() && edge.is_none() {
+                    edge = named;
+                    continue;
+                }
+                let px = as_px_with(std::slice::from_ref(c), em_basis, rem, vp);
+                if px.is_none() || by.is_some() {
+                    return false;
+                }
+                by = px;
+            }
+            if edge.is_some() || by.is_some() {
+                let edge = edge.unwrap_or(BgGeometryBox::PaddingBox);
+                style.overflow_clip_margin = (edge, by.unwrap_or(0.0));
+            }
+        }
         "text-overflow" => {
             if let Some(t) = text_overflow_of(comps) {
                 style.text_overflow = t;
@@ -1638,13 +1688,13 @@ pub(crate) fn apply_declaration(
             }
         }
         "flex-grow" => {
-            if let Some(g) = single_number(comps) {
-                style.flex_grow = g.max(0.0);
+            if let Some(g) = single_number(comps).filter(|g| *g >= 0.0) {
+                style.flex_grow = g;
             }
         }
         "flex-shrink" => {
-            if let Some(s) = single_number(comps) {
-                style.flex_shrink = s.max(0.0);
+            if let Some(s) = single_number(comps).filter(|s| *s >= 0.0) {
+                style.flex_shrink = s;
             }
         }
         "flex-basis" => {
@@ -1654,8 +1704,16 @@ pub(crate) fn apply_declaration(
         }
         "flex" => apply_flex_shorthand(style, comps, em_basis, rem, vp),
 
-        "row-gap" => set_len_no_auto(comps, em_basis, rem, vp, &mut style.row_gap),
-        "column-gap" => set_len_no_auto(comps, em_basis, rem, vp, &mut style.column_gap),
+        "row-gap" => {
+            if let Some(gap) = gap_of(comps, em_basis, rem, vp) {
+                style.row_gap = gap;
+            }
+        }
+        "column-gap" => {
+            if let Some(gap) = gap_of(comps, em_basis, rem, vp) {
+                style.column_gap = gap;
+            }
+        }
         "gap" => apply_gap_shorthand(style, comps, em_basis, rem, vp),
 
         // multi-column (E18-M2)
@@ -1717,6 +1775,28 @@ pub(crate) fn apply_declaration(
             }
         }
         "columns" => apply_columns_shorthand(style, comps, em_basis, rem, vp),
+        // E142-M3 (the old names: CSS Break 3 §3.4, Compatibility)
+        "break-before" | "page-break-before" | "-webkit-column-break-before" => {
+            let Some(b) = break_of(comps, &decl.name) else { return false };
+            style.breaks.0 = b;
+        }
+        "break-after" | "page-break-after" | "-webkit-column-break-after" => {
+            let Some(b) = break_of(comps, &decl.name) else { return false };
+            style.breaks.1 = b;
+        }
+        "break-inside" | "page-break-inside" | "-webkit-column-break-inside" => {
+            let Some(b) = break_of(comps, &decl.name) else { return false };
+            style.breaks.2 = b;
+        }
+        "orphans" | "widows" => {
+            let Some(n) = single_number(comps).filter(|n| *n >= 1.0 && n.fract() == 0.0) else {
+                return false;
+            };
+            match decl.name.as_str() {
+                "orphans" => style.orphans = n as u32,
+                _ => style.widows = n as u32,
+            }
+        }
         "column-rule" => apply_column_rule_shorthand(style, comps, em_basis, rem, vp),
 
         "border-spacing" => apply_border_spacing(style, comps, em_basis, rem, vp),
@@ -1754,13 +1834,6 @@ pub(crate) fn apply_declaration(
         },
 
         "grid-template-columns" => {
-            // E31-M3: `subgrid` adopts the parent grid's column tracks.
-            if let [Component::Keyword(k)] = comps {
-                if k.eq_ignore_ascii_case("subgrid") {
-                    style.subgrid_columns = true;
-                    return false;
-                }
-            }
             if let Some(list) = grid::track_list(comps, u) {
                 grid::set_columns(style, list);
             }
@@ -2239,10 +2312,12 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "font-variant-caps" => c!(font_variant_caps),
         "font-variant-ligatures" => c!(font_variant_ligatures),
         "font-variant-numeric" => c!(font_variant_numeric),
+        "font-variant-east-asian" => c!(font_variant_east_asian),
         "font-variant" => c!(
             font_variant_caps,
             font_variant_ligatures,
-            font_variant_numeric
+            font_variant_numeric,
+            font_variant_east_asian
         ),
         "font-variation-settings" => c!(font_variation_settings),
         "direction" => c!(direction),
@@ -2254,6 +2329,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "white-space" => c!(white_space),
         "word-break" => c!(word_break),
         "line-break" => c!(line_break),
+        "text-spacing-trim" => c!(text_spacing_trim),
         "overflow-wrap" => c!(overflow_wrap),
         "tab-size" => c!(tab_size),
         "hyphens" => c!(hyphens),
@@ -2269,7 +2345,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "container-name" => c!(container_name),
         "container" => c!(container_type, container_name),
         "content-visibility" => c!(content_visibility),
-        "contain" => c!(contain_size, contain_layout, contain_paint),
+        "contain" => c!(contain_size, contain_inline_size, contain_layout, contain_paint),
         "clip-path" => c!(clip_path, clip_geometry_box),
         "clip" => c!(clip),
         "shape-outside" => c!(shape_outside),
@@ -2377,6 +2453,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             let o = &mut dst.overflow;
             if x { o.x = src.overflow.x } else { o.y = src.overflow.y }
         }
+        "overflow-clip-margin" => c!(overflow_clip_margin),
         "text-overflow" => c!(text_overflow),
         "scrollbar-width" => c!(scrollbar_width),
         "scrollbar-gutter" => c!(scrollbar_gutter),
@@ -2438,6 +2515,17 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "column-rule-color" => c!(column_rule_color),
         "column-span" => c!(column_span),
         "column-fill" => c!(column_fill),
+        "break-before" | "page-break-before" | "-webkit-column-break-before" => {
+            dst.breaks.0 = src.breaks.0
+        }
+        "break-after" | "page-break-after" | "-webkit-column-break-after" => {
+            dst.breaks.1 = src.breaks.1
+        }
+        "break-inside" | "page-break-inside" | "-webkit-column-break-inside" => {
+            dst.breaks.2 = src.breaks.2
+        }
+        "orphans" => c!(orphans),
+        "widows" => c!(widows),
         "columns" => c!(column_count, column_width),
         "column-rule" => c!(column_rule_width, column_rule_style, column_rule_color),
         "border-spacing" => c!(border_spacing),
@@ -2458,6 +2546,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
                 grid_template_rows,
                 grid_template_rows_autorepeat,
                 grid_row_names,
+                subgrid_rows,
                 grid_masonry_rows
             )
         }
@@ -2485,6 +2574,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             grid_column_names,
             grid_template_areas,
             subgrid_columns,
+            subgrid_rows,
             grid_masonry_rows
         ),
         // E108-M7
@@ -2497,6 +2587,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             grid_column_names,
             grid_template_areas,
             subgrid_columns,
+            subgrid_rows,
             grid_masonry_rows,
             grid_auto_rows,
             grid_auto_columns,
@@ -5139,6 +5230,9 @@ fn as_display(comps: &[Component]) -> Option<Display> {
             let (a, b) = (a.to_ascii_lowercase(), b.to_ascii_lowercase());
             let is_outer = |s: &str| matches!(s, "block" | "inline" | "run-in");
             let (outer, inner) = if is_outer(&a) { (a, b) } else { (b, a) };
+            if !is_outer(&outer) {
+                return None; // E141-M2: `flex inline-flex`
+            }
             let inline = outer == "inline";
             match inner.as_str() {
                 "flow" => Some(if inline { Display::Inline } else { Display::Block }),
@@ -5215,6 +5309,15 @@ fn align_items_of(comps: &[Component]) -> Option<AlignItems> {
             "baseline" => Some(AlignItems::Baseline),
             _ => None,
         },
+        // E141-M4
+        [Component::Keyword(k), Component::Keyword(b)] if b.eq_ignore_ascii_case("baseline") => {
+            match k.to_ascii_lowercase().as_str() {
+                "first" => Some(AlignItems::Baseline),
+                // shortcut: its fallback, the end; align last baselines when a page does.
+                "last" => Some(AlignItems::FlexEnd),
+                _ => None,
+            }
+        }
         _ => None,
     }
 }
@@ -5234,6 +5337,15 @@ fn align_self_of(comps: &[Component]) -> Option<AlignSelf> {
             "baseline" => Some(AlignSelf::Baseline),
             _ => None,
         },
+        // E141-M4
+        [Component::Keyword(k), Component::Keyword(b)] if b.eq_ignore_ascii_case("baseline") => {
+            match k.to_ascii_lowercase().as_str() {
+                "first" => Some(AlignSelf::Baseline),
+                // shortcut: its fallback, the end; align last baselines when a page does.
+                "last" => Some(AlignSelf::FlexEnd),
+                _ => None,
+            }
+        }
         _ => None,
     }
 }
@@ -5262,9 +5374,11 @@ fn single_number(comps: &[Component]) -> Option<f32> {
     }
 }
 
-fn set_len_no_auto(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport, slot: &mut Length) {
-    if let Some(l) = as_length_no_auto(comps, em_basis, rem, vp) {
-        *slot = l;
+/// One value of `gap`. E141-M3: `normal` is `Length::Auto`.
+fn gap_of(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
+    match comps {
+        [Component::Keyword(k)] if k.eq_ignore_ascii_case("normal") => Some(Length::Auto),
+        _ => as_length_no_auto(comps, em_basis, rem, vp),
     }
 }
 
@@ -5310,6 +5424,9 @@ fn apply_flex_shorthand(
     for c in comps {
         match c {
             Component::Number(n) => {
+                if grow.is_some() && basis.is_some() {
+                    return; // E141-M2: the basis is not between the factors
+                }
                 if grow.is_none() {
                     grow = Some(*n);
                 } else if shrink.is_none() {
@@ -5329,7 +5446,9 @@ fn apply_flex_shorthand(
     if grow.is_some() || shrink.is_some() || basis.is_some() {
         style.flex_grow = grow.unwrap_or(0.0).max(0.0);
         style.flex_shrink = shrink.unwrap_or(1.0).max(0.0);
-        style.flex_basis = basis.unwrap_or(Length::Px(0.0)); // omitted basis = 0
+        // E141-M2: an omitted basis is `0%`, the content's size where the
+        // container has no definite size.
+        style.flex_basis = basis.unwrap_or(Length::Percent(0.0));
     }
 }
 
@@ -5343,7 +5462,7 @@ fn apply_gap_shorthand(
 ) {
     let mut lens = Vec::with_capacity(2);
     for c in comps {
-        if let Some(l) = as_length_no_auto(std::slice::from_ref(c), em_basis, rem, vp) {
+        if let Some(l) = gap_of(std::slice::from_ref(c), em_basis, rem, vp) {
             lens.push(l);
         }
     }
@@ -5413,6 +5532,8 @@ fn float_of(comps: &[Component]) -> Option<Float> {
             "none" => Some(Float::None),
             "left" => Some(Float::Left),
             "right" => Some(Float::Right),
+            "inline-start" => Some(Float::InlineStart), // E141-M1
+            "inline-end" => Some(Float::InlineEnd),
             _ => None,
         },
         _ => None,
@@ -5426,6 +5547,8 @@ fn clear_of(comps: &[Component]) -> Option<Clear> {
             "left" => Some(Clear::Left),
             "right" => Some(Clear::Right),
             "both" => Some(Clear::Both),
+            "inline-start" => Some(Clear::InlineStart), // E141-M1
+            "inline-end" => Some(Clear::InlineEnd),
             _ => None,
         },
         _ => None,
@@ -5649,8 +5772,6 @@ fn size_is_absolute(comps: &[Component]) -> Option<bool> {
 /// [/ <line-height>]? <family>#`, or one system font keyword. A valid value
 /// resets every font longhand it does not mention; an invalid one (no size, no
 /// family, junk) is ignored whole.
-// shortcut: an `em` line-height resolves against the shorthand's own size even
-// when another `font-size` declaration wins the cascade.
 // shortcut: a repeated prefix part (`bold bold`) is not rejected.
 fn apply_font_shorthand(style: &mut ComputedStyle, comps: &[Component], ctx: EmContext<'_>) {
     let mut f = ComputedStyle::initial();
@@ -5727,6 +5848,17 @@ fn apply_font_shorthand(style: &mut ComputedStyle, comps: &[Component], ctx: EmC
     f.font_size = size;
     f.font_size_absolute = size_is_absolute(size_of).unwrap_or(style.font_size_absolute);
     copy_property(style, &f, "font");
+}
+
+/// E141-M2: the line height of the `font` shorthand `comps`, when it is in the
+/// `em` of the element, whose size another declaration has set.
+pub(crate) fn font_line_height(style: &mut ComputedStyle, comps: &[Component], ctx: EmContext<'_>) {
+    let slash = comps.iter().position(|c| matches!(c, Component::Raw(s) if s == "/"));
+    if let Some(lh @ Component::Dimension { .. }) = slash.and_then(|i| comps.get(i + 1)) {
+        let lh = std::slice::from_ref(lh);
+        let of = line_height_of(lh, style.font_size, ctx.root_font_size, ctx.viewport);
+        style.line_height = of.unwrap_or(style.line_height);
+    }
 }
 
 fn line_height_of(
@@ -6452,7 +6584,7 @@ fn parse_shape(args: &[Component], u: grid::Units) -> Option<ClipShape> {
 /// `paint`/`inline-size` (space-separated). `strict` = size+layout+paint,
 /// `content` = layout+paint.
 fn apply_contain(style: &mut ComputedStyle, comps: &[Component]) {
-    let (mut size, mut layout, mut paint) = (false, false, false);
+    let (mut size, mut inline, mut layout, mut paint) = (false, false, false, false);
     for c in comps {
         if let Component::Keyword(k) = c {
             match k.to_ascii_lowercase().as_str() {
@@ -6470,7 +6602,8 @@ fn apply_contain(style: &mut ComputedStyle, comps: &[Component]) {
                     layout = true;
                     paint = true;
                 }
-                "size" | "inline-size" => size = true,
+                "size" => size = true,
+                "inline-size" => inline = true, // E142-M5
                 "layout" => layout = true,
                 "paint" => paint = true,
                 _ => {}
@@ -6478,8 +6611,36 @@ fn apply_contain(style: &mut ComputedStyle, comps: &[Component]) {
         }
     }
     style.contain_size = size;
+    style.contain_inline_size = inline;
     style.contain_layout = layout;
     style.contain_paint = paint;
+}
+
+/// E142-M3: the value of the break property `name`.
+fn break_of(comps: &[Component], name: &str) -> Option<Break> {
+    let [Component::Keyword(k)] = comps else { return None };
+    let old = !name.starts_with("break");
+    Some(match k.to_ascii_lowercase().as_str() {
+        "auto" => Break::Auto,
+        "avoid" => Break::Avoid,
+        "avoid-column" if !old => Break::AvoidColumn,
+        "avoid-page" if !old => Break::AvoidPage,
+        "avoid-region" if !old => Break::AvoidRegion,
+        _ if name.ends_with("inside") => return None,
+        "always" if name.starts_with("page") => Break::Page,
+        "always" if old => Break::Column,
+        "left" if !name.starts_with('-') => Break::Left,
+        "right" if !name.starts_with('-') => Break::Right,
+        _ if old => return None,
+        "always" => Break::Always,
+        "all" => Break::All,
+        "column" => Break::Column,
+        "page" => Break::Page,
+        "recto" => Break::Recto,
+        "verso" => Break::Verso,
+        "region" => Break::Region,
+        _ => return None,
+    })
 }
 
 fn text_orientation_of(comps: &[Component]) -> Option<TextOrientation> {
@@ -6511,11 +6672,15 @@ fn unicode_bidi_of(comps: &[Component]) -> Option<UnicodeBidi> {
 }
 
 /// `letter-spacing` / `word-spacing`: `<length>` (px/em/rem → px) or `normal` → 0.
-/// `%` is out of scope → `None` (ignored).
+/// E140-M8: a percentage is of the font size (CSS Text 4 §8.1, §8.2).
+// shortcut: resolved here, so inherited as a length; keep a `LengthPct` when a
+// page has a percentage on an ancestor in another font size.
 fn spacing_of(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Option<f32> {
     match comps {
         [Component::Keyword(k)] if k.eq_ignore_ascii_case("normal") => Some(0.0),
-        _ => as_px_with(comps, em, rem, vp),
+        [c] => as_px_with(comps, em, rem, vp)
+            .or_else(|| comp_length_pct(c, em, rem, vp).map(|l| l.resolve(em))),
+        _ => None,
     }
 }
 
@@ -6870,6 +7035,28 @@ fn font_variant_numeric_of(comps: &[Component]) -> Option<FontVariantNumeric> {
     }
 }
 
+/// E140-M2: `font-variant-east-asian`: `normal`, or some of `EAST_ASIAN`.
+fn font_variant_east_asian_of(comps: &[Component]) -> Option<u16> {
+    let mut set = 0;
+    for c in comps {
+        let Component::Keyword(k) = c else { return None };
+        if comps.len() == 1 && k.eq_ignore_ascii_case("normal") {
+            return Some(0);
+        }
+        let i = EAST_ASIAN.iter().position(|e| k.eq_ignore_ascii_case(e.0))?;
+        let group = match i {
+            0..6 => 0b11_1111,
+            6..8 => 0b1100_0000,
+            _ => 1 << i,
+        };
+        if set & group != 0 {
+            return None;
+        }
+        set |= 1 << i;
+    }
+    Some(set)
+}
+
 /// E46-M2 `font-variant` shorthand (MVP). `normal` resets all variant longhands;
 /// otherwise each recognized keyword sets the matching longhand. Resets to
 /// `normal` first so e.g. `font-variant: small-caps` clears a prior numeric.
@@ -6880,6 +7067,7 @@ fn apply_font_variant_shorthand(style: &mut ComputedStyle, comps: &[Component]) 
             style.font_variant_caps = FontVariantCaps::Normal;
             style.font_variant_ligatures = FontVariantLigatures::Normal;
             style.font_variant_numeric = FontVariantNumeric::Normal;
+            style.font_variant_east_asian = 0;
             return;
         }
     }
@@ -6887,6 +7075,7 @@ fn apply_font_variant_shorthand(style: &mut ComputedStyle, comps: &[Component]) 
     let mut caps = FontVariantCaps::Normal;
     let mut ligs = FontVariantLigatures::Normal;
     let mut nums = FontVariantNumeric::Normal;
+    let mut east_asian = 0;
     for c in comps {
         let Component::Keyword(_) = c else { continue };
         if let Some(v) = font_variant_caps_of(std::slice::from_ref(c)) {
@@ -6910,12 +7099,17 @@ fn apply_font_variant_shorthand(style: &mut ComputedStyle, comps: &[Component]) 
                 continue;
             }
         }
+        if let Some(v) = font_variant_east_asian_of(std::slice::from_ref(c)) {
+            east_asian |= v;
+            any |= v != 0;
+        }
         // unrecognized keyword ignored
     }
     if any {
         style.font_variant_caps = caps;
         style.font_variant_ligatures = ligs;
         style.font_variant_numeric = nums;
+        style.font_variant_east_asian = east_asian;
     }
 }
 
@@ -8112,6 +8306,7 @@ mod e34m3_tests {
         assert_eq!(as_display(&[kw("run-in")]), Some(Display::Block));
         // bogus → None (caller leaves inherited/initial)
         assert_eq!(as_display(&[kw("frob"), kw("nicate")]), None);
+        assert_eq!(as_display(&[kw("flex"), kw("inline-flex")]), None); // E141-M2
     }
 }
 
@@ -8849,10 +9044,11 @@ mod e107_tests {
             let s = apply_all(&[("flex", "2 3 9px"), ("flex", v)]);
             (s.flex_grow, s.flex_shrink, s.flex_basis)
         };
-        for v in ["0 0 4", "0 1 1", "1 1 0 0", "1 1 -5px", "1 2px 3px"] {
+        for v in ["0 0 4", "0 1 1", "1 1 0 0", "1 1 -5px", "1 2px 3px", "1 0% 1"] {
             assert_eq!(flex(v), (2.0, 3.0, Length::Px(9.0)), "{v}");
         }
         assert_eq!(flex("0 1 0"), (0.0, 1.0, Length::Px(0.0)));
+        assert_eq!(flex("1"), (1.0, 1.0, Length::Percent(0.0))); // E141-M2
     }
 
     #[test]
@@ -9050,13 +9246,15 @@ mod e107_m7_tests {
         ] {
             assert_eq!(declaration_valid(p, v), Some(false), "{p}: {v}");
         }
-        // Valid values the cascade doesn't apply stay undecided (E98-M6).
-        for (p, v) in [
-            ("float", "inline-end"),
-            ("letter-spacing", "calc(4% + 5px)"),
-        ] {
-            assert_eq!(declaration_valid(p, v), None, "{p}: {v}");
+        // E141-M2
+        let bad = [("direction", "ltr rtl"), ("grid-template-areas", "'$'"), ("flex-grow", "-1")];
+        for (p, v) in bad {
+            assert_eq!(declaration_valid(p, v), Some(false), "{p}: {v}");
         }
+        // Valid values the cascade doesn't apply stay undecided (E98-M6).
+        // E140-M8
+        assert_eq!(declaration_valid("letter-spacing", "calc(4% + 5px)"), Some(true));
+        assert_eq!(declaration_valid("word-spacing", "20"), Some(false));
         assert_eq!(declaration_valid("--x", "anything"), Some(true));
         assert_eq!(declaration_valid("width", "var(--w)"), None);
         assert_eq!(declaration_valid("no-such-property", "1"), None);

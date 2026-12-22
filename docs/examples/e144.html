@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Epic 144: custom elements, attributes, streams, FormData, history</title>
+<style>
+  body { font: 16px/1.4 sans-serif; margin: 16px }
+  li { margin: 4px 0 }
+  b { color: teal }
+  x-badge { background: gold; border: 0; padding: 0 6px; font: inherit }
+</style>
+
+<p>An element made by <code>innerHTML</code> and a customized button:
+  <span id="host"></span></p>
+<form id="form" hidden>
+  <input name="who" value="Ada">
+  <button id="go" name="go" value="yes"></button>
+</form>
+<img name="picture" alt="" hidden>
+<ul id="log"></ul>
+
+<script>
+  const say = (what, value) => {
+    const li = document.createElement('li');
+    li.append(what + ': ');
+    li.appendChild(document.createElement('b')).textContent = value;
+    log.append(li);
+  };
+
+  customElements.define('x-badge', class extends HTMLElement {
+    static observedAttributes = ['text'];
+    attributeChangedCallback(name, old, value) { this.textContent = value; }
+  });
+  customElements.define('x-button', class extends HTMLButtonElement {
+    connectedCallback() { this.textContent = 'built in'; }
+  }, { extends: 'button' });
+  host.innerHTML = '<x-badge text="upgraded"></x-badge> ';
+  host.append(document.createElement('button', { is: 'x-button' }));
+
+  const badge = host.firstChild;
+  badge.dataset.userName = 'ada';
+  badge.attributes.getNamedItem('text').value = 'changed by its Attr';
+  say('dataset sets', badge.getAttributeNode('data-user-name').name);
+
+  say('window.picture', window.picture.localName);
+
+  const data = new FormData(form, go);
+  data.append('file', new Blob(['hello']), 'hello.txt');
+  const show = ([name, v]) => name + '=' + (typeof v === 'string' ? v : v.name);
+  say('FormData', [...data].map(show).join(', '));
+
+  onpopstate = (e) => say('history.back() to', e.state);
+  history.pushState('first', '', '#first');
+  history.pushState('second', '', '#second');
+  history.back();
+
+  (async () => {
+    const upper = new TransformStream({
+      transform(text, controller) { controller.enqueue(text.toUpperCase()); },
+    });
+    let text = '';
+    const words = new Response('read in chunks').body.pipeThrough(new TextDecoderStream());
+    for await (const chunk of words.pipeThrough(upper)) text += chunk;
+    say('a body through two streams', text);
+  })();
+</script>

@@ -50,7 +50,17 @@ pub(crate) enum Cloned {
 /// Serialize `v` (StructuredSerialize). Functions, symbols, DOM nodes and
 /// other platform objects throw a `DataCloneError`.
 pub(crate) fn write(v: &JsValue, ctx: &mut Context) -> JsResult<Cloned> {
-    write_value(v, &mut Vec::new(), ctx)
+    write_with(v, Vec::new(), ctx)
+}
+
+/// E144-M10: as [`write`]; the objects `transferred` count as serialized first,
+/// so what stands for them is a [`Cloned::Ref`] to 0, 1, ….
+pub(crate) fn write_with(
+    v: &JsValue,
+    mut transferred: Vec<JsObject>,
+    ctx: &mut Context,
+) -> JsResult<Cloned> {
+    write_value(v, &mut transferred, ctx)
 }
 
 fn data_clone_error(what: &str, ctx: &mut Context) -> JsError {
@@ -168,12 +178,12 @@ fn write_value(v: &JsValue, seen: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
         // A DOM node, `URL`, `Promise`, `WeakMap`, a proxy, …
         return Err(data_clone_error("The object", ctx));
     }
-    // E99-M4: a `MessagePort` (`message.js`) only crosses by transfer; the
-    // shim takes this property off the ports it transfers.
+    // E99-M4: a `MessagePort` only crosses by transfer, E144-M4: a stream too, and
+    // a `FormData` not at all. The shims mark theirs.
     // shortcut: so a port never reaches a worker (another thread), give
     // ports a channel-backed state when a page hands one to a worker.
-    if obj.has_own_property(js_string!("__sf_port"), ctx)? {
-        return Err(data_clone_error("A MessagePort", ctx));
+    if obj.has_own_property(js_string!("__sf_opaque"), ctx)? {
+        return Err(data_clone_error("The object", ctx));
     }
     // shortcut: an ordinary object made by a JS shim (`Headers`, an `Event`)
     // clones as a plain object instead of throwing, tag the shims' instances
@@ -217,7 +227,16 @@ fn wrapped(obj: &JsObject, ctx: &mut Context) -> Option<JsValue> {
 
 /// Rebuild a value (StructuredDeserialize) in `ctx`.
 pub(crate) fn read(c: &Cloned, ctx: &mut Context) -> JsResult<JsValue> {
-    read_value(c, &mut Vec::new(), ctx)
+    read_with(c, Vec::new(), ctx)
+}
+
+/// E144-M10: as [`read`], with what the transferred objects became.
+pub(crate) fn read_with(
+    c: &Cloned,
+    mut transferred: Vec<JsObject>,
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
+    read_value(c, &mut transferred, ctx)
 }
 
 /// Remember `obj` as the next object in visit order and return it.

@@ -123,6 +123,13 @@ pub(crate) struct FrameState {
     /// The document's mutation version `children` was derived at.
     #[unsafe_ignore_trace]
     scanned: Cell<Option<u64>>,
+    /// E144-M14: how many nodes of the document [`sync`] looked at for an
+    /// `<iframe>`, and whether one was among them.
+    #[unsafe_ignore_trace]
+    iframes: Cell<(u32, bool)>,
+    /// E144-M8: in the top realm: the realms custom elements of other realms
+    /// moved to. Such an element outlives a frame that is removed.
+    kept: boa_gc::GcRefCell<Vec<Realm>>,
     /// Loads run since the last [`reset_budget`] (counted in the top realm).
     #[unsafe_ignore_trace]
     loads: Cell<u32>,
@@ -236,12 +243,12 @@ fn blank_url() -> Url {
 
 /// E99-M6: enter `realm` to run its scripts, telling `message.rs` whose
 /// window that is (the sender of a `postMessage` made meanwhile).
-fn enter(ctx: &mut Context, realm: Realm) -> (Realm, Option<JsObject>) {
+pub(crate) fn enter(ctx: &mut Context, realm: Realm) -> (Realm, Option<JsObject>) {
     let old = ctx.enter_realm(realm);
     (old, dom::message::enter_window(Some(ctx.global_object())))
 }
 
-fn leave(ctx: &mut Context, (realm, window): (Realm, Option<JsObject>)) {
+pub(crate) fn leave(ctx: &mut Context, (realm, window): (Realm, Option<JsObject>)) {
     ctx.enter_realm(realm);
     dom::message::enter_window(window);
 }
@@ -262,7 +269,7 @@ pub(crate) fn entry_base(ctx: &Context) -> Option<Url> {
     host(&realm, |_, ds| ds.document_base())
 }
 
-fn top_of(realm: &Realm) -> Realm {
+pub(crate) fn top_of(realm: &Realm) -> Realm {
     let mut top = realm.clone();
     while let Some(parent) = host(&top, |fs, _| fs.parent.clone()).flatten() {
         top = parent;
@@ -272,7 +279,7 @@ fn top_of(realm: &Realm) -> Realm {
 
 /// Whether `realm` is still in the page: its `<iframe>` and every one
 /// above it are in their documents. A discarded frame has no children.
-fn attached(realm: &Realm) -> bool {
+pub(crate) fn attached(realm: &Realm) -> bool {
     let mut realm = realm.clone();
     while let Some(parent) = host(&realm, |fs, _| fs.parent.clone()).flatten() {
         sync(&parent);
@@ -286,6 +293,34 @@ fn attached(realm: &Realm) -> bool {
         realm = parent;
     }
     true
+}
+
+thread_local! {
+    /// Whether a frame was made on this thread.
+    static FRAMES: Cell<bool> = const { Cell::new(false) };
+}
+
+/// E144-M8: the realm whose document `node` is in, when that is another than
+/// the current one. A node of a document that is gone is refused: its id means
+/// nothing here.
+pub(crate) fn elsewhere(node: &JsValue, ctx: &Context) -> JsResult<Option<Realm>> {
+    if !FRAMES.get() {
+        return Ok(None); // the common case
+    }
+    let Some(object) = node.as_object() else { return Ok(None) };
+    let Some(h) = object.downcast_ref::<NodeHandle>() else { return Ok(None) };
+    let has = |r: &Realm| {
+        r.host_defined().get::<DomState>().is_none_or(|ds| Rc::ptr_eq(&ds.doc, &h.shared))
+    };
+    if has(ctx.realm()) {
+        return Ok(None);
+    }
+    let top = top_of(ctx.realm());
+    let kept = host(&top, |fs, _| fs.kept.borrow().clone()).unwrap_or_default();
+    match subtree(&top).into_iter().chain(kept).find(has) {
+        Some(realm) => Ok(Some(realm)),
+        None => Err(dom::type_err("The document of the node is gone")),
+    }
 }
 
 /// `root` and every loaded frame below it, parents first.
@@ -369,6 +404,15 @@ fn sync(realm: &Realm) {
         let version = doc.mutation_version();
         if fs.scanned.replace(Some(version)) == Some(version) {
             return;
+        }
+        let (mut seen, mut any) = fs.iframes.get();
+        while !any && seen < doc.node_count() {
+            any = doc.tag_name(NodeId::from_index(seen)) == Some("iframe");
+            seen += 1;
+        }
+        fs.iframes.set((seen, any));
+        if !any {
+            return; // nothing to walk the document for
         }
         let mut old = std::mem::take(&mut *fs.children.borrow_mut());
         let mut children = Vec::new();
@@ -521,6 +565,7 @@ fn create(
     ctx.enter_realm(old);
     let loader = loader?;
     let realm = ctx.create_realm().ok()?;
+    FRAMES.set(true);
     let shared = Rc::new(RefCell::new(doc));
     let old = ctx.enter_realm(realm.clone());
     realm.host_defined_mut().insert(FrameState {
@@ -531,11 +576,14 @@ fn create(
         origin: origin.unwrap_or(inherited),
         children: boa_gc::GcRefCell::new(Vec::new()),
         scanned: Cell::new(None),
+        kept: Default::default(),
+        iframes: Default::default(),
         loads: Cell::new(0),
         again: Default::default(),
         clean: Default::default(),
         code: RefCell::new(None),
     });
+    crate::console::install_frame(ctx, &top_of(parent)); // E144-M10
     crate::globals::install(ctx, &shared, url, loader, None, viewport);
     // E143-M6: an `about:blank` / `srcdoc` document resolves against its
     // creator's base URL as it is now (HTML "fallback base URL").
@@ -691,14 +739,16 @@ fn cross(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     ))
 }
 
-/// E143-M9: `navigate(window, url)`: this realm's script set the `location` of
-/// a window of another origin.
+/// E144-M10: `navigate(window, url)`: `window.location = url` for a window of
+/// another origin; what goes wrong is an error of this realm, and (E143-M9) this
+/// realm's document is the one that asks.
 fn navigate_window(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let url = args.get(1).cloned().unwrap_or_default().to_string(ctx)?;
     let url = url.to_std_string_escaped();
     let base = host(ctx.realm(), |_, ds| ds.document_base());
     let url = base.and_then(|b| b.join(&url).ok());
-    let url = url.ok_or_else(|| dom::type_err("Invalid URL"))?;
+    let bad = |ctx: &mut Context| dom::interfaces::dom_err(ctx, "SyntaxError", "Invalid URL");
+    let Some(url) = url else { return Err(bad(ctx)) };
     if let Some(realm) = realm_of(ctx, args.first()) {
         go(ctx, place_of(&realm), url, None);
     }
@@ -792,6 +842,8 @@ pub(crate) fn install(ctx: &mut Context) {
             origin,
             children: boa_gc::GcRefCell::new(Vec::new()),
             scanned: Cell::new(None),
+            kept: Default::default(),
+            iframes: Default::default(),
             loads: Cell::new(0),
             again: Default::default(),
             clean: Default::default(),
@@ -806,7 +858,6 @@ pub(crate) fn install(ctx: &mut Context) {
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
     let natives: [(&str, dom::NativeFn, usize); 13] = [
-        ("navigate", navigate_window, 2), // E143-M9
         ("frame", frame, 1),
         ("named", named, 1),
         ("count", count, 1),
@@ -819,11 +870,14 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("referrer", referrer, 0),
         ("origin", origin, 0),
         ("srcSet", src_set, 1), // E124-M2
+        ("navigate", navigate_window, 2),
     ];
+    let private = dom::private(ctx)?;
     let mut init = ObjectInitializer::new(ctx);
     for (name, f, len) in natives {
         init.function(NativeFunction::from_fn_ptr(f), JsString::from(name), len);
     }
+    init.property(boa_engine::js_string!("private"), private, Default::default());
     let native: JsValue = init.build().into();
     let clean = ctx.eval(Source::from_bytes(CLEAN))?;
     if let Some(function) = clean.as_object() {
@@ -936,9 +990,13 @@ pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) {
             let mut handlers = ds.handlers.borrow_mut();
             let keys: Vec<_> = handlers.keys().filter(|k| k.0 == old.index()).cloned().collect();
             let handlers: Vec<_> = keys.into_iter().filter_map(|k| Some((k.1.clone(), handlers.remove(&k)?))).collect();
-            (ds.cache.borrow_mut().remove(&old.index()), ns, listeners, handlers)
+            let custom = dom::custom_elements::adopted(ctx, ds, old, new); // E144-M2
+            if ds.attr_maps.borrow_mut().0.remove(&old.index()) {
+                host(&here, |_, ds| ds.attr_maps.borrow_mut().0.insert(new.index()));
+            }
+            (ds.cache.borrow_mut().remove(&old.index()), ns, listeners, handlers, custom)
         });
-        let Some((wrapper, ns, listeners, handlers)) = moved else {
+        let Some((wrapper, ns, listeners, handlers, custom)) = moved else {
             continue;
         };
         host(&here, |_, ds| {
@@ -963,7 +1021,17 @@ pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) {
                 id: new,
             };
         }
-        dom::interfaces::set_proto(&wrapper, new, ctx);
+        // E144-M8: a custom element keeps its class (`dom::on_this`).
+        if custom {
+            host(&top_of(&here), |fs, _| {
+                let mut kept = fs.kept.borrow_mut();
+                if !kept.contains(&here) {
+                    kept.push(here.clone());
+                }
+            });
+        } else {
+            dom::interfaces::set_proto(&wrapper, new, ctx);
+        }
         host(&here, |_, ds| {
             ds.cache.borrow_mut().insert(new.index(), wrapper)
         });
@@ -1484,9 +1552,8 @@ pub(crate) fn take_errors(ctx: &mut Context) -> Vec<String> {
 }
 
 /// The tasks the frames' own queues hold: a frame's `setTimeout` goes to
-/// the top window's queue (`frames.js`), but tasks queued natively in a
-/// frame (an inserted script's fetch, a shim that kept the frame's own
-/// `setTimeout`) are in its realm's.
+/// the top window's queue (`timer.rs`), but tasks queued natively in a
+/// frame (an inserted script's fetch) are in its realm's.
 // shortcut: these run right after the top window's due timers, in virtual
 // time even on a real-time session; give the frames the page clock when a
 // framed page's animation timing matters.

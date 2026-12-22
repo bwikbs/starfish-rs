@@ -187,7 +187,7 @@ pub struct FormRequest {
     pub enctype: &'static str,
     /// The `target` (`""`: the form's own window).
     pub target: String,
-    pub entries: Vec<(String, String)>,
+    pub entries: Vec<(String, Option<String>)>,
 }
 
 /// E143-M3: what a submission triggered at `node` — a submit button, a text
@@ -236,13 +236,14 @@ pub fn form_request(doc: &Document, node: NodeId) -> Option<FormRequest> {
 
 /// E143-M3: the entry list of `form` (HTML §4.10.21.4), for a submission and
 /// for `new FormData(form, submitter)`.
-// shortcut: no `formdata` event, and a file input adds nothing (no files are
-// kept); add them when `FormData` stores files.
+/// `None` is the file of a file input.
+// shortcut: no `formdata` event, and that file is always the empty one: no
+// files can be chosen.
 pub fn form_entries(
     doc: &Document,
     form: NodeId,
     submitter: Option<NodeId>,
-) -> Vec<(String, String)> {
+) -> Vec<(String, Option<String>)> {
     let mut out = Vec::new();
     for n in doc.form_controls(form) {
         let mut around = std::iter::successors(doc.parent(n), |&n| doc.parent(n));
@@ -256,8 +257,8 @@ pub fn form_entries(
             if submitter == Some(n) {
                 // shortcut: the corner, not where the click was.
                 let dot = if name.is_empty() { "" } else { "." };
-                out.push((format!("{name}{dot}x"), "0".into()));
-                out.push((format!("{name}{dot}y"), "0".into()));
+                out.push((format!("{name}{dot}x"), Some("0".into())));
+                out.push((format!("{name}{dot}y"), Some("0".into())));
             }
             continue;
         }
@@ -268,30 +269,31 @@ pub fn form_entries(
             (Some("select"), _) => {
                 for o in doc.selected_options(n) {
                     if !doc.option_disabled(o) {
-                        out.push((name.clone(), doc.option_value(o)));
+                        out.push((name.clone(), Some(doc.option_value(o))));
                     }
                 }
                 continue;
             }
             (Some("button"), _) | (_, Some("submit")) if submitter != Some(n) => continue,
-            (_, Some("button" | "reset" | "file")) => continue,
+            (_, Some("button" | "reset")) => continue,
+            (_, Some("file")) => out.push((name, None)),
             (_, Some("checkbox" | "radio")) if !doc.checkedness(n) => continue,
             (_, Some("checkbox" | "radio")) => {
                 let value = doc.get_attribute(n, "value").unwrap_or("on");
-                out.push((name, value.to_string()));
+                out.push((name, Some(value.to_string())));
                 continue;
             }
             (_, Some("hidden")) if name.eq_ignore_ascii_case("_charset_") => {
-                out.push((name, "UTF-8".into()));
+                out.push((name, Some("UTF-8".into())));
             }
-            _ => out.push((name, doc.control_value(n))),
+            _ => out.push((name, Some(doc.control_value(n)))),
         }
         let dirname = attr("dirname");
         let text = matches!(kind, Some("hidden" | "text" | "search" | "tel" | "url" | "email"));
         let applies = text || matches!(kind, Some("password" | "submit"));
         if !dirname.is_empty() && (applies || doc.tag_name(n) == Some("textarea")) {
             let dir = starfish_style::directionality(doc, n);
-            out.push((dirname.to_string(), dir.to_string()));
+            out.push((dirname.to_string(), Some(dir.to_string())));
         }
     }
     out
@@ -1030,12 +1032,15 @@ mod tests {
         );
         let entries = |by| {
             let list = form_entries(&doc, find(&doc, "form"), by);
-            list.iter().map(|(n, v)| format!("{n}={v}")).collect::<Vec<_>>().join("&")
+            let show = |(n, v): &(String, Option<String>)| {
+                format!("{n}={}", v.as_deref().unwrap_or("(file)"))
+            };
+            list.iter().map(show).collect::<Vec<_>>().join("&")
         };
-        assert_eq!(entries(None), "t=v&d=ltr&c=on&l=");
-        assert_eq!(entries(Some(find(&doc, "button"))), "t=v&d=ltr&c=on&l=&b=1");
+        assert_eq!(entries(None), "t=v&d=ltr&c=on&f=(file)&l=");
+        assert_eq!(entries(Some(find(&doc, "button"))), "t=v&d=ltr&c=on&f=(file)&l=&b=1");
         let image = doc.form_controls(find(&doc, "form"))[3];
-        assert_eq!(entries(Some(image)), "t=v&d=ltr&c=on&g.x=0&g.y=0&l=");
+        assert_eq!(entries(Some(image)), "t=v&d=ltr&c=on&g.x=0&g.y=0&f=(file)&l=");
     }
 
     #[test]
