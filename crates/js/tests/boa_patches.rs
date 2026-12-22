@@ -176,3 +176,42 @@ fn index_of_finds_text_in_both_encodings() {
          s.replaceAll('a', '$&$&').length, s.indexOf(u)].join()";
     assert_eq!(eval(code), "5,4,9,5,10,-1,14,-1,-1,11,4,4,21,0");
 }
+
+/// E150-M1, M2: loops over a long text.
+#[test]
+fn loops_over_strings_are_not_quadratic() {
+    let text = "const text = (n) => 'abc,de '.repeat(n);";
+    for (what, n, run) in [
+        ("+=", 20_000, "let s = ''; for (let i = 0; i < n; i++) s += 'ab<c>';"),
+        ("indexOf", 10_000, "const s = text(n); let p = 0; while ((p = s.indexOf(',', p) + 1));"),
+        ("split", 10_000, "text(n).split(','); text(n).replaceAll(',', ';;');"),
+        ("exec", 3_000, r"const s = text(n), re = /\w+/g; while (re.exec(s));"),
+        ("replace", 3_000, "text(n).replace(/,/g, ';');"),
+        ("sticky", 3_000, r"const s = text(n), re = /\d+|\w+|,|\s/y; while (re.exec(s));"),
+        ("split by a pattern", 2_000, "text(n).split(/[, ]/);"),
+    ] {
+        assert_not_quadratic(what, n, &format!("{text} function run(n) {{ {run} }}"));
+    }
+}
+
+/// E150-M2, `third_party/boa_engine`: a sticky pattern has a matcher of its own, and
+/// literals share theirs, not their state.
+#[test]
+fn regexes_match_as_before() {
+    let code = r"
+        const y = /(a)|(?<n>b)/y, out = [];
+        for (const s of ['ab', 'cab', 'bab']) {
+          y.lastIndex = 0; const m = y.exec(s);
+          out.push(m && m.length, m?.groups?.n, y.lastIndex);
+        }
+        y.lastIndex = 1; out.push(y.test('cab'), y.test('cab'), y.test('cab'), y.lastIndex);
+        out.push(/(a)\1/y.test('aa'), /$/y.test(''), /a/y.exec('ba'));
+        out.push('a1b2'.split(/(\d)/y).join('|'), 'aab'.replace(/a/gy, '-'));
+        const lit = () => /x/g, p = lit(), q = lit(); p.test('xx');
+        out.push(p.lastIndex, q.lastIndex, p === q, /é+/.exec('caféé')[0]);
+        out.push(/(b)(?<z>c)?/d.exec('abc').indices.groups.z.join('-'));
+        out.push('x' + 'ab'.replace(/b/, '한$&'), 'indices' in /a/.exec('a'));
+        out.join()";
+    let want = "3,,1,,,0,3,b,1,true,true,false,0,true,true,,a|1|b|2|,--b,1,0,false,éé,2-3,xa한b,false";
+    assert_eq!(eval(code), want);
+}
