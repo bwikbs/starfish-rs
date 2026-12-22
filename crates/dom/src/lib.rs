@@ -185,6 +185,32 @@ pub struct CanvasPattern {
     pub repeat_x: bool,
     pub repeat_y: bool,
     pub transform: [f32; 6],
+    /// E143-M10: a canvas filled with it is tainted (`Document::canvas_taint`).
+    pub tainted: bool,
+}
+
+/// E143-M10: an image as it was when a script drew it on a canvas: its file, so
+/// that what is painted is what was looked at then, whatever its URL gives later.
+#[derive(Debug)]
+pub struct CanvasImage {
+    /// Unique in the process.
+    pub id: u64,
+    /// Not decoded; empty for a broken image.
+    pub bytes: Vec<u8>,
+}
+
+impl CanvasImage {
+    pub fn new(bytes: Vec<u8>) -> std::sync::Arc<CanvasImage> {
+        static IDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let id = IDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        std::sync::Arc::new(CanvasImage { id, bytes })
+    }
+}
+
+impl PartialEq for CanvasImage {
+    fn eq(&self, other: &CanvasImage) -> bool {
+        self.id == other.id
+    }
 }
 
 /// E20-M3: canvas `textAlign` mode.
@@ -212,7 +238,7 @@ pub enum CanvasTextBaseline {
 /// needs to chase NodeIds.
 #[derive(Clone, PartialEq, Debug)]
 pub enum CanvasImageSrc {
-    Url(String),
+    Image(std::sync::Arc<CanvasImage>),
     Canvas(NodeId),
     CanvasSnapshot {
         /// Backing pixel size `(width, height)` of the source canvas.
@@ -407,6 +433,8 @@ pub struct Document {
     /// Op append does NOT bump `mutation_version` (it's neither structural nor
     /// an attribute change).
     canvas_ops: std::collections::HashMap<NodeId, Vec<CanvasOp>>,
+    /// E143-M10: the canvases with pixels scripts may not read.
+    canvas_tainted: std::collections::HashSet<NodeId>,
     /// E33-M1: host NodeId → its shadow-root NodeId. The shadow root lives in
     /// `nodes` but is reached only through this side map (one root per host).
     shadow_roots: std::collections::HashMap<NodeId, NodeId>,
@@ -511,6 +539,7 @@ impl Document {
             root,
             mutation_version: 0,
             canvas_ops: std::collections::HashMap::new(),
+            canvas_tainted: Default::default(),
             shadow_roots: std::collections::HashMap::new(),
             manual_slots: std::collections::HashMap::new(),
             manual_roots: std::collections::HashSet::new(),
@@ -677,6 +706,7 @@ impl Document {
             root,
             mutation_version,
             canvas_ops,
+            canvas_tainted,
             shadow_roots,
             manual_slots,
             manual_roots,
@@ -700,6 +730,7 @@ impl Document {
         } = self;
         (*root, *mutation_version) = (src.root, src.mutation_version);
         set(canvas_ops, &src.canvas_ops);
+        set(canvas_tainted, &src.canvas_tainted);
         set(shadow_roots, &src.shadow_roots);
         set(manual_slots, &src.manual_slots);
         set(manual_roots, &src.manual_roots);
@@ -1385,6 +1416,30 @@ impl Document {
     /// dimension change clears the bitmap). Does NOT bump `mutation_version`.
     pub fn canvas_reset(&mut self, id: NodeId) {
         self.canvas_ops.insert(id, Vec::new());
+        self.canvas_tainted.remove(&id); // E143-M10
+    }
+
+    /// E143-M10: canvas `id` got pixels scripts may not read (its "origin-clean
+    /// flag" is false, HTML §4.12.5): nor may they read those of the canvases it
+    /// was drawn on, which show it as it is now.
+    pub fn canvas_taint(&mut self, id: NodeId) {
+        let mut todo = vec![id];
+        while let Some(id) = todo.pop() {
+            if !self.canvas_tainted.insert(id) {
+                continue;
+            }
+            let draws = |op: &CanvasOp| {
+                let CanvasOp::DrawImage { source, .. } = op else { return false };
+                *source == CanvasImageSrc::Canvas(id)
+            };
+            let on = self.canvas_ops.iter().filter(|(_, ops)| ops.iter().any(draws));
+            todo.extend(on.map(|(on, _)| *on));
+        }
+    }
+
+    /// E143-M10: whether scripts may not read canvas `id`.
+    pub fn canvas_tainted(&self, id: NodeId) -> bool {
+        self.canvas_tainted.contains(&id)
     }
 
     /// Append one recorded drawing op for a canvas. Does NOT bump

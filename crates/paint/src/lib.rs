@@ -448,10 +448,8 @@ fn collect_container_sizes(
 
 fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut ImageStore<'_>) {
     let mut srcs: Vec<String> = Vec::new();
-    let mut canvas = false; // E104-M3
     let mut stack = vec![doc.root()];
     while let Some(id) = stack.pop() {
-        canvas |= doc.canvas_ops(id).is_some();
         let named = |src: String| styled.get(id).map_or(src.clone(), |s| s.image_src(src)); // E108-M9
         // E16-M2: decode each element's `background-image: url(...)` layers (and
         // the same for ::before/::after pseudo backgrounds) so the painter can
@@ -522,12 +520,14 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
     for src in &srcs {
         images.get(src);
     }
-    // E104-M3. shortcut: a canvas may still draw an image no element shows any
-    // more, so a page with a drawn-on canvas keeps them all; count what its
-    // ops name as used when such a page runs out of memory.
-    if !canvas {
-        images.evict(image_store::IMAGE_CACHE_BYTES);
+    // E143-M10: the canvases hold the images they show, no element has to.
+    #[cfg(feature = "canvas")]
+    for id in subtree(doc, doc.root()) {
+        if let Some(ops) = doc.canvas_ops(id) {
+            raster::load_canvas_images(doc, ops, images, 4);
+        }
     }
+    images.evict(image_store::IMAGE_CACHE_BYTES); // E104-M3
 }
 
 /// The `url(...)` images of a style's backgrounds (E16-M2), masks and border. `None`

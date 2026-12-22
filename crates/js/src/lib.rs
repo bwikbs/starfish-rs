@@ -4854,20 +4854,23 @@ el.remove();\
         let id = find_id_by_tag(&doc, "canvas");
         let ops = doc.canvas_ops(id).unwrap();
         assert_eq!(ops.len(), 3);
-        // 3-arg img: Url, no crop, dst (dx,dy,None,None).
+        let CanvasOp::DrawImage { source: image @ CanvasImageSrc::Image(_), .. } = &ops[0] else {
+            panic!("no image: {:?}", ops[0]);
+        };
+        // 3-arg img: no crop, dst (dx,dy,None,None).
         assert_eq!(
             ops[0],
             CanvasOp::DrawImage {
-                source: CanvasImageSrc::Url("pic.png".to_string()),
+                source: image.clone(),
                 src_rect: None,
                 dst: (1.0, 2.0, None, None),
             }
         );
-        // 5-arg img: Url, no crop, dst with dw/dh.
+        // 5-arg img: no crop, dst with dw/dh.
         assert_eq!(
             ops[1],
             CanvasOp::DrawImage {
-                source: CanvasImageSrc::Url("pic.png".to_string()),
+                source: image.clone(),
                 src_rect: None,
                 dst: (1.0, 2.0, Some(3.0), Some(4.0)),
             }

@@ -11,8 +11,12 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
+#[cfg(feature = "canvas")]
+use std::sync::Arc;
 
 use boa_engine::{Context, JsObject, JsResult, JsValue, NativeFunction};
+#[cfg(feature = "canvas")]
+use starfish_dom::CanvasImage;
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{ImageSource, NaturalSize};
 use starfish_net::{ResourceLoader, Url};
@@ -48,6 +52,9 @@ struct Load {
 pub(crate) struct Resources {
     loads: RefCell<HashMap<u32, Load>>,
     pending: RefCell<VecDeque<(NodeId, u32)>>,
+    /// E143-M10: by document and element.
+    #[cfg(feature = "canvas")]
+    drawn: RefCell<HashMap<(usize, u32), Drawn>>,
     /// The sizes of the images loaded so far, by URL.
     sizes: RefCell<HashMap<Url, NaturalSize>>,
 }
@@ -316,63 +323,110 @@ pub(crate) fn get_current_src(this: &JsValue, _a: &[JsValue], ctx: &mut Context)
     Ok(boa_engine::JsString::from(url.as_ref().map_or("", |u| u.as_str())).into())
 }
 
-/// E143-M4: whether scripts must not read the pixels of the image of `id`: it
-/// is another origin's, also when a redirect led there, unless the element asks
-/// for CORS and the server agrees.
+/// E143-M10: what `drawn` gave for an image element, and what for: its URL, its
+/// `crossorigin` and its load (`Load::turn`).
 #[cfg(feature = "canvas")]
-pub(crate) fn unclean(ctx: &mut Context, id: NodeId) -> bool {
-    let found = with(ctx, |s| {
-        let source = s.resources.loads.borrow().get(&id.index())?.source.clone();
-        let url = s.document_base().join(source.trim()).ok()?;
-        let cors = s.doc.borrow().get_attribute(id, "crossorigin").map(str::to_ascii_lowercase);
-        Some((url, cors, s.current_url.borrow().clone()))
+struct Drawn {
+    of: (Url, Option<String>, u32),
+    image: Arc<CanvasImage>,
+    tainted: bool,
+}
+
+/// E143-M10: the file of the image of `<img>` `h`, for a canvas, and whether the
+/// canvas must not be read then: it is, or a redirect ended, at another origin,
+/// unless the element asks for CORS and the server agrees. The answer is about
+/// the very bytes that are drawn; what is not known taints. `None`: the page's
+/// policy blocks it.
+// shortcut: with redirects, only the last response is asked for its agreement.
+#[cfg(feature = "canvas")]
+pub(crate) fn drawn(ctx: &mut Context, h: &NodeHandle) -> Option<(Arc<CanvasImage>, bool)> {
+    // Another document of the page has a base URL and loads of its own.
+    let realm = crate::frames::realm_with(ctx, &h.shared).unwrap_or(ctx.realm().clone());
+    let found = realm.host_defined().get::<DomState>().and_then(|s| {
+        let doc = h.shared.borrow();
+        let ratio = starfish_layout::DEVICE_PIXEL_RATIO;
+        let source = starfish_layout::resolve_img_src(&doc, h.id, s.viewport.get(), ratio)?;
+        let source = source.trim();
+        let url = Some(source).filter(|s| !s.is_empty());
+        let url = url.and_then(|src| s.document_base().join(src).ok())?;
+        let cors = doc.get_attribute(h.id, "crossorigin").map(str::to_ascii_lowercase);
+        let turn = s.resources.loads.borrow().get(&h.id.index()).map_or(0, |l| l.turn);
+        Some((url, cors, turn))
     });
-    let Some((url, cors, page)) = found.flatten() else {
-        return false;
+    let Some(of) = found else {
+        return Some((CanvasImage::new(Vec::new()), false)); // draws nothing
     };
-    let origin = crate::frames::own_origin(ctx);
-    let same = |u: &Url| match u.scheme() {
-        "data" | "blob" => true,
-        "file" => page.scheme() == "file",
-        _ => u.origin().ascii_serialization() == origin,
-    };
-    let Some((loader, _)) = super::loader_and_base(ctx) else {
-        return !same(&url);
-    };
-    let Ok(res) = loader.fetch(&url) else {
-        return false; // broken: it draws nothing
-    };
-    if same(&url) && same(&res.final_url.unwrap_or_else(|| url.clone())) {
-        return false;
+    let key = (std::rc::Rc::as_ptr(&h.shared) as usize, h.id.index());
+    let known = with(ctx, |s| {
+        let drawn = s.resources.drawn.borrow();
+        let known = drawn.get(&key).filter(|d| d.of == of)?;
+        Some((known.image.clone(), known.tainted))
+    });
+    if let Some(known) = known.flatten() {
+        return Some(known);
     }
-    let Some(cors) = cors else {
-        return true;
+    let own = with(ctx, |s| std::rc::Rc::ptr_eq(&s.doc, &h.shared)) == Some(true);
+    if !super::csp::allows_url(ctx, "img-src", &of.0, Some(h.id).filter(|_| own)) {
+        return None;
+    }
+    // (Nothing of a broken image is drawn.)
+    let (bytes, clean) = file(ctx, &of.0, of.1.as_deref()).unwrap_or((Vec::new(), true));
+    let (image, tainted) = (CanvasImage::new(bytes), !clean);
+    with(ctx, |s| {
+        let entry = Drawn { of, image: image.clone(), tainted };
+        s.resources.drawn.borrow_mut().insert(key, entry);
+    });
+    Some((image, tainted))
+}
+
+/// The bytes of the image at `url` and whether this document may read them.
+#[cfg(feature = "canvas")]
+fn file(ctx: &mut Context, url: &Url, cors: Option<&str>) -> Option<(Vec<u8>, bool)> {
+    let origin = crate::frames::own_origin(ctx);
+    let page = with(ctx, |s| s.current_url.borrow().clone())?;
+    let same = |u: &Url| match u.scheme() {
+        "data" => true,
+        "blob" if u.path().starts_with("null/") => true, // an opaque origin's own
+        "file" => page.scheme() == "file",
+        _ => origin != "null" && u.origin().ascii_serialization() == origin,
     };
-    let credentials = cors == "use-credentials";
-    let request = starfish_net::NetRequest {
-        method: "GET".into(),
-        url,
-        headers: vec![("Origin".into(), origin.clone())],
-        body: None,
-        credentials,
-        redirect: starfish_net::Redirect::Follow,
-        site: Some(page),
+    let (loader, _) = super::loader_and_base(ctx)?;
+    if let Some(cors) = cors.filter(|_| !same(url)) {
+        // Sent as such a request is, so without cookies unless it asks for them.
+        let credentials = cors == "use-credentials";
+        let request = starfish_net::NetRequest {
+            method: "GET".into(),
+            url: url.clone(),
+            headers: vec![("Origin".into(), origin.clone())],
+            body: None,
+            credentials,
+            redirect: starfish_net::Redirect::Follow,
+            site: Some(page.clone()),
+        };
+        let res = loader.request(&request).ok();
+        if let Some(res) = res.filter(|r| agrees(&r.headers, &origin, credentials)) {
+            return Some((res.body, true));
+        }
+    }
+    let res = loader.fetch(url).ok()?;
+    let clean = same(url) && res.final_url.as_ref().is_none_or(same);
+    Some((res.bytes, clean))
+}
+
+/// The CORS check (Fetch §4.9).
+#[cfg(feature = "canvas")]
+fn agrees(headers: &[(String, String)], origin: &str, credentials: bool) -> bool {
+    let only = |name: &str| {
+        let mut all = headers.iter().filter(|(n, _)| n.eq_ignore_ascii_case(name));
+        all.next().filter(|_| all.next().is_none()).map(|(_, v)| v.trim())
     };
-    let Ok(res) = loader.request(&request) else {
-        return true;
-    };
-    let header = |name: &str| {
-        let mut all = res.headers.iter().filter(|(n, _)| n.eq_ignore_ascii_case(name));
-        all.next().map(|(_, v)| v.as_str())
-    };
-    let allowed = match header("access-control-allow-origin") {
+    match only("access-control-allow-origin") {
         Some("*") => !credentials,
         Some(o) if o == origin => {
-            !credentials || header("access-control-allow-credentials") == Some("true")
+            !credentials || only("access-control-allow-credentials") == Some("true")
         }
         _ => false,
-    };
-    !allowed
+    }
 }
 
 /// `width` / `height`: as rendered, else the image's own.
