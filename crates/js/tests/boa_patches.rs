@@ -277,3 +277,16 @@ fn splice_and_unshift_of_any_array() {
                 4:00,11,33,3:01,23,TypeError,2:01,12,true,2:02,13";
     assert_eq!(eval(code), want);
 }
+
+/// E150-M4, `third_party/boa_ast`: each name of a bundle was looked for among all.
+#[test]
+fn many_functions_in_one_scope_are_compiled_fast() {
+    let code = "function run(n) {
+        const one = (_, i) => `function f${i}(a) { return f${i >> 1}(a) + f0(a) }`;
+        return new Function(Array(n).fill().map(one).join(';')); }";
+    assert_not_quadratic("scopes", 1_000, code);
+    let code = "(function () { let a = 1; { let a0=0,a1=1,a2=2,a3=3,a4=4,a5=5,a6=6,a7=7,a8=8,a9=9,
+          b0=0,b1=1,b2=2,b3=3,b4=4,b5=5,b6=6,a=2;
+        const f = () => a + b6 + a0; a += 1; return [a, f(), typeof c0].join(); } })()";
+    assert_eq!(eval(code), "3,9,undefined");
+}
