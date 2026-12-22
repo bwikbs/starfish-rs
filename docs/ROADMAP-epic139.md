@@ -124,6 +124,7 @@ reftests (190) 99 → 136, testharness (768) 286 → 421, subtests 31,021 → 47
 | **E139-M19** | `commitStyles()` on a page without CSS animations. | `js/src/dom/animation.rs` | `styles_are_committed_*` | ✅ |
 | **E139-M20** | A shadow root alone starts no style change events. | `js/src/dom/animation.rs` | `a_shadow_root_without_animations_*` | ✅ |
 | **E139-M21** | A pseudo-element inherits what is animated. | `style/src/animate.rs` | `a_pseudo_element_inherits_*` | ✅ |
+| **E139-M22** | Transforms in space (Epic 148) as values: transitions, `composite`. | `style/src/{animate,interpolate}.rs` | `transforms_in_space_*`, `transform-interpolation-perspective` | ✅ |
 
 ## Left
 
@@ -132,6 +133,8 @@ reftests (190) 99 → 136, testharness (768) 286 → 421, subtests 31,021 → 47
 - A page with a shadow root and an animation in CSS is cascaded as a whole for
   each frame in which its document changed (`restyle_mutation` has no shadow
   trees).
+- Two `transform` lists of other functions, of which one leaves the plane, are
+  mixed number by number of their matrices, not taken apart.
 - `--at` before the last change of the document a script made shows the
   animations as of that change: earlier documents are not kept.
 - `clip-path: path()` and `shape()` have no computed text, so they start no

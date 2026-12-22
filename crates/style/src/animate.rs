@@ -13,6 +13,7 @@ use starfish_dom::{Document, NodeId};
 
 use crate::computed::*;
 use crate::properties::{self, EmContext};
+use crate::SpaceFn; // E148-M1
 use crate::{interpolate, serialize, shorthands, Restyled, StyledTree, Viewport};
 
 // --- timing (Web Animations §4.5–4.8) ---
@@ -600,6 +601,25 @@ pub fn computed_text(s: &ComputedStyle, prop: &str) -> Option<String> {
                 TransformFn::Rotate(a) => format!("rotate({})", deg(*a)),
                 TransformFn::Skew(x, y) => format!("skew({}, {})", deg(*x), deg(*y)),
                 TransformFn::Matrix(m) => format!("matrix({})", m.map(serialize::num).join(", ")),
+                // E148-M1
+                TransformFn::Space(f) => match f {
+                    SpaceFn::Translate(x, y, z) => {
+                        let z = serialize::num(*z);
+                        format!("translate3d({}, {}, {z}px)", length(x), length(y))
+                    }
+                    SpaceFn::Scale(x, y, z) => {
+                        format!("scale3d({})", [*x, *y, *z].map(serialize::num).join(", "))
+                    }
+                    SpaceFn::Rotate(v, a) => {
+                        let v = v.map(serialize::num).join(", ");
+                        format!("rotate3d({v}, {})", deg(*a))
+                    }
+                    SpaceFn::Perspective(d) if d.is_infinite() => "perspective(none)".into(),
+                    SpaceFn::Perspective(d) => format!("perspective({}px)", serialize::num(*d)),
+                    SpaceFn::Matrix(m) => {
+                        format!("matrix3d({})", m.map(serialize::num).join(", "))
+                    }
+                },
             };
             s.transform.iter().map(one).collect::<Vec<_>>().join(" ")
         }
@@ -2350,35 +2370,37 @@ mod tests {
         );
     }
 
+    /// `from` of `prop` and what is half way to `to`, which has values between.
+    fn half(prop: &str, from: &str, to: &str) -> String {
+        let ctx = EmContext {
+            parent_font_size: 16.0,
+            root_font_size: 16.0,
+            viewport: Viewport::from_width(800.0),
+            counter_styles: &HashMap::new(),
+        };
+        let base = ComputedStyle::initial();
+        let of = |v| {
+            let mut s = base.clone();
+            set(&mut s, &base, prop, v, ctx);
+            s
+        };
+        let (a, b, mut s) = (of(from), of(to), base.clone());
+        assert!(interpolable(prop, &a, &b));
+        mix(&mut s, prop, &a, &b, 0.5, ctx);
+        [&a, &s].map(|s| computed_text(s, prop).unwrap()).join("; ")
+    }
+
     // E139-M15
     #[test]
     fn shapes_and_corners_turn_into_each_other() {
-        let mix = |prop: &str, from: &str, to: &str| {
-            let ctx = EmContext {
-                parent_font_size: 16.0,
-                root_font_size: 16.0,
-                viewport: Viewport::from_width(800.0),
-                counter_styles: &HashMap::new(),
-            };
-            let base = ComputedStyle::initial();
-            let of = |v| {
-                let mut s = base.clone();
-                set(&mut s, &base, prop, v, ctx);
-                s
-            };
-            let (a, b, mut s) = (of(from), of(to), base.clone());
-            assert!(interpolable(prop, &a, &b));
-            mix(&mut s, prop, &a, &b, 0.5, ctx);
-            [&a, &s].map(|s| computed_text(s, prop).unwrap()).join("; ")
-        };
         let corner = "border-top-left-radius";
-        assert_eq!(mix(corner, "10px", "20px 5px"), "10px; 15px 7.5px");
+        assert_eq!(half(corner, "10px", "20px 5px"), "10px; 15px 7.5px");
         let round = "inset(10px 20% round 4px / 2px)";
         let want = format!("{round}; inset(5px 20% round 2px / 1px)");
-        assert_eq!(mix("clip-path", round, "inset(0px 20%)"), want);
+        assert_eq!(half("clip-path", round, "inset(0px 20%)"), want);
         let want = "circle(4px at 50% 50%); circle(calc(10% + 2px) at 25% 25%)";
         let to = "circle(20% at 0% 0%)";
-        assert_eq!(mix("clip-path", "circle(4px at 50% 50%)", to), want);
+        assert_eq!(half("clip-path", "circle(4px at 50% 50%)", to), want);
         let near = Some(ClipShape::Circle {
             r: ClipRadius::ClosestSide,
             cx: LengthPct::Px(0.0),
@@ -2398,9 +2420,35 @@ mod tests {
         let want = "polygon(evenodd, 0px 0px, 100% 0px); polygon(evenodd, 0px 5px, 50% 0px)";
         let to = "polygon(evenodd, 0px 10px, 0% 0px)";
         assert_eq!(
-            mix("clip-path", "polygon(evenodd, 0px 0px, 100% 0px)", to),
+            half("clip-path", "polygon(evenodd, 0px 0px, 100% 0px)", to),
             want
         );
+    }
+
+    // E139-M22
+    #[test]
+    fn transforms_in_space_turn_into_each_other() {
+        let half = |from, to| half("transform", from, to);
+        assert_eq!(
+            half("none", "rotateY(180deg)"),
+            "none; rotate3d(0, 1, 0, 90deg)"
+        );
+        let (from, to) = ("translate3d(2px, 0px, 4px)", "translate3d(4px, 0px, 0px)");
+        assert_eq!(
+            half(from, to),
+            format!("{from}; translate3d(3px, 0px, 2px)")
+        );
+        assert_eq!(
+            half("perspective(100px)", "none"),
+            "perspective(100px); perspective(200px)"
+        );
+        // The hint is no more than nothing.
+        assert_eq!(
+            half("translateZ(0)", "translateZ(0)"),
+            "translate(0px, 0px); translate(0px, 0px)"
+        );
+        let turn = [TransformFn::Space(SpaceFn::Rotate([0.0, 1.0, 0.0], 1.0))];
+        assert_eq!(interpolate::add_transform(&turn, &turn), None);
     }
 
     // E139-M18: a row more is one element to cascade, not all of them.

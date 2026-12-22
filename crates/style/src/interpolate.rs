@@ -356,6 +356,11 @@ pub(crate) fn add_transform(a: &[TransformFn], b: &[TransformFn]) -> Option<Vec<
         _ => None,
     };
     let pairs: Option<Vec<TransformFn>> = (0..n).map(pair).collect();
+    // E139-M22: in space one after the other, as `add` has them.
+    let space = |f: &TransformFn| matches!(f, TransformFn::Space(_));
+    if pairs.is_none() && a.iter().chain(b).any(space) {
+        return None;
+    }
     pairs.or_else(|| {
         let (a, b) = (Parts::of(collapse(a))?, Parts::of(collapse(b))?);
         let sum = a.zip(&b, |a, b| a + b, |a, b| a + b - 1.0);
@@ -469,6 +474,10 @@ pub(crate) fn lerp_transform(a: &[TransformFn], b: &[TransformFn], t: f32) -> Ve
 /// E139-M2: whether there is a way from `a` to `b`: function by function, or
 /// as matrices that can be inverted.
 pub(crate) fn mixes(a: &[TransformFn], b: &[TransformFn]) -> bool {
+    // E139-M22: `space::lerp` always finds a way.
+    if a.iter().chain(b).any(|f| matches!(f, TransformFn::Space(_))) {
+        return true;
+    }
     let kind = std::mem::discriminant::<TransformFn>;
     let same = a.iter().zip(b).take_while(|(a, b)| {
         kind(a) == kind(b) && !matches!(a, TransformFn::Matrix(_))
