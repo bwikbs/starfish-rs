@@ -2315,8 +2315,9 @@ mod tests {
     // E143-M7
     #[test]
     fn an_item_counts_in_its_nearest_list() {
+        // (A `<summary>` is an item, too, but has no number.)
         let html = "<ol reversed><li>a</li><div><li hidden>h</li><li>b</li>\
-            <ul><li>x</li></ul><li>c</li></div></ol>";
+            <ul><li>x</li></ul><details><summary>s</summary></details><li>c</li></div></ol>";
         let doc = parse(html);
         let t = style_tree(&doc, &[]);
         let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &NoImages);
