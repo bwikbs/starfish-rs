@@ -218,18 +218,26 @@ fn settable(
 /// `replace`) and queue `PushState`. No load, no events.
 fn commit(ctx: &mut Context, url: Url, state: JsValue, replace: bool) {
     let Some(id) = ctx.realm().host_defined().get::<DomState>().map(|s| {
-        // shortcut: no structured clone — the same object reference is handed
-        // back; entries are never dropped (one slot per pushState).
+        // shortcut: entries are never dropped (one slot per pushState).
         let mut states = s.history_states.borrow_mut();
         states.push(state.clone());
+        let id = (states.len() - 1) as u32;
         *s.history_state.borrow_mut() = state;
-        if !replace {
-            // shortcut: the shell's real session-history length is not known
-            // to scripts; this only counts pushes.
-            s.history_length
-                .set(s.history_length.get().saturating_add(1));
+        // shortcut: the shell's real session-history length is not known to
+        // scripts; this only counts the document's own entries.
+        let (entries, at) = &mut *s.history_entries.borrow_mut();
+        if entries.is_empty() {
+            entries.push((s.current_url.borrow().clone(), None));
         }
-        (states.len() - 1) as u32
+        if replace {
+            entries[*at] = (url.clone(), Some(id));
+        } else {
+            entries.truncate(*at + 1);
+            entries.push((url.clone(), Some(id)));
+            *at += 1;
+        }
+        s.history_length.set(entries.len() as u32);
+        id
     }) else {
         return;
     };
@@ -259,6 +267,10 @@ fn fire_hashchange(ctx: &mut Context, old: &Url, new: &Url) {
 /// window. Returns the messages of the listener throws.
 pub(crate) fn traverse(ctx: &mut Context, url: &Url, id: Option<u32>) -> Vec<String> {
     let Some(state) = ctx.realm().host_defined().get::<DomState>().map(|s| {
+        let (entries, at) = &mut *s.history_entries.borrow_mut();
+        if let Some(i) = entries.iter().position(|e| e.0 == *url && e.1 == id) {
+            *at = i;
+        }
         s.event_errors.take(); // drop throws left over from an earlier dispatch
         let state = id
             .and_then(|i| s.history_states.borrow().get(i as usize).cloned())
@@ -295,26 +307,52 @@ fn push_state(ctx: &mut Context, args: &[JsValue], replace: bool) -> JsResult<Js
     let url = match args.get(2) {
         Some(v) if !v.is_null_or_undefined() => {
             let rel = v.to_string(ctx)?.to_std_string_escaped();
-            match cur.join(&rel) {
+            // E144-M7: "" is the URL as it is, with its fragment.
+            let to = if rel.is_empty() { Ok(cur.clone()) } else { cur.join(&rel) };
+            match to {
                 Ok(u) if origin(&u) == origin(&cur) => u,
                 _ => {
-                    let e = JsNativeError::error()
-                        .with_message(format!("cannot push a cross-origin URL: {rel}"))
-                        .into_opaque(ctx);
-                    e.set(js_string!("name"), js_string!("SecurityError"), false, ctx)?;
-                    return Err(boa_engine::JsError::from_opaque(e.into()));
+                    let message = format!("cannot push a cross-origin URL: {rel}");
+                    return Err(super::interfaces::dom_err(ctx, "SecurityError", &message));
                 }
             }
         }
         _ => cur,
     };
-    let state = args.first().cloned().unwrap_or(JsValue::null());
+    // E144-M7: a clone; what cannot be cloned throws a `DataCloneError`.
+    let first = &args[..args.len().min(1)];
+    let state = super::message::clone_value(&JsValue::undefined(), first, ctx)?;
     commit(ctx, url, state, replace);
     Ok(JsValue::undefined())
 }
 
 /// E81-M2: `history.go(n)` → `HistoryGo(n)`; a zero delta is a reload.
+/// E144-M7: a page that runs to its end without an embedder (virtual time) goes
+/// between its own same-document entries by itself, in a task.
 fn history_go(ctx: &mut Context, n: i32) -> JsResult<JsValue> {
+    let target = ctx.realm().host_defined().get::<DomState>().and_then(|s| {
+        let (entries, at) = &*s.history_entries.borrow();
+        let i = usize::try_from(*at as i64 + i64::from(n)).ok()?;
+        (n != 0 && s.timers.borrow().deadline_ms.is_none() && i < entries.len()).then_some(())
+    });
+    if target.is_some() {
+        let go = NativeFunction::from_fn_ptr(|_t, args, ctx| {
+            let n = args.first().map_or(Ok(0), |v| v.to_i32(ctx))?;
+            let entry = ctx.realm().host_defined().get::<DomState>().and_then(|s| {
+                let (entries, at) = &*s.history_entries.borrow();
+                entries.get(usize::try_from(*at as i64 + i64::from(n)).ok()?).cloned()
+            });
+            if let Some((url, id)) = entry {
+                for message in traverse(ctx, &url, id) {
+                    super::script::record(ctx, message);
+                }
+            }
+            Ok(JsValue::undefined())
+        });
+        let go = FunctionObjectBuilder::new(&ctx.realm().clone(), go).build();
+        super::timer::enqueue(ctx, go.into(), 0, None, false, &[n.into()]);
+        return Ok(JsValue::undefined());
+    }
     let r = if n == 0 {
         HostRequest::Reload
     } else {

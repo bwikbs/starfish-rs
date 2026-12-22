@@ -3285,6 +3285,22 @@ el.remove();\
         );
     }
 
+    // E144-M7: without an embedder the page goes back and forward by itself.
+    #[test]
+    fn history_back_in_a_page_that_runs_to_its_end() {
+        assert_eq!(
+            lines_of(
+                "<script>var e=[], to=(s,u)=>{\
+                   try { history.pushState(s,'',u); } catch (x) { e.push(x.name); } };\
+                 to(1,'http://other.test/'); to(()=>1); console.log(e.join());\
+                 onpopstate=(e)=>{ console.log(e.state, location.hash, history.length);\
+                   if (e.state===1) history.forward(); };\
+                 to(1,'#a'); to(2,'#b'); history.back();</script>"
+            ),
+            vec!["SecurityError,DataCloneError", "1 #a 3", "2 #b 3"]
+        );
+    }
+
     // --- E52-M1: document.styleSheets + CSSStyleSheet.cssRules (read-only) ---
 
     /// Run a script with author CSS available, asserting no errors and returning
@@ -5750,7 +5766,8 @@ el.remove();\
         assert_eq!(
             texts(&out.console),
             [
-                "listener popstate true true true http://example.com/a http://example.com/a",
+                // E144-M7: the state is a structured clone.
+                "listener popstate false true true http://example.com/a http://example.com/a",
                 "on [object Object]",
             ]
         );

@@ -78,7 +78,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
 
 /// `clone(value)`: StructuredSerialize + StructuredDeserialize into the realm
 /// of this function (the receiver's). Throws `DataCloneError`.
-fn clone_value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+pub(crate) fn clone_value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let cloned = clone::write(&args.first().cloned().unwrap_or_default(), ctx)?;
     clone::read(&cloned, ctx)
 }
