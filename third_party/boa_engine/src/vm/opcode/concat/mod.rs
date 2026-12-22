@@ -21,7 +21,15 @@ impl ConcatToString {
             let val = context.vm.get_register(value.into()).clone();
             strings.push(val.to_string(context)?);
         }
-        let s = JsString::concat_array(&strings.iter().map(JsString::as_str).collect::<Vec<_>>());
+        // starfish: `append`, for a template that starts with the string it is assigned
+        // to (after the empty string the compiler puts before it).
+        let from = strings.iter().position(|s| !s.is_empty()).unwrap_or(0);
+        let s = match strings[from..].split_first() {
+            Some((first, rest)) => {
+                first.append(&rest.iter().map(JsString::as_str).collect::<Vec<_>>())
+            }
+            None => JsString::default(),
+        };
         context.vm.set_register(string.into(), s.into());
         Ok(())
     }

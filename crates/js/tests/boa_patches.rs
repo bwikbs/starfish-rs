@@ -120,3 +120,59 @@ fn symbol_for_is_one_symbol_in_all_threads() {
     let torn = (0..ROUNDS).filter(|&i| all.iter().any(|own| own[i] != all[0][i])).count();
     assert_eq!(torn, 0);
 }
+
+/// Evaluates `code` in a context of its own, as text.
+fn eval(code: &str) -> String {
+    let mut ctx = Context::default();
+    let out = ctx.eval(Source::from_bytes(code)).unwrap();
+    out.to_string(&mut ctx).unwrap().to_std_string_escaped()
+}
+
+/// E150: `code` defines `run(n)`. The time of ten times as much work, at most 50
+/// times as long (it is 100 times when each step goes over all that is there). The
+/// smaller one is some milliseconds: a slow machine does not matter.
+fn assert_not_quadratic(what: &str, n: u32, code: &str) {
+    let mut ctx = Context::default();
+    ctx.eval(Source::from_bytes(code)).unwrap();
+    let mut time = |n: u32| {
+        let start = std::time::Instant::now();
+        ctx.eval(Source::from_bytes(&format!("run({n})"))).unwrap();
+        start.elapsed().as_secs_f64()
+    };
+    let small = time(n).min(time(n)).min(time(n)).max(0.002);
+    let large = time(n * 10);
+    assert!(large < small * 50.0, "{what}: {small} s for {n}, {large} s for ten times that");
+}
+
+/// E150-M1, `third_party/boa_string`: `s += x` writes behind `s`, and no string that
+/// shares the room sees what another one put there.
+#[test]
+fn appended_strings_do_not_change_each_other() {
+    let code = "
+        const base = 'x'.repeat(300) + 'y';
+        let a = base + '1', b = base + '2', c = a + '3', d = a + '4', e = a + '한';
+        const all = [a, b, c, d, e, a + a, a].map((s) => s.length + s.slice(300));
+        let s = '', t = '', half;
+        for (let i = 0; i < 2000; i++) { s += 'ab'; t = `${t}ab`; if (i == 999) half = s; }
+        for (let i = 0; i < 5; i++) { half += 'é'; t = t.concat('한', i); }
+        let left = 'abc'.repeat(200000);
+        while (left.length > 3) left = left.slice(3);
+        [...all, s === 'ab'.repeat(2000), half === 'ab'.repeat(1000) + 'ééééé',
+         t.slice(-10), left].join()";
+    let y = |s: &str| format!("302y{s},302y{s2},303y{s}3,303y{s}4,303y{s}한", s2 = 2);
+    let twice = format!("604y1{}y1", "x".repeat(300));
+    let want = format!("{},{twice},302y1,true,true,한0한1한2한3한4,abc", y("1"));
+    assert_eq!(eval(code), want);
+}
+
+/// E150-M1: text in either encoding is found from any index on.
+#[test]
+fn index_of_finds_text_in_both_encodings() {
+    let code = "
+        const s = 'aab,aaab,é,aab', k = '한' + s, u = k.slice(1);
+        [s.indexOf('aab', 1), s.indexOf('aaab'), s.indexOf('é'), u.indexOf('aab', 1),
+         k.indexOf('é'), s.indexOf('한'), s.indexOf('', 99), s.indexOf('b', 99), s.indexOf('aabb'),
+         s.lastIndexOf('aab'), s.split('aab').length, u.split(',').length,
+         s.replaceAll('a', '$&$&').length, s.indexOf(u)].join()";
+    assert_eq!(eval(code), "5,4,9,5,10,-1,14,-1,-1,11,4,4,21,0");
+}
