@@ -96,6 +96,14 @@ impl ScriptAnimations {
     pub fn overrides(&self, _at_seconds: f32) -> starfish_style::AnimationOverrides {
         Default::default()
     }
+
+    pub fn shown_at(&self) -> f32 {
+        0.0
+    }
+
+    pub fn css(&self) -> bool {
+        false
+    }
 }
 
 /// The clipboard a window shell hands the page (text selection copies to it
@@ -142,6 +150,14 @@ impl ScriptSession {
     }
 
     pub fn animation_overrides(&self, _at: f32) -> starfish_style::AnimationOverrides {
+        match *self {}
+    }
+
+    pub fn has_animations(&self) -> bool {
+        match *self {}
+    }
+
+    pub fn style_change(&mut self) {
         match *self {}
     }
 

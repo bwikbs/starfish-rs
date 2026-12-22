@@ -668,3 +668,24 @@ fn frames_since_reports_changes_only() {
     assert_ne!(now, seen);
     assert_eq!(text(&frames[0].doc), "b");
 }
+
+/// E139-M9: the animations of a frame in a frame run by the clock of the page,
+/// where their timer is as well.
+#[test]
+fn animations_end_in_a_nested_frame() {
+    let html = "<body><script>
+        const add = (d) => new Promise((r) => {
+          const f = d.createElement('iframe'); f.onload = () => r(f.contentDocument);
+          d.body.append(f);
+        });
+        (async () => {
+          const d = await add(await add(document)), i = d.createElement('i');
+          d.body.append(i);
+          const how = { duration: 50, fill: 'forwards' };
+          const [a, b] = [1, 2].map(() => i.animate({ opacity: 1 }, how));
+          await a.finished; await b.finished;
+          console.log(a.replaceState, b.replaceState, a.currentTime);
+        })();</script>";
+    let out = run(html, &Files(&[]));
+    assert_eq!(lines(&out), ["removed active 50"]);
+}

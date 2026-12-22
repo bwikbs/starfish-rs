@@ -1147,7 +1147,11 @@ impl<'a> Parser<'a> {
         self.skip_whitespace();
         // Name: an Ident (keep-case) or a quoted string (unquoted).
         let name = match self.peek().clone() {
-            Token::Ident(n) => {
+            // E139-M6: not a reserved word.
+            Token::Ident(n)
+                if !["none", "default", "initial", "inherit", "unset", "revert", "revert-layer"]
+                    .contains(&&*n.to_ascii_lowercase()) =>
+            {
                 self.bump();
                 n
             }
