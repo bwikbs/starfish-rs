@@ -733,6 +733,7 @@ fn finish_borders(style: &mut ComputedStyle, border_color_set: [bool; 4]) {
         };
     }
     style.outline.width = line_width(style.outline.width);
+    style.column_rule_width = line_width(style.column_rule_width); // E142-M3
     // E122-M3: so is a size or padding in px; one with a percent is clamped
     // where it is resolved.
     for l in [
@@ -1232,6 +1233,12 @@ fn apply_rules(
     finish_borders(style, border_color_set);
     finish_webkit_box(style);
     style.overflow = style.overflow.computed();
+    // E142-M1: containment has no effect on the parts of a ruby (CSS Contain 2 §3).
+    // shortcut: `getComputedStyle` has none there either; upgrade with ruby boxes.
+    if matches!(doc.tag_name(element), Some("rt" | "rb" | "rtc" | "rbc" | "rp")) {
+        (style.contain_size, style.contain_inline_size) = (false, false);
+        (style.contain_layout, style.contain_paint) = (false, false);
+    }
     finish_images(style, parent);
     style.appearance_fallback = disables_appearance(&matched);
     let uses_lang = auto_by_language(style, &matched, doc, element);

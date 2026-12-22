@@ -382,6 +382,38 @@ pub enum ColumnFill {
     Auto,
 }
 
+/// E142-M3: `break-before`, `break-after` and `break-inside` (CSS Break 3 §3).
+/// Initial `Auto`; NOT inherited.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Break {
+    Auto,
+    Avoid,
+    AvoidColumn,
+    AvoidPage,
+    AvoidRegion,
+    Always,
+    All,
+    Column,
+    Page,
+    Left,
+    Right,
+    Recto,
+    Verso,
+    Region,
+}
+
+impl Break {
+    /// Whether no column may end there.
+    pub fn avoids_column(self) -> bool {
+        matches!(self, Break::Avoid | Break::AvoidColumn)
+    }
+
+    /// Whether a column has to end there.
+    pub fn forces_column(self) -> bool {
+        matches!(self, Break::Always | Break::All | Break::Column)
+    }
+}
+
 /// `overflow` (E13-M4). Initial `Visible`; NOT inherited. `scroll`/`auto` clip
 /// their content like `hidden`/`clip` and paint an overlay scrollbar when the
 /// content overflows vertically (E37-M1; see `properties::overflow_of`).
@@ -2322,8 +2354,13 @@ pub struct ComputedStyle {
     // containment (E31-M1) — NOT inherited.
     pub content_visibility: ContentVisibility,
     pub contain_size: bool,
+    /// E142-M5: `contain: inline-size`.
+    pub contain_inline_size: bool,
     pub contain_layout: bool,
     pub contain_paint: bool,
+    /// E142-M1: `overflow-clip-margin`: the box the clip starts from, and how
+    /// far out of it the edge is. NOT inherited.
+    pub overflow_clip_margin: (BgGeometryBox, f32),
 
     // bidi / spaced / transformed text (E6-M3)
     pub direction: Direction,
@@ -2493,6 +2530,12 @@ pub struct ComputedStyle {
     pub column_span: ColumnSpan,
     /// `column-fill`; initial `Balance`. E66-M3.
     pub column_fill: ColumnFill,
+    /// E142-M3: before, after, inside.
+    pub breaks: (Break, Break, Break),
+    /// E142-M3: the least lines of a block before a break in it and after it:
+    /// INHERITED, initial 2.
+    pub orphans: u32,
+    pub widows: u32,
 
     // grid container (E5-M1)
     pub grid_template_columns: Vec<TrackSize>,
@@ -2833,6 +2876,29 @@ impl ComputedStyle {
     pub fn clamp_lines(&self) -> Option<u32> {
         let legacy_ok = self.webkit_box && self.box_orient_vertical;
         self.line_clamp.filter(|_| !self.line_clamp_legacy || legacy_ok)
+    }
+
+    /// E142-M5: whether what is in the box of this style has no part in its width
+    /// and in its height (CSS Contain 2 §3.1, 3 §3): not on a table or its parts.
+    pub fn size_contained(&self) -> (bool, bool) {
+        let table = matches!(
+            self.display,
+            Display::Table | Display::InlineTable | Display::TableRow | Display::TableCell
+        );
+        if table || self.display.is_row_group() {
+            return (false, false);
+        }
+        let hidden = self.content_visibility == ContentVisibility::Hidden;
+        let both = self.contain_size || hidden || self.container_type == ContainerType::Size;
+        let inline =
+            both || self.contain_inline_size || self.container_type == ContainerType::InlineSize;
+        if self.writing_mode.is_vertical() { (both, inline) } else { (inline, both) }
+    }
+
+    /// E142-M5: `contain` has a value: on the root or the `<body>`, nothing of the
+    /// `<body>` goes to the canvas and the window (CSS Contain 2 §2).
+    pub fn contains(&self) -> bool {
+        self.contain_size || self.contain_inline_size || self.contain_layout || self.contain_paint
     }
 
     /// E108-M7: the box of this style, unless an inline one, is the containing
@@ -3231,6 +3297,9 @@ impl ComputedStyle {
             column_rule_color: BLACK,
             column_span: ColumnSpan::None,
             column_fill: ColumnFill::Balance,
+            breaks: (Break::Auto, Break::Auto, Break::Auto),
+            orphans: 2,
+            widows: 2,
             grid_template_columns: Vec::new(),
             grid_template_rows: Vec::new(),
             grid_template_columns_autorepeat: None, // E50-M3
@@ -3276,8 +3345,10 @@ impl ComputedStyle {
             shape_margin: 0.0,
             content_visibility: ContentVisibility::Visible,
             contain_size: false,
+            contain_inline_size: false,
             contain_layout: false,
             contain_paint: false,
+            overflow_clip_margin: (BgGeometryBox::PaddingBox, 0.0),
             border_image: None, // E68-M1
             offset: None,       // E69-M1
             svg: None,          // E137-M1
@@ -3326,6 +3397,7 @@ impl ComputedStyle {
         child.text_spacing_trim = self.text_spacing_trim;
         child.overflow_wrap = self.overflow_wrap;
         child.tab_size = self.tab_size;
+        (child.orphans, child.widows) = (self.orphans, self.widows); // E142-M3
         // E22-M3 hyphens is inherited (line-clamp is NOT).
         child.hyphens = self.hyphens;
         // E56-M3 hanging-punctuation and text-wrap are inherited.
