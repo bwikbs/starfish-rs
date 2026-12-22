@@ -42,9 +42,15 @@ test that passed is lost.
   as `multipart/form-data` and `text/plain`. `frames::submit` and
   `frames::open_in` send a script's submission or link to the frame its
   `target` names. An image button sends its `.x` and `.y`.
-- **M4** (`canvas.js`, `resource::unclean`): a canvas or pattern that got an
-  image of another origin, also after a redirect, is not readable. With
-  `crossorigin` the server is asked once, with an `Origin` header.
+- **M4**, reworked in **M10** (`canvas.rs`, `resource::drawn`,
+  `Document::canvas_taint`): a canvas or pattern that got an image of another
+  origin, also after a redirect, is not readable. The Rust native that records a
+  `drawImage` takes the file of the image there and then
+  (`dom::CanvasImage`), decides from that response, and paint decodes those same
+  bytes, not the URL again. With `crossorigin` they come from a request without
+  cookies (or with, for `use-credentials`) that the server has to agree to. The
+  flag is kept with the canvas in the document and passes on to the canvases it
+  was drawn on; `getImageData`, `toDataURL` and `toBlob` of any realm ask it.
 - **M5** (`collect.rs`, `lib.rs`): the scripts the parser waits for, then the
   `async` ones, then the `defer` ones; a microtask checkpoint and a `load` or
   `error` event after each. An SVG `<script>` loads its `href`. A script whose
@@ -53,6 +59,20 @@ test that passed is lost.
   shows; a string it gives is the next document. In the top window the shell
   passes it to the page (`Doc::run_url`). `DomState::fallback_base` is the base
   URL of an `about:` document. An `<iframe>` that is moved loads again.
+- **M9** (`net/src/csp.rs` `Asker`, `frames.rs`, `paint/src/frames.rs`): a
+  navigation request — `Load`, `HostRequest::Navigate`, `Submission`, the links in
+  `PageInfo`, the shell's `navigate` — carries the document that asked, as it was
+  then: its origin and its policies. A `javascript:` URL runs only if that origin
+  is the one of the document now in the target, scripts are allowed there, and the
+  asking document's own policy lets inline code run; without an asking document
+  (the address bar) it does not. `may_navigate`: a frame navigates itself, the
+  frames in it, the window unless its sandbox forbids it, and others only when
+  they are in a document of its origin and it is not sandboxed. A document without
+  a response of its own (`srcdoc`, `about:blank`, the string of a `javascript:`
+  URL) has the policies of the one it is from.
+- **M11** (`media.rs`, `form.rs`, `frames.rs`): `media-src` governs text tracks.
+  WebVTT files are read in Rust, each line once; the multipart boundary is random;
+  a frame whose scripts load it again as it loads does so 20 times at most.
 - **M7** (`layout/src/boxtree.rs`, `paint/src/lib.rs`): the number of an item is
   its place in the nearest `<ol>`, `<ul>` or `<menu>`.
 
@@ -68,6 +88,9 @@ test that passed is lost.
 | **E143-M6** | `javascript:` URLs; frames: base URL, moves, image documents. | `js/src/frames.rs`, `engine/src/shell.rs`, `paint/src/{lib,frames}.rs` | `iframe_javascript_url*` | ✅ |
 | **E143-M7** | List owners; `<link type>`; CR in a placeholder. | `layout/src/boxtree.rs`, `paint/src/{lib,display}.rs` | `grouping-li-*` | ✅ |
 | **E143-M8** | Integration. | docs | | |
+| **E143-M9** | Who asked for a navigation; which targets it may have; inherited policies. | `net/src/csp.rs`, `js/src/frames.{rs,js}`, `paint/src/{lib,frames}.rs`, `engine/src/shell.rs` | `e143_m9_tests` (engine), `tests/e102_security.rs` (paint) | ✅ |
+| **E143-M10** | A canvas's origin-clean flag in the document, with the drawn bytes. | `dom/src/lib.rs`, `js/src/dom/{canvas,resource}.rs`, `paint/src/{raster,image_store}.rs` | `tests/e102_security.rs` | ✅ |
+| **E143-M11** | `media-src`; input and frames that took for ever. | `js/src/dom/media.{js,rs}`, `net/src/form.rs`, `js/src/frames.rs` | `tests/e102_security.rs` | ✅ |
 
 ## Left
 
