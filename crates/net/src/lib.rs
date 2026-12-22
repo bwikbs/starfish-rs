@@ -16,6 +16,7 @@ pub mod csp; // E102-M5
 mod data;
 mod encoding; // E98-M1
 pub mod fetch; // E145-M1
+mod form; // E143-M3
 pub mod framing; // E99-M3
 mod http;
 mod loader;
@@ -28,6 +29,11 @@ pub mod websocket; // E102-M2
 pub use blob_store::{register_blob_url, revoke_blob_url};
 pub use cache::CachingLoader;
 pub use data::DataLoader;
+/// E143-M6: `s` with its percent escapes decoded, as UTF-8.
+pub fn percent_decode(s: &str) -> String {
+    String::from_utf8_lossy(&data::percent_decode_bytes(s)).into_owned()
+}
+pub use form::submission; // E143-M3
 pub use encoding::{decode_html, decode_subresource};
 pub use http::{is_wpt_host, HttpLoader};
 pub use loader::{LoadError, LocalLoader, Resource, ResourceLoader};

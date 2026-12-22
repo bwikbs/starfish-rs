@@ -60,7 +60,9 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
   asks. With `crossorigin` it is a CORS request, kept by the origin that asked.
   It tells whether the page may read the answer: `integrity` needs that, and
   `cssRules` throws without it. `Guarded` is a loader with these rules for code
-  that knows no element (images, fonts, `@import`).
+  that knows no element (images, fonts, `@import`). The canvas and the text tracks
+  of Epic 143 use the same function: what it says of an image decides whether a
+  canvas is readable, and a track asks `media-src` on each hop.
 - **M4** (`report.rs`): an external script is evaluated under its URL. An
   exception whose innermost script function is one of a script the page may not
   read is told as `Script error.`, without the value; a rejection is not told.

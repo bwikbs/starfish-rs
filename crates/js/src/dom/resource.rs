@@ -11,12 +11,18 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
+#[cfg(feature = "canvas")]
+use std::sync::Arc;
 
 use boa_engine::{Context, JsObject, JsResult, JsValue, NativeFunction};
+#[cfg(feature = "canvas")]
+use starfish_dom::CanvasImage;
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{ImageSource, NaturalSize};
 use starfish_net::{LoadError, Resource, ResourceLoader, Url};
 
+#[cfg(feature = "canvas")]
+use super::csp::Refused;
 use super::{DomState, NodeHandle};
 
 /// How the paint crate reads the size of an image: `None` if it is broken.
@@ -48,6 +54,9 @@ struct Load {
 pub(crate) struct Resources {
     loads: RefCell<HashMap<u32, Load>>,
     pending: RefCell<VecDeque<(NodeId, u32)>>,
+    /// E143-M10: by document and element.
+    #[cfg(feature = "canvas")]
+    drawn: RefCell<HashMap<(usize, u32), Drawn>>,
     /// The sizes of the images loaded so far, by URL.
     sizes: RefCell<HashMap<Url, NaturalSize>>,
 }
@@ -79,7 +88,7 @@ fn with<R>(ctx: &Context, f: impl FnOnce(&DomState) -> R) -> Option<R> {
 fn source(state: &DomState, id: NodeId) -> Option<String> {
     let doc = state.doc.borrow();
     match doc.tag_name(id)? {
-        "img" => starfish_layout::resolve_img_src(
+        _ if doc.is_image(id) => starfish_layout::resolve_img_src(
             &doc,
             id,
             state.viewport.get(),
@@ -88,9 +97,13 @@ fn source(state: &DomState, id: NodeId) -> Option<String> {
         .or_else(|| doc.get_attribute(id, "src").map(str::to_string)),
         "link" => {
             let rel = doc.get_attribute(id, "rel")?.to_ascii_lowercase();
+            let css = doc.get_attribute(id, "type").is_none_or(|t| {
+                t.trim().is_empty() || t.trim().eq_ignore_ascii_case("text/css")
+            });
             let loads = |r: &str| matches!(r, "stylesheet" | "preload" | "modulepreload");
             if !rel.split_ascii_whitespace().any(loads)
                 || doc.get_attribute(id, "disabled").is_some()
+                || rel == "stylesheet" && !css // E143-M7
                 || !super::script::connected(&doc, id)
             {
                 return None;
@@ -101,8 +114,19 @@ fn source(state: &DomState, id: NodeId) -> Option<String> {
     }
 }
 
+/// E143-M1, M2: an element `tell` is for.
+fn hooked(doc: &Document, id: NodeId) -> bool {
+    match doc.tag_name(id) {
+        Some("details") => doc.get_attribute(id, "open").is_some(),
+        tag => matches!(tag, Some("video" | "audio" | "source" | "track")),
+    }
+}
+
 /// `id` may have something new to load. With `again`, also what it has.
 fn start(ctx: &mut Context, id: NodeId, again: bool, task: bool) {
+    if with(ctx, |s| hooked(&s.doc.borrow(), id)) == Some(true) {
+        return tell(ctx, id);
+    }
     let queued = with(ctx, |state| {
         let source = source(state, id);
         let mut loads = state.resources.loads.borrow_mut();
@@ -136,12 +160,34 @@ fn loading(doc: &Document, roots: &[NodeId]) -> Vec<NodeId> {
     let mut found = Vec::new();
     let mut stack: Vec<NodeId> = roots.iter().rev().copied().collect();
     while let Some(n) = stack.pop() {
-        if matches!(doc.tag_name(n), Some("img" | "link")) {
+        if doc.is_image(n) || doc.tag_name(n) == Some("link") || hooked(doc, n) {
             found.push(n);
         }
         stack.extend(doc.children(n).into_iter().rev());
     }
     found
+}
+
+/// E143-M1: an open `<details>` came into a tree (html.js queues its `toggle`).
+/// E143-M2: or an element media.js cares for.
+fn tell(ctx: &mut Context, id: NodeId) {
+    let hook = with(ctx, |s| s.toggle_hook.borrow().clone()).flatten();
+    if let (Some(hook), Ok(el)) = (hook, super::wrap_node(id, ctx)) {
+        let _ = hook.call(&JsValue::undefined(), &[el.into()], ctx);
+    }
+}
+
+/// E143-M1: `DOMParser` made the document `root`, which loads nothing.
+pub(crate) fn parsed(ctx: &mut Context, root: NodeId) {
+    let found = with(ctx, |s| {
+        let doc = s.doc.borrow();
+        let mut found = loading(&doc, &[root]);
+        found.retain(|&n| doc.tag_name(n) == Some("details"));
+        found
+    });
+    for id in found.unwrap_or_default() {
+        tell(ctx, id);
+    }
 }
 
 /// The document was parsed: queue what its elements load. [`run_pending`]
@@ -158,6 +204,7 @@ pub(crate) fn scan(ctx: &mut Context) {
 
 /// `added` were put into the tree by a DOM or a markup insertion API.
 pub(crate) fn inserted(ctx: &mut Context, added: &[NodeId]) {
+    crate::frames::inserted(ctx, added); // E143-M6
     let found = with(ctx, |s| loading(&s.doc.borrow(), added));
     for id in found.unwrap_or_default() {
         start(ctx, id, false, true);
@@ -167,7 +214,8 @@ pub(crate) fn inserted(ctx: &mut Context, added: &[NodeId]) {
 /// An attribute of `id` was set or removed.
 pub(crate) fn attribute_set(ctx: &mut Context, id: NodeId, name: &str) {
     let tag = with(ctx, |s| match (s.doc.borrow().tag_name(id), name) {
-        (Some("img"), "src") => Some(true), // also the same one again
+        (Some("img" | "input"), "src") => Some(true), // also the same one again
+        (Some("input"), "type") => Some(false), // E143-M1
         (Some("img"), "srcset" | "sizes") | (Some("link"), "href" | "rel" | "disabled") => {
             Some(false)
         }
@@ -196,7 +244,7 @@ fn run_next(ctx: &mut Context) -> bool {
     let current = with(ctx, |s| {
         let loads = s.resources.loads.borrow();
         let load = loads.get(&id.index()).filter(|l| l.turn == turn)?;
-        let image = s.doc.borrow().tag_name(id) == Some("img");
+        let image = s.doc.borrow().is_image(id);
         let source = Some(load.source.trim()).filter(|s| !s.is_empty());
         Some((image, source.and_then(|src| s.document_base().join(src).ok())))
     });
@@ -212,7 +260,7 @@ fn run_next(ctx: &mut Context) -> bool {
     });
     let (sheet, asks) = element.unwrap_or_default();
     let got = url.and_then(|url| {
-        let (res, _) = super::csp::load(ctx, id, &asks, (directive, &url), true).ok()?;
+        let (res, _) = super::csp::load(ctx, Some(id), &asks, (directive, &url), true).ok()?;
         Some((url, res)).filter(|(_, r)| !(sheet && r.blocked_by_nosniff(false)))
     });
     let ok = match got {
@@ -294,6 +342,63 @@ pub(crate) fn get_current_src(this: &JsValue, _a: &[JsValue], ctx: &mut Context)
         base.join(l.source.trim()).ok().filter(|_| !l.source.is_empty())
     });
     Ok(boa_engine::JsString::from(url.as_ref().map_or("", |u| u.as_str())).into())
+}
+
+/// E143-M10: what `drawn` gave for an image element, and what for: its URL, its
+/// `crossorigin` and its load (`Load::turn`).
+#[cfg(feature = "canvas")]
+struct Drawn {
+    of: (Url, Option<String>, u32),
+    image: Arc<CanvasImage>,
+    tainted: bool,
+}
+
+/// E143-M10: the file of the image of `<img>` `h`, for a canvas, and whether the
+/// canvas must not be read then: it is, or a redirect ended, at another origin,
+/// unless the element asks for CORS and the server agrees. The answer is about
+/// the very bytes that are drawn; what is not known taints. `None`: the page's
+/// policy blocks it.
+#[cfg(feature = "canvas")]
+pub(crate) fn drawn(ctx: &mut Context, h: &NodeHandle) -> Option<(Arc<CanvasImage>, bool)> {
+    // Another document of the page has a base URL and loads of its own.
+    let realm = crate::frames::realm_with(ctx, &h.shared).unwrap_or(ctx.realm().clone());
+    let found = realm.host_defined().get::<DomState>().and_then(|s| {
+        let doc = h.shared.borrow();
+        let ratio = starfish_layout::DEVICE_PIXEL_RATIO;
+        let source = starfish_layout::resolve_img_src(&doc, h.id, s.viewport.get(), ratio)?;
+        let source = source.trim();
+        let url = Some(source).filter(|s| !s.is_empty());
+        let url = url.and_then(|src| s.document_base().join(src).ok())?;
+        let cors = doc.get_attribute(h.id, "crossorigin").map(str::to_ascii_lowercase);
+        let turn = s.resources.loads.borrow().get(&h.id.index()).map_or(0, |l| l.turn);
+        Some((url, cors, turn))
+    });
+    let Some(of) = found else {
+        return Some((CanvasImage::new(Vec::new()), false)); // draws nothing
+    };
+    let key = (std::rc::Rc::as_ptr(&h.shared) as usize, h.id.index());
+    let known = with(ctx, |s| {
+        let drawn = s.resources.drawn.borrow();
+        let known = drawn.get(&key).filter(|d| d.of == of)?;
+        Some((known.image.clone(), known.tainted))
+    });
+    if let Some(known) = known.flatten() {
+        return Some(known);
+    }
+    let own = with(ctx, |s| std::rc::Rc::ptr_eq(&s.doc, &h.shared)) == Some(true);
+    let el = Some(h.id).filter(|_| own);
+    // E145-M3: the rules for what an element loads, on every redirect.
+    let asks = [None, of.1.clone(), None];
+    let (image, tainted) = match super::csp::load(ctx, el, &asks, ("img-src", &of.0), true) {
+        Ok((res, readable)) => (CanvasImage::new(res.bytes), !readable),
+        Err(Refused::Policy) => return None,
+        Err(_) => (CanvasImage::new(Vec::new()), false), // broken: it draws nothing
+    };
+    with(ctx, |s| {
+        let entry = Drawn { of, image: image.clone(), tainted };
+        s.resources.drawn.borrow_mut().insert(key, entry);
+    });
+    Some((image, tainted))
 }
 
 /// `width` / `height`: as rendered, else the image's own.

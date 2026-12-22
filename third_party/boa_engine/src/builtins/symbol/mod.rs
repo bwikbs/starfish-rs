@@ -33,7 +33,7 @@ use crate::{
     symbol::JsSymbol,
     value::JsValue,
 };
-use dashmap::DashMap;
+use dashmap::{DashMap, Entry};
 use rustc_hash::FxHasher;
 
 use super::{BuiltInBuilder, BuiltInConstructor, IntrinsicObject};
@@ -68,14 +68,19 @@ impl GlobalSymbolRegistry {
             return Ok(symbol.clone());
         }
 
+        // starfish: under the lock of the entry, as another thread may ask for the
+        // same key now; the second symbol took the place of the first.
+        let entry = self.keys.entry(slice.clone().into_boxed_slice());
+        if let Entry::Occupied(symbol) = &entry {
+            return Ok(symbol.get().clone());
+        }
         let symbol = JsSymbol::new(Some(key.clone())).ok_or_else(|| {
             JsNativeError::range()
                 .with_message("reached the maximum number of symbols that can be created")
         })?;
-        self.keys
-            .insert(slice.clone().into_boxed_slice(), symbol.clone());
         self.symbols
             .insert(symbol.clone(), slice.into_boxed_slice());
+        entry.insert(symbol.clone());
         Ok(symbol)
     }
 

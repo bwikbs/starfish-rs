@@ -108,7 +108,8 @@ fn text(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
             let base = super::loader_and_base(ctx).map(|(_, base)| base);
             let url = base.and_then(|b| b.join(&src).ok());
             let asks = super::csp::asks(&h.shared.borrow(), h.id);
-            let got = url.map(|u| super::csp::load(ctx, h.id, &asks, ("style-src", &u), false));
+            let el = Some(h.id);
+            let got = url.map(|u| super::csp::load(ctx, el, &asks, ("style-src", &u), false));
             match got.and_then(Result::ok) {
                 Some((r, _)) if r.blocked_by_nosniff(false) => String::new(),
                 Some((r, true)) => {

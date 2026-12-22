@@ -40,7 +40,8 @@ pub use boxtree::{takes_emphasis_mark, transform_node_text, transform_text}; // 
 pub use boxtree::{parse_view_box, BoxKind, BoxStyleRef, LayoutBox, ViewBox};
 pub use dimensions::{Dimensions, EdgeSizes, Rect};
 pub use form::{
-    collect_select_options, control_label, file_input_label, form_control_kind, input_display,
+    collect_select_options, form_entries, form_request, FormRequest, // E143-M3
+    control_label, file_input_label, form_control_kind, input_display,
     meter_region, option_is_selected, range_fraction, range_values, select_listbox_rows,
     select_listbox_rows_list, select_option_label, selected_option_text, textarea_lines, textarea_value,
     FormControl, MeterRegion, SelectRow, TextFlavor, FILE_BUTTON_LABEL, FILE_BUTTON_PAD_H, FILE_BUTTON_PAD_V,
@@ -2307,6 +2308,26 @@ mod tests {
         // Inner list restarts: x=1., y=2.
         assert_eq!(marker_of("x").as_deref(), Some("1."));
         assert_eq!(marker_of("y").as_deref(), Some("2."));
+    }
+
+    // E143-M7
+    #[test]
+    fn an_item_counts_in_its_nearest_list() {
+        let html = "<ol reversed><li>a</li><div><li hidden>h</li><li>b</li>\
+            <ul><li>x</li></ul><li>c</li></div></ol>";
+        let doc = parse(html);
+        let t = style_tree(&doc, &[]);
+        let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        fn markers(b: &LayoutBox, out: &mut Vec<String>) {
+            if b.kind == BoxKind::Marker {
+                out.extend(b.text().map(str::to_string));
+            }
+            b.children.iter().for_each(|c| markers(c, out));
+        }
+        let mut found = Vec::new();
+        markers(&root, &mut found);
+        found.retain(|m| m.ends_with('.'));
+        assert_eq!(found, ["3.", "2.", "1."]);
     }
 
     #[test]
@@ -8024,6 +8045,28 @@ mod tests {
         let below = [(0.0, 50.0, 100.0, 20.0), (120.0, 50.0, 100.0, 20.0)];
         assert_eq!(parts_of(html, css, "b"), below);
         assert_eq!(parts_of(html, css, "m")[0].3, 70.0);
+    }
+
+    /// E142-M3: the search for the height of the columns ends also where a step is
+    /// less than such a number can show, and columns in columns in columns are not
+    /// laid out many times for each level.
+    #[test]
+    fn huge_and_deep_columns_end() {
+        let css = "#a{height:12345678901234px} #b{height:12345678901234px}";
+        assert_eq!(parts_of("<div id='m'><p id='a'></p><p id='b'></p></div>", css, "b").len(), 1);
+        let deep = format!("{}x{}", "<div class='c'>".repeat(40), "</div>".repeat(40));
+        assert_eq!(text_lines(&deep, ".c{columns:2}").len(), 1);
+        let ones = format!("{}{}", "<div class='o'>".repeat(40), "</div>".repeat(40));
+        let ones = format!("<div class='c'>{}</div>", ones.replacen("</div>", "x</div>", 1));
+        assert_eq!(text_lines(&ones, ".c{columns:2} .o{columns:1}").len(), 1);
+        // A box of one column is no real level: the same with and without some.
+        let lines = |around: usize| {
+            let (open, close) = ("<div class='o'>".repeat(around), "</div>".repeat(around));
+            let text = "a<br>b<br>c<br>d<br>e<br>f<br>g";
+            let html = format!("<div class='h c'>{open}<div class='c'>{text}</div>{close}</div>");
+            text_lines(&html, ".c{columns:2} .o{columns:1} .h{height:40px;column-fill:auto}")
+        };
+        assert_eq!(lines(0), lines(2));
     }
 
     /// E142-M5: what is contained counts for no size, `inline-size` for no width;

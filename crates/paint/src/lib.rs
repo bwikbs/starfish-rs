@@ -74,7 +74,7 @@ pub use tiny_skia::Pixmap;
 
 use display::build_display_list;
 use raster::{rasterize, rasterize_rows_on};
-use starfish_net::csp::Csp;
+use starfish_net::csp::{Asker, Csp};
 use starfish_net::fetch::{Client, Guarded, Load};
 
 /// Upper bound on rasterized pixmap dimensions. Caps allocation from extreme,
@@ -161,7 +161,7 @@ fn collect_author_sheets(
                 sheets.insert(0, starfish_css::parse_stylesheet("noscript { display: inline }"));
             }
             Some("link") if doc.cssom().disabled.contains(&id) => {}
-            Some("link") if rel_is_stylesheet(doc.get_attribute(id, "rel")) => {
+            Some("link") if links_sheet(doc, id) => {
                 let href = doc.get_attribute(id, "href").unwrap_or("");
                 let rewritten = doc.cssom().rewritten.get(&id).filter(|(s, _)| s == href);
                 if let Some((_, css)) = rewritten {
@@ -189,7 +189,13 @@ fn collect_author_sheets(
 // inserts later is ignored, as is a `Report-Only` header: nothing is
 // reported); and a blocked `style=""` attribute is removed from the DOM, not
 // kept unapplied, so `getAttribute('style')` sees null.
-fn apply_csp(doc: &mut Document, url: &Url, headers: &[(String, String)]) {
+// E143-M9: `inherited` come before them.
+fn apply_csp(
+    doc: &mut Document,
+    url: &Url,
+    headers: &[(String, String)],
+    inherited: &[String],
+) {
     let named = headers
         .iter()
         .filter(|(n, _)| n.eq_ignore_ascii_case("content-security-policy"));
@@ -197,6 +203,7 @@ fn apply_csp(doc: &mut Document, url: &Url, headers: &[(String, String)]) {
         .flat_map(|(_, v)| v.split(','))
         .map(str::to_string)
         .collect();
+    policies.splice(0..0, inherited.iter().cloned());
     for n in subtree(doc, doc.root()) {
         let in_head = doc
             .parent(n)
@@ -263,13 +270,13 @@ fn prefetch_subresources(doc: &Document, base: &Url, vp: Viewport, loader: &dyn 
             t.is_empty() || t.ends_with("javascript") || t.ends_with("ecmascript")
         };
         let (src, directive) = match doc.tag_name(n) {
-            Some("link") if rel_is_stylesheet(doc.get_attribute(n, "rel")) => {
+            Some("link") if links_sheet(doc, n) => {
                 (attr("href"), "style-src")
             }
             Some("script") if doc.get_attribute(n, "type").is_none_or(classic) => {
                 (attr("src"), "script-src")
             }
-            Some("img") => {
+            _ if doc.is_image(n) => {
                 let dpr = starfish_layout::DEVICE_PIXEL_RATIO;
                 (starfish_layout::resolve_img_src(doc, n, vp, dpr), "img-src")
             }
@@ -278,7 +285,7 @@ fn prefetch_subresources(doc: &Document, base: &Url, vp: Viewport, loader: &dyn 
         // E102-M5: a load CSP blocks is not even requested.
         let nonce = doc.get_attribute(n, "nonce");
         let url = src.filter(|s| !s.is_empty()).and_then(|s| base.join(&s).ok());
-        let cors = doc.get_attribute(n, "crossorigin").filter(|_| directive != "img-src");
+        let cors = doc.get_attribute(n, "crossorigin");
         let url = url.filter(|u| {
             let ask = Load::plain(client, csp, directive, u);
             let ask = Load { nonce, crossorigin: cors, ..ask };
@@ -294,6 +301,15 @@ fn prefetch_subresources(doc: &Document, base: &Url, vp: Viewport, loader: &dyn 
             Load { nonce, ..Load::plain(client, csp, directive, u) }.may(to, true)
         })
     });
+}
+
+/// E143-M7: whether `<link>` `id` is a style sheet: by its `rel`, unless its
+/// `type` names something else.
+fn links_sheet(doc: &Document, id: NodeId) -> bool {
+    rel_is_stylesheet(doc.get_attribute(id, "rel"))
+        && doc.get_attribute(id, "type").is_none_or(|t| {
+            t.trim().is_empty() || t.trim().eq_ignore_ascii_case("text/css")
+        })
 }
 
 /// `rel` is a space-separated token list; match the `stylesheet` keyword
@@ -475,10 +491,8 @@ fn collect_container_sizes(
 
 fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut ImageStore<'_>) {
     let mut srcs: Vec<String> = Vec::new();
-    let mut canvas = false; // E104-M3
     let mut stack = vec![doc.root()];
     while let Some(id) = stack.pop() {
-        canvas |= doc.canvas_ops(id).is_some();
         let named = |src: String| styled.get(id).map_or(src.clone(), |s| s.image_src(src)); // E108-M9
         // E16-M2: decode each element's `background-image: url(...)` layers (and
         // the same for ::before/::after pseudo backgrounds) so the painter can
@@ -503,7 +517,7 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
                 srcs.push(src.clone());
             }
         }
-        if doc.tag_name(id) == Some("img") {
+        if doc.is_image(id) {
             // E15-M2: decode the SAME url the box tree will blit (resolve_img_src
             // is shared with boxtree.rs), so decode == blit even for responsive
             // <img>. A plain `<img src=x>` resolves to `x` — byte-identical.
@@ -549,12 +563,14 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
     for src in &srcs {
         images.get(src);
     }
-    // E104-M3. shortcut: a canvas may still draw an image no element shows any
-    // more, so a page with a drawn-on canvas keeps them all; count what its
-    // ops name as used when such a page runs out of memory.
-    if !canvas {
-        images.evict(image_store::IMAGE_CACHE_BYTES);
+    // E143-M10: the canvases hold the images they show, no element has to.
+    #[cfg(feature = "canvas")]
+    for id in subtree(doc, doc.root()) {
+        if let Some(ops) = doc.canvas_ops(id) {
+            raster::load_canvas_images(doc, ops, images, 4);
+        }
     }
+    images.evict(image_store::IMAGE_CACHE_BYTES); // E104-M3
 }
 
 /// The `url(...)` images of a style's backgrounds (E16-M2), masks and border. `None`
@@ -638,6 +654,8 @@ pub fn render_document_at_prefs(
 pub struct Submission {
     pub url: Url,
     pub post: Option<(String, Vec<u8>)>,
+    /// E143-M9: the document the form (or the link) is in.
+    pub asker: Option<Asker>,
 }
 
 /// Where [`Page::move_caret`] takes the caret (E84).
@@ -661,6 +679,9 @@ pub struct PageInfo {
     /// (absolute) URL. An inline link wrapping across lines yields one entry per
     /// line.
     pub links: Vec<(Rect, Url)>,
+    /// E143-M9: the documents the links are in: each entry holds for the links
+    /// from its index on.
+    pub askers: Vec<(usize, Option<Asker>)>,
     /// True when the page has CSS animations or transitions (i.e. a later
     /// `at_seconds` may render differently).
     pub animated: bool,
@@ -679,6 +700,14 @@ pub struct PageInfo {
     /// page-space rect at the end of its value (E83). `None` when the focused
     /// element is not a text control (or is not rendered).
     pub caret: Option<Rect>,
+}
+
+impl PageInfo {
+    /// E143-M9: the document the link `link` (one of `links`) is in.
+    pub fn asker_of(&self, link: &Url) -> Option<Asker> {
+        let at = self.links.iter().position(|(_, u)| std::ptr::eq(u, link))?;
+        self.askers.iter().rfind(|(from, _)| *from <= at)?.1.clone()
+    }
 }
 
 /// Where a box's layout coordinates land on the page: the accumulated
@@ -1035,78 +1064,17 @@ fn set_text_value(doc: &mut Document, n: NodeId, value: &str) {
 }
 
 /// [`Page::form_request`] on the document.
-// shortcut: `<fieldset disabled>` is not supported, and `enctype` / `formenctype` are ignored (`multipart/form-data` and
-// `text/plain` are sent urlencoded); add them when a page relies on one.
-fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Submission> {
-    let attr = |n, a| doc.get_attribute(n, a);
-    let ty = |n| attr(n, "type").unwrap_or("").trim().to_ascii_lowercase();
-    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
-    // E108-M1: `form.submit()` has no submitter.
-    let by_form = doc.tag_name(node) == Some("form");
-    let submitter = up(node).find(|&n| by_form || matches!(doc.tag_name(n), Some("button" | "input")))?;
-    let button = doc.tag_name(submitter) == Some("button");
-    let submit = match button {
-        true => !matches!(ty(submitter).as_str(), "button" | "reset"),
-        false => matches!(ty(submitter).as_str(), "submit" | "image"),
-    };
-    // Enter in a single-line text control submits implicitly.
-    let implicit = !button && text_value(doc, submitter).is_some();
-    if !(by_form || implicit || submit && attr(submitter, "disabled").is_none()) {
-        return None;
-    }
-    let form = if by_form { submitter } else { doc.form_owner(submitter)? };
-    // A submit button's `formmethod` / `formaction` win over the form's.
-    let over = |a, b| attr(submitter, a).filter(|_| submit).or(attr(form, b)).unwrap_or("");
-    let method = over("formmethod", "method").trim().to_ascii_lowercase();
-    if method == "dialog" {
-        return None;
-    }
-    let url = base.join(over("formaction", "action")).ok()?;
-
-    let mut data: Vec<(&str, String)> = Vec::new();
-    for n in doc.form_controls(form) {
-        let named = attr(n, "name").filter(|s| !s.is_empty() && attr(n, "disabled").is_none());
-        let Some(name) = named else {
-            continue;
-        };
-        let value = |default: &str| attr(n, "value").unwrap_or(default).to_string();
-        match (doc.tag_name(n), ty(n).as_str()) {
-            (Some("input"), "checkbox" | "radio") if doc.checkedness(n) => {
-                data.push((name, value("on")));
-            }
-            // Buttons count only as the submitter.
-            (Some("input"), "submit" | "image") | (Some("button"), _) if n == submitter => {
-                data.push((name, value("")));
-            }
-            (Some("button"), _) => {}
-            (Some("input"), "checkbox" | "radio" | "submit" | "image") => {}
-            (Some("input"), "button" | "reset" | "file") => {}
-            (Some("input"), _) => data.push((name, doc.control_value(n))), // E114-M1
-            (Some("textarea"), _) => {
-                let text = starfish_layout::textarea_value(doc, n);
-                data.push((name, text.replace("\r\n", "\n").replace('\n', "\r\n")));
-            }
-            (Some("select"), _) => {
-                for o in doc.selected_options(n) {
-                    data.push((name, doc.option_value(o))); // E114-M1
-                }
-            }
-            _ => {}
-        }
-    }
-    // GET replaces the action's query with the form data set.
-    let mut get = url.clone();
-    get.set_query(None);
-    if !data.is_empty() {
-        get.query_pairs_mut().extend_pairs(&data);
-    }
-    // POST keeps the action URL and sends that same encoding as the body.
-    if method == "post" {
-        let body = get.query().unwrap_or("").as_bytes().to_vec();
-        let post = Some(("application/x-www-form-urlencoded".to_string(), body));
-        return Some(Submission { url, post });
-    }
-    Some(Submission { url: get, post: None })
+fn form_submission(
+    doc: &Document,
+    base: &Url,
+    node: NodeId,
+    asker: Option<Asker>,
+) -> Option<Submission> {
+    let asked = starfish_layout::form_request(doc, node)?; // E143-M3
+    let action = base.join(&asked.action).ok()?;
+    let entries = &asked.entries;
+    let (url, post) = starfish_net::submission(action, asked.post, asked.enctype, entries);
+    Some(Submission { url, post, asker })
 }
 
 /// Collect fragment targets: the top of the first box of every element with an
@@ -1273,6 +1241,8 @@ pub struct Page<'a> {
     /// that `doc` is a copy of.
     remote: Option<std::rc::Rc<std::cell::RefCell<Document>>>,
     seen: u64,
+    /// E143-M9: such a frame's `FrameSnapshot::asker`.
+    framed_as: Option<Asker>,
     /// E99-M5: the names of the child frames' nodes (`frames::Handles`).
     handles: std::cell::RefCell<frames::Handles>,
     /// E101-M2: the last render's layout, for `position_at` / `position_rect`.
@@ -1443,7 +1413,12 @@ impl<'a> Page<'a> {
         if let Some((parent, el)) = container {
             doc.set_frame_margins(parent, el); // E130-M1
         }
-        apply_csp(&mut doc, url, headers); // E102-M5
+        // E143-M9: an `about:` frame has the policies of the document it is in.
+        let parent = container.and_then(|(parent, _)| parent.csp());
+        let from = parent.filter(|_| url.scheme() == "about");
+        let own = from.and_then(|(own, _)| Url::parse(own).ok());
+        let inherited = from.map_or(&[][..], |(_, policies)| policies);
+        apply_csp(&mut doc, own.as_ref().unwrap_or(url), headers, inherited); // E102-M5
 
         // E90-M7: `<base href>` is the base for resources, links and forms;
         // scripts (so `location`) keep the document URL `url`. Then fetch the
@@ -1617,6 +1592,7 @@ impl<'a> Page<'a> {
             live: None,
             remote: None,
             seen: 0,
+            framed_as: None, // E143-M9
             handles: Default::default(),
             geometry: Default::default(), // E101-M2
             kept: Default::default(), // E103-M5
@@ -2409,7 +2385,7 @@ impl<'a> Page<'a> {
         if self.doc.csp().is_some() && Csp::of(self.doc.csp()).sandboxed("allow-forms") {
             return None;
         }
-        form_submission(&self.doc, &self.base, node)
+        form_submission(&self.doc, &self.base, node, self.asker())
     }
 
     /// E99-M5: the user followed a link or submitted a form (`to`) at
@@ -2420,8 +2396,36 @@ impl<'a> Page<'a> {
     /// `allow-top-navigation` forbids it), and always for an element of the
     /// page's own document.
     pub fn navigate_frame(&mut self, node: NodeId, to: &Submission) -> bool {
+        // E143-M9: a link that only shows through where `node` was clicked is
+        // another document's, and not followed.
+        if to.asker.as_ref().is_some_and(|a| self.asker_at(node).as_ref() != Some(a)) {
+            return true;
+        }
         let framed = frames::node_of(self, node).is_some();
+        if framed && !frames::may_navigate(self, node, to.asker.as_ref()) {
+            return true; // E143-M9: nothing may navigate
+        }
         framed && matches!(frames::navigate(self, node, to), frames::Nav::Done | frames::Nav::Realm(_))
+    }
+
+    /// E143-M9: the page's document, as one that asks for a navigation; `None`
+    /// when no script of it could.
+    fn asker(&self) -> Option<Asker> {
+        match &self.session {
+            Some(session) => session.asker(),
+            None => self.framed_as.clone(),
+        }
+    }
+
+    /// [`Page::asker`] of the document `node` is in.
+    fn asker_at(&self, node: NodeId) -> Option<Asker> {
+        frames::peek(self, node, |p, n| p.asker_at(n)).unwrap_or_else(|| self.asker())
+    }
+
+    /// E143-M6: run a `javascript:` URL the user or a script followed in the
+    /// document `asker`. Whether the document changed.
+    pub fn run_url(&mut self, url: &Url, asker: Option<&Asker>) -> bool {
+        self.dispatch(|s| s.run_url(url, asker)).1
     }
 
     /// The user went back / forward to a same-document history entry (one
@@ -3040,6 +3044,7 @@ impl<'a> Page<'a> {
         let mut info = PageInfo {
             title: document_title(doc),
             links: Vec::new(),
+            askers: Vec::new(),
             // E100-M4: `!is_static` adds script animation effects.
             animated: author.iter().any(|s| !s.keyframes.is_empty())
                 || styled.has_transitions()
@@ -3062,6 +3067,7 @@ impl<'a> Page<'a> {
         if lists {
             let was = kept.info.take().expect("a paint-only frame has one");
             (info.links, info.anchors) = (was.links, was.anchors);
+            info.askers = was.askers;
             (info.hit, info.scrollers) = (was.hit, was.scrollers);
             let mut control = self.caret_box.take();
             if let Some((n, cb, sp, style)) = &mut control {
@@ -3102,6 +3108,7 @@ impl<'a> Page<'a> {
         self.scroll_max.replace(walk.max);
         collect_anchors(&root, doc, &mut Default::default(), &mut info.anchors);
         collect_links(&root, &styled, doc, base, &mut info.links);
+        info.askers.push((0, self.asker())); // E143-M9
         if framed {
             frames::merge(self, focus, &mut info); // E99-M5: the frames' links and caret
         }
@@ -7013,6 +7020,18 @@ mod tests {
 
     // --- E81-M3: form submission URLs ---
 
+    // E143-M7
+    #[test]
+    fn a_link_of_another_type_is_no_sheet() {
+        let html = "<link rel=stylesheet type='text/css'><link rel=stylesheet type=Text/CSS>\
+            <link rel=stylesheet><link rel=stylesheet type=text/less><link rel=icon>";
+        let doc = starfish_html::parse(html);
+        let links = subtree(&doc, doc.root()).into_iter();
+        let links = links.filter(|&n| doc.tag_name(n) == Some("link"));
+        let sheets: Vec<bool> = links.map(|n| links_sheet(&doc, n)).collect();
+        assert_eq!(sheets, [true, true, true, false, false]);
+    }
+
     /// `form_submission` at `#id` of `html` loaded at `/dir/page.html?old=1`.
     fn submission(html: &str, id: &str) -> Option<String> {
         let base = Url::parse("http://example.com/dir/page.html?old=1").unwrap();
@@ -7040,7 +7059,7 @@ mod tests {
             <input type='image' id='b4' name='img'>\
             </form></body></html>";
         let data = "http://example.com/s?q=hi&c1=on&c3=v&r=b&h=x&t=l1%0D%0Al2&s=two&m=a&m=c\
-                    &f=first&empty=";
+                    &f=first&fl=&empty=";
         // Only the clicked submit button contributes its name/value.
         assert_eq!(submission(html, "b1"), Some(format!("{data}&go=1")));
         // E108-M1: `form.submit()`.
@@ -7048,7 +7067,7 @@ mod tests {
         assert_eq!(submission(plain, "f").as_deref(), Some("http://example.com/s?q=h"));
         assert_eq!(submission(html, "sp"), Some(format!("{data}&go=1")));
         assert_eq!(submission(html, "b2"), Some(format!("{data}&go=2")));
-        assert_eq!(submission(html, "b4"), Some(format!("{data}&img=")));
+        assert_eq!(submission(html, "b4"), Some(format!("{data}&img.x=0&img.y=0")));
         // A nameless button, or Enter in the text input: no button value.
         assert_eq!(submission(html, "b3"), Some(data.to_string()));
         assert_eq!(submission(html, "q"), Some(data.to_string()));

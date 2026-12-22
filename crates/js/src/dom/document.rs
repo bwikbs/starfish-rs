@@ -228,7 +228,7 @@ fn js_str(s: &str) -> JsValue {
 }
 
 /// E145-M2: a sandboxed document without its origin has no cookies (HTML §3.1.4).
-fn cookie_averse(ctx: &mut Context) -> JsResult<()> {
+fn cookies_allowed(ctx: &mut Context) -> JsResult<()> {
     if super::csp::policies(ctx).sandboxed("allow-same-origin") {
         let message = "The document is sandboxed and lacks the 'allow-same-origin' flag.";
         return Err(super::interfaces::dom_err(ctx, "SecurityError", message));
@@ -236,10 +236,20 @@ fn cookie_averse(ctx: &mut Context) -> JsResult<()> {
     Ok(())
 }
 
+/// E143-M1: whether it is a document no window shows, which has no cookies.
+fn averse(this: &JsValue) -> JsResult<bool> {
+    let h = NodeHandle::from_this(this)?;
+    let root = h.shared.borrow().root();
+    Ok(h.id != root)
+}
+
 /// E86-M3: `document.cookie` — the loader's cookies for the document URL ("" with
 /// no loader).
-fn get_cookie(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    cookie_averse(ctx)?;
+fn get_cookie(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    if averse(this)? {
+        return Ok(js_str(""));
+    }
+    cookies_allowed(ctx)?;
     let url = super::navigation::current_url(ctx);
     let cookies = super::loader_and_base(ctx)
         .map(|(loader, _)| loader.cookies(&url))
@@ -249,8 +259,11 @@ fn get_cookie(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
 
 /// `document.cookie = "a=1; path=/"` hands one cookie to the loader (dropped with
 /// no loader).
-fn set_cookie(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    cookie_averse(ctx)?;
+fn set_cookie(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    if averse(this)? {
+        return Ok(JsValue::undefined());
+    }
+    cookies_allowed(ctx)?;
     let cookie = arg_str(args, 0, ctx)?;
     let url = super::navigation::current_url(ctx);
     if let Some((loader, _)) = super::loader_and_base(ctx) {

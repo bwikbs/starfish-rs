@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 327,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 347,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -67,7 +67,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 236,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -85,7 +85,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 455,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -103,7 +103,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -121,7 +121,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 309,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -139,7 +139,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 314,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -157,7 +157,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 287,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -175,7 +175,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -193,7 +193,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -211,7 +211,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -229,7 +229,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [
       {
@@ -247,7 +247,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 284,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -265,7 +265,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -283,7 +283,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 312,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -301,7 +301,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -319,7 +319,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 293,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -337,7 +337,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 352,
+    "ms": 136,
     "outcome": "pass",
     "subtests": [
       {
@@ -355,7 +355,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -373,7 +373,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 288,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [
       {
@@ -391,7 +391,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 282,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -409,7 +409,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 248,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -427,7 +427,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 217,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -440,7 +440,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 131,
     "outcome": "pass",
     "subtests": [
       {
@@ -458,7 +458,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 253,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -476,7 +476,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 302,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -494,7 +494,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 272,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -512,7 +512,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 252,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -530,7 +530,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 272,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -548,7 +548,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 284,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -566,7 +566,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 287,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -584,7 +584,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 131,
     "outcome": "pass",
     "subtests": [
       {
@@ -597,7 +597,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 258,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -610,7 +610,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 223,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -623,7 +623,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -636,7 +636,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 251,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -649,7 +649,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 423,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -662,7 +662,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 392,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -705,7 +705,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 268,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -723,7 +723,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 206,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -741,7 +741,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 278,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -759,7 +759,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 218,
+    "ms": 136,
     "outcome": "pass",
     "subtests": [
       {
@@ -797,7 +797,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 278,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -885,7 +885,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 319,
+    "ms": 146,
     "outcome": "pass",
     "subtests": [
       {
@@ -898,7 +898,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 335,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -966,7 +966,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 229,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -994,7 +994,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 218,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -1032,7 +1032,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 369,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -1045,7 +1045,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 329,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -1073,7 +1073,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 257,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -1126,7 +1126,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 198,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -1189,8 +1189,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 284,
-    "outcome": "fail",
+    "ms": 121,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1213,9 +1213,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"'$'\"",
+        "message": null,
         "name": "\"grid-template-areas: '$';\" should be invalid.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1227,8 +1227,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 261,
-    "outcome": "fail",
+    "ms": 122,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1261,19 +1261,19 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"\\\"a b\\\"\" but got \"\\\" a \\t b \\\"\"",
+        "message": null,
         "name": "e.style['grid-template-areas'] = \"\\\" a \\t b \\\"\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"\\\"c d\\\"\" but got \"\\\"c\\td\\\"\"",
+        "message": null,
         "name": "e.style['grid-template-areas'] = \"\\\"c\\td\\\"\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"\\\"first .\\\"\" but got \"\\\"first ...\\\"\"",
+        "message": null,
         "name": "e.style['grid-template-areas'] = \"\\\"first ...\\\"\" should set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-grid/parsing/grid-template-areas-valid.html"

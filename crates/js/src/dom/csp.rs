@@ -87,18 +87,35 @@ pub(crate) fn asks(doc: &starfish_dom::Document, el: NodeId) -> Asks {
     ["nonce", "crossorigin", "integrity"].map(|n| doc.get_attribute(el, n).map(str::to_string))
 }
 
+/// E145-M3: why [`load`] gave nothing.
+pub(crate) enum Refused {
+    /// The page's policy blocks it.
+    Policy,
+    Other(String),
+}
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Refused::Policy => f.write_str("Content-Security-Policy refused it"),
+            Refused::Other(why) => f.write_str(why),
+        }
+    }
+}
+
 /// E145-M3: load `url` for element `el`, which `asks` for this, as `directive`:
-/// the answer, and whether scripts of the page may
-/// read it. With `tell`, the page is told of what its policy blocks.
+/// the answer, and whether scripts of the page may read it. `None`: an element of
+/// another document of the page. With `tell`, the page is told of what its policy
+/// blocks.
 pub(crate) fn load(
     ctx: &mut Context,
-    el: NodeId,
+    el: Option<NodeId>,
     asks: &Asks,
     (directive, url): (&str, &Url),
     tell: bool,
-) -> Result<(Resource, bool), String> {
+) -> Result<(Resource, bool), Refused> {
     let Some((loader, _)) = super::loader_and_base(ctx) else {
-        return Err("no loader".into());
+        return Err(Refused::Other("no loader".into()));
     };
     let (client, csp) = (crate::frames::client(ctx), policies(ctx));
     let [nonce, crossorigin, integrity] = asks;
@@ -110,11 +127,11 @@ pub(crate) fn load(
     };
     let res = starfish_net::fetch::load(loader, &ask);
     if ask.blocked.get() && tell {
-        violation(ctx, Some(el), directive, url.as_str());
+        violation(ctx, el, directive, url.as_str());
     }
     match res {
-        Err(_) if ask.blocked.get() => Err("Content-Security-Policy refused it".into()),
-        res => res.map_err(|e| e.to_string()),
+        Err(_) if ask.blocked.get() => Err(Refused::Policy),
+        res => res.map_err(|e| Refused::Other(e.to_string())),
     }
 }
 

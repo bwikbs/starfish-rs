@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E133..E138: integration …` 커밋.
-- **Epic 1–138 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: #23. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–138, 140–142, 144 완료.** 139(애니메이션, #21), 143(HTML·폼, #16)과 145–149는 작업 중. (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -248,6 +248,14 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 137: SVG 속성을 캐스케이드에서(`style/src/svg.rs`), `textPath`·마커·`context-fill`. `svg` 95→150/177.
     - 138: Backdrop Root, `clip-path: url()`/`shape()`와 애니메이션, `box-shadow`, 오버레이 스크롤바라
       `scrollbar-gutter` 무효. `filter-effects` 110→122/131.
+  - Epic 140–142, 144(PR #18–#20, #17; 결과표와 손실은 `docs/WPT.md` "Epic 140–142, 144"). 후속 수정 #22, #23.
+    - 140: `text-spacing-trim`·`text-autospace`, 하이픈·동남아 줄바꿈, 양쪽 정렬 탭. `css-text` 479→557/607.
+    - 141: 세로쓰기 상자 크기, grid·flex 배치, 루비. `css-flexbox` 499→512/517, `css-grid` 189→201/222.
+    - 142: 다단을 "한 단으로 길게 배치한 뒤 자르기"로 다시 작성(`layout/src/multicol.rs`), size containment,
+      sticky. `css-multicol` 67→78/79, `css-break` 21→33/34.
+    - 144: 커스텀 요소 반응·업그레이드, streams, `Attr` 노드, realm 사이 객체 차단. `custom-elements`
+      6→20/24, `streams` 0→13/13, `websocket` 198→256/261.
+    - #23: 큰 높이·깊은 중첩 다단의 멈춤, Boa `Symbol.for`의 스레드 경쟁(CI에서 가끔 실패하던 원인).
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

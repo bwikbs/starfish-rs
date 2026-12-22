@@ -621,9 +621,14 @@ impl Load<'_> {
         let mixed = self.directive != "img-src" && self.client.mixed(to);
         let web = |u: &Url| matches!(u.scheme(), "http" | "https");
         let web = web(&self.client.origin) || web(&self.client.url);
+        // HTML §4.8.11.11.3: a text track without `crossorigin` is of the own origin.
+        let own = self.directive == "media-src" && self.crossorigin.is_none();
         let allowed = self.csp.allows_hop(self.directive, to, self.nonce, redirected);
         self.blocked.set(!allowed);
-        allowed && !mixed && !(web && to.scheme() == "file")
+        allowed
+            && !mixed
+            && !(web && to.scheme() == "file")
+            && (!own || self.client.same_origin(to))
     }
 
     /// Does it need CORS (HTML §2.5.4)?
@@ -657,6 +662,10 @@ pub fn load(loader: &dyn ResourceLoader, ask: &Load) -> Result<(Resource, bool),
         }
         res
     })?;
+    // E143-M10: and it is what the page shows at this URL.
+    if ask.directive == "img-src" && !loader.cached(ask.url) {
+        loader.keep(ask.url, res.clone());
+    }
     // It may have been kept for a document that may load more.
     if let Some(to) = res.hops().find(|to| to != ask.url && !ask.may(to, true)) {
         return Err(redirect_refused(&to));
@@ -938,6 +947,21 @@ mod e145_tests {
         assert_eq!(get(PAGE, "script-src http://b.test/"), (false, 2));
         assert_eq!(get("http://c.test/", "img-src *"), (true, 4));
         assert_eq!(get(PAGE, "script-src 'none'"), (false, 4));
+    }
+
+    #[test]
+    fn a_text_track_is_its_own_or_asks_for_cors() {
+        let x = url("http://b.test/x");
+        let get = |page: &str, crossorigin| {
+            let net = Net(vec![("http://b.test/x", (200, vec![ANY]))], RefCell::default());
+            let (client, csp) = (Client::of(&url(page), &Csp::default()), Csp::default());
+            let ask = Load::plain(&client, &csp, "media-src", &x);
+            let ok = load(&net, &Load { crossorigin, ..ask }).is_ok();
+            (ok, net.1.into_inner().len())
+        };
+        assert_eq!(get(PAGE, None), (false, 0), "not even asked");
+        assert_eq!(get(PAGE, Some("")), (true, 1));
+        assert_eq!(get(PAGE, Some("use-credentials")), (false, 1), "`*` is not for cookies");
     }
 
     #[test]

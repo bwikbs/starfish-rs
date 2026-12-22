@@ -292,6 +292,15 @@ pub trait ResourceLoader {
         urls.iter().map(|u| self.fetch_if(u, &|to| may(u, to))).collect()
     }
 
+    /// E143-M10: whether `fetch(url)` has an answer without a request.
+    fn cached(&self, _url: &Url) -> bool {
+        false
+    }
+
+    /// E143-M10: `url` was loaded in another way: a caching loader gives `resource`
+    /// for it from now on. The default forgets it.
+    fn keep(&self, _url: &Url, _resource: Resource) {}
+
     /// E90-M7: fetch every URL, results in `urls` order. The default fetches
     /// them one by one; a network loader may overlap them.
     fn fetch_many(&self, urls: &[Url]) -> Vec<Result<Resource, LoadError>> {
@@ -363,6 +372,12 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for std::rc::Rc<T> {
     fn prefetch(&self, urls: &[Url]) {
         (**self).prefetch(urls)
     }
+    fn cached(&self, url: &Url) -> bool {
+        (**self).cached(url)
+    }
+    fn keep(&self, url: &Url, resource: Resource) {
+        (**self).keep(url, resource)
+    }
     fn fetch_many(&self, urls: &[Url]) -> Vec<Result<Resource, LoadError>> {
         (**self).fetch_many(urls)
     }
@@ -402,6 +417,12 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for &T {
     }
     fn prefetch(&self, urls: &[Url]) {
         (**self).prefetch(urls)
+    }
+    fn cached(&self, url: &Url) -> bool {
+        (**self).cached(url)
+    }
+    fn keep(&self, url: &Url, resource: Resource) {
+        (**self).keep(url, resource)
     }
     fn fetch_many(&self, urls: &[Url]) -> Vec<Result<Resource, LoadError>> {
         (**self).fetch_many(urls)

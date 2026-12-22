@@ -41,7 +41,7 @@ pub struct ScriptError {
 /// a window shell still matches on it.
 #[derive(Debug, Clone, PartialEq)]
 pub enum HostRequest {
-    Navigate(Url),
+    Navigate(Url, Option<starfish_net::csp::Asker>),
     Reload,
     HistoryGo(i32),
     Submit(NodeId),
@@ -60,6 +60,7 @@ pub struct FrameSnapshot {
     pub url: Url,
     pub doc: Document,
     pub frames: Vec<FrameSnapshot>,
+    pub asker: Option<starfish_net::csp::Asker>,
     pub live: Option<Rc<RefCell<Document>>>,
 }
 
@@ -213,11 +214,24 @@ impl ScriptSession {
         match *self {}
     }
 
+    pub fn asker(&self) -> Option<starfish_net::csp::Asker> {
+        match *self {}
+    }
+
+    pub fn run_url(
+        &mut self,
+        _url: &Url,
+        _asker: Option<&starfish_net::csp::Asker>,
+    ) -> EventOutcome {
+        match *self {}
+    }
+
     pub fn navigate_frame(
         &mut self,
         _path: &[NodeId],
         _url: &Url,
         _post: Option<(String, Vec<u8>)>,
+        _asker: Option<&starfish_net::csp::Asker>,
     ) -> EventOutcome {
         match *self {}
     }
