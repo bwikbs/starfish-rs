@@ -407,6 +407,7 @@ fn timing(doc: &Document, ids: &HashMap<&str, NodeId>, el: NodeId, depth: usize)
 
 /// E117-M4: the intervals and simple duration of the animation element
 /// `el`, for `getStartTime` / `getSimpleDuration`.
+#[cfg(feature = "js")]
 pub(crate) fn intervals(doc: &Document, el: NodeId) -> Option<(Vec<(f64, f64)>, Option<f64>)> {
     doc.tag_name(el).and_then(anim_kind)?;
     let (ids, _) = walk(doc);
@@ -417,6 +418,7 @@ pub(crate) fn intervals(doc: &Document, el: NodeId) -> Option<(Vec<(f64, f64)>, 
 /// E117-M4: the times an animation element begins (0), ends (1) or repeats
 /// (2, with the iteration) after `t0` up to `t1`, in time order; and the
 /// first such time after `t1`.
+#[cfg(feature = "js")]
 pub(crate) fn events(
     doc: &Document,
     t0: f64,
@@ -931,6 +933,7 @@ fn shape_path(doc: &Document, el: NodeId) -> Option<String> {
 
 /// E117-M4: the path of a basic shape or `<path>`, as `getTotalLength` /
 /// `getPointAtLength` measure it.
+#[cfg(feature = "js")]
 pub(crate) fn outline(doc: &Document, el: NodeId) -> Option<MotionPath> {
     let ops = parse_path_data(&shape_path(doc, el)?);
     Some(MotionPath::new(&ops))
@@ -938,6 +941,7 @@ pub(crate) fn outline(doc: &Document, el: NodeId) -> Option<MotionPath> {
 
 /// E117-M4: the user-space bounding box `[x, y, width, height]` of a basic
 /// shape or `<path>` (curves by their extremes), as `getBBox` gives it.
+#[cfg(feature = "js")]
 pub(crate) fn shape_bbox(doc: &Document, el: NodeId) -> Option<[f64; 4]> {
     let n = |name: &str| {
         attr(doc, el, name)
@@ -989,6 +993,7 @@ pub(crate) fn shape_bbox(doc: &Document, el: NodeId) -> Option<[f64; 4]> {
 }
 
 /// The points of a cubic where x or y turns (`acc` gets each).
+#[cfg(feature = "js")]
 fn cubic_extremes(
     p0: [f64; 2],
     p1: [f64; 2],

@@ -150,7 +150,10 @@ fn style_of(el: &NodeHandle, pseudo: Option<PseudoElement>, ctx: &Context) -> Op
         .unwrap_or_else(ComputedStyle::initial);
     // E107-M6: `min-width/height: auto` resolves to `auto` only on a
     // generated flex / grid item or a box with an `aspect-ratio`, else 0px.
-    let parent = doc.parent(el.id).and_then(|p| tree.get(p));
+    // E141-M2: a `display: contents` box in between is not there.
+    let parent = std::iter::successors(doc.parent(el.id), |&p| doc.parent(p))
+        .filter_map(|p| tree.get(p))
+        .find(|p| p.display != Display::Contents);
     let item = parent.is_some_and(|p| {
         matches!(p.display, Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid)
     });

@@ -32,6 +32,11 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
         }
         // CSS Box Alignment 3 §8: `normal | <length-percentage [0,∞]>`.
         "row-gap" | "column-gap" | "grid-row-gap" | "grid-column-gap" => Some(matches!(w.as_slice(), [g] if gap(g))),
+        // E140-M8: CSS Text 4 §8.1, §8.2.
+        "letter-spacing" | "word-spacing" => {
+            let ok = |t: &str| t == "normal" || length(t, false, true) == Some(true);
+            Some(matches!(w.as_slice(), [t] if ok(t)))
+        }
         "gap" | "grid-gap" => Some(matches!(w.as_slice(), [a] if gap(a)) || matches!(w.as_slice(), [a, b] if gap(a) && gap(b))),
         "color-scheme" => Some(color_scheme(&w)),
         "white-space-collapse" => Some(matches!(w.as_slice(), ["collapse" | "discard" | "preserve" | "preserve-breaks" | "preserve-spaces" | "break-spaces"])),

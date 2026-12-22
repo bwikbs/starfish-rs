@@ -8097,6 +8097,7 @@ mod e117_tests {
     // E117-M3: `animVal` and `getComputedStyle` see what SMIL animates at
     // the document time; an animation to a value the attribute cannot take
     // has no effect.
+    #[cfg(feature = "js")]
     #[test]
     fn scripts_see_smil_animated_values() {
         let base = Url::parse("file:///t.html").unwrap();
@@ -8113,6 +8114,7 @@ mod e117_tests {
 
     // E117-M4: shapes measure, matrices compose up to the viewport, and an
     // animation element reports its interval and sends its events.
+    #[cfg(feature = "js")]
     #[test]
     fn svg_geometry_timing_and_events() {
         let base = Url::parse("file:///t.html").unwrap();
