@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 131,
     "outcome": "pass",
     "subtests": [
       {
@@ -39,7 +39,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1501,
+    "ms": 1160,
     "outcome": "pass",
     "subtests": [
       {
@@ -17152,7 +17152,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -17190,7 +17190,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [
       {
@@ -17228,7 +17228,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 163,
+    "ms": 167,
     "outcome": "fail",
     "subtests": [
       {
@@ -18000,91 +18000,91 @@
         "pass": true
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextDecoderStream\" expected property \"TextDecoderStream\" missing",
+        "message": "assert_false: self's property \"TextDecoderStream\" should not have a getter expected false got true",
         "name": "TextDecoderStream interface: existence and properties of interface object",
         "pass": false
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextDecoderStream\" expected property \"TextDecoderStream\" missing",
+        "message": "assert_equals: wrong value for TextDecoderStream.length expected 0 but got 2",
         "name": "TextDecoderStream interface object length",
         "pass": false
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextDecoderStream\" expected property \"TextDecoderStream\" missing",
+        "message": null,
         "name": "TextDecoderStream interface object name",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextDecoderStream\" expected property \"TextDecoderStream\" missing",
+        "message": null,
         "name": "TextDecoderStream interface: existence and properties of interface prototype object",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextDecoderStream\" expected property \"TextDecoderStream\" missing",
+        "message": null,
         "name": "TextDecoderStream interface: existence and properties of interface prototype object's \"constructor\" property",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextDecoderStream\" expected property \"TextDecoderStream\" missing",
+        "message": null,
         "name": "TextDecoderStream interface: existence and properties of interface prototype object's @@unscopables property",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextDecoderStream\" expected property \"TextDecoderStream\" missing",
+        "message": null,
         "name": "TextDecoderStream interface: attribute encoding",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextDecoderStream\" expected property \"TextDecoderStream\" missing",
+        "message": null,
         "name": "TextDecoderStream interface: attribute fatal",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextDecoderStream\" expected property \"TextDecoderStream\" missing",
+        "message": null,
         "name": "TextDecoderStream interface: attribute ignoreBOM",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextEncoderStream\" expected property \"TextEncoderStream\" missing",
+        "message": "assert_false: self's property \"TextEncoderStream\" should not have a getter expected false got true",
         "name": "TextEncoderStream interface: existence and properties of interface object",
         "pass": false
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextEncoderStream\" expected property \"TextEncoderStream\" missing",
+        "message": null,
         "name": "TextEncoderStream interface object length",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextEncoderStream\" expected property \"TextEncoderStream\" missing",
+        "message": null,
         "name": "TextEncoderStream interface object name",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextEncoderStream\" expected property \"TextEncoderStream\" missing",
+        "message": null,
         "name": "TextEncoderStream interface: existence and properties of interface prototype object",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextEncoderStream\" expected property \"TextEncoderStream\" missing",
+        "message": null,
         "name": "TextEncoderStream interface: existence and properties of interface prototype object's \"constructor\" property",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextEncoderStream\" expected property \"TextEncoderStream\" missing",
+        "message": null,
         "name": "TextEncoderStream interface: existence and properties of interface prototype object's @@unscopables property",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_own_property: self does not have own property \"TextEncoderStream\" expected property \"TextEncoderStream\" missing",
+        "message": null,
         "name": "TextEncoderStream interface: attribute encoding",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/encoding/idlharness.any.html"
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -18262,7 +18262,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 127,
     "outcome": "fail",
     "subtests": [
       {
@@ -18290,7 +18290,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [
       {
@@ -18313,7 +18313,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 137,
     "outcome": "fail",
     "subtests": [
       {
@@ -18349,7 +18349,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2295,
+    "ms": 2146,
     "outcome": "pass",
     "subtests": [
       {
@@ -54197,7 +54197,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -54215,7 +54215,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 213,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -54431,7 +54431,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 193,
     "outcome": "pass",
     "subtests": [
       {
@@ -55549,7 +55549,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [
       {
@@ -55992,7 +55992,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 147,
     "outcome": "fail",
     "subtests": [
       {
@@ -56160,7 +56160,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -56218,7 +56218,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -56621,7 +56621,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -56664,7 +56664,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 319,
+    "ms": 304,
     "outcome": "pass",
     "subtests": [
       {
@@ -57512,7 +57512,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 253,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {

@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 218,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +27,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -40,7 +40,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 218,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -53,13 +53,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
-    "outcome": "fail",
+    "ms": 142,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "No shadowRoot found: i=1 id=c-e-inner. Host was [object HTMLElement]",
+        "message": null,
         "name": "::part cannot be chained to reach elements in the inner host",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -71,7 +71,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -84,7 +84,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 213,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -97,7 +97,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [
       {
@@ -123,7 +123,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -136,7 +136,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -149,7 +149,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -162,7 +162,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -175,7 +175,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -188,7 +188,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -226,7 +226,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -239,7 +239,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 182,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -252,7 +252,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 157,
     "outcome": "fail",
     "subtests": [
       {
@@ -265,7 +265,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [
       {
@@ -278,7 +278,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 121,
     "outcome": "fail",
     "subtests": [
       {
@@ -291,7 +291,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -309,7 +309,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 132,
     "outcome": "fail",
     "subtests": [
       {

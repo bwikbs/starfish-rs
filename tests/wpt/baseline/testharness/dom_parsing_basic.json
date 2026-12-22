@@ -1,20 +1,20 @@
 [
   {
     "kind": "testharness",
-    "ms": 117,
-    "outcome": "fail",
+    "ms": 132,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_throws_dom: function \"function() { document.documentElement.outerHTML = \"<html><p>FAIL: Should have thrown an error<\\/p><\\/html>\"; }\" did not throw",
+        "message": null,
         "name": "outerHTML: child of #document",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/domparsing/outerhtml-01.html"
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,33 +27,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
-    "outcome": "fail",
+    "ms": 142,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"\" but got \"<p></p>\"",
+        "message": null,
         "name": "outerHTML and string conversion: null.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"undefined\" but got \"<p></p>\"",
+        "message": null,
         "name": "outerHTML and string conversion: undefined.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"42\" but got \"<p></p>\"",
+        "message": null,
         "name": "outerHTML and string conversion: number.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"pass\" but got \"<p></p>\"",
+        "message": null,
         "name": "outerHTML and string conversion: toString.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"pass\" but got \"<p></p>\"",
+        "message": null,
         "name": "outerHTML and string conversion: valueOf.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/domparsing/outerhtml-02.html"
@@ -93,7 +93,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 142,
     "outcome": "fail",
     "subtests": [
       {
@@ -256,7 +256,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [
       {
@@ -284,7 +284,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [
       {
@@ -297,7 +297,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [
       {
@@ -480,7 +480,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 132,
     "outcome": "fail",
     "subtests": [
       {

@@ -72,7 +72,7 @@ are (1539 → 1854). The large gains are `css-writing-modes` (240 → 397),
 | **E141-M5** | Ruby columns. | `layout/src/boxtree.rs`, `style/src/{ua,hints}.rs` | `css-ruby/*` | ✅ |
 | **E141-M6** | Lengths and flex axes in vertical writing modes. | `layout/src/{block,inline,flex,intrinsic}.rs` | `gap-*-lr`, `css-writing-modes/*` | ✅ |
 | **E141-M7** | What flex and grid containers measure. | `layout/src/{flex,intrinsic,boxtree}.rs` | `grid-flex-spanning-items-001` | ✅ |
-| **E141-M8** | Integration. | docs | | |
+| **E141-M8** | Integration. | docs | `docs/WPT.md`, Epic 140–142, 144 | ✅ |
 
 ## Left
 
