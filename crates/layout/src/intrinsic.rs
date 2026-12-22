@@ -13,7 +13,7 @@
 
 use starfish_dom::Document;
 use starfish_style::{
-    Clear, ComputedStyle, ContentSize, Display, FlexDirection, FlexWrap, Float, Length, Position,
+    Clear, ComputedStyle, ContentSize, Direction, Display, FlexWrap, Float, Length, Position,
     StyledTree,
 };
 
@@ -22,7 +22,7 @@ use crate::boxtree::{style_of, BoxKind, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
-use crate::grid::{item_edges, sub_lines, with_implicit};
+use crate::grid::{start_edges, sub_lines, with_implicit};
 use crate::measure::{ImageSource, TextMeasurer};
 use crate::tracks::{size_tracks, Room};
 
@@ -103,14 +103,19 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
         return b.dimensions.content.width;
     }
     let s = style_of(styled, b);
+    // E141-M6: a vertical box is as wide as its lines, whatever the probe's width.
+    let grid = matches!(s.display, Display::Grid | Display::InlineGrid);
+    if s.writing_mode.is_vertical() && !grid && s.width == Length::Auto {
+        return b.dimensions.content.width;
+    }
     if matches!(s.display, Display::Table | Display::InlineTable) {
         return b.dimensions.content.width; // E108-M7
     }
-    if matches!(s.display, Display::Grid | Display::InlineGrid) && !s.grid_masonry_rows {
+    if grid && !s.grid_masonry_rows {
         return grid_extent(b, &s, styled, at_min);
     }
     let row_flex = matches!(s.display, Display::Flex | Display::InlineFlex)
-        && matches!(s.flex_direction, FlexDirection::Row | FlexDirection::RowReverse);
+        && crate::flex::main_is_horizontal(&s);
     // At min-content a wrapping row flex container has one item per line.
     let sum_items = row_flex && (s.flex_wrap == FlexWrap::Nowrap || !at_min);
     let (mut sum, mut max, mut n) = (0.0_f32, 0.0_f32, 0);
@@ -177,7 +182,8 @@ fn beside_floats(c: &LayoutBox, w: f32, styled: &StyledTree, floats: &mut f32) -
 fn grid_extent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree, at_min: bool) -> f32 {
     let mut needs = Vec::new();
     let gap = resolve_or_zero(&s.column_gap, 0.0);
-    column_needs(b, styled, at_min, (0, usize::MAX), (gap, [0.0; 3]), &mut needs);
+    let rtl = s.direction == Direction::Rtl;
+    column_needs(b, styled, (at_min, rtl), (0, usize::MAX), (gap, [0.0; 3]), &mut needs);
     let (spans, widths): (Vec<_>, Vec<_>) = needs.into_iter().unzip();
     if s.grid_template_columns_autorepeat.is_some() {
         return widths.into_iter().fold(0.0, f32::max);
@@ -191,29 +197,35 @@ fn grid_extent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree, at_min: bo
 
 /// The columns each item of grid container `b` is in, and its outer width.
 /// E141-M3: those of a subgrid in place of it, with what is around them there.
-/// `range`: the columns `b` itself is in; then its gap and what lies at its
+/// `rtl`: the columns of the outermost grid run from the right. `range`: the
+/// columns of it that `b` itself is in; then its gap and what lies at its
 /// start, at its end and at its lines between them.
 fn column_needs(
     b: &LayoutBox,
     styled: &StyledTree,
-    at_min: bool,
+    (at_min, rtl): (bool, bool),
     range: (usize, usize),
     (gap, edges): (f32, [f32; 3]),
     out: &mut Vec<((usize, usize), f32)>,
 ) {
+    let back = (style_of(styled, b).direction == Direction::Rtl) != rtl;
     for c in &b.children {
-        let (s, e) = c.grid_cols.map_or((0, 1), |(s, e)| (range.0 + s, range.0 + e));
+        let (s, e) = match c.grid_cols {
+            Some((s, e)) if back => (range.1 - e, range.1 - s),
+            Some((s, e)) => (range.0 + s, range.0 + e),
+            None => (0, 1),
+        };
         let before = if s == range.0 { edges[0] } else { edges[2] };
         let after = if e == range.1 { edges[1] } else { edges[2] };
         let style = style_of(styled, c);
         if c.grid_cols.is_some() && sub_lines(&style)[0].is_some() {
-            let own = item_edges(&style, 0.0)[0];
+            let own = start_edges(&style, 0.0, 0, rtl);
             let inner = match &style.column_gap {
                 Length::Auto => gap,
                 l => resolve_or_zero(l, 0.0),
             };
             let edges = [before + own.0, after + own.1, (inner - gap) / 2.0];
-            column_needs(c, styled, at_min, (s, e), (inner, edges), out);
+            column_needs(c, styled, (at_min, rtl), (s, e), (inner, edges), out);
         } else if let Some(w) = contribution(c, styled, at_min) {
             out.push(((s, e), before + w + after));
         }

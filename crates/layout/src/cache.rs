@@ -64,6 +64,9 @@ pub(crate) type Measures = HashMap<MeasureKey, f32>;
 
 #[derive(Default)]
 pub(crate) struct LayoutCache {
+    /// E141-M6: the height of the viewport, the most a vertical line takes where
+    /// nothing else gives its length.
+    pub(crate) viewport_height: f32,
     pub(crate) measures: RefCell<Measures>,
     /// E103-M4: the layout of the frame before, for `layout_block_children`
     /// to take the boxes no damage reaches from.

@@ -20,7 +20,7 @@ use crate::block::{
 use crate::boxtree::{is_normal_flow, is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::LayoutCache;
 use crate::dimensions::{Dimensions, Rect};
-use crate::float::FloatContext;
+use crate::float::{FloatContext, FloatSide};
 use crate::measure::{FontQuery, ImageSource, NaturalSize, LineMetrics, TextMeasurer};
 
 /// Used line-height in px for a style in a font (§4.3).
@@ -212,6 +212,8 @@ struct Collector<'a> {
     out: Vec<CollectedItem>,
     /// Pre-laid-out inline-block sub-boxes, indexed by `CollectedItem::Atomic`.
     atomics: Vec<LayoutBox>,
+    /// The lines run down the page.
+    vertical: bool,
     /// A collapsible space after the last item: the run it is from.
     pending_space: Option<BoxStyleRef>,
     /// A leading `Marker` child, pulled out of the flow.
@@ -226,10 +228,13 @@ impl Collector<'_> {
     /// Add the laid out atomic inline `sub`.
     fn push_atomic(&mut self, sub: LayoutBox) {
         let mb = sub.dimensions.margin_box();
+        // E141-M6: along the line and across it.
+        let (width, height) =
+            if self.vertical { (mb.height, mb.width) } else { (mb.width, mb.height) };
         self.out.push(CollectedItem::Atomic {
             atom: self.atomics.len(),
-            width: mb.width,
-            height: mb.height,
+            width,
+            height,
             space_before: std::mem::take(&mut self.pending_space),
         });
         self.atomics.push(sub);
@@ -1929,6 +1934,7 @@ pub(crate) fn layout_inline(
         cb: b.dimensions,
         out: Vec::new(),
         atomics: Vec::new(),
+        vertical,
         pending_space: None,
         marker: None,
         inside_marker: None,
@@ -2754,6 +2760,16 @@ pub(crate) fn layout_inline(
             }
             floats.truncate(before);
         }
+        if vertical {
+            // E141-M6: at the first line, its side the top or the bottom.
+            // shortcut: the lines do not go around it.
+            let (mb, end) = (atomics[i].dimensions.margin_box(), b.dimensions.content);
+            let first = container_style.writing_mode == WritingMode::VerticalRl;
+            let x = if first { origin.x + end.width - mb.width } else { origin.x };
+            let to_end = crate::block::float_side(st.float, atomics[i].cb_rtl) == FloatSide::Right;
+            let y = if to_end { origin.y + end.height - mb.height } else { origin.y };
+            translate_box(&mut atomics[i], x - mb.x, y - mb.y);
+        }
     }
     // E115-M3: the first line in the first-line styles. Broken once with every
     // item in them, to find what fits on it; those items keep them.
@@ -3069,9 +3085,10 @@ pub(crate) fn layout_inline(
                             target.x = origin.x + if rtl { origin.width } else { 0.0 };
                             target.y += if item_i > 0 { line_height } else { 0.0 };
                         }
-                        // E133-M1: in rtl its right edge is there.
+                        // E133-M1: in rtl its right edge is there; E141-M6: so it
+                        // is on a line of `vertical-rl`.
                         let end = (0.0, 0.0, [(1.0, None), (0.0, None)]);
-                        sub.static_align = (rtl && !vertical).then_some(end);
+                        sub.static_align = (rtl && !vertical || vrl).then_some(end);
                     } else {
                         target.y += y;
                     }
@@ -3959,6 +3976,10 @@ fn atomic_baseline_from_top(
     m: &dyn TextMeasurer,
 ) -> f32 {
     let mb = sub.dimensions.margin_box();
+    // E141-M6: the lines of a vertical box are not on that baseline.
+    if style.writing_mode.is_vertical() && sub.kind == BoxKind::InlineBlock {
+        return mb.height;
+    }
     // E131-M2: an anonymous inline-table has its parent's style; its first.
     let last = matches!(style.display, Display::InlineBlock | Display::Inline | Display::Block)
         && sub.part != Some(Display::InlineTable);
@@ -4012,6 +4033,9 @@ fn line_baseline(b: &LayoutBox, last: bool, doc: &Document, styled: &StyledTree,
         _ => line_baseline(child, last, doc, styled, m),
     };
     let style = style_of(styled, b);
+    if style.writing_mode.is_vertical() {
+        return None; // E141-M6
+    }
     // A scroll container's is in its border box (CSS Align 3 §9.1).
     let clamp = |y: f32| {
         let edge = b.dimensions.border_box();

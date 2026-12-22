@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Epic 141: writing modes, flex, grid, ruby</title>
+<style>
+body { margin: 16px; font: 16px/1.5 sans-serif }
+h2 { font-size: 16px; margin: 16px 0 4px }
+p { margin: 0 }
+.row { display: flex; gap: 2%; }
+.tile { background: #bfdbfe; padding: 4px 8px }
+.cards { display: grid; grid-template-columns: repeat(3, auto); gap: 8px; width: 480px }
+.card { display: grid; grid: subgrid / auto; grid-row: span 3; row-gap: 2px; padding: 8px;
+        background: #fde68a }
+.card b { background: #fbbf24 }
+.rtl { display: grid; direction: rtl; grid-template-columns: 80px 120px 1fr; gap: 8px;
+       position: relative; width: 480px }
+.badge { position: absolute; grid-column: 2 / 3; left: 0; bottom: 0; background: #f87171 }
+.vertical { writing-mode: vertical-rl; display: inline-flex; gap: 12px; height: 160px;
+            background: #dcfce7; padding: 8px }
+.vertical p { background: #86efac }
+.quote { width: 480px; direction: rtl }
+.quote i { float: inline-start; position: relative; top: 4px; background: #ddd6fe; margin: 0 8px }
+ruby { font-size: 28px }
+</style>
+<h2>Subgrid: the rows of the cards line up</h2>
+<div class="cards">
+  <div class="card"><b>One</b><span>A short text.</span><i>Foot</i></div>
+  <div class="card"><b>Two lines of<br>a title</b><span>Text.</span><i>Foot</i></div>
+  <div class="card"><b>Three</b><span>Some more<br>text here.</span><i>Foot</i></div>
+</div>
+<h2>A grid with <code>direction: rtl</code>, a child in the area its lines name</h2>
+<div class="rtl"><div class="tile">1</div><div class="tile">2<br>&nbsp;</div>
+<div class="tile">3</div><div class="badge">2 / 3</div></div>
+<h2>A flex row and text in a vertical writing mode</h2>
+<div class="vertical"><p>First item</p><p>Second</p></div>
+<h2>Ruby: each base has its annotation</h2>
+<ruby>漢<rt>かん</rt>字<rt>じ</rt></ruby>
+<ruby><rb>東</rb><rb>京</rb><rtc><rt>とう</rt><rt>きょう</rt></rtc><rtc>Tokyo</rtc></ruby>
+<h2>A logical float, moved by <code>top</code>; a gap in percent</h2>
+<div class="quote"><i>inline-start</i>The float is at the right, where a line starts here.</div>
+<div class="row"><div class="tile">a</div><div class="tile" style="flex: 1">b</div></div>

@@ -256,7 +256,11 @@ fn lay_out(
     };
 
     // E12-M1: one cache shared across this whole layout() pass (stack-local).
-    let mut cache = LayoutCache { measures: measures.into(), reuse: None };
+    let mut cache = LayoutCache {
+        viewport_height: vp.height,
+        measures: measures.into(),
+        reuse: None,
+    };
     if let Some((prev, damaged)) = prev {
         // E103-M4
         let mut dirty = std::collections::HashSet::new();
@@ -7815,5 +7819,32 @@ mod tests {
         assert!(boxes[0].0 < boxes[1].0 && boxes[1].0 < boxes[2].0 && boxes[2].0 < boxes[3].0);
         assert!(boxes[..4].iter().all(|b| b.1 == boxes[0].1 && b.3 > 0.0));
         assert_eq!(boxes[4].0, 191.0);
+    }
+
+    #[test]
+    fn a_vertical_box_is_as_high_as_its_lines() {
+        // E141-M6: and its vertical children as high as it is; the first line of
+        // `vertical-rl` is at the right of the box, not of the page.
+        let html = "<div id=v><p id=a><img src=img><img src=img></p><p id=b></p></div>";
+        let css = "#v{writing-mode:vertical-rl} p{margin:0;line-height:10px} #b{width:5px}";
+        let boxes = border_boxes(html, css, &["v", "a", "b"]);
+        assert_eq!(boxes[0], (0.0, 0.0, 45.0, 40.0)); // (an image is 40 × 20)
+        assert_eq!(boxes[1], (5.0, 0.0, 40.0, 40.0));
+        assert_eq!(boxes[2], (0.0, 0.0, 5.0, 40.0));
+    }
+
+    #[test]
+    fn a_flex_row_runs_down_in_a_vertical_writing_mode() {
+        // E141-M6: its lines from the right in `vertical-rl`; it is as wide as
+        // they need.
+        let html = "<div id=f><p id=a></p><p id=b></p><p id=c></p></div>";
+        let css = "#f{writing-mode:vertical-rl;display:flex;flex-wrap:wrap;height:50px;\
+                      row-gap:3px;column-gap:4px} \
+                   p{margin:0;width:10px;height:20px} #b{flex-grow:1}";
+        let boxes = border_boxes(html, css, &["f", "a", "b", "c"]);
+        assert_eq!(boxes[0], (0.0, 0.0, 23.0, 50.0));
+        assert_eq!(boxes[1], (13.0, 0.0, 10.0, 20.0));
+        assert_eq!(boxes[2], (13.0, 24.0, 10.0, 26.0));
+        assert_eq!(boxes[3], (0.0, 0.0, 10.0, 20.0));
     }
 }

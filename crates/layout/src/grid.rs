@@ -13,7 +13,7 @@ use std::borrow::Cow;
 use starfish_dom::Document;
 use starfish_style::{
     AlignItems, AlignSelf, AutoRepeatKind, ComputedStyle, ContentSize, GridAutoRepeat, GridLine, GridPlacement,
-    Display, LineName, ListPart, NamedLine, SubgridLines,
+    Direction, Display, LineName, ListPart, NamedLine, SubgridLines,
     JustifyContent, Length, MinMaxSize, StyledTree, TrackSize,
 };
 
@@ -461,6 +461,8 @@ struct Grid<'a> {
     explicit: [usize; 2],
     counts: [usize; 2],
     placed: Vec<PlacedItem<'a>>,
+    /// Its columns run from the right.
+    rtl: bool,
 }
 
 /// Place the `children` of a grid container styled `s`, `room` large where that
@@ -506,7 +508,8 @@ fn place_grid<'a>(
     let fixed = subs.map(|s| s.is_some());
     let (placed, cols) = place_items(children, styled, s, &axes, explicit, fixed);
     let rows = placed.iter().map(|p| p.row_end).fold(explicit[1], usize::max);
-    Grid { axes, gaps, explicit, counts: [cols, rows], placed }
+    let rtl = s.direction == Direction::Rtl;
+    Grid { axes, gaps, explicit, counts: [cols, rows], placed, rtl }
 }
 
 /// E141-M3: the axes on which a box styled `s`, an item of a grid, is a subgrid.
@@ -533,11 +536,16 @@ impl<'a> Grid<'a> {
             *w += half * (u8::from(n > 0) + u8::from(n < last)) as f32;
         }
         // What is around its content is inside of its first and last track.
-        let edges = item_edges(&p.style, area)[i];
+        let edges = start_edges(&p.style, area, i, self.rtl);
         of[0] -= edges.0;
         of[last] -= edges.1;
         let names = self.axes[i].names.iter().filter(|l| (start..=end).contains(&l.1));
-        (of, gap, names.map(|&(n, l)| (n, l - start)).collect())
+        let mut names: Vec<_> = names.map(|&(n, l)| (n, l - start)).collect();
+        if i == 0 && self.rtl != (p.style.direction == Direction::Rtl) {
+            of.reverse();
+            names.iter_mut().for_each(|l| l.1 = end - start - l.1);
+        }
+        (of, gap, names)
     }
 
     /// The subgrid `item`, at `p` in this grid, with its own items placed.
@@ -584,7 +592,15 @@ struct Around<'a> {
     /// What lies at its start, its end and its lines between them.
     edges: (f32, f32),
     inner: f32,
+    /// The columns of the outermost grid run from the right.
+    rtl: bool,
     styled: &'a StyledTree,
+}
+
+impl<'a> Around<'a> {
+    fn nothing(rtl: bool, styled: &'a StyledTree) -> Self {
+        Around { path: Vec::new(), from: 0, edges: (0.0, 0.0), inner: 0.0, rtl, styled }
+    }
 }
 
 /// The items of `grid` on axis `i`, a subgrid's own in place of it. `tracks`
@@ -600,7 +616,10 @@ fn leaves<'a>(
     out: &mut Vec<Leaf<'a>>,
 ) {
     for p in &grid.placed {
-        let (start, end) = p.range(i);
+        let (start, end) = match (p.range(i), grid.counts[i]) {
+            ((s, e), n) if i == 0 && grid.rtl != around.rtl => (n - e, n - s),
+            (range, _) => range,
+        };
         let before = if start == 0 { around.edges.0 } else { around.inner };
         let after = if end == grid.counts[i] { around.edges.1 } else { around.inner };
         let at = (around.from + start, around.from + end);
@@ -618,7 +637,7 @@ fn leaves<'a>(
         let (left, right) = item_edges(&p.style, width)[0];
         let room = (width - left - right).max(0.0);
         let sub = grid.place_in(item, p, cols.map(|_| room), around.styled);
-        let own = item_edges(&p.style, cbw)[i];
+        let own = start_edges(&p.style, cbw, i, around.rtl);
         let edges = (before + own.0, after + own.1);
         if sub.placed.is_empty() {
             let leaf = |at, extra| {
@@ -638,7 +657,7 @@ fn leaves<'a>(
             None => size_cols(&sub, item, &p.style, room),
         });
         let path = [&around.path[..], &[p.idx]].concat();
-        let around = Around { path, from: at.0, edges, inner, styled: around.styled };
+        let around = Around { path, from: at.0, edges, inner, ..*around };
         leaves(&sub, &mut item.children, (i, cbw), sub_cols.as_ref(), &around, size_cols, out);
     }
 }
@@ -750,7 +769,7 @@ pub(crate) fn layout_grid(
         rows_tracks = distributed(rows_tracks.sizes, gap, self_style.align_content, height);
     }
 
-    let rtl = self_style.direction == starfish_style::Direction::Rtl;
+    let rtl = grid.rtl;
     // E141-M4: an abs child with lines has the area between them for containing
     // block when the grid is (Grid §9); one without, or not in the grid, is an
     // edge of the padding box.
@@ -1064,8 +1083,15 @@ fn item_extras(s: &ComputedStyle, cbw: f32) -> (f32, f32) {
     (h.0 + h.1, v.0 + v.1)
 }
 
+/// E141-M4: what is at the start and the end of an item on axis `i` of a grid
+/// whose columns run from the right with `rtl`.
+pub(crate) fn start_edges(s: &ComputedStyle, cbw: f32, i: usize, rtl: bool) -> (f32, f32) {
+    let (start, end) = item_edges(s, cbw)[i];
+    if i == 0 && rtl { (end, start) } else { (start, end) }
+}
+
 /// The same per side: (left, right), then (top, bottom).
-pub(crate) fn item_edges(s: &ComputedStyle, cbw: f32) -> [(f32, f32); 2] {
+fn item_edges(s: &ComputedStyle, cbw: f32) -> [(f32, f32); 2] {
     let px = |l: &Length| resolve_or_zero(l, cbw);
     [
         (
@@ -1238,7 +1264,7 @@ fn size_columns(
         }
     }
     let mut items = Vec::with_capacity(grid.placed.len());
-    let around = Around { path: Vec::new(), from: 0, edges: (0.0, 0.0), inner: 0.0, styled };
+    let around = Around::nothing(grid.rtl, styled);
     let mut no_cols = |_: &Grid, _: &mut LayoutBox, _: &ComputedStyle, _: f32| unreachable!();
     leaves(grid, children, (0, container_w), None, &around, &mut no_cols, &mut items);
     let spans: Vec<(usize, usize)> = items.iter().map(|l| l.at).collect();
@@ -1290,7 +1316,7 @@ fn size_rows(
     let gap = grid.gaps[1];
     let list = &with_implicit(&grid.axes[1].tracks, &self_style.grid_auto_rows, grid.counts[1]);
     let mut items = Vec::with_capacity(grid.placed.len());
-    let around = Around { path: Vec::new(), from: 0, edges: (0.0, 0.0), inner: 0.0, styled };
+    let around = Around::nothing(grid.rtl, styled);
     let cbw = cols_tracks.span_extent(0, cols_tracks.count());
     let mut size_cols = |sub: &Grid, item: &mut LayoutBox, s: &ComputedStyle, w: f32| {
         size_columns(sub, s, w, &mut item.children, styled, doc, m, images, cache)
