@@ -15,11 +15,11 @@ only those in `tests/wpt/lists`), old binary → this epic:
 
 | Kind | Tests passed | Subtests passed |
 |---|---|---|
-| reftest (125) | 51 → 107 | – |
-| testharness (376) | 86 → 244 | 2,617 → 7,046 |
+| reftest (125) | 51 → 108 | – |
+| testharness (376) | 86 → 247 | 2,617 → 7,224 |
 
 And the animation and interpolation tests of the other CSS and SVG modules:
-reftests (190) 99 → 136, testharness (768) 286 → 421, subtests 31,021 → 47,648.
+reftests (190) 99 → 139, testharness (768) 286 → 421, subtests 31,021 → 47,723.
 
 | Cause | Tests it stops, for example |
 |---|---|

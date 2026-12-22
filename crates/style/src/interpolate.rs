@@ -3,6 +3,7 @@
 
 use crate::computed::{BoxShadow, ClipRadius, ClipShape, Corners, FilterFn};
 use crate::computed::{Length, LengthPct, TextShadow, TransformFn};
+use crate::SpaceFn; // E139-M22
 use starfish_css::Rgba;
 
 /// Linear interpolation of two `f32`s at fraction `t` (`t=0`→`a`, `t=1`→`b`).
@@ -350,7 +351,23 @@ pub(crate) fn add_transform(a: &[TransformFn], b: &[TransformFn]) -> Option<Vec<
             (Scale(ax, ay), Scale(bx, by)) => Scale(ax + bx - 1.0, ay + by - 1.0),
             (Rotate(a), Rotate(b)) => Rotate(a + b),
             (Skew(ax, ay), Skew(bx, by)) => Skew(ax + bx, ay + by),
-            _ => return None,
+            // E139-M22
+            (a, b) => match (SpaceFn::of(&a)?, SpaceFn::of(&b)?) {
+                (SpaceFn::Translate(ax, ay, az), SpaceFn::Translate(bx, by, bz)) => {
+                    SpaceFn::Translate(sum(ax, bx), sum(ay, by), az + bz)
+                }
+                (SpaceFn::Scale(ax, ay, az), SpaceFn::Scale(bx, by, bz)) => {
+                    SpaceFn::Scale(ax + bx - 1.0, ay + by - 1.0, az + bz - 1.0)
+                }
+                (SpaceFn::Rotate(v, a), SpaceFn::Rotate(w, b)) if v == w => {
+                    SpaceFn::Rotate(v, a + b)
+                }
+                (SpaceFn::Perspective(a), SpaceFn::Perspective(b)) => {
+                    SpaceFn::Perspective(1.0 / (1.0 / a + 1.0 / b))
+                }
+                _ => return None,
+            }
+            .plain(),
         }),
         (Some(f), None) | (None, Some(f)) => Some(*f),
         _ => None,

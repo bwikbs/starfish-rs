@@ -2448,7 +2448,13 @@ mod tests {
             "translate(0px, 0px); translate(0px, 0px)"
         );
         let turn = [TransformFn::Space(SpaceFn::Rotate([0.0, 1.0, 0.0], 1.0))];
-        assert_eq!(interpolate::add_transform(&turn, &turn), None);
+        let twice = [TransformFn::Space(SpaceFn::Rotate([0.0, 1.0, 0.0], 2.0))];
+        assert_eq!(
+            interpolate::add_transform(&turn, &turn),
+            Some(twice.to_vec())
+        );
+        let near = [TransformFn::Space(SpaceFn::Perspective(10.0))];
+        assert_eq!(interpolate::add_transform(&turn, &near), None);
     }
 
     // E139-M18: a row more is one element to cascade, not all of them.
