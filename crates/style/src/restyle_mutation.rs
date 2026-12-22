@@ -368,14 +368,22 @@ pub fn restyle_mutation(
         }
         // E139-M18: those that were here in the same order are what they were,
         // but for the rules that read their place.
-        let here: HashSet<NodeId> = now.iter().copied().collect();
-        let old: HashSet<NodeId> = before.iter().copied().collect();
-        let stayed = before.iter().filter(|n| here.contains(n));
-        let order = stayed.eq(now.iter().filter(|n| old.contains(n)));
-        let stay = |n: &NodeId| order && !reach.whole && old.contains(n);
-        let new: Vec<NodeId> = now.iter().copied().filter(|n| !stay(n)).collect();
-        if new.len() < now.len() {
-            for &n in now.iter().filter(|n| stay(n)) {
+        let same = |(a, b): &(&NodeId, &NodeId)| a == b;
+        let head = now.iter().zip(&before).take_while(same).count();
+        let (n, b) = (&now[head..], &before[head..]);
+        let tail = n.iter().rev().zip(b.iter().rev()).take_while(same).count();
+        let (mid, was_mid) = (&n[..n.len() - tail], &b[..b.len() - tail]);
+        let here: HashSet<NodeId> = mid.iter().copied().collect();
+        let old: HashSet<NodeId> = was_mid.iter().copied().collect();
+        let stayed = was_mid.iter().filter(|n| here.contains(n));
+        let order = stayed.eq(mid.iter().filter(|n| old.contains(n)));
+        let new: Vec<NodeId> = match reach.whole {
+            true => now.clone(),
+            false => mid.iter().copied().filter(|n| !order || !old.contains(n)).collect(),
+        };
+        if new.len() < now.len() && !reach.placed.is_empty() {
+            let new: HashSet<NodeId> = new.iter().copied().collect();
+            for &n in now.iter().filter(|n| !new.contains(n)) {
                 let matched = |r: &&(Compound, u8)| compound_matches(doc, n, &r.0, None);
                 let level = reach.placed.iter().filter(matched).map(|r| r.1).max();
                 marks.extend(level.map(|level| (n, level)));
