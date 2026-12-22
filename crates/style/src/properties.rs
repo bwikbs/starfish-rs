@@ -364,14 +364,13 @@ pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
         return Some(true);
     }
     // E98-M6: a valid value the cascade doesn't apply stays undecided rather
-    // than invalid: a sizing / flow-relative keyword, a string, or a
+    // than invalid: a sizing keyword, a string, or a
     // single length math function (`calc(40% + 5px)`). Anything else — extra
     // components, a malformed or mistyped function — is still probed.
     let v = value.trim().to_ascii_lowercase();
     let sizing = name.ends_with("width") || name.ends_with("height") || name == "flex-basis";
     let keyword = match v.as_str() {
         "stretch" => sizing,
-        "inline-start" | "inline-end" => name == "float" || name == "clear",
         _ => false,
     };
     let strings = name != "grid-template-areas"; // which reads them all
@@ -5413,6 +5412,8 @@ fn float_of(comps: &[Component]) -> Option<Float> {
             "none" => Some(Float::None),
             "left" => Some(Float::Left),
             "right" => Some(Float::Right),
+            "inline-start" => Some(Float::InlineStart), // E141-M1
+            "inline-end" => Some(Float::InlineEnd),
             _ => None,
         },
         _ => None,
@@ -5426,6 +5427,8 @@ fn clear_of(comps: &[Component]) -> Option<Clear> {
             "left" => Some(Clear::Left),
             "right" => Some(Clear::Right),
             "both" => Some(Clear::Both),
+            "inline-start" => Some(Clear::InlineStart), // E141-M1
+            "inline-end" => Some(Clear::InlineEnd),
             _ => None,
         },
         _ => None,
@@ -9052,7 +9055,6 @@ mod e107_m7_tests {
         }
         // Valid values the cascade doesn't apply stay undecided (E98-M6).
         for (p, v) in [
-            ("float", "inline-end"),
             ("letter-spacing", "calc(4% + 5px)"),
         ] {
             assert_eq!(declaration_valid(p, v), None, "{p}: {v}");

@@ -7713,5 +7713,35 @@ mod tests {
         let td = box_for(&root, find_id(&doc, "t")).unwrap();
         assert_eq!(td.dimensions.content.width, 40.0);
     }
-}
 
+    /// E141: the border boxes of the elements `ids` in a page 200 wide.
+    fn border_boxes(body: &str, css: &str, ids: &[&str]) -> Vec<(f32, f32, f32, f32)> {
+        let css = format!("body{{margin:0}} {css}");
+        let (doc, t) = build(&format!("<html><body>{body}</body></html>"), &css);
+        let root = layout(&doc, &t, 200.0, &DefaultMeasurer, &StubImages);
+        let rect = |id: &&str| {
+            let r = box_for(&root, find_id(&doc, id)).unwrap().dimensions.border_box();
+            (r.x, r.y, r.width, r.height)
+        };
+        ids.iter().map(rect).collect()
+    }
+
+    #[test]
+    fn logical_floats_follow_the_containing_block() {
+        // E141-M1: not the direction of the float itself.
+        let html = "<div dir=x><div id=a></div><div id=b></div><div id=c></div></div>";
+        let css = "[dir]{direction:rtl} #a,#b,#c{direction:ltr;width:20px;height:10px} \
+                   #a{float:inline-start} #b{float:inline-end} #c{clear:inline-end}";
+        let boxes = border_boxes(html, css, &["a", "b", "c"]);
+        assert_eq!((boxes[0].0, boxes[1].0, boxes[2].1), (180.0, 0.0, 10.0));
+    }
+
+    #[test]
+    fn relative_float_is_moved_after_it_is_placed() {
+        // E141-M1: the next float is where it would be without the move.
+        let html = "<div id=a></div><div id=b></div>";
+        let css = "div{float:left;width:20px;height:10px} #a{position:relative;left:3px;top:-4px}";
+        let boxes = border_boxes(html, css, &["a", "b"]);
+        assert_eq!(boxes, [(3.0, -4.0, 20.0, 10.0), (20.0, 0.0, 20.0, 10.0)]);
+    }
+}

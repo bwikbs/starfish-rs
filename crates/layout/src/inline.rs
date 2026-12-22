@@ -2745,6 +2745,7 @@ pub(crate) fn layout_inline(
             })
         };
         let before = floats.len();
+        atomics[i].cb_rtl = container_style.direction == Direction::Rtl; // E141-M1
         for y in [y, below] {
             place_float(&mut atomics[i], &st, b.dimensions, y, styled, doc, m, images, floats, cache);
             let fits = atomics[i].dimensions.margin_box().width <= room + 0.01;

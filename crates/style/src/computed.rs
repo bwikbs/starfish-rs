@@ -341,6 +341,9 @@ pub enum Float {
     None,
     Left,
     Right,
+    /// E141-M1: by the direction of the containing block.
+    InlineStart,
+    InlineEnd,
 }
 
 /// `clear`. Initial `None`; NOT inherited.
@@ -350,6 +353,8 @@ pub enum Clear {
     Left,
     Right,
     Both,
+    InlineStart, // E141-M1
+    InlineEnd,
 }
 
 /// `column-span` (E66-M2). Initial `None`; NOT inherited. `All` makes a block

@@ -1129,6 +1129,8 @@ pub(crate) fn layout_block_children(
             continue;
         }
 
+        child.cb_rtl = rtl;
+
         // float — place out of flow; does not advance the y-cursor (§3.3).
         if cstyle.float != Float::None {
             // E103-M4: a float no damage reaches lands where it did (its
@@ -1143,11 +1145,8 @@ pub(crate) fn layout_block_children(
                     *child = p;
                     #[cfg(test)]
                     crate::cache::REUSED_BOXES.with(|c| c.set(c.get() + 1));
-                    let side = match cstyle.float {
-                        Float::Right => FloatSide::Right,
-                        _ => FloatSide::Left,
-                    };
-                    let mb = child.dimensions.margin_box();
+                    let side = float_side(cstyle.float, rtl);
+                    let mb = unmoved_margin_box(child, &cstyle, d.content.width);
                     child_floats.add(side, mb, shape_outside_of(&cstyle), cstyle.shape_margin);
                     continue;
                 }
@@ -1170,13 +1169,12 @@ pub(crate) fn layout_block_children(
         }
 
         debug_assert!(is_normal_flow(&cstyle));
-        child.cb_rtl = rtl;
 
         // E108-M7: the top border edge, below the margins that meet there.
         let cbw = d.content.width;
         let alone = independent(child, &cstyle, styled, doc);
         let below = |clear: Clear, at: f32| {
-            let Some(sides) = clear_sides(clear) else { return at };
+            let Some(sides) = clear_sides(clear, rtl) else { return at };
             child_floats.clearance_y(sides, d.content.y + at) - d.content.y
         };
         let here = y + pending.sum();
@@ -1358,11 +1356,7 @@ pub(crate) fn place_float(
     floats: &mut FloatContext,
     cache: &LayoutCache,
 ) {
-    let side = if cstyle.float == Float::Right {
-        FloatSide::Right
-    } else {
-        FloatSide::Left
-    };
+    let side = float_side(cstyle.float, child.cb_rtl);
     let cb_left = containing.content.x;
     let cb_right = cb_left + containing.content.width;
 
@@ -1385,7 +1379,7 @@ pub(crate) fn place_float(
     // E108-M4: no float is above an earlier one.
     let mut y = floats.lowest_top(containing.content.y + cur_rel_y);
     // E133-M3: nor above the bottom of those it clears (§9.5.2).
-    if let Some(sides) = clear_sides(cstyle.clear) {
+    if let Some(sides) = clear_sides(cstyle.clear, child.cb_rtl) {
         y = floats.clearance_y(sides, y);
     }
     loop {
@@ -1399,38 +1393,50 @@ pub(crate) fn place_float(
             FloatSide::Right => right_inset.max(floats.left_offset(y, fh, cb_right - fw)),
         };
         // Parts of a whole (3 × 33.3333%) may add up to a bit more.
-        if fw <= avail + 0.01 || meets <= 0.01 {
-            // Fits beside existing floats on this band.
-            let x = match side {
-                FloatSide::Left => cb_left + left_inset,
-                FloatSide::Right => (cb_right - right_inset) - fw,
-            };
-            let cur_mb = child.dimensions.margin_box();
-            translate_box(child, x - cur_mb.x, y - cur_mb.y);
-            floats.add(side, child.dimensions.margin_box(), shape_outside_of(cstyle), cstyle.shape_margin);
-            return;
+        let fits = fw <= avail + 0.01 || meets <= 0.01;
+        // Drop below the nearest float bottom and retry; with no lower band,
+        // place at current y overflowing.
+        if let Some(next) = floats.next_bottom(y).filter(|_| !fits) {
+            y = next;
+            continue;
         }
-        // Drop below the nearest float bottom and retry.
-        let next = floats.next_bottom(y);
-        if next.is_none() {
-            // No lower band — place at current y overflowing.
-            let x = match side {
-                FloatSide::Left => cb_left + left_inset,
-                FloatSide::Right => (cb_right - right_inset) - fw,
-            };
-            let cur_mb = child.dimensions.margin_box();
-            translate_box(child, x - cur_mb.x, y - cur_mb.y);
-            floats.add(side, child.dimensions.margin_box(), shape_outside_of(cstyle), cstyle.shape_margin);
-            return;
-        }
-        y = next.unwrap_or(y);
+        let x = match side {
+            FloatSide::Left => cb_left + left_inset,
+            FloatSide::Right => (cb_right - right_inset) - fw,
+        };
+        let cur_mb = unmoved_margin_box(child, cstyle, cbw);
+        translate_box(child, x - cur_mb.x, y - cur_mb.y);
+        let mb = unmoved_margin_box(child, cstyle, cbw);
+        floats.add(side, mb, shape_outside_of(cstyle), cstyle.shape_margin);
+        return;
     }
 }
 
-fn clear_sides(clear: Clear) -> Option<ClearSides> {
+/// E141-M1: the margin box of a float in a containing block `cbw` wide, before
+/// `position: relative` moves it.
+fn unmoved_margin_box(b: &LayoutBox, s: &ComputedStyle, cbw: f32) -> Rect {
+    let (dx, dy) = relative_offset(s, cbw, b.cb_height, b.cb_rtl);
+    let mb = b.dimensions.margin_box();
+    Rect { x: mb.x - dx, y: mb.y - dy, ..mb }
+}
+
+/// E141-M1: the side a box floats to; `rtl`: its containing block's direction.
+fn float_side(float: Float, rtl: bool) -> FloatSide {
+    match float {
+        Float::Right => FloatSide::Right,
+        Float::InlineStart if rtl => FloatSide::Right,
+        Float::InlineEnd if !rtl => FloatSide::Right,
+        _ => FloatSide::Left,
+    }
+}
+
+fn clear_sides(clear: Clear, rtl: bool) -> Option<ClearSides> {
     match clear {
         Clear::Left => Some(ClearSides::Left),
         Clear::Right => Some(ClearSides::Right),
+        Clear::InlineStart if rtl => Some(ClearSides::Right), // E141-M1
+        Clear::InlineEnd if !rtl => Some(ClearSides::Right),
+        Clear::InlineStart | Clear::InlineEnd => Some(ClearSides::Left),
         Clear::Both => Some(ClearSides::Both),
         Clear::None => None,
     }
