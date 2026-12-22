@@ -1933,6 +1933,10 @@ pub struct Animation {
     pub iteration_count: f32,
     pub direction: AnimDirection,
     pub fill_mode: AnimFillMode,
+    /// `animation-play-state` (E139-M1).
+    pub paused: bool,
+    /// `animation-composition` (E139-M3).
+    pub composite: crate::animate::Composite,
 }
 
 /// Which property a [`Transition`] watches (E17-M3).
@@ -1952,6 +1956,8 @@ pub struct Transition {
     pub duration_s: f32,
     pub timing: Easing,
     pub delay_s: f32,
+    /// `transition-behavior: allow-discrete` (E139-M2).
+    pub discrete: bool,
 }
 
 impl Default for Animation {
@@ -1964,6 +1970,8 @@ impl Default for Animation {
             iteration_count: 1.0,
             direction: AnimDirection::Normal,
             fill_mode: AnimFillMode::None,
+            paused: false,
+            composite: Default::default(),
         }
     }
 }
@@ -2202,6 +2210,8 @@ pub struct ComputedStyle {
     pub border_left_width: f32,
     pub border_style: [BorderStyle; 4],
     pub border_color: [Rgba; 4],
+    /// E139-M8: the sides whose colour is `currentcolor`: it follows `color`.
+    pub border_current: [bool; 4],
 
     // color / background (E16-M2)
     pub color: Rgba,
@@ -2226,9 +2236,6 @@ pub struct ComputedStyle {
     pub border_radius_pct: [f32; 4],
     /// E96-M5: the vertical `[px, %]` radii of `border-radius: a / b` when they
     /// differ from the horizontal ones; `None` = same as horizontal.
-    // shortcut: transitions / keyframes lerp only `border_radius` (lib.rs), so
-    // this keeps its cascaded value mid-animation; lerp it when pages animate
-    // elliptical corners.
     pub border_radius_v: Option<Box<[[f32; 4]; 2]>>,
     /// E95-M3: every `box-shadow` layer in source order (index 0 = top-most).
     /// Empty = `none`.
@@ -2724,6 +2731,7 @@ pub enum RestyleDamage {
 // `z-index`, `clip-path`): a paint-only frame must rebuild its hit lists.
 pub const REPAINT_FIELDS: &[&str] = &[
     "color", "background_color_clip", "background_lists", "mask_lists", "border_color", "border_radius", "border_radius_pct",
+    "border_current", // E139-M8
     "border_radius_v", "box_shadow", "text_shadow", "outline", "opacity", "transform",
     "transform_origin", "individual_transform", "backface_visibility_hidden",
     "space", "transform_declared", "transform_origin_declared", // E148-M1
@@ -2786,6 +2794,7 @@ impl ComputedStyle {
                 "mask_lists" => self.mask_lists.clone_from(&old.mask_lists),
                 "background_color_clip" => self.background_color_clip.clone_from(&old.background_color_clip),
                 "border_color" => self.border_color.clone_from(&old.border_color),
+                "border_current" => self.border_current = old.border_current,
                 "border_radius" => self.border_radius.clone_from(&old.border_radius),
                 "border_radius_pct" => self.border_radius_pct.clone_from(&old.border_radius_pct),
                 "border_radius_v" => self.border_radius_v.clone_from(&old.border_radius_v),
@@ -3272,6 +3281,7 @@ impl ComputedStyle {
             border_left_width: 0.0,
             border_style: [BorderStyle::None; 4],
             border_color: [BLACK; 4], // currentColor = initial color
+            border_current: [true; 4],
             color: BLACK,
             background_color: TRANSPARENT,
             background_layers: Vec::new(),

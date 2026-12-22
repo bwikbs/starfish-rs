@@ -186,6 +186,19 @@ pub(crate) fn apply(
 }
 
 impl ComputedStyle {
+    /// E139-M3: the same as CSS text.
+    pub fn svg_text(&self, name: &str) -> Option<String> {
+        Some(match self.svg_property(name)? {
+            SvgValue::Length(l) => crate::serialize::length(l),
+            SvgValue::Text(t) if name == "d" => match t.as_str() {
+                "" | "none" => "none".into(),
+                "inherit" | "initial" => t.clone(),
+                d => format!("path(\"{d}\")"),
+            },
+            SvgValue::Text(t) => t.clone(),
+        })
+    }
+
     /// The value `name` is declared with, if any.
     pub fn svg_property(&self, name: &str) -> Option<&SvgValue> {
         self.svg.as_ref()?.iter().find(|p| p.0 == name).map(|p| &p.1)

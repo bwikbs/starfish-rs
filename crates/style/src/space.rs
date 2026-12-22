@@ -144,7 +144,7 @@ impl SpaceFn {
     }
 
     /// The function of space that `f` is.
-    fn of(f: &TransformFn) -> Option<SpaceFn> {
+    pub(crate) fn of(f: &TransformFn) -> Option<SpaceFn> {
         Some(match *f {
             TransformFn::Translate(x, y) => SpaceFn::Translate(x, y, 0.0),
             TransformFn::Scale(x, y) => SpaceFn::Scale(x, y, 1.0),

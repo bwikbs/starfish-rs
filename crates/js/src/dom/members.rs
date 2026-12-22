@@ -1429,7 +1429,7 @@ fn get_inner_text(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult
     let Some(state) = host.get::<DomState>().filter(|s| std::rc::Rc::ptr_eq(&s.doc, &h.shared)) else {
         return Ok(str_val(&super::node::text_content(&h.shared.borrow(), h.id)));
     };
-    let tree = state.styled();
+    let tree = state.animated(); // E139-M10
     let doc = h.shared.borrow();
     // Not being rendered: the element or one of its ancestors has no box.
     let mut at = Some(h.id);

@@ -48,12 +48,17 @@ impl ContainerEnv<'_> {
 #[cfg(test)]
 thread_local! {
     pub(crate) static CASCADE_MATCH_CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+    /// E139-M18: the elements cascaded.
+    pub(crate) static CASCADE_CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Origin {
     UserAgent,
     Author,
+    /// E139-M5: what an animation makes of the property at this time.
+    Animation,
+    Transition,
 }
 
 struct MatchedDecl<'a> {
@@ -172,13 +177,16 @@ fn layer_key(m: &MatchedDecl) -> u32 {
 }
 
 /// Origin × importance rank, low→high precedence (§4.3 step 1):
-/// UA-normal < Author-normal < Author-important < UA-important.
+/// UA-normal < Author-normal < animations < Author-important < UA-important
+/// < transitions.
 fn origin_rank(origin: Origin, important: bool) -> u8 {
     match (origin, important) {
         (Origin::UserAgent, false) => 0,
         (Origin::Author, false) => 1,
-        (Origin::Author, true) => 2,
-        (Origin::UserAgent, true) => 3,
+        (Origin::Animation, _) => 2,
+        (Origin::Author, true) => 3,
+        (Origin::UserAgent, true) => 4,
+        (Origin::Transition, _) => 5,
     }
 }
 
@@ -467,7 +475,11 @@ pub(crate) struct CascadeCache {
     /// `ShareKey`), each with its parent kept alive so the parent's address
     /// is not reused while the entry exists.
     shared: HashMap<ShareKey, (Rc<ComputedStyle>, Rc<ComputedStyle>)>,
+    /// E139-M5: the declarations animations add to an element's.
+    pub(crate) animated: Animated,
 }
+
+pub(crate) type Animated = HashMap<NodeId, Vec<(Origin, Declaration)>>;
 
 /// E96-M4: everything a cascade without element-specific input (inline style,
 /// presentational hints, `attr()`, `@container` / `@scope` / shadow rules)
@@ -545,6 +557,7 @@ impl CascadeCache {
             map: HashMap::new(),
             anc: Rc::default(),
             shared: HashMap::new(),
+            animated: HashMap::new(),
         }
     }
 
@@ -741,6 +754,9 @@ fn finish_borders(style: &mut ComputedStyle, border_color_set: [bool; 4]) {
             let table = matches!(style.display, crate::Display::Table | crate::Display::InlineTable | crate::Display::TableCell);
             // As browsers do, or black would have no light side.
             style.border_color[i] = if shaded && !table { starfish_css::Rgba { r: 238, g: 238, b: 238, a: 255 } } else { style.color };
+            style.border_current[i] = !shaded || table; // E139-M8
+        } else {
+            style.border_current[i] = false;
         }
         let shown = !style.border_style[i].is_none();
         let width = border_width_mut(style, i);
@@ -853,6 +869,7 @@ pub(crate) fn cascade(
         containers,
         foreign,
         scope_blocks,
+        &[],
     );
 }
 
@@ -872,6 +889,8 @@ pub(crate) fn cascade_shared(
     foreign: &[ForeignRule],
     scope_blocks: &[(Origin, &ScopeBlock)],
 ) -> Rc<ComputedStyle> {
+    #[cfg(test)]
+    CASCADE_CALLS.set(CASCADE_CALLS.get() + 1);
     let per_rule = match_rules(doc, element, sheets, cache);
     let hint = crate::hints::hint_css(doc, element);
     let plain = hint.is_none()
@@ -880,7 +899,8 @@ pub(crate) fn cascade_shared(
             .is_none_or(|s| s.trim().is_empty())
         && containers.blocks.is_empty()
         && scope_blocks.is_empty()
-        && foreign.is_empty();
+        && foreign.is_empty()
+        && !cache.animated.contains_key(&element);
     let key = plain.then(|| ShareKey {
         parent: Rc::as_ptr(parent) as usize,
         rules: per_rule
@@ -909,6 +929,7 @@ pub(crate) fn cascade_shared(
         containers,
         foreign,
         scope_blocks,
+        cache.animated.get(&element).map_or(&[], |d| d),
     );
     // E108-M4: a flex / grid item does not float (Flexbox §3).
     // shortcut: not for a child of a `display: contents` box in between, nor
@@ -978,6 +999,7 @@ fn apply_rules(
     containers: ContainerEnv,
     foreign: &[ForeignRule],
     scope_blocks: &[(Origin, &ScopeBlock)],
+    animated: &[(Origin, Declaration)],
 ) -> bool {
     let mut uses_attr = false;
     let mut matched: Vec<MatchedDecl> = Vec::new();
@@ -1131,6 +1153,19 @@ fn apply_rules(
     }
 
     push_foreign(foreign, &mut matched, &mut source_order);
+    // E139-M5
+    for (origin, declaration) in animated {
+        matched.push(MatchedDecl {
+            origin: *origin,
+            inline: false,
+            layer: crate::UNLAYERED,
+            specificity: Specificity { a: 0, b: 0, c: 0 },
+            source_order,
+            declaration,
+            context: 0,
+        });
+        source_order += 1;
+    }
 
     // Ascending sort: applied first → last wins (stable preserves source order
     // already encoded, but key includes it explicitly). `inline` orders just
