@@ -63,6 +63,7 @@ pub(crate) mod shown; // E108-M4
 pub(crate) mod storage;
 mod style;
 pub(crate) mod timer;
+mod transition; // E139-M9
 pub(crate) mod traversal; // E52-M2
 pub(crate) mod url;
 pub(crate) mod util; // E43-M3
@@ -135,6 +136,9 @@ pub(crate) struct DomState {
     /// `author_sheets` was made.
     #[unsafe_ignore_trace]
     sheets_of: std::cell::Cell<(u64, Option<u64>)>,
+    /// E139-M10: where `Document::written` was then, and the CSSOM.
+    #[unsafe_ignore_trace]
+    sheets_seen: RefCell<(u64, usize, starfish_dom::Cssom)>,
 
     // --- E8-M2: fetch / XMLHttpRequest networking ---
     /// E93-M6: the last document base URL as `(mutation version, document
@@ -178,6 +182,10 @@ pub(crate) struct DomState {
     /// queries are read-only → never bump the mutation version.
     #[unsafe_ignore_trace]
     pub shown: RefCell<Option<shown::Shown>>,
+    /// E139-M1: what the animations make of it at the time of the script clock
+    /// (`animation::flush`).
+    #[unsafe_ignore_trace]
+    pub effects: RefCell<starfish_style::AnimationOverrides>,
 
     /// E19-M2: the viewport, for the on-demand geometry layout
     /// (`getBoundingClientRect`/`offsetWidth`/etc) and `matchMedia`.
@@ -341,6 +349,22 @@ fn sheet_collector() -> Option<SheetCollector> {
     SHEETS.get()
 }
 
+/// E139-M10: whether the change of node `n` may be one of the document's style
+/// sheets: of one, of its text, or of what may have come or gone with one in it.
+fn may_hold_sheet(doc: &Document, n: NodeId) -> bool {
+    let sheet = |n| matches!(doc.tag_name(n), Some("style" | "link"));
+    let (mut stack, mut left) = (vec![n], 64);
+    while let Some(n) = stack.pop() {
+        if left == 0 || sheet(n) {
+            return true;
+        }
+        left -= 1;
+        let below = std::iter::successors(doc.last_child(n), |&c| doc.prev_sibling(c));
+        stack.extend(below.take(left + 1));
+    }
+    doc.parent(n).is_some_and(sheet)
+}
+
 impl DomState {
     /// E108-M3: the document's author sheets as they are now.
     pub(crate) fn sheets(&self) -> Rc<Vec<starfish_css::Stylesheet>> {
@@ -348,6 +372,17 @@ impl DomState {
         let (version, read) = self.sheets_of.get();
         let loader = self.loader.get();
         if let Some(c) = sheet_collector().filter(|_| version != doc.mutation_version()) {
+            // E139-M10
+            let (list, written) = doc.written();
+            let mut seen = self.sheets_seen.borrow_mut();
+            let (was, from, cssom) = &*seen;
+            let since = written.get(*from..).filter(|_| *was == list && cssom == doc.cssom());
+            if since.is_some_and(|w| !w.iter().any(|&n| may_hold_sheet(&doc, n))) {
+                seen.1 = written.len();
+                self.sheets_of.set((doc.mutation_version(), read));
+                return self.author_sheets.borrow().clone();
+            }
+            *seen = (list, written.len(), doc.cssom().clone());
             let now = Some((c.sources)(&doc));
             // SAFETY: as `loader_and_base`: non-null only while the loader lives.
             if now != read && !loader.is_null() {
@@ -520,6 +555,7 @@ pub(crate) fn install(
         rejections: Default::default(),
         reporting: Default::default(),
         timers: boa_gc::GcRefCell::new(timer::TimerQueue::default()),
+        sheets_seen: RefCell::new((u64::MAX, 0, Default::default())),
         sheets_of: std::cell::Cell::new(match &sheets {
             Some(_) => {
                 let doc = shared.borrow();
@@ -548,6 +584,7 @@ pub(crate) fn install(
         local_storage: Rc::new(RefCell::new(Vec::new())),
         session_storage: Rc::new(RefCell::new(Vec::new())),
         shown: RefCell::new(None),
+        effects: Default::default(),
         viewport: std::cell::Cell::new(viewport),
         measurer: RefCell::new(geometry::text_measurer()), // E105-M3c
         observers: boa_gc::GcRefCell::new(observer::ObserverRegistry::default()),

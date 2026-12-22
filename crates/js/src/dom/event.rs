@@ -181,6 +181,7 @@ pub(crate) fn add_event_listener(
             removed: Rc::new(Cell::new(false)),
         });
     }
+    super::animation::note_listener(ctx, &ty); // E139-M9
     if let Some(s) = signal {
         // `signal` abort removes the listener (AbortSignal keeps its own list).
         let remove = NativeFunction::from_copy_closure_with_captures(

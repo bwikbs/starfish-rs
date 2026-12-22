@@ -124,6 +124,18 @@ impl Damage {
             || old.border_image != new.border_image;
     }
 
+    /// E139-M10: from `changes` to `now`.
+    pub(crate) fn from(changes: &starfish_style::Changes, now: &StyledTree) -> Damage {
+        let mut damage = Damage::none();
+        for was in changes.iter().filter(|r| now.get(r.node).is_some()) {
+            damage.add(Some(&was.style), now.get(was.node));
+            for (side, old) in &was.pseudos {
+                damage.add_pseudo(old.as_deref(), now.pseudo(was.node, side.clone()));
+            }
+        }
+        damage
+    }
+
     /// One changed pseudo-element entry (style, content text): another
     /// text is other boxes.
     pub(crate) fn add_pseudo(
@@ -170,6 +182,7 @@ const LISTS_IGNORE: Copy = |to, from| {
     to.color = from.color;
     to.background_color = from.background_color;
     to.border_color = from.border_color;
+    to.border_current = from.border_current; // E139-M8
     to.background_layers.clone_from(&from.background_layers);
     to.background_lists.clone_from(&from.background_lists);
     to.box_shadow.clone_from(&from.box_shadow);

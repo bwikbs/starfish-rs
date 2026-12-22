@@ -2177,8 +2177,11 @@ impl<'a> Page<'a> {
             f.version = self.doc.mutation_version();
         }
         // Scripts see it too (`document.activeElement`, `matches(':hover')`).
-        if let Some(session) = &self.session {
+        if let Some(session) = &mut self.session {
             session.document_mut().set_interaction(i);
+            if self.dynamic {
+                session.style_change(); // E139-M2: a transition starts now
+            }
         } else if let Some(remote) = &self.remote {
             // E99-M5: a frame's scripts see it in their realm's document.
             let mut live = remote.borrow_mut();
@@ -2758,7 +2761,13 @@ impl<'a> Page<'a> {
     ) -> Option<Option<(StyledTree, Option<paint_only::Damage>)>> {
         let mut kept = self.frame.borrow_mut();
         let f = kept.as_mut()?;
-        let clock = f.is_static || f.at_seconds == at_seconds;
+        // E139-M10: scripts' effects are sampled again, on what they animate.
+        let scripted = self.scripted() && f.smil.is_none();
+        let effects = scripted.then(|| self.script_effects(at_seconds));
+        let clock = effects.is_some() || f.is_static || f.at_seconds == at_seconds;
+        if effects.is_some() && f.styled.fixed() {
+            return None;
+        }
         if !clock || f.width != width || f.version != self.doc.mutation_version() {
             return None;
         }
@@ -2767,6 +2776,7 @@ impl<'a> Page<'a> {
         // text selection, which is part of the document's version).
         let same_caret = f.interaction.focus == now.focus;
         let plain = !f.containers && f.smil.is_none(); // E103-M5
+        let mut changes = starfish_style::Changes::default();
         if f.interaction != now {
             // The transition starts `styles` would sample from, if computed.
             let from = self
@@ -2782,25 +2792,40 @@ impl<'a> Page<'a> {
             let (author, old) = (&self.author, f.interaction);
             let from = from.as_ref().map(|(_, t)| &**t);
             let styled = &mut f.styled;
-            let changed = starfish_style::restyle_interaction(
-                doc, author, vp, styled, old, at_seconds, from,
-            )?;
-            let is_static = styled.is_static() && f.smil.is_none(); // E100-M3
-            (f.interaction, f.at_seconds, f.is_static) = (now, at_seconds, is_static);
-            if !changed.is_empty() {
+            let at = (!self.scripted()).then_some(at_seconds); // E139-M1
+            changes.extend(styled.take_off().unwrap_or_default());
+            let run = starfish_style::restyle_interaction(doc, author, vp, styled, old, at, from);
+            let Some(changed) = run else {
+                if effects.is_some() {
+                    *kept = None; // these are not its styles any more
+                }
+                return None;
+            };
+            changes.extend(changed);
+            f.interaction = now;
+        }
+        if let Some(e) = &effects {
+            let tree = &mut f.styled;
+            let was = starfish_style::apply_overrides(&self.doc, &self.author, tree, e, vp);
+            changes.extend(was.unwrap_or_default());
+            self.overridden.set(!e.effects.is_empty());
+        }
+        if effects.is_some() || !changes.is_empty() {
+            let is_static = f.styled.is_static() && f.smil.is_none(); // E100-M3
+            (f.at_seconds, f.is_static) = (at_seconds, is_static);
+            let restyled = changes.damage(&f.styled);
+            if !restyled.is_empty() {
                 // E103-M5: the damage of the elements it cascaded again.
-                let damage = plain.then(|| {
-                    let mut damage = paint_only::Damage::none();
-                    for was in &changed {
-                        damage.add(Some(&was.style), f.styled.get(was.node));
-                        for (side, old) in &was.pseudos {
-                            let now = f.styled.pseudo(was.node, side.clone());
-                            damage.add_pseudo(old.as_deref(), now);
-                        }
-                    }
-                    damage
-                });
-                return Some(kept.take().map(|f| (f.styled, damage)));
+                let damage = plain.then(|| paint_only::Damage::from(&changes, &f.styled));
+                let mut f = kept.take()?;
+                let styled = std::mem::take(&mut f.styled);
+                if effects.is_some() {
+                    // Another layout starts from this one (as `restyle_stale`'s).
+                    let mut stale = Stale::of(f);
+                    stale.damage = Some(restyled);
+                    self.stale.replace(Some(stale));
+                }
+                return Some(Some((styled, damage)));
             }
         }
         if same_caret {
@@ -2858,13 +2883,15 @@ impl<'a> Page<'a> {
         };
         // E17-M1: sample CSS animations onto a static frame. Gated so a non-animated
         // page at the default clock skips the pass entirely (byte-identical render).
-        if at_seconds != 0.0 || author.iter().any(|s| !s.keyframes.is_empty()) {
+        // E139-M1: of a page whose scripts do not have them.
+        let css = !self.scripted();
+        if css && (at_seconds != 0.0 || author.iter().any(|s| !s.keyframes.is_empty())) {
             starfish_style::apply_animations(doc, author, &mut styled, at_seconds, vp);
         }
         // E17-M3: sample one-shot CSS transitions (from the pre-script style to the
         // post-script style). Gated on any element actually having a transition, so
         // non-transition pages skip the second cascade → byte-identical render.
-        if styled.has_transitions() {
+        if css && styled.has_transitions() {
             let from_tree = self.from_styles(viewport_width, vp);
             starfish_style::apply_transitions(doc, &from_tree, &mut styled, at_seconds, vp);
         }
@@ -2872,6 +2899,35 @@ impl<'a> Page<'a> {
         self.overridden.set(self.apply_overrides(&mut styled, at_seconds, vp));
         lap(&mut clock, "style");
         (styled, vp)
+    }
+
+    /// E100-M4: the effects of the animations the page's scripts have.
+    fn script_effects(&self, at_seconds: f32) -> starfish_style::AnimationOverrides {
+        match &self.session {
+            Some(session) => session.animation_overrides(at_seconds),
+            None => self.animations.overrides(at_seconds),
+        }
+    }
+
+    /// E139-M16: the scripts' animations have an effect at `at_seconds`, or had
+    /// one in the last frame, which the next one is without.
+    pub fn animating(&self, at_seconds: f32) -> bool {
+        let shown = || self.frame.borrow().as_ref().is_some_and(|f| !f.is_static);
+        self.scripted() && (shown() || !self.script_effects(at_seconds).effects.is_empty())
+    }
+
+    /// E139-M1: the time to take the picture of a test page at (seconds).
+    pub fn shown_at(&self) -> f32 {
+        self.animations.shown_at()
+    }
+
+    /// E139-M1: scripts have the CSS animations and transitions as well: they
+    /// come with `script_effects`.
+    fn scripted(&self) -> bool {
+        match &self.session {
+            Some(session) => session.has_animations(),
+            None => self.animations.css(),
+        }
     }
 
     /// E100-M1: sample the animation effects scripts (E100-M4) and SMIL
@@ -2889,15 +2945,14 @@ impl<'a> Page<'a> {
             .filter(|s| s.css)
         {
             let effect = starfish_style::OverrideEffect {
-                keyframes: vec![(0.0, vec![(s.name.clone(), s.value.clone())])],
-                progress: 0.0,
+                property: s.name.clone(),
+                from: starfish_style::End { value: Some(s.value.clone()), ..Default::default() },
+                ..Default::default()
             };
             overrides.effects.entry(s.target).or_default().push(effect);
         }
-        let scripted = match &self.session {
-            Some(session) => session.animation_overrides(at_seconds),
-            None => self.animations.overrides(at_seconds), // E100-M4
-        };
+        let scripted = self.script_effects(at_seconds);
+        overrides.css = scripted.css; // E139-M1
         for (id, mut effects) in scripted.effects {
             overrides
                 .effects
@@ -2905,9 +2960,7 @@ impl<'a> Page<'a> {
                 .or_default()
                 .append(&mut effects);
         }
-        if !overrides.effects.is_empty() {
-            starfish_style::apply_overrides(&self.doc, styled, &overrides, vp);
-        }
+        starfish_style::apply_overrides(&self.doc, &self.author, styled, &overrides, vp);
         !overrides.effects.is_empty()
     }
 
@@ -3053,10 +3106,11 @@ impl<'a> Page<'a> {
         if !csizes.is_empty() {
             let restyled = style_tree_containers(doc, author, vp, &csizes);
             first_styled = Some(std::mem::replace(&mut styled, restyled));
-            if at_seconds != 0.0 || author.iter().any(|s| !s.keyframes.is_empty()) {
+            let css = !self.scripted(); // E139-M1
+            if css && (at_seconds != 0.0 || author.iter().any(|s| !s.keyframes.is_empty())) {
                 starfish_style::apply_animations(doc, author, &mut styled, at_seconds, vp);
             }
-            if styled.has_transitions() {
+            if css && styled.has_transitions() {
                 let from_tree = self.from_styles(viewport_width, vp);
                 starfish_style::apply_transitions(doc, &from_tree, &mut styled, at_seconds, vp);
             }
@@ -3096,8 +3150,9 @@ impl<'a> Page<'a> {
             links: Vec::new(),
             askers: Vec::new(),
             // E100-M4: `!is_static` adds script animation effects.
-            animated: author.iter().any(|s| !s.keyframes.is_empty())
-                || styled.has_transitions()
+            // E139-M1: the scripts' are done when none has an effect.
+            animated: !self.scripted()
+                && (author.iter().any(|s| !s.keyframes.is_empty()) || styled.has_transitions())
                 || !is_static
                 || smil.is_some() // E100-M3
                 || frames_animated, // E99-M2
@@ -5898,7 +5953,8 @@ mod tests {
             body{margin:0} \
             #x{width:100px;height:50px;background-color:#000000;transition:background-color 10s linear}\
             </style></head><body><div id='x'></div>\
-            <script>document.getElementById('x').style.background='#ffffff'</script>\
+            <script>const x=document.getElementById('x');x.offsetWidth;\
+            x.style.background='#ffffff'</script>\
             </body></html>"
     }
 
@@ -7859,7 +7915,7 @@ mod e94_tests {
         transition:width 1s linear} #t.wide{width:110px}</style></head><body>\
         <div id='t'></div><div id='s' onclick=\"var e=document.createElement('style');\
         e.textContent='#t{width:50px}';document.head.appendChild(e)\">s</div>\
-        <script>document.getElementById('t').className='wide'</script></body></html>";
+        <script>t.offsetWidth;document.getElementById('t').className='wide'</script></body></html>";
 
     fn live(html: &str) -> Page<'static> {
         let base = Url::parse("http://example.com/").unwrap();
@@ -7876,7 +7932,7 @@ mod e94_tests {
         page.render(200.0, 0.5).0.data().to_vec()
     }
 
-    // E94-M5: the cached transition start styles follow replaced sheets.
+    // E94-M5: replaced sheets restyle the page under a transition.
     #[cfg(feature = "js")] // E104-M5
     #[test]
     fn replaced_sheets_restyle_the_transition_start() {
@@ -7886,13 +7942,14 @@ mod e94_tests {
         let s = page.fragment_target("s").unwrap();
         assert_eq!(page.dispatch_event(s, "click"), (false, true));
         let after = px(&page);
-        assert_ne!(before, after, "the injected sheet moves the start width");
-        // A page that had both sheets from the start renders the same.
+        // E139-M2: the transition runs from where it started.
+        assert_eq!(before, after, "the sheet does not change where it goes");
+        // In a page that had both sheets it starts somewhere else.
         let both = PAGE.replace(
             "</style></head>",
             "</style><style>#t{width:50px}</style></head>",
         );
-        assert_eq!(after, px(&live(&both)));
+        assert_ne!(after, px(&live(&both)));
     }
 }
 

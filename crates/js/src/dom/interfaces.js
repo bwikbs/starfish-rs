@@ -260,6 +260,9 @@
       const init = dict(a[1]);
       for (const [k, d] of fields) {
         const v = init[k];
+        if (k === 'elapsedTime' && v !== undefined && !isFinite(Number(v))) {
+          throw new TypeError(`Failed to construct '${name}': elapsedTime is not finite.`);
+        }
         hide(o, '__sf_' + k, v === undefined ? d
           : typeof d === 'number' ? Number(v)
           : typeof d === 'boolean' ? !!v
@@ -337,9 +340,11 @@
   eventIface('MessageEvent', Event, [['data', null], ['origin', ''], ['lastEventId', ''], ['source', null], ['ports', []]]);
   eventIface('CloseEvent', Event, [['wasClean', false], ['code', 0], ['reason', '']]); // E102-M2
   eventIface('StorageEvent', Event, [['key', null], ['oldValue', null], ['newValue', null], ['url', ''], ['storageArea', null]]);
-  eventIface('AnimationEvent', Event, [['animationName', ''], ['elapsedTime', 0], ['pseudoElement', '']]);
+  // E139-M2: `animation`
+  const played = [['elapsedTime', 0], ['pseudoElement', ''], ['animation', null]];
+  eventIface('AnimationEvent', Event, [['animationName', ''], ...played]);
   eventIface('AnimationPlaybackEvent', Event, [['currentTime', null], ['timelineTime', null]]); // E100-M4
-  eventIface('TransitionEvent', Event, [['propertyName', ''], ['elapsedTime', 0], ['pseudoElement', '']]);
+  eventIface('TransitionEvent', Event, [['propertyName', ''], ...played]);
   eventIface('SubmitEvent', Event, [['submitter', null]]);
   eventIface('ToggleEvent', Event, [['oldState', ''], ['newState', ''], ['source', null]]); // E108-M5: source
   eventIface('BeforeUnloadEvent', Event, []);

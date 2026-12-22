@@ -258,6 +258,11 @@ pub trait Doc {
         *have = page;
         Some(info)
     }
+    /// E139-M16: a script's animation or a transition moves the page without a
+    /// change of the document, also when the last render showed none of it yet.
+    fn animating(&self, _seconds: f32) -> bool {
+        false
+    }
     /// E96-M3: the last render with other `rows` right, without restyling;
     /// `None` when that render's pixmap has every row right already.
     fn raster(&self, _rows: Range<u32>) -> Option<Pixmap> {
@@ -1389,7 +1394,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         }
         let mut title = None;
         let loaded = self.rendered_w == 0;
-        if w != self.rendered_w || self.info.animated || restyle {
+        let moves = self.info.animated || self.doc.animating(self.elapsed); // E139-M16
+        if w != self.rendered_w || moves || restyle {
             let rows = band_around(self.scroll, h);
             // E103-M5: onto the pixmap shown (the document checks that it
             // is the frame before with these rows; else it replaces it).
