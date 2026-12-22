@@ -89,6 +89,11 @@ const ANY: &str = "Access-Control-Allow-Origin: *";
 const RED: &str = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'>\
     <rect width='40' height='40' fill='red'/></svg>";
 
+/// Scripts that make code.
+const MAKES: &str = "setTimeout(new Function('secret.a')); setTimeout('secret.b');\
+    setTimeout(() => (0, eval)('secret.c')); setTimeout(() => eval('secret.d'));\
+    setTimeout(() => { const f = eval('() => new Function(\"secret.e\")')(); setTimeout(f); });";
+
 /// The other origin. `/to?U` goes to `U`, with CORS as `/cto?U`.
 fn other() -> Server {
     serve(|path| match path.split_once('?') {
@@ -102,6 +107,7 @@ fn other() -> Server {
             (200, vec![], h("window.f=()=>secret.x;throw Error('secret')"))
         }
         _ if path == "/cors.js" => (200, vec![h(ANY)], h("throw Error('shared')")),
+        _ if path == "/makes.js" => (200, vec![], h(MAKES)),
         _ if path == "/a.js" => (200, vec![], h("window.ran=1")),
         _ if path == "/calls.js" => (200, vec![], h("own('data')")),
         _ if path == "/red.svg" || path == "/shared.svg" => {
@@ -343,6 +349,24 @@ fn an_error_is_of_the_script_that_threw_it() {
         function own(data) { throw new Error('mine'); }</script>\
         <script src=X/calls.js></script><script>setTimeout(end)</script>";
     assert_eq!(run(None, page).0, ["Uncaught_Error:_mine"]);
+}
+
+/// Listeners that say what the page is told of errors, then `body`.
+fn told(body: &str) -> Vec<String> {
+    let page = format!(
+        "<script src=/lib.js></script><script>\
+         onerror = (m) => {{ done.push(m.replace(/ /g, '_')); return true; }};\
+         onunhandledrejection = (e) => done.push('rejection=' + e.reason);</script>{body}\
+         <script>setTimeout(end, 50)</script>"
+    );
+    run(None, &page).0
+}
+
+#[test]
+fn an_error_in_code_a_script_made_is_the_script_s() {
+    assert_eq!(told("<script src=X/makes.js></script>"), ["Script_error."; 5]);
+    let own = told("<script>setTimeout(() => (0, eval)('throw Error(1)'))</script>");
+    assert_eq!(own, ["Uncaught_Error:_1"]);
 }
 
 #[test]

@@ -35,6 +35,7 @@ impl HostHooks for Hooks {
         _direct: bool,
         ctx: &mut Context,
     ) -> JsResult<()> {
+        super::report::makes_code(ctx);
         if policies(ctx).allows_eval() {
             return Ok(());
         }
