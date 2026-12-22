@@ -290,7 +290,7 @@ impl<'a> ChildFrame<'a> {
         let (content, sp) = self.place?;
         let clip = Some(sp.rect(content).unwrap_or_default());
         let (x, y) = (content.x - self.scroll.0, content.y - self.scroll.1);
-        Some(Space { clip, ..sp }.then([1.0, 0.0, 0.0, 1.0, x, y]))
+        Some(Space { clip, ..sp }.moved(x, y))
     }
 
     /// The pixel rows of the document the box shows.
@@ -629,10 +629,8 @@ pub(crate) fn local(
         return (client, scroll_y);
     };
     // Page space → the layout space of the content box.
-    let (mut x, mut y) = (client.0, client.1 + scroll_y);
-    if let Some(t) = sp.m.and_then(|m| crate::display::to_transform(m).invert()) {
-        (x, y) = (t.sx * x + t.kx * y + t.tx, t.ky * x + t.sy * y + t.ty);
-    }
+    let page = (client.0, client.1 + scroll_y);
+    let (x, y) = sp.back(page).unwrap_or(page);
     ((x - content.x, y - content.y), child.scroll.1)
 }
 

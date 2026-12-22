@@ -3,6 +3,7 @@
 //! correct paint order (parent before child; bg → border → text).
 
 use starfish_dom::{CanvasImageSrc, CanvasOp, Document, NodeId};
+use starfish_layout::{Map, Place}; // E148-M2
 use starfish_layout::{
     control_label, file_input_label, form_control_kind, input_display, meter_region,
     range_fraction, range_values, select_listbox_rows, select_listbox_rows_list,
@@ -311,6 +312,9 @@ pub enum PaintCmd {
     /// layer is composited back via `draw_pixmap` with `matrix` (E5-M3 §4).
     /// `matrix` is a,b,c,d,e,f (→ `Transform::from_row`).
     PushTransform { matrix: [f32; 6] },
+    /// E148-M2: the same (it ends with `PopTransform` too) for a matrix in space:
+    /// row by row, where the point (x, y, 1) goes, as x and y times w, and w.
+    PushPerspective { matrix: Box<[f32; 9]> },
     /// Composite the current transform layer through its matrix.
     PopTransform,
     /// Begin a clip region for `overflow: hidden|clip` (E13-M4): children/floats/
@@ -664,7 +668,7 @@ pub fn build_display_list(
     emit_canvas_background(root, doc, canvas, src, &mut out);
     let canvas = out.len();
     let mut painter = Painter { styled, fonts, images, doc, out: &mut out, ends: Vec::new() };
-    crate::order::walk(root, styled, &mut painter);
+    crate::order::walk(root, styled, doc, &mut painter);
     if needs_layer(root, styled) {
         // The root's filter and opacity apply to the canvas background too.
         let layer = |c: &PaintCmd| matches!(c, PaintCmd::PushLayer { .. });
@@ -738,13 +742,13 @@ struct Painter<'a> {
 }
 
 impl<'a> crate::order::Visit<'a> for Painter<'_> {
-    fn open(&mut self, b: &'a LayoutBox) {
+    fn open(&mut self, b: &'a LayoutBox, m: Option<Map>) {
         let Painter { styled, fonts, images, doc, .. } = *self;
         let out = &mut *self.out;
         let mut ends = Vec::new();
         // The transform is outside of the opacity layer (E5-M3 §3.2).
-        if let Some(m) = layer_transform(b, styled) {
-            ends.extend(vec![PaintCmd::PopTransform; push_transform(b, m, styled, out)]);
+        if let Some(m) = m {
+            ends.extend(vec![PaintCmd::PopTransform; push_transform(b, m, out)]);
         }
         let mut clips = Vec::new();
         // E32-M1: of the whole box, background and border too.
@@ -845,6 +849,10 @@ pub(crate) fn has_effects(b: &LayoutBox, styled: &StyledTree) -> bool {
         || clip_path_of(b, styled).is_some()
         || clip_rect_of(b, styled).is_some()
         || b.contained(styled) != (false, false) // E142-M1
+        // E148-M2: CSS Transforms 2 §4.2, §8.
+        || !matches!(b.kind(), BoxKind::LineBox | BoxKind::InlineBox | BoxKind::TextRun)
+            && b.own_style(styled)
+                .is_some_and(|s| s.transform_style_preserve3d || s.perspective().is_some())
 }
 
 /// E90-M8: whether `b` applies its element's effects (transform, layer, clips,
@@ -919,7 +927,7 @@ fn push_layer_effect(
         return 1;
     }
     // The bounding box takes in what the box's descendants paint (transforms too).
-    let ink = box_ink_bounds(b, styled, None);
+    let ink = box_ink_bounds(b, styled, Place::default());
     let layers = filter_layers(b, filter, ink, false, doc, images).unwrap_or_default();
     let n = layers.len();
     out.extend(layers);
@@ -1015,21 +1023,16 @@ fn filter_layers(
 }
 
 /// E100-M2: the page bounds of `b`'s border box and its descendants', each
-/// through the transforms below `b` (`m`; `b`'s own is applied outside).
+/// through the transforms below `b` (`at`; `b`'s own is applied outside).
 // shortcut: overflow clips are not applied to the descendants; intersect
 // with the clip box if filtered scrollers get oversized regions.
-fn box_ink_bounds(b: &LayoutBox, styled: &StyledTree, m: Option<[f32; 6]>) -> Rect {
+fn box_ink_bounds(b: &LayoutBox, styled: &StyledTree, at: Place) -> Rect {
     let bb = b.dimensions().border_box();
-    let mut r = m.map_or(bb, |m| transformed_bounds(m, bb));
+    let mut r = at.map().map_or(bb, |m| m.rect(bb));
+    let at = at.inside(b, styled);
     for c in b.children() {
-        let cm = match (m, layer_transform(c, styled)) {
-            (Some(a), Some(t)) => {
-                let t = to_transform(a).pre_concat(to_transform(t));
-                Some([t.sx, t.ky, t.kx, t.sy, t.tx, t.ty])
-            }
-            (a, t) => t.or(a),
-        };
-        let cr = box_ink_bounds(c, styled, cm);
+        let to = layer_transform(c, styled).map_or(at, |m| at.moved(m));
+        let cr = box_ink_bounds(c, styled, to);
         if cr.width <= 0.0 || cr.height <= 0.0 {
             continue;
         }
@@ -1463,7 +1466,7 @@ pub(crate) fn clip_rect_of(b: &LayoutBox, styled: &StyledTree) -> Option<Rect> {
 
 /// The composed transform matrix for a box with a non-empty `transform`, else
 /// `None`. Computed against the box's border-box + origin (E5-M3 §2).
-pub(crate) fn layer_transform(b: &LayoutBox, styled: &StyledTree) -> Option<[f32; 6]> {
+pub(crate) fn layer_transform(b: &LayoutBox, styled: &StyledTree) -> Option<Map> {
     // An inline box is not transformable (CSS Transforms 1 §2).
     if matches!(b.kind(), BoxKind::LineBox | BoxKind::InlineBox | BoxKind::TextRun | BoxKind::Marker) {
         return None;
@@ -1480,37 +1483,22 @@ pub(crate) fn layer_transform(b: &LayoutBox, styled: &StyledTree) -> Option<[f32
 /// E108-M4: open `b`'s transform `m`; returns how many to close. A box is
 /// drawn on whole pixels, so anything but a translation turns and scales the
 /// box as drawn: one between two pixels would come out blurred.
-fn push_transform(b: &LayoutBox, m: [f32; 6], styled: &StyledTree, out: &mut Vec<PaintCmd>) -> usize {
+fn push_transform(b: &LayoutBox, m: Map, out: &mut Vec<PaintCmd>) -> usize {
+    let push = |m: Map| match m {
+        Map::Flat(matrix) => PaintCmd::PushTransform { matrix },
+        Map::Deep(_) => PaintCmd::PushPerspective { matrix: Box::new(m.plane().map(|v| v as f32)) },
+    };
     let at = b.dimensions().border_box();
-    let snapped = Rect { x: at.x.round(), y: at.y.round(), ..at };
-    let Some(s) = b.style(styled).filter(|_| m[..4] != [1.0, 0.0, 0.0, 1.0] && snapped != at)
-    else {
-        out.push(PaintCmd::PushTransform { matrix: m });
+    let (x, y) = (at.x.round() - at.x, at.y.round() - at.y);
+    let moves = matches!(m, Map::Flat([1.0, 0.0, 0.0, 1.0, ..]));
+    if moves || (x, y) == (0.0, 0.0) {
+        out.push(push(m));
         return 1;
-    };
-    let by = [1.0, 0.0, 0.0, 1.0, snapped.x - at.x, snapped.y - at.y];
-    out.push(PaintCmd::PushTransform { matrix: compose_transform(s, &snapped) });
-    out.push(PaintCmd::PushTransform { matrix: by });
-    2
-}
-
-/// E45-M3: `backface-visibility: hidden` culls a box whose effective transform
-/// flips it so its back faces the viewer. After the E45-M2 flatten, a rotateX/
-/// rotateY past 90° becomes a negative axis-scale, so the effective matrix has a
-/// negative determinant (`m[0]*m[3] - m[1]*m[2] < 0`). A `visible` box (default)
-/// or a front-facing / non-flipping transform (det ≥ 0) is never culled, so the
-/// fast path is byte-identical to no backface-visibility.
-pub(crate) fn backface_culled(b: &LayoutBox, styled: &StyledTree) -> bool {
-    let Some(s) = b.style(styled) else {
-        return false;
-    };
-    if !s.backface_visibility_hidden {
-        return false;
     }
-    let Some(m) = layer_transform(b, styled) else {
-        return false;
-    };
-    m[0] * m[3] - m[1] * m[2] < 0.0
+    let by = |x, y| Map::Flat([1.0, 0.0, 0.0, 1.0, x, y]);
+    out.push(push(by(x, y).then(&m).then(&by(-x, -y))));
+    out.push(push(by(x, y)));
+    2
 }
 
 /// E83-M3: `visibility: hidden | collapse` — the box paints nothing of its own
@@ -1523,8 +1511,8 @@ pub(crate) fn hidden(b: &LayoutBox, styled: &StyledTree) -> bool {
             .is_some_and(|s| s.visibility != Visibility::Visible)
 }
 
-/// The transform of a box with the border box `bb`, returned as a,b,c,d,e,f.
-fn compose_transform(style: &ComputedStyle, bb: &Rect) -> [f32; 6] {
+/// The transform of a box with the border box `bb`.
+fn compose_transform(style: &ComputedStyle, bb: &Rect) -> Map {
     let m = starfish_layout::transform_matrix(style, bb);
     // E69-M1/M2: a motion `offset` moves the WHOLE transformed box onto the path
     // point and (M2) rotates it about its center by the path tangent + offset-rotate.
@@ -1553,9 +1541,8 @@ fn compose_transform(style: &ComputedStyle, bb: &Rect) -> [f32; 6] {
             let motion = Transform::from_translate(tgt_x, tgt_y)
                 .pre_concat(Transform::from_rotate(angle.to_degrees()))
                 .pre_concat(Transform::from_translate(-ax, -ay));
-            let m = Transform::from_row(m[0], m[1], m[2], m[3], m[4], m[5]);
-            let f = motion.pre_concat(m);
-            return [f.sx, f.ky, f.kx, f.sy, f.tx, f.ty];
+            let Transform { sx, ky, kx, sy, tx, ty } = motion;
+            return Map::Flat([sx, ky, kx, sy, tx, ty]).then(&m);
         }
     }
     m
@@ -13997,6 +13984,14 @@ mod tests {
                 if src == "frame.png" && *dest == r(-10.0, -10.0, 16.0, 16.0)
         ));
         assert!(has_tl, "outset should shift the TL corner to (-10,-10): {cmds:?}");
+    }
+
+    /// `super::compose_transform` of a box that stays in the plane.
+    fn compose_transform(style: &ComputedStyle, bb: &Rect) -> [f32; 6] {
+        match super::compose_transform(style, bb) {
+            Map::Flat(m) => m,
+            m => panic!("{m:?}"),
+        }
     }
 
     // E69-M1: CSS Motion Path. The box center is placed at the point

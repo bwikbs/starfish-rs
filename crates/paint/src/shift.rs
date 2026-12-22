@@ -21,6 +21,13 @@ pub(crate) fn bake_transforms(cmds: &mut Vec<PaintCmd>) {
     let mut open: Vec<(Place, bool)> = Vec::new();
     cmds.retain_mut(|c| {
         match c {
+            // E148-M2: what is in it is drawn as it is seen (`raster.rs`).
+            PaintCmd::PushPerspective { .. } => {
+                kinds.next();
+                place(c, at);
+                open.push((at, false));
+                at = (1.0, 0.0, 0.0);
+            }
             PaintCmd::PushTransform { .. } => {
                 let kind = kinds.next().unwrap_or(Kind::Fixed);
                 open.push((at, kind == Kind::Even));
@@ -70,6 +77,9 @@ fn kinds(cmds: &[PaintCmd]) -> Vec<Kind> {
             let even = even && m.iter().all(|v| v.is_finite());
             open.push((out.len(), even && (*a, *d) == (1.0, 1.0)));
             out.push(if even { Kind::Even } else { Kind::Uneven });
+        } else if matches!(cmd, PaintCmd::PushPerspective { .. }) {
+            open.push((out.len(), false));
+            out.push(Kind::Fixed);
         } else if matches!(cmd, PaintCmd::PopTransform) {
             open.pop();
         } else if !scalable(cmd) {
@@ -107,7 +117,7 @@ pub(crate) fn shift_all(cmds: &mut [PaintCmd], by: (f32, f32)) {
         if depth == 0 {
             place(c, (1.0, by.0, by.1));
         }
-        if matches!(c, PaintCmd::PushTransform { .. }) {
+        if matches!(c, PaintCmd::PushTransform { .. } | PaintCmd::PushPerspective { .. }) {
             depth += 1;
         }
     }
@@ -240,6 +250,11 @@ fn place(cmd: &mut PaintCmd, (s, dx, dy): Place) {
         }
         PaintCmd::PushTextClip { glyphs } => glyphs.iter_mut().for_each(|g| point(&mut g.origin)),
         PaintCmd::PushTransform { matrix: m } | PaintCmd::SvgShape { transform: m, .. } => matrix(m),
+        PaintCmd::PushPerspective { matrix: m } => {
+            for i in 0..3 {
+                (m[i], m[3 + i]) = (m[i] * s + m[6 + i] * dx, m[3 + i] * s + m[6 + i] * dy);
+            }
+        }
         PaintCmd::PushSvgClip { geoms } => geoms.iter_mut().for_each(|(_, m, _)| matrix(m)),
         PaintCmd::PushSvgMask { mask_cmds } => shift_all(mask_cmds, (dx, dy)),
         PaintCmd::PushSvgFilter { filter: f } => {

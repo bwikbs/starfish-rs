@@ -32,6 +32,7 @@ fn heap(s: &ComputedStyle) -> usize {
         + vec(&s.text_shadow)
         + vec(&s.transform)
         + boxed(&s.individual_transform)
+        + boxed(&s.space)
         + vec(&s.filter)
         + vec(&s.background_blend_mode)
         + vec(&s.mask)

@@ -16,7 +16,8 @@ use std::rc::Rc;
 use boa_engine::{Context, JsNativeError, JsResult, JsValue};
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{
-    transform_of, untransform, BoxKind, BoxStyleRef, DefaultMeasurer, Dimensions, LayoutBox, Rect, Rects,
+    preserves_3d, transform_of, BoxKind, BoxStyleRef, DefaultMeasurer, Dimensions, LayoutBox, Map,
+    Place, Rect, Rects,
     TextMeasurer,
 };
 use starfish_style::{Position, StyledTree, Visibility};
@@ -344,12 +345,22 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
     if at.0 < 0.0 || at.1 < 0.0 || at.0 >= vp.width || at.1 >= vp.height {
         return Ok(Vec::new());
     }
+    /// The point in the boxes there, how near it is, and where they are (E148-M3).
+    #[derive(Clone, Copy)]
+    struct Hit {
+        at: (f32, f32),
+        near: f64,
+        place: Place,
+        /// The boxes there are in one space with their parent.
+        shared: bool,
+    }
     fn walk(
         b: &LayoutBox,
-        at: [(f32, f32); 3], // for boxes in the flow, absolute and fixed ones (E108-M8)
+        at: [Hit; 3], // for boxes in the flow, absolute and fixed ones (E108-M8)
+        page: (f32, f32),
         doc: &Document,
         styled: &StyledTree,
-        out: &mut Vec<NodeId>,
+        out: &mut Vec<(NodeId, f64)>,
     ) {
         let own = match b.own_style(styled).map(|s| s.position) {
             Some(Position::Absolute) => at[1],
@@ -357,38 +368,64 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
             _ => at[0],
         };
         let mut outer = at;
-        let Some(at) = transform_of(b, styled).map_or(Some(own), |m| untransform(m, own)) else {
-            return;
-        };
+        let (from, shares) = (out.len(), preserves_3d(b, styled));
+        let mut hit = own;
+        if transform_of(b, styled).is_some() || own.place.space.is_some() {
+            hit.place = own.place.of(b, styled);
+            let there = hit.place.back(page);
+            let there = there.filter(|_| !own.at.0.is_nan() && !hit.place.hides(b, styled));
+            // Nothing in it is there, but what turns in one space with it.
+            if there.is_none() && !shares {
+                return;
+            }
+            let (at, near) = there.unwrap_or(((f32::INFINITY, f32::INFINITY), 0.0));
+            hit.at = at;
+            if own.shared || shares {
+                hit.near = near;
+            }
+        }
+        let at = hit.at;
         let inside = |r: Rect| at.0 >= r.x && at.0 < r.x + r.width && at.1 >= r.y && at.1 < r.y + r.height;
         let id = b.style.node();
-        let own = matches!(b.style, BoxStyleRef::Node(_)) && doc.tag_name(id).is_some();
+        let element = matches!(b.style, BoxStyleRef::Node(_)) && doc.tag_name(id).is_some();
         let seen = b.style(styled).is_some_and(|s| s.visibility == Visibility::Visible);
-        if own && seen && inside(b.dimensions().border_box()) {
-            out.push(id);
+        if element && seen && inside(b.dimensions().border_box()) {
+            out.push((id, hit.near));
         }
-        let mut at = at;
         if !b.overflow(styled).visible() && b.kind() != BoxKind::LineBox {
             let (x, y) = doc.scroll_offset(id);
             // Nothing in it is out there, but what is not held by it.
             let cut = !inside(b.clip_edge(styled)); // E142-M1
-            at = if cut { (f32::NAN, f32::NAN) } else { (at.0 + x, at.1 + y) };
+            hit.at = if cut { (f32::NAN, f32::NAN) } else { (at.0 + x, at.1 + y) };
+            hit.place = hit.place.inside(b, styled);
+            if (x, y) != (0.0, 0.0) {
+                hit.place = hit.place.moved(Map::Flat([1.0, 0.0, 0.0, 1.0, -x, -y]));
+            }
+        } else {
+            hit.place = hit.place.inside(b, styled);
         }
-        outer[0] = at;
+        hit.shared = shares || own.shared && !matches!(b.style, BoxStyleRef::Node(_));
+        outer[0] = hit;
         let (absolute, fixed) = b.holds(styled);
         if absolute {
-            outer[1] = at;
+            outer[1] = hit;
         }
         if fixed {
-            outer[2] = at;
+            outer[2] = hit;
         }
-        b.children().iter().for_each(|c| walk(c, outer, doc, styled, out));
+        b.children().iter().for_each(|c| walk(c, outer, page, doc, styled, out));
+        // E148-M3: the nearest is the last one in what is one space.
+        if shares && !own.shared {
+            out[from..].sort_by_key(|h| (h.1 * 100.0).round() as i64);
+            out[from..].iter_mut().for_each(|h| h.1 = own.near);
+        }
     }
     let at = (at.0 + scroll.0, at.1 + scroll.1);
     let mut out = with_tree(ctx, |root, styled| {
-        let mut out = vec![root.style.node()];
-        walk(root, [at; 3], &shared.borrow(), styled, &mut out);
-        out
+        let mut out = vec![(root.style.node(), 0.0)];
+        let hit = Hit { at, near: 0.0, place: Place::default(), shared: false };
+        walk(root, [hit; 3], at, &shared.borrow(), styled, &mut out);
+        out.into_iter().map(|p| p.0).collect::<Vec<_>>()
     })?;
     out.reverse();
     let mut seen = std::collections::HashSet::new();

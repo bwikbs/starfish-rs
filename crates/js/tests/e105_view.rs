@@ -250,3 +250,29 @@ fn keys_have_codes() {
     assert_eq!(key("Enter"), "Enter Enter 13 13");
     assert_eq!(key("Shift"), "Shift ShiftLeft 16 16");
 }
+
+// E148-M3
+#[test]
+fn boxes_in_space_are_where_they_are_seen() {
+    let (_, log) = start(
+        "<div style='width:100px;height:100px;perspective:100px'>\
+         <div id=c style='height:100px;transform-style:preserve-3d;transform:rotateY(180deg)'>\
+         <div id=f style='position:absolute;width:100px;height:100px;\
+         backface-visibility:hidden'></div>\
+         <div id=b style='position:absolute;width:100px;height:100px;\
+         backface-visibility:hidden;transform:rotateY(180deg)'></div></div></div>\
+         <div style='perspective:100px;width:100px;height:100px'>\
+         <div id=far style='height:100px;transform:translateZ(-100px)'></div></div>\
+         <div id=box style='overflow:auto;width:100px;height:50px;perspective:100px'>\
+         <div style='height:50px;transform:translateZ(50px)'></div></div>\
+         <script>\
+         const all = (x, y) => document.elementsFromPoint(x, y).map((e) => e.id);\
+         const at = (x, y) => all(x, y).filter(Boolean).join();\
+         const r = far.getBoundingClientRect();\
+         console.log(at(50, 50), r.left, r.top, r.width, at(20, 120), at(30, 130));\
+         console.log(box.scrollWidth, box.scrollHeight);\
+         </script>",
+    );
+    // The front of the card is turned away; twice as far is half as large.
+    assert_eq!(log, ["b,c 25 125 50  far", "150 75"]);
+}
