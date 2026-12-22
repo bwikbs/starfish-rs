@@ -506,6 +506,13 @@ impl StyledTree {
                 .any(|e| !e.0.transitions.is_empty())
     }
 
+    /// E146-M3: whether scrolling may move a box: one is `fixed` or `sticky`.
+    pub fn has_pinned(&self) -> bool {
+        let pseudos = self.before.values().chain(self.after.values()).map(|e| &e.0);
+        let mut all = self.styles.values().map(|s| &**s).chain(pseudos);
+        all.any(|s| matches!(s.position, Position::Fixed | Position::Sticky))
+    }
+
     /// E95-M2: no element or `::before` / `::after` declares an animation or
     /// a transition, so sampling them (at any time) leaves the tree as it is.
     /// E100-M4: nor did `apply_overrides` sample a script / SMIL effect into
@@ -706,11 +713,12 @@ pub fn restyle_interaction(
     vp: Viewport,
     tree: &mut StyledTree,
     old: Interaction,
-    at_seconds: f32,
+    at_seconds: Option<f32>,
     from_tree: Option<&StyledTree>,
-) -> Option<Vec<Restyled>> {
+) -> Option<(Vec<(NodeId, RestyleDamage)>, Vec<Restyled>)> {
     // E103-M5: was `Option<bool>` (any change) — now the changed elements
-    // with what they were; empty = no style changed.
+    // with what they were; empty = no style changed. E146-M3: and the damage, and
+    // `at_seconds` may be `None`, as of `restyle_mutation`.
     use matching::{ACTIVE, FOCUS, FOCUS_WITHIN, HOVER, TARGET};
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
     // Shadow scopes and `@scope` roots: matched against other trees / roots.
@@ -792,9 +800,9 @@ pub fn restyle_interaction(
     }
     // E103-M2: the walk is shared with `restyle_mutation`.
     let run = restyle_marked(
-        doc, author_sheets, &active, vp, tree, dirty, forced, Some(at_seconds), from_tree,
+        doc, author_sheets, &active, vp, tree, dirty, forced, at_seconds, from_tree,
     );
-    run.map(|r| r.1) // E103-M5: the changed elements
+    run.map(|r| (r.2, r.1)) // E103-M5: the changed elements
 }
 
 /// E95-M2 / E103-M2: cascade the `dirty` elements and the subtrees under the
@@ -10507,8 +10515,8 @@ mod e95_tests {
             doc.set_interaction(now);
             let want = full(&doc);
             let changed = tree != want;
-            match restyle_interaction(&doc, &sheets, vp, &mut tree, old, at, Some(&from)) {
-                Some(c) => {
+            match restyle_interaction(&doc, &sheets, vp, &mut tree, old, Some(at), Some(&from)) {
+                Some((_, c)) => {
                     assert!(tree == want, "{now:?}");
                     assert_eq!(!c.is_empty(), changed, "{now:?}"); // E103-M5
                     incremental += 1;

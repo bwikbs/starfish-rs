@@ -51,6 +51,9 @@ struct Reach<'a> {
     content: Option<u8>,
     /// `:hover` and the like: they follow the hovered node's ancestors.
     state: bool,
+    /// E146-M3: something reads the place of an element among the others (a
+    /// structural pseudo-class, a sibling combinator).
+    order: bool,
     /// `:popover-open` (the UA sheet's): a flag of the document, not a node.
     popover: bool,
     /// Some compound has a `:has()`; `in_has`: its arguments are being read.
@@ -79,7 +82,7 @@ impl<'a> Reach<'a> {
                 }
                 SelectorPart::Combinator(
                     Combinator::NextSibling | Combinator::SubsequentSibling,
-                ) => level = 2,
+                ) => (level, self.order) = (2, true),
             }
         }
         Ok(())
@@ -112,7 +115,8 @@ impl<'a> Reach<'a> {
             // Exhaustive: a new pseudo-class must say what it reads.
             match p {
                 // The element's place among its siblings: a parent whose
-                // child elements changed has its whole subtree cascaded.
+                // child elements changed has its whole subtree cascaded
+                // (E146-M3: or only the new ones, where nothing asks).
                 PseudoClass::FirstChild
                 | PseudoClass::LastChild
                 | PseudoClass::OnlyChild
@@ -122,8 +126,8 @@ impl<'a> Reach<'a> {
                 | PseudoClass::LastOfType
                 | PseudoClass::OnlyOfType
                 | PseudoClass::NthLastChild(_)
-                | PseudoClass::NthLastOfType(_)
-                | PseudoClass::Root
+                | PseudoClass::NthLastOfType(_) => self.order = true,
+                PseudoClass::Root
                 | PseudoClass::Scope
                 | PseudoClass::Visited
                 | PseudoClass::NeverMatch => {}
@@ -351,7 +355,9 @@ pub fn restyle_mutation(
             }
             stack.extend(doc.children(n).into_iter().filter(is_el));
         }
-        marks.extend(now.into_iter().map(|n| (n, 1)));
+        // E146-M3
+        let before: HashSet<NodeId> = before.into_iter().filter(|_| !reach.order).collect();
+        marks.extend(now.into_iter().filter(|n| !before.contains(n)).map(|n| (n, 1)));
     }
     for &t in &texts {
         if !is_el(&t) {

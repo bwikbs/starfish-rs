@@ -9,8 +9,10 @@ use std::cell::Ref;
 use std::rc::Rc;
 
 use starfish_dom::{Document, NodeId};
-use starfish_layout::{relayout, LayoutBox, LayoutDamage, Rect};
-use starfish_style::{restyle_mutation, style_tree_vp, RestyleDamage, StyledTree};
+use starfish_layout::{damaged_node, relayout, LayoutBox, LayoutDamage, Rect};
+use starfish_style::{
+    restyle_interaction, restyle_mutation, style_tree_vp, RestyleDamage, StyledTree,
+};
 
 use super::DomState;
 
@@ -45,16 +47,20 @@ impl Shown {
     /// The styles of `doc` from those of its earlier state. False: it takes a
     /// full cascade.
     fn restyle(&mut self, doc: &Document, state: &DomState) -> bool {
-        if doc.interaction() != self.doc.interaction() {
-            return false;
-        }
+        let (before, now) = (self.doc.interaction(), doc.interaction());
         let was: std::collections::HashMap<_, _> = self.doc.copy_from(doc).into_iter().collect();
         let vp = state.viewport.get();
-        let Some((damage, _)) =
-            restyle_mutation(doc, &self.sheets, vp, &mut self.styled, &was, None, None)
-        else {
-            return false;
-        };
+        let (sheets, styled) = (&self.sheets, &mut self.styled);
+        // E146-M3: first the nodes, then the focus and the like.
+        self.doc.set_interaction(before);
+        let run = restyle_mutation(&self.doc, sheets, vp, styled, &was, None, None);
+        let Some((mut damage, _)) = run else { return false };
+        self.doc.set_interaction(now);
+        if before != now {
+            let run = restyle_interaction(&self.doc, sheets, vp, styled, before, None, None);
+            let Some((more, _)) = run else { return false };
+            damage.extend(more);
+        }
         if starfish_layout::check_incremental() {
             let full = style_tree_vp(doc, &self.sheets, vp);
             if let Some(d) = self.styled.first_difference(&full) {
@@ -63,7 +69,8 @@ impl Shown {
         }
         if self.root.is_some() {
             let (nodes, styles) = self.stale.get_or_insert_with(Default::default);
-            nodes.extend(was.into_keys());
+            let damaged = |(&n, old): (_, &Option<_>)| damaged_node(doc, n, old.as_ref());
+            nodes.extend(was.iter().filter_map(damaged)); // E146-M3
             nodes.sort_unstable_by_key(|n| n.index());
             nodes.dedup();
             styles.extend(damage);

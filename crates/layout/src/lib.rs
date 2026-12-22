@@ -428,6 +428,33 @@ pub struct LayoutDamage<'a> {
     pub styles: &'a [(NodeId, starfish_style::RestyleDamage)],
 }
 
+/// E146-M3: what to list in [`LayoutDamage::nodes`] for `n`, which was `old`
+/// (`None`: created since). A new `class` or `style` is in the damage of the
+/// styles alone, and where only the child list changed a child stands for it, so
+/// the boxes beside it stay.
+pub fn damaged_node(doc: &Document, n: NodeId, old: Option<&starfish_dom::Node>) -> Option<NodeId> {
+    let Some(old) = old else { return Some(n) };
+    let now = doc.node(n);
+    let ([parent, first, last, prev, next], links) = (old.links(), now.links());
+    let same = match (&old.kind, &now.kind) {
+        (NodeKind::Element(a), NodeKind::Element(b)) => {
+            let read = |a: &&starfish_dom::Attr| {
+                !matches!(&*a.name, "class" | "id" | "style" | "title")
+                    && !a.name.starts_with("data-")
+                    && !a.name.starts_with("aria-")
+            };
+            a.name == b.name
+                && a.state == b.state
+                && a.attrs.iter().filter(read).eq(b.attrs.iter().filter(read))
+        }
+        (a, b) => a == b,
+    };
+    if !same || (parent, prev, next) != (links[0], links[3], links[4]) {
+        return Some(n);
+    }
+    ((first, last) != (links[1], links[2])).then(|| links[1].unwrap_or(n))
+}
+
 /// E103-M1: whether [`relayout`] makes use of `prev` / `damage`. While
 /// false a caller need not work the damage out (a style comparison of the
 /// whole tree). E103-M3: `relayout` uses them, but saves 0.3 ms on the
@@ -477,7 +504,7 @@ pub fn relayout(
     // E103-M4: the frame before is laid out again only where the damage is
     // (and where that moves things), while the images are what they were.
     let reflow = |d: &&(NodeId, starfish_style::RestyleDamage)| {
-        d.1 == starfish_style::RestyleDamage::Reflow
+        d.1 >= starfish_style::RestyleDamage::Reflow
     };
     let seen = cache::SeenImages { inner: images, seen: Default::default() };
     let mut measures = cache::Measures::default();
@@ -501,8 +528,7 @@ pub fn relayout(
             known.retain(|src, _| !resized.contains(src));
             seen.seen.replace(known);
             // What was measured stands for an element with no change inside.
-            let styles = damage.styles.iter().filter(|d| d.1 >= starfish_style::RestyleDamage::Reflow);
-            let changed = damaged.iter().chain(damage.nodes).chain(styles.map(|d| &d.0));
+            let changed = damaged.iter().chain(damage.nodes);
             let mut touched = std::collections::HashSet::new();
             for &n in changed {
                 let mut cur = Some(n);

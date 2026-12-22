@@ -2678,8 +2678,8 @@ impl<'a> Page<'a> {
             let (author, old) = (&self.author, f.interaction);
             let from = from.as_ref().map(|(_, t)| &**t);
             let styled = &mut f.styled;
-            let changed = starfish_style::restyle_interaction(
-                doc, author, vp, styled, old, at_seconds, from,
+            let (_, changed) = starfish_style::restyle_interaction(
+                doc, author, vp, styled, old, Some(at_seconds), from,
             )?;
             let is_static = styled.is_static() && f.smil.is_none(); // E100-M3
             (f.interaction, f.at_seconds, f.is_static) = (now, at_seconds, is_static);
@@ -2929,9 +2929,12 @@ impl<'a> Page<'a> {
             found.unwrap_or_else(|| styled.damage_since(&s.frame.styled))
         });
         let prev = stale.as_ref().and_then(|_| self.geometry.take());
-        let damage = stale.as_ref().zip(damage.as_ref()).map(|(s, styles)| {
-            starfish_layout::LayoutDamage { nodes: &s.nodes, styles }
-        });
+        // E146-M3
+        let nodes: Vec<NodeId> = stale.iter().flat_map(|s| &s.was)
+            .filter_map(|(&n, old)| starfish_layout::damaged_node(doc, n, old.as_ref()))
+            .collect();
+        let damage = stale.as_ref().zip(damage.as_ref())
+            .map(|(_, styles)| starfish_layout::LayoutDamage { nodes: &nodes, styles });
         let prev = prev.map(selection::Geometry::into_root);
         let measurer = FontMeasurer(fonts);
         let mut root =

@@ -1867,7 +1867,10 @@ pub(crate) fn patch_box_tree(
                 if !seen.insert(cur) && found.is_some() {
                     break;
                 }
-                if is_list_item(styled, cur) {
+                // E146-M3: nor is a block below that the place of a first letter or
+                // a ruby's rows, which are made of all that is in them.
+                let letter = styled.pseudo(cur, PseudoElement::FirstLetter).is_some();
+                if is_list_item(styled, cur) || letter || doc.tag_name(cur) == Some("ruby") {
                     found = None;
                 }
                 if found.is_none()
@@ -1887,20 +1890,26 @@ pub(crate) fn patch_box_tree(
                 _ => return None,
             };
         }
-        // E103-M4: a round that fails below has replaced some boxes already.
-        built.extend(&roots);
-        match patch_blocks(root, &roots, doc, styled, vp, images, &mut reshaped) {
-            Ok(()) => return Some((built, reshaped)),
+        let mut other = HashSet::new();
+        match patch_blocks(root, &roots, doc, styled, vp, images, &mut reshaped, &mut other) {
+            Ok(()) => {
+                built.extend(other);
+                return Some((built, reshaped));
+            }
             // Not a block as `build_node` makes it (a blockified flex / grid
             // item, a box that is gone): the rebuild moves up.
             Err(id) => blocks[id.index() as usize] = false,
         }
+        // E103-M4: a round that failed has replaced some boxes already.
+        built.extend(&roots);
     }
 }
 
 /// Replace the block boxes of `roots` under `b` (outermost first) with new
 /// ones; `Err` names an element whose new box is not the same kind of box.
-/// The elements in them with other boxes than before go to `reshaped`.
+/// The elements in them with other boxes than before go to `reshaped`; those to
+/// lay out again to `other`.
+#[allow(clippy::too_many_arguments)]
 fn patch_blocks(
     b: &mut LayoutBox,
     roots: &std::collections::HashSet<NodeId>,
@@ -1909,6 +1918,7 @@ fn patch_blocks(
     vp: Viewport,
     images: &dyn crate::ImageSource,
     reshaped: &mut std::collections::HashSet<NodeId>,
+    other: &mut std::collections::HashSet<NodeId>,
 ) -> Result<(), NodeId> {
     for c in &mut b.children {
         match c.style {
@@ -1921,15 +1931,58 @@ fn patch_blocks(
                         shape(c, &mut was);
                         shape(&new, &mut now);
                         reshaped.extend(now.iter().filter(|(n, s)| was.get(n) != Some(s)).map(|e| *e.0));
+                        relaid(c, &new, &was, &now, other);
                         *c = new
                     }
                     _ => return Err(id),
                 }
             }
-            _ => patch_blocks(c, roots, doc, styled, vp, images, reshaped)?,
+            _ => patch_blocks(c, roots, doc, styled, vp, images, reshaped, other)?,
         }
     }
     Ok(())
+}
+
+/// E146-M3: a block box that is built again as `new`, `old` before: the elements
+/// that must be laid out again go to `out`. It is one itself unless both hold
+/// blocks of elements alone: then the children that changed, and those after a
+/// child that is new or gone (`Reuse::children_of` pairs them up to there).
+fn relaid(
+    old: &LayoutBox,
+    new: &LayoutBox,
+    was: &std::collections::HashMap<NodeId, u64>,
+    now: &std::collections::HashMap<NodeId, u64>,
+    out: &mut std::collections::HashSet<NodeId>,
+) {
+    let node = new.style.node();
+    if was.get(&node) == now.get(&node) {
+        return;
+    }
+    let block = |c: &LayoutBox| {
+        c.kind == BoxKind::BlockContainer && matches!(c.style, BoxStyleRef::Node(_))
+    };
+    let blocks = |b: &LayoutBox| b.children.iter().all(block);
+    let own = |b: &LayoutBox| (b.replaced_block, b.first_line, b.split_edges);
+    let some = !old.children.is_empty() && !new.children.is_empty();
+    if !(some && blocks(old) && blocks(new) && own(old) == own(new)) {
+        out.insert(node);
+        return;
+    }
+    let pairs = old.children.iter().zip(&new.children);
+    let alike = |a: &LayoutBox, b: &LayoutBox| {
+        a.style == b.style && a.replaced_block == b.replaced_block
+    };
+    let same = pairs.take_while(|(a, b)| alike(a, b));
+    let mut count = 0;
+    for (a, b) in same {
+        relaid(a, b, was, now, out);
+        count += 1;
+    }
+    // Where only the last ones are gone the one before them is laid out again: `out`
+    // has to lead to the parent.
+    let gone = old.children.len() > count;
+    let at = new.children.get(count).or(new.children.last().filter(|_| gone));
+    out.extend(at.map(|c| c.style.node()));
 }
 
 /// E108-M4: a hash of the boxes of `b`, as built; `out` gets those of the

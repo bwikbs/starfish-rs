@@ -139,3 +139,17 @@ fn positions_are_compared_along_the_tree() {
     assert_eq!(run(body, js), ["true 64", "4 1"]);
 }
 
+/// E146-M3: with the node changes of the same moment.
+#[test]
+fn the_focus_restyles_what_it_reaches() {
+    let js = "const [a, b] = document.querySelectorAll('input'), \
+      c = (e) => getComputedStyle(e).color;\
+        const r = 'rgb(255, 0, 0)'; const s = () => [a, b].map((e) => c(e) === r).join();\
+        console.log(s()); a.focus(); console.log(s());\
+        b.focus(); b.className = 'big'; console.log(s(), b.offsetHeight > 80, a.offsetHeight > 80);\
+        document.body.prepend(b); console.log(s()); b.focus(); b.remove(); console.log(s());";
+    let got = run("<input><p>x</p><input>", js);
+    assert_eq!(got[..3], ["false,false", "true,false", "false,true true false"]);
+    assert_eq!(got.len(), 5);
+}
+
