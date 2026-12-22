@@ -1067,6 +1067,9 @@ fn load_frame(
 // `pushState` entries are dropped) and `focus()` inside it is not passed
 // on; E99-M5 routes focus, add history when a framed page relies on it.
 pub(crate) fn navigate(ctx: &Context, request: HostRequest) -> Option<HostRequest> {
+    if let HostRequest::Submit(node) = request {
+        return submit(ctx, node); // E143-M3
+    }
     let Some((parent, element)) = embedder(ctx) else {
         return Some(request);
     };
@@ -1086,6 +1089,78 @@ pub(crate) fn navigate(ctx: &Context, request: HostRequest) -> Option<HostReques
         c.pending = Some(load);
     });
     None
+}
+
+/// E143-M3: a script submitted the form at `node` of the current realm's
+/// document: load what it asks for in the frame its `target` names. The
+/// window's own submission is the embedder's.
+fn submit(ctx: &Context, node: NodeId) -> Option<HostRequest> {
+    let (asked, base) = host(ctx.realm(), |_, ds| {
+        let doc = ds.doc.borrow();
+        if doc.csp().is_some() && Csp::of(doc.csp()).sandboxed("allow-forms") {
+            return None;
+        }
+        Some((starfish_layout::form_request(&doc, node)?, ds.document_base()))
+    })??;
+    let action = match asked.action.trim() {
+        "" => host(ctx.realm(), |_, ds| ds.current_url.borrow().clone())?,
+        action => base.join(action).ok()?,
+    };
+    let (url, post) =
+        starfish_net::submission(action, asked.post, asked.enctype, &asked.entries);
+    if embedder(ctx).is_none() && matches!(asked.target.as_str(), "" | "_self") {
+        return Some(HostRequest::Submit(node));
+    }
+    let own = embedder(ctx).is_none();
+    (!open_in(ctx, &asked.target, url, post) && own).then_some(HostRequest::Submit(node))
+}
+
+/// E143-M3: load `url` in the browsing context `target` names as seen from the
+/// current realm. `false`: there is no such frame.
+// shortcut: a POST from a frame into the top window goes as a GET, and no new
+// window opens; both need the embedder.
+pub(crate) fn open_in(
+    ctx: &Context,
+    target: &str,
+    url: Url,
+    post: Option<(String, Vec<u8>)>,
+) -> bool {
+    let top = top_of(ctx.realm());
+    let above = || embedder(ctx).map(|(parent, _)| parent);
+    let frame_of = |r: Realm| host(&r, |fs, _| fs.parent.clone().zip(fs.element)).flatten();
+    let found = match target.to_ascii_lowercase().as_str() {
+        "" | "_self" => embedder(ctx),
+        "_parent" => above().and_then(frame_of),
+        "_top" => None,
+        "_blank" => return false,
+        _ => {
+            let named = |parent: Realm| {
+                sync(&parent);
+                let element = host(&parent, |fs, _| {
+                    let children = fs.children.borrow();
+                    children.iter().find(|c| c.name == target).map(|c| c.element)
+                })??;
+                Some((parent, element))
+            };
+            match subtree(&top).into_iter().find_map(named) {
+                Some(found) => Some(found),
+                None => return false,
+            }
+        }
+    };
+    match found {
+        Some((parent, element)) => {
+            with_child(&parent, element, |c| {
+                c.initial = false;
+                c.pending = Some(Load::Url(url, post));
+            });
+        }
+        None => {
+            let ask = HostRequest::Navigate(url);
+            host(&top, |_, ds| ds.requests.borrow_mut().push(ask));
+        }
+    }
+    true
 }
 
 // --- E99-M5: the embedder's input, per frame ---

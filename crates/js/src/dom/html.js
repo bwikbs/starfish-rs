@@ -270,7 +270,8 @@
     if (value !== undefined) e.setAttribute('value', String(value));
     // E114-M5: the third argument is the attribute, the fourth the selectedness.
     if (defaultSelected) e.setAttribute('selected', '');
-    e.selected = !!selected;
+    // E143-M3: setting it makes the option dirty, so only where it differs.
+    if (!!selected !== !!defaultSelected) e.selected = !!selected;
   });
   // `img.decode()`: the image is decoded when it is painted; wait for its load.
   methods(g.HTMLImageElement.prototype, {
@@ -1096,9 +1097,8 @@
   // A script's click (click(), or dispatching a click MouseEvent) runs the
   // default action of the nearest element that has one; the window's own
   // clicks are run by the embedder.
-  // shortcut: a link followed this way only navigates its own window (no
-  // `target`, no `download`); route those through the embedder when a page
-  // needs them.
+  // shortcut: a link followed this way opens no new window and no
+  // `download`; route those through the embedder when a page needs them.
   const parentOf = (e) => e.parentNode && e.parentNode.nodeType === 11 && e.parentNode.host ? e.parentNode.host : e.parentNode;
   const summaryOf = (d) => [...d.children].find((c) => c.localName === 'summary');
   const CHOICE = /^(checkbox|radio)$/, SUBMIT = /^(submit|image)$/;
@@ -1144,7 +1144,9 @@
       }
       case 'summary': { const d = t.parentNode; d.open = !d.open; return; }
       default:
-        if (!hasAttribute.call(t, 'download') && !(t.target && t.target !== '_self')) g.location.assign(t.href);
+        if (hasAttribute.call(t, 'download')) return;
+        if (!t.target || t.target.toLowerCase() === '_self') g.location.assign(t.href);
+        else native.openIn(t.target, t.href); // E143-M3
     }
   };
   // Taken now: a worker's scope deletes the window's interfaces.

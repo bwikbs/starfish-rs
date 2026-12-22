@@ -992,78 +992,12 @@ fn set_text_value(doc: &mut Document, n: NodeId, value: &str) {
 }
 
 /// [`Page::form_request`] on the document.
-// shortcut: `<fieldset disabled>` is not supported, and `enctype` / `formenctype` are ignored (`multipart/form-data` and
-// `text/plain` are sent urlencoded); add them when a page relies on one.
 fn form_submission(doc: &Document, base: &Url, node: NodeId) -> Option<Submission> {
-    let attr = |n, a| doc.get_attribute(n, a);
-    let ty = |n| attr(n, "type").unwrap_or("").trim().to_ascii_lowercase();
-    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
-    // E108-M1: `form.submit()` has no submitter.
-    let by_form = doc.tag_name(node) == Some("form");
-    let submitter = up(node).find(|&n| by_form || matches!(doc.tag_name(n), Some("button" | "input")))?;
-    let button = doc.tag_name(submitter) == Some("button");
-    let submit = match button {
-        true => !matches!(ty(submitter).as_str(), "button" | "reset"),
-        false => matches!(ty(submitter).as_str(), "submit" | "image"),
-    };
-    // Enter in a single-line text control submits implicitly.
-    let implicit = !button && text_value(doc, submitter).is_some();
-    if !(by_form || implicit || submit && attr(submitter, "disabled").is_none()) {
-        return None;
-    }
-    let form = if by_form { submitter } else { doc.form_owner(submitter)? };
-    // A submit button's `formmethod` / `formaction` win over the form's.
-    let over = |a, b| attr(submitter, a).filter(|_| submit).or(attr(form, b)).unwrap_or("");
-    let method = over("formmethod", "method").trim().to_ascii_lowercase();
-    if method == "dialog" {
-        return None;
-    }
-    let url = base.join(over("formaction", "action")).ok()?;
-
-    let mut data: Vec<(&str, String)> = Vec::new();
-    for n in doc.form_controls(form) {
-        let named = attr(n, "name").filter(|s| !s.is_empty() && attr(n, "disabled").is_none());
-        let Some(name) = named else {
-            continue;
-        };
-        let value = |default: &str| attr(n, "value").unwrap_or(default).to_string();
-        match (doc.tag_name(n), ty(n).as_str()) {
-            (Some("input"), "checkbox" | "radio") if doc.checkedness(n) => {
-                data.push((name, value("on")));
-            }
-            // Buttons count only as the submitter.
-            (Some("input"), "submit" | "image") | (Some("button"), _) if n == submitter => {
-                data.push((name, value("")));
-            }
-            (Some("button"), _) => {}
-            (Some("input"), "checkbox" | "radio" | "submit" | "image") => {}
-            (Some("input"), "button" | "reset" | "file") => {}
-            (Some("input"), _) => data.push((name, doc.control_value(n))), // E114-M1
-            (Some("textarea"), _) => {
-                let text = starfish_layout::textarea_value(doc, n);
-                data.push((name, text.replace("\r\n", "\n").replace('\n', "\r\n")));
-            }
-            (Some("select"), _) => {
-                for o in doc.selected_options(n) {
-                    data.push((name, doc.option_value(o))); // E114-M1
-                }
-            }
-            _ => {}
-        }
-    }
-    // GET replaces the action's query with the form data set.
-    let mut get = url.clone();
-    get.set_query(None);
-    if !data.is_empty() {
-        get.query_pairs_mut().extend_pairs(&data);
-    }
-    // POST keeps the action URL and sends that same encoding as the body.
-    if method == "post" {
-        let body = get.query().unwrap_or("").as_bytes().to_vec();
-        let post = Some(("application/x-www-form-urlencoded".to_string(), body));
-        return Some(Submission { url, post });
-    }
-    Some(Submission { url: get, post: None })
+    let asked = starfish_layout::form_request(doc, node)?; // E143-M3
+    let action = base.join(&asked.action).ok()?;
+    let entries = &asked.entries;
+    let (url, post) = starfish_net::submission(action, asked.post, asked.enctype, entries);
+    Some(Submission { url, post })
 }
 
 /// Collect fragment targets: the top of the first box of every element with an
@@ -6993,7 +6927,7 @@ mod tests {
         assert_eq!(submission(plain, "f").as_deref(), Some("http://example.com/s?q=h"));
         assert_eq!(submission(html, "sp"), Some(format!("{data}&go=1")));
         assert_eq!(submission(html, "b2"), Some(format!("{data}&go=2")));
-        assert_eq!(submission(html, "b4"), Some(format!("{data}&img=")));
+        assert_eq!(submission(html, "b4"), Some(format!("{data}&img.x=0&img.y=0")));
         // A nameless button, or Enter in the text input: no button value.
         assert_eq!(submission(html, "b3"), Some(data.to_string()));
         assert_eq!(submission(html, "q"), Some(data.to_string()));

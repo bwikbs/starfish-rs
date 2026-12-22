@@ -27,6 +27,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(NativeFunction::from_fn_ptr(super::handler::set), js_string!("setHandler"), 3)
         .property(js_string!("handlers"), handlers, Attribute::all())
         .function(NativeFunction::from_fn_ptr(on_element), js_string!("onElement"), 1) // E108-M5
+        .function(NativeFunction::from_fn_ptr(open_in), js_string!("openIn"), 2) // E143-M3
         .function(NativeFunction::from_fn_ptr(top_layer), js_string!("topLayer"), 2)
         .function(NativeFunction::from_fn_ptr(inert), js_string!("inert"), 1)
         .function(NativeFunction::from_fn_ptr(reset), js_string!("reset"), 1) // E114-M3
@@ -98,6 +99,15 @@ fn indeterminate(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsRes
     }
     let on = h.shared.borrow().indeterminate(h.id);
     Ok(on.into())
+}
+
+/// E143-M3: `openIn(target, url)`: load it in the frame `target` names.
+fn open_in(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let target = super::node::arg_str(args, 0, ctx)?;
+    let url = super::node::arg_str(args, 1, ctx)?;
+    let found = starfish_net::Url::parse(&url)
+        .is_ok_and(|url| crate::frames::open_in(ctx, &target, url, None));
+    Ok(found.into())
 }
 
 /// `submit(form or submitter)`: the embedder navigates.

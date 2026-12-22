@@ -893,16 +893,13 @@ impl Document {
 
     /// E108-M5: whether form control `el` (button, input, select, textarea,
     /// fieldset, option, optgroup) is disabled: by its own attribute, an
-    /// `<optgroup disabled>` around an option, or a `<fieldset disabled>`
+    /// `<optgroup disabled>` or a disabled select around an option, or a `<fieldset disabled>`
     /// around it outside that fieldset's first legend.
     pub fn form_disabled(&self, el: NodeId) -> bool {
         let tag = self.tag_name(el);
         let own = |n| self.get_attribute(n, "disabled").is_some();
         match tag {
-            Some("option") => {
-                return own(el) || self.parent(el).is_some_and(|p| self.tag_name(p) == Some("optgroup") && own(p));
-            }
-            Some("optgroup") => return own(el),
+            Some("option" | "optgroup") => return own(el) || self.in_disabled_select(el),
             Some("button" | "input" | "select" | "textarea" | "fieldset") if own(el) => return true,
             Some("button" | "input" | "select" | "textarea" | "fieldset") => {}
             _ => return false,
@@ -916,6 +913,23 @@ impl Document {
                 }
             }
             child = p;
+        }
+        false
+    }
+
+    /// E143-M3: whether `<option>` / `<optgroup>` `el` is disabled by the
+    /// `<optgroup>` it is in, through wrappers, or by its select.
+    fn in_disabled_select(&self, el: NodeId) -> bool {
+        let mut group = self.tag_name(el) == Some("optgroup");
+        for n in std::iter::successors(self.parent(el), |&n| self.parent(n)) {
+            match self.tag_name(n) {
+                Some("select") => return self.form_disabled(n),
+                Some("datalist" | "hr" | "option") => return false,
+                Some("optgroup") if group => return false,
+                Some("optgroup") if self.get_attribute(n, "disabled").is_some() => return true,
+                Some("optgroup") => group = true,
+                _ => {}
+            }
         }
         false
     }

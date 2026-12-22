@@ -39,7 +39,8 @@ pub use boxtree::{takes_emphasis_mark, transform_node_text, transform_text}; // 
 pub use boxtree::{parse_view_box, BoxKind, BoxStyleRef, LayoutBox, ViewBox};
 pub use dimensions::{Dimensions, EdgeSizes, Rect};
 pub use form::{
-    collect_select_options, control_label, file_input_label, form_control_kind, input_display,
+    collect_select_options, form_entries, form_request, FormRequest, // E143-M3
+    control_label, file_input_label, form_control_kind, input_display,
     meter_region, option_is_selected, range_fraction, range_values, select_listbox_rows,
     select_listbox_rows_list, select_option_label, selected_option_text, textarea_lines, textarea_value,
     FormControl, MeterRegion, SelectRow, TextFlavor, FILE_BUTTON_LABEL, FILE_BUTTON_PAD_H, FILE_BUTTON_PAD_V,

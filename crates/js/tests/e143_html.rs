@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use starfish_js::run_scripts;
+use starfish_js::{run_scripts, HostRequest, ScriptSession};
 use starfish_net::{LoadError, Resource, ResourceLoader, Url};
 
 /// `/no*` does not exist, `/moved.png` ends at another origin, `*.js` logs its
@@ -91,4 +91,33 @@ fn tables_count_html_rows_only() {
           t.appendChild(document.createElement('div')).append(r);\
         console.log(r.rowIndex, t.rows[0].rowIndex);</script>";
     assert_eq!(lines(html), ["true null", "TypeError", "-1 0"]);
+}
+
+// --- M3 ---
+
+#[test]
+fn a_form_submits_into_the_frame_it_names() {
+    let html = "<form id=f action=/r target=in><input name=q value='a b' dirname=q.dir dir=rtl>\
+        <fieldset disabled><input name=off></fieldset></form>\
+        <iframe name=in></iframe><script>const i = document.querySelector('iframe');\
+        i.onload = () => { const l = i.contentWindow.location; \
+          if (l.href !== 'about:blank') console.log(l.href); };\
+        console.log([...new FormData(f)].join(';')); f.submit();</script>";
+    assert_eq!(lines(html), ["q,a b;q.dir,rtl", "http://h/r?q=a+b&q.dir=rtl"]);
+}
+
+#[test]
+fn without_a_target_the_embedder_navigates() {
+    let doc = starfish_html::parse("<form id=f target=_self></form><script>f.submit()</script>");
+    let loader: Rc<dyn ResourceLoader> = Rc::new(Files);
+    let (mut s, _) = ScriptSession::start_realtime(doc, &base(), loader, Rc::default(), 800.0);
+    assert!(matches!(s.take_requests()[..], [HostRequest::Submit(_)]));
+}
+
+#[test]
+fn an_option_follows_its_attribute_until_a_script_picks() {
+    let html = "<select id=s></select><script>const b = new Option('b');\
+        s.append(new Option('a'), b); b.setAttribute('selected', ''); console.log(s.selectedIndex);\
+        s.disabled = true; console.log(b.matches(':disabled'), s.selectedIndex);</script>";
+    assert_eq!(lines(html), ["1", "true 1"]);
 }

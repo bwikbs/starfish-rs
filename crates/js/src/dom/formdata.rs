@@ -11,7 +11,6 @@
 use boa_engine::class::{Class, ClassBuilder};
 use boa_engine::object::builtins::JsArray;
 use boa_engine::{Context, Finalize, JsData, JsNativeError, JsResult, JsString, JsValue, Trace};
-use starfish_dom::{Document, NodeId};
 
 use super::node::arg_str;
 use super::{method, NodeHandle};
@@ -44,7 +43,10 @@ impl Class for FormData {
                 if doc.tag_name(h.id) != Some("form") {
                     return Err(not_form().into());
                 }
-                collect_form_entries(&doc, h.id)
+                // E143-M3: as a submission by the second argument collects it.
+                let by = args.get(1).and_then(JsValue::as_object);
+                let by = by.and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.id));
+                starfish_layout::form_entries(&doc, h.id, by)
             }
         };
         Ok(FormData { entries })
@@ -59,63 +61,6 @@ impl Class for FormData {
         method(class, "delete", 1, fd_delete);
         method(class, "entries", 0, fd_entries);
         Ok(())
-    }
-}
-
-/// Collect the form's successful named controls (E58-M2): each
-/// `<input>`/`<select>`/`<textarea>` with a non-empty `name` and no `disabled`
-/// attribute contributes one (or zero) entry.
-fn collect_form_entries(doc: &Document, form: NodeId) -> Vec<(String, String)> {
-    let mut out = Vec::new();
-    for id in doc.form_controls(form) {
-        let name = match doc.get_attribute(id, "name") {
-            Some(n) if !n.is_empty() => n.to_string(),
-            _ => continue,
-        };
-        if doc.get_attribute(id, "disabled").is_some() {
-            continue;
-        }
-        // E114-M2: one entry per selected option that is not disabled.
-        if doc.tag_name(id) == Some("select") {
-            for o in doc.selected_options(id) {
-                if !doc.option_disabled(o) {
-                    out.push((name.clone(), doc.option_value(o)));
-                }
-            }
-            continue;
-        }
-        if let Some(value) = successful_value(doc, id) {
-            out.push((name, value));
-        }
-    }
-    out
-}
-
-/// The control's submitted value, or `None` when it is not successful (an
-/// unchecked checkbox/radio, or a non-control element). E114-M1: from the
-/// control state.
-fn successful_value(doc: &Document, id: NodeId) -> Option<String> {
-    match doc.tag_name(id) {
-        Some("input") => {
-            let kind = doc
-                .get_attribute(id, "type")
-                .unwrap_or("text")
-                .to_ascii_lowercase();
-            match kind.as_str() {
-                "checkbox" | "radio" => {
-                    if doc.checkedness(id) {
-                        Some(doc.get_attribute(id, "value").unwrap_or("on").to_string())
-                    } else {
-                        None
-                    }
-                }
-                // Non-submitting input kinds are not part of the data set.
-                "submit" | "reset" | "button" | "image" | "file" => None,
-                _ => Some(doc.control_value(id)),
-            }
-        }
-        Some("textarea") => Some(doc.control_value(id)),
-        _ => None,
     }
 }
 
