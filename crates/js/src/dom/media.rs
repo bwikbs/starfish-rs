@@ -15,7 +15,7 @@ pub(crate) fn install(ctx: &mut Context) {
         let shim = shim.as_callable().ok_or_else(|| super::type_err("media shim"))?;
         let natives: [(&str, super::NativeFn, usize); 5] = [
             ("vtt", vtt, 1), // E143-M11
-            ("allows", allows, 2), // E143-M11
+            ("track", track, 3), // E143-M11
             ("handler", super::handler::get, 2),
             ("setHandler", super::handler::set, 3),
             ("onElement", super::html::on_element, 1),
@@ -122,12 +122,26 @@ fn vtt(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
     Ok(JsArray::from_iter(cues, ctx).into())
 }
 
-/// E143-M11: `allows(el, url)`: whether the page's `media-src` lets `el` load it.
-fn allows(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+/// E143-M11: `track(el, url, crossOrigin)`: the text of the file of the `<track>`
+/// `el`, `null` when the page may not read it. `media-src` is the one directive
+/// that is asked, about each URL on the way.
+fn track(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let el = super::NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
-    let url = starfish_net::Url::parse(&super::node::arg_str(args, 1, ctx)?);
-    let id = Some(el.id);
-    Ok(url.is_ok_and(|url| super::csp::allows_url(ctx, "media-src", &url, id)).into())
+    let Ok(url) = starfish_net::Url::parse(&super::node::arg_str(args, 1, ctx)?) else {
+        return Ok(JsValue::null());
+    };
+    let mode = args.get(2).and_then(JsValue::as_string);
+    let mode = mode.map(|m| m == js_string!("use-credentials"));
+    let bytes = if matches!(url.scheme(), "http" | "https") {
+        super::resource::fetch_cors(ctx, &url, mode, "media-src", Some(el.id)).map(|r| r.body)
+    } else {
+        let may = super::resource::same_origin(ctx, &url)
+            && super::csp::allows_url(ctx, "media-src", &url, Some(el.id));
+        let loader = super::loader_and_base(ctx).filter(|_| may);
+        loader.and_then(|(loader, _)| loader.fetch(&url).ok()).map(|r| r.bytes)
+    };
+    let text = |b: Vec<u8>| JsString::from(String::from_utf8_lossy(&b).as_ref()).into();
+    Ok(bytes.map_or(JsValue::null(), text))
 }
 
 #[cfg(test)]

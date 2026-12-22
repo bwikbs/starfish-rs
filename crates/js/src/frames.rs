@@ -38,6 +38,7 @@
 // are not affected. Revisit after a Boa upgrade.
 
 use std::cell::{Cell, RefCell};
+use std::collections::hash_map::{DefaultHasher, HashMap};
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
@@ -66,7 +67,7 @@ const MAX_DEPTH: u32 = 8;
 /// must not hang the load-time drain).
 const MAX_LOADS: u32 = 1000;
 /// E143-M11: a frame whose scripts, as they load, load it again (move it, set its
-/// `src`, go elsewhere) does so this often in a row.
+/// `src`, go elsewhere) has the same document so often in such a row.
 const MAX_AGAIN: u32 = 20;
 
 /// What a queued load fetches.
@@ -133,9 +134,10 @@ pub(crate) struct FrameState {
     /// Loads run since the last [`reset_budget`] (counted in the top realm).
     #[unsafe_ignore_trace]
     loads: Cell<u32>,
-    /// E143-M11: how often in a row each child frame did that.
+    /// E143-M11: the loads (a hash) of each child frame that is in such a row, and
+    /// how often each was made.
     #[unsafe_ignore_trace]
-    again: RefCell<std::collections::HashMap<NodeId, u32>>,
+    again: RefCell<HashMap<NodeId, HashMap<u64, u32>>>,
     /// The realm's [`CLEAN`] function and the native [`eval`] runs through
     /// it (set by [`install`]).
     clean: boa_gc::GcRefCell<Option<(JsObject, JsObject)>>,
@@ -1209,6 +1211,7 @@ fn load_frame(
         return;
     };
     let base = host(parent, |_, ds| ds.document_base());
+    let what = what(&load, &(src.clone(), srcdoc.clone()));
     let (url, post, asker) = match load {
         Load::Url(url, post, asker) => (Some(url), post, asker.map(|a| *a)),
         Load::Attrs => (None, None, asker(parent)),
@@ -1243,20 +1246,35 @@ fn load_frame(
     }
     // A script of the frame may have removed its own element.
     sync(parent);
-    again(parent, element);
+    again(parent, element, what);
     if with_child(parent, element, |_| ()).is_some() {
         dom::script::fire(ctx, element, "load");
     }
 }
 
-/// E143-M11: the frame of `element` was loaded: count when it is to load again
-/// already, and stop that after `MAX_AGAIN` times.
-fn again(parent: &Realm, element: NodeId) {
+/// E143-M11: what `load` loads, for an element with these `src` and `srcdoc`.
+fn what(load: &Load, attrs: &(Option<String>, Option<String>)) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    match load {
+        Load::Url(url, post, _) => (url, post).hash(&mut hasher),
+        Load::Attrs => attrs.hash(&mut hasher),
+    }
+    hasher.finish()
+}
+
+/// E143-M11: the frame of `element` was loaded with `what`: when it is to load
+/// again already, count that, and stop it when that was `MAX_AGAIN` times the same.
+/// (A row of other documents gets somewhere: `MAX_LOADS` is its limit.)
+fn again(parent: &Realm, element: NodeId, what: u64) {
     let pending = with_child(parent, element, |c| c.pending.is_some()) == Some(true);
     let often = host(parent, |fs, _| {
-        let mut counts = fs.again.borrow_mut();
-        let count = counts.entry(element).or_default();
-        *count = if pending { *count + 1 } else { 0 };
+        let mut rows = fs.again.borrow_mut();
+        if !pending {
+            rows.remove(&element);
+            return false;
+        }
+        let count = rows.entry(element).or_default().entry(what).or_default();
+        *count += 1;
         *count >= MAX_AGAIN
     });
     if often == Some(true) {
@@ -1318,6 +1336,7 @@ fn run_url(
         }
     }
     sync(parent);
+    again(parent, element, 0); // E143-M11: one such URL is as good as another
     if (first || markup.is_some()) && with_child(parent, element, |_| ()).is_some() {
         dom::script::fire(ctx, element, "load");
     }

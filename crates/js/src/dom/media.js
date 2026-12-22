@@ -12,7 +12,7 @@
   const { getAttribute, setAttribute, hasAttribute, removeAttribute } = g.Element.prototype;
   const { EventTarget, HTMLMediaElement } = g;
   const Media = HTMLMediaElement.prototype, Track = g.HTMLTrackElement;
-  const dispatch = EventTarget.prototype.dispatchEvent, fetch = g.fetch;
+  const dispatch = EventTarget.prototype.dispatchEvent;
   const KEY = {};
   const accessor = (p, k, get, set) =>
     define(p, k, { get, set, enumerable: true, configurable: true });
@@ -226,13 +226,11 @@
     Promise.resolve().then(() => {
       if (turn !== s.turn) return undefined;
       const cors = isMedia(el.parentNode) ? el.parentNode.crossOrigin : null;
-      if (src === '') return task(() => end(null));
-      const how = cors === null ? { mode: 'same-origin', credentials: 'include' }
-        : { mode: 'cors', credentials: cors === 'anonymous' ? 'same-origin' : 'include' };
-      const url = new g.URL(src, el.baseURI).href;
-      if (!native.allows(el, url)) return task(() => end(null)); // E143-M11: `media-src`
-      return fetch(url, how).then((r) => (r.ok && native.allows(el, r.url) ? r.text() : null))
-        .then((text) => end(text === null ? null : parse(text)));
+      return task(() => {
+        if (turn !== s.turn) return;
+        const text = src === '' ? null : native.track(el, new g.URL(src, el.baseURI).href, cors);
+        end(text === null ? null : parse(text));
+      });
     }).catch(() => end(null));
   }
   accessor(Track.prototype, 'track', function () { return trackOf(this); });

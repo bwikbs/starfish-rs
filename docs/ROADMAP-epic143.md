@@ -48,7 +48,10 @@ test that passed is lost.
   `drawImage` takes the file of the image there and then
   (`dom::CanvasImage`), decides from that response, and paint decodes those same
   bytes, not the URL again. With `crossorigin` they come from a request without
-  cookies (or with, for `use-credentials`) that the server has to agree to. The
+  cookies (or with, for `use-credentials`) that every server on the way has to
+  agree to (`starfish_net::fetch_cors`); all images and canvases of a document
+  that ask so for a URL share that request. No script runs between the look at a
+  source and the record of the drawing. The
   flag is kept with the canvas in the document and passes on to the canvases it
   was drawn on; `getImageData`, `toDataURL` and `toBlob` of any realm ask it.
 - **M5** (`collect.rs`, `lib.rs`): the scripts the parser waits for, then the
@@ -68,12 +71,13 @@ test that passed is lost.
   (the address bar) it does not. `may_navigate`: a frame navigates itself, the
   frames in it, the window unless its sandbox forbids it, and others only when
   they are in a document of its origin and it is not sandboxed. A timer, a task
-  or an event of a frame, with its microtasks, runs as the frame's own. A document without
-  a response of its own (`srcdoc`, `about:blank`, the string of a `javascript:`
+  or an event of a frame, with its microtasks, runs as the frame's own. A document
+  without a response of its own (`srcdoc`, `about:blank`, the string of a `javascript:`
   URL) has the policies of the one it is from.
-- **M11** (`media.rs`, `form.rs`, `frames.rs`): `media-src` governs text tracks.
-  WebVTT files are read in Rust, each line once; the multipart boundary is random;
-  a frame whose scripts load it again as it loads does so 20 times at most.
+- **M11** (`media.rs`, `form.rs`, `frames.rs`): `media-src` alone governs text
+  tracks, for each URL on the way. WebVTT files are read in Rust, each line once; the multipart boundary is random;
+  a frame whose scripts load it again as it loads gets the same document 20 times
+  at most.
 - **M7** (`layout/src/boxtree.rs`, `paint/src/lib.rs`): the number of an item is
   its place in the nearest `<ol>`, `<ul>` or `<menu>`.
 

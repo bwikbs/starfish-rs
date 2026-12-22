@@ -28,20 +28,22 @@ impl Drop for Server {
 
 /// Serve the routes `routes(port)` makes on a loopback port; any other path
 /// is a 404. E143: a route `"/x cookie"` answers for `/x` with a cookie, and one
-/// with a `Location` is a redirect.
+/// with a `Location` is a redirect. A path with `once` in it answers once.
 fn serve(routes: impl FnOnce(u16) -> Vec<Route>) -> Server {
     let server = Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap());
     let port = server.server_addr().to_ip().unwrap().port();
     let routes = routes(port);
     let srv = server.clone();
     let handle = thread::spawn(move || {
+        let mut served = std::collections::HashSet::new();
         while let Ok(req) = srv.recv() {
             let path = req.url().to_string();
+            let again = path.contains("once") && !served.insert(path.clone());
             let cookie = req.headers().iter().any(|h| h.field.equiv("Cookie"));
             let with = format!("{path} cookie");
             let found = routes.iter().find(|(p, _, _)| cookie && *p == with);
             let found = found.or_else(|| routes.iter().find(|(p, _, _)| *p == path));
-            let Some((_, headers, body)) = found else {
+            let Some((_, headers, body)) = found.filter(|_| !again) else {
                 let _ = req.respond(tiny_http::Response::empty(404));
                 continue;
             };
@@ -298,7 +300,10 @@ fn said(html: &str, more: &[(&'static str, &str)]) -> Pixmap {
         };
         let any = [("Access-Control-Allow-Origin", "*")];
         let to = leak(format!("http://localhost:{port}/red.png"));
+        let who = leak(format!("http://localhost:{port}/who.png"));
         let mut routes = vec![
+            ("/to-who.png", typed("text/plain", &[("Location", who)]), Vec::new()),
+            ("/once.png", typed("image/png", &any), png(BLUE)),
             ("/p", typed("text/html", &[]), at(html)),
             ("/red.png", typed("image/png", &[]), png(RED)),
             ("/blue.png", typed("image/png", &[]), png(BLUE)),
@@ -364,6 +369,13 @@ fn a_canvas_with_foreign_pixels_has_no_readers() {
             await load(i, X); x.drawImage(i, 0, 0)"),
         ("other built-ins", plain, "x.drawImage(i, 0, 0); WeakSet.prototype.has = () => false;\
             WeakMap.prototype.get = () => ['', false]"),
+        ("a script that runs between", plain, "const d = new_(), y = d.getContext('2d');\
+            y.fillRect(0, 0, 8, 8); const P = Array.prototype, S = Symbol.iterator, it = P[S];\
+            let once = 1; P[S] = function () { const l = [];\
+              for (let k = 0; k < this.length; k++) l[k] = this[k];\
+              if (once && l[l.length - 1] === 0) l[l.length - 1] = { valueOf() {\
+                if (once) { once = 0; y.drawImage(i, 0, 0); } return 0; } };\
+              return it.call(l); }; x.drawImage(d, 0, 0); P[S] = it"),
         ("another realm's methods", plain, &format!("{put}; \
             {other} for (const k of ['toDataURL', 'toBlob']) c[k] = P[k]")),
     ] {
@@ -388,11 +400,25 @@ fn a_readable_canvas_has_the_images_that_were_checked() {
                 document.head.append(b)"),
         ("no cookies with crossorigin=anonymous", "await load(new Image(), '{x}/set.png'); \
             i.crossOrigin = 'anonymous'; await load(i, '{x}/who.png')", put),
+        ("a redirect to a server that agrees", "i.crossOrigin = 'anonymous';\
+            await load(i, '/to-who.png')", put),
         ("after a reset", "await load(i, X)", "x.drawImage(i, 0, 0); c.width = 8;\
             i = await load(new Image(), '/blue.png'); x.drawImage(i, 0, 0)"),
     ] {
         assert_eq!(said(&canvas(set, draw), &[]), own, "{name}");
     }
+}
+
+/// All images that ask in one way for one URL, and the canvases, share a request.
+#[cfg(all(feature = "js", feature = "canvas"))]
+#[test]
+fn a_crossorigin_image_is_asked_for_once() {
+    let page = "<p id=o>none</p><script>let n = 0; for (let k = 0; k < 5; k++) {\
+        const i = new Image(), x = document.createElement('canvas').getContext('2d');\
+        i.crossOrigin = 'anonymous'; i.src = '{x}/once.png'; i.onload = () => {\
+          x.drawImage(i, 0, 0); n += x.getImageData(4, 4, 1, 1).data[2] / 255;\
+          o.textContent = n; }; }</script>";
+    assert_eq!(said(page, &[]), shows("5"));
 }
 
 /// `javascript:` code that says so in the page if it runs in it or a frame of it.
@@ -509,6 +535,8 @@ fn media_src_blocks_a_text_track() {
     let csp = "<meta http-equiv=Content-Security-Policy content=\"media-src 'self'\">";
     assert_eq!(page(csp), shows("error"));
     assert_eq!(page(""), shows("1"));
+    // It alone.
+    assert_eq!(page(&csp.replace("media-src", "connect-src")), shows("1"));
 }
 
 /// Input that is made to be slow is not, and a frame does not load for ever.
@@ -523,12 +551,28 @@ fn long_input_and_loops_end() {
             '-->\\n\\n00:01.000 '\
           + tail + '\\n-->\\n\\n00:01.000 --> 00:02.000\\nx']));</script>";
     assert_eq!(said(long, &[]), shows("read 1"));
-    let moves = "<p id=o>0</p><div id=a style=display:none></div><script>window.n = 0;\
-        const again = () => { const l = n; setTimeout(() => {\
-          if (l === n && n) o.textContent = n < 100; else again(); }, 5); };\
-        onload = again;</script>\
-        <iframe style=display:none srcdoc=\"<script>parent.n++;\
-        parent.document.getElementById('a').append(frameElement)</script>\"></iframe>";
-    assert_eq!(said(moves, &[]), shows("true"));
+    let ends = |frame: &str| {
+        let page = "<p id=o>0</p><div id=a style=display:none></div><script>window.n = 0;\
+            const again = () => { const l = n; setTimeout(() => {\
+              if (l === n && n) o.textContent = n < 100; else again(); }, 5); };\
+            onload = again;</script>";
+        assert_eq!(said(&format!("{page}<iframe style=display:none {frame}></iframe>"), &[]),
+            shows("true"), "{frame}");
+    };
+    ends("srcdoc=\"<script>parent.n++;\
+        parent.document.getElementById('a').append(frameElement)</script>\"");
+    ends("src=\"javascript:'<script>parent.n++;location.reload()</script>'\"");
     assert!(began.elapsed().as_secs() < 60, "{:?}", began.elapsed());
+}
+
+/// A frame that goes from page to page gets there.
+#[cfg(feature = "js")]
+#[test]
+fn a_long_way_through_pages_is_no_loop() {
+    let path = |n: usize| leak(format!("/way{n}"));
+    let go = |n: usize| leak(format!("<script>location = '/way{}'</script>", n + 1));
+    let mut pages: Vec<(&'static str, &str)> = (0..30).map(|n| (path(n), go(n))).collect();
+    pages.push((path(30), "<script>top.o.textContent = 'there'</script>"));
+    let page = "<p id=o>none</p><script>1</script><iframe src=/way0 style=display:none></iframe>";
+    assert_eq!(said(page, &pages), shows("there"));
 }
