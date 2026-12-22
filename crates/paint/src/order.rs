@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use starfish_dom::Document;
-use starfish_layout::{lens, preserves_3d, BoxKind, BoxStyleRef, LayoutBox, Map};
+use starfish_layout::{in_inline, lens, preserves_3d, BoxKind, BoxStyleRef, LayoutBox, Map};
 use starfish_style::{Display, Position, StyledTree};
 
 use crate::{display, scene, Space};
@@ -234,10 +234,11 @@ impl<'a, V: Visit<'a>> Walk<'a, '_, V> {
         let mut part = Vec::new();
         for e in entries {
             let child = match e {
-                (_, _, Entry::Context(c, true)) if self.is_child(c, b) => Some(c).filter(|c| {
+                (_, _, Entry::Context(c, true)) => Some(c).filter(|c| {
                     let moved = display::layer_transform(c, self.styled).is_some();
                     let will = c.own_style(self.styled).is_some_and(|s| s.will_change_cb);
-                    moved || will || turns(c, b, self.styled) || preserves_3d(c, self.styled)
+                    (moved || will || turns(c, b, self.styled) || preserves_3d(c, self.styled))
+                        && !in_inline(c, self.styled, self.doc)
                 }),
                 _ => None,
             };
@@ -287,7 +288,8 @@ impl<'a, V: Visit<'a>> Walk<'a, '_, V> {
                 Entry::Own => self.v.paint(b),
                 Entry::Flow => self.flow(b, at),
                 Entry::Context(c, inner) => {
-                    self.context(c, lens.filter(|_| inner && self.is_child(c, b)));
+                    let own = |_: &Map| inner && !in_inline(c, self.styled, self.doc);
+                    self.context(c, lens.filter(own));
                 }
                 Entry::Positioned(b, at) => {
                     self.v.paint(b);
@@ -311,15 +313,6 @@ impl<'a, V: Visit<'a>> Walk<'a, '_, V> {
         entries.insert(0, (0, None, Entry::Own));
         entries.push((0, None, Entry::Bars(b)));
         entries
-    }
-
-    /// E148-M2: no inline element is between `c` and `b`, which it is directly in
-    /// (CSS Transforms 2: `perspective` is for children only).
-    fn is_child(&self, c: &LayoutBox, b: &LayoutBox) -> bool {
-        let BoxStyleRef::Node(n) = c.style else { return true };
-        let up = std::iter::successors(self.doc.parent(n), |&n| self.doc.parent(n));
-        let inline = |n| self.styled.get(n).is_some_and(|s| s.display == Display::Inline);
-        !up.take_while(|&n| n != b.style.node()).any(inline)
     }
 
     /// What in `b` is painted on its own, in tree order; `inner`: the element of the
@@ -419,14 +412,21 @@ pub(crate) fn each<'a>(
         f: &mut dyn FnMut(&'a LayoutBox, Space) -> bool,
     ) {
         let sp = at.of(b, styled);
-        let sp = if own { sp.of(b, styled) } else { sp };
+        let sp = if own { sp.of(b, styled, doc) } else { sp };
         // E148-M2: what is in one space with it can face the other way.
         let away = own && sp.at.hides(b, styled);
         if away && !preserves_3d(b, styled) || !away && !f(b, sp) {
             return;
         }
-        let inner = if own { sp.inside(b, styled, doc) } else { sp };
-        let at = at.inside(b, styled, inner);
+        let inner = if own { sp.entered(b, styled) } else { sp };
+        let mut into = at.inside(b, styled, inner);
+        if own {
+            // E148-M2: as `elementsFromPoint` has it.
+            let around = [at.flow.at, at.absolute.at, at.fixed.at];
+            let by = display::scroll_offset_of(b, styled, doc).unwrap_or_default();
+            [into.flow.at, into.absolute.at, into.fixed.at] = sp.at.within(around, b, styled, by);
+        }
+        let at = into;
         for c in b.children() {
             go((c, display::owns_effects(c, b)), at, styled, doc, f);
         }

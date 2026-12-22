@@ -565,6 +565,18 @@ fn parse_dasharray(s: &str, length: impl Fn(&str) -> Option<f32>) -> Option<Vec<
     Some(v)
 }
 
+impl PaintCmd {
+    /// E148-M2: begin what `m` transforms.
+    pub(crate) fn through(m: Map) -> PaintCmd {
+        match m {
+            Map::Flat(matrix) => PaintCmd::PushTransform { matrix },
+            Map::Deep(_) => {
+                PaintCmd::PushPerspective { matrix: Box::new(m.plane().map(|v| v as f32)) }
+            }
+        }
+    }
+}
+
 /// Construct a sharp-cornered fill rect (the common case; radius `[0;4]`).
 fn fill(rect: Rect, color: Rgba) -> PaintCmd {
     PaintCmd::FillRect {
@@ -1036,7 +1048,7 @@ fn filter_layers(
 // with the clip box if filtered scrollers get oversized regions.
 fn box_ink_bounds(b: &LayoutBox, styled: &StyledTree, at: Place) -> Rect {
     let bb = b.dimensions().border_box();
-    let mut r = at.map().map_or(bb, |m| m.rect(bb));
+    let mut r = at.map().map_or(bb, |m| m.seen(bb));
     let at = at.inside(b, styled);
     for c in b.children() {
         let to = layer_transform(c, styled).map_or(at, |m| at.moved(m));
@@ -1492,10 +1504,7 @@ pub(crate) fn layer_transform(b: &LayoutBox, styled: &StyledTree) -> Option<Map>
 /// drawn on whole pixels, so anything but a translation turns and scales the
 /// box as drawn: one between two pixels would come out blurred.
 fn push_transform(b: &LayoutBox, m: Map, out: &mut Vec<PaintCmd>) -> usize {
-    let push = |m: Map| match m {
-        Map::Flat(matrix) => PaintCmd::PushTransform { matrix },
-        Map::Deep(_) => PaintCmd::PushPerspective { matrix: Box::new(m.plane().map(|v| v as f32)) },
-    };
+    let push = PaintCmd::through;
     let at = b.dimensions().border_box();
     let (x, y) = (at.x.round() - at.x, at.y.round() - at.y);
     let moves = matches!(m, Map::Flat([1.0, 0.0, 0.0, 1.0, ..]));
@@ -3971,6 +3980,14 @@ fn svg_overflow(doc: &Document, id: NodeId) -> Option<String> {
         .or_else(|| doc.get_attribute(id, "overflow").map(str::to_string))
 }
 
+#[cfg(test)]
+thread_local! {
+    /// (tests) How many boxes of containers were measured.
+    static MEASURED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+type Measured = std::collections::HashMap<(NodeId, [u32; 2]), Rect>;
+
 /// Inherited presentation context threaded down the svg walk (E9-M3 §2.1). Only
 /// the cheap, common SVG-inherited paints; everything else is read per-element.
 #[derive(Clone)]
@@ -3986,6 +4003,8 @@ struct SvgCtx {
     open: Vec<NodeId>,
     /// E137-M4: `context-fill` and `context-stroke`.
     context: Option<std::rc::Rc<[ContextPaint; 2]>>,
+    /// E148-M7: the boxes of containers measured so far, in a viewport of a size.
+    boxes: std::rc::Rc<std::cell::RefCell<Measured>>,
 }
 
 /// E137-M4: the paint of the shape a marker is on, or of a `<use>`, for the
@@ -4026,6 +4045,7 @@ impl SvgCtx {
             stroke_extra: Default::default(),
             open: Vec::new(),
             context: None,
+            boxes: Default::default(),
         }
     }
 
@@ -4092,6 +4112,7 @@ impl SvgCtx {
             }),
             open: self.open.clone(),
             context: self.context.clone(),
+            boxes: self.boxes.clone(),
         }
     }
 }
@@ -4118,20 +4139,29 @@ fn walk_svg(
     }
     let eff = svg_space(doc, styled, id, parent_t, || {
         // A container's box is around what it paints.
+        let size = ["width", "height"].map(|name| percent(doc, id, name, "100%").to_bits());
+        if let Some(b) = ctx.boxes.borrow().get(&(id, size)) {
+            return *b;
+        }
         let bounds = || {
             let black = || {
                 ContextPaint { value: "black".into(), bbox: Rect::default(), space: UNIT }
             };
             let mut cmds = Vec::new();
+            #[cfg(test)]
+            MEASURED.set(MEASURED.get() + 1);
             if depth < SVG_USE_DEPTH_CAP {
                 let ctx = SvgCtx { context: Some([black(), black()].into()), ..ctx.clone() };
                 walk_svg_unclipped(
-                    doc, styled, fonts, images, id, tag, UNIT, &ctx, grads, depth + 8, &mut cmds,
+                    doc, styled, fonts, images, id, tag, UNIT, &ctx, grads, depth, &mut cmds,
                 );
             }
             svg_cmds_bounds(&cmds)
         };
-        build_geom(doc, styled, id).map(|g| geom_bbox(&g)).or_else(bounds).unwrap_or_default()
+        let shape = build_geom(doc, styled, id).map(|g| geom_bbox(&g));
+        let b = shape.or_else(bounds).unwrap_or_default();
+        ctx.boxes.borrow_mut().insert((id, size), b);
+        b
     });
     // E55-M3: `filter="url(#f)"` (feGaussianBlur) and `mask="url(#m)"` bracket the
     // WHOLE element (its clip-path + paint) in an offscreen layer. `mask`/`filter`
@@ -4704,10 +4734,7 @@ fn svg_space(
     bbox: impl FnOnce() -> Rect,
 ) -> [f32; 6] {
     let attr = doc.get_attribute(id, "transform");
-    let moved = |s: &&ComputedStyle| {
-        s.transform_declared || !s.transform.is_empty() || s.individual_transform.is_some()
-            || s.transform_origin_declared && attr.is_some()
-    };
+    let moved = |s: &&ComputedStyle| starfish_layout::moves_svg(s, attr.is_some());
     let Some(s) = styled.get(id).filter(moved) else { return effective_transform(parent, attr) };
     // CSS Transforms 1 §9: percentages, and the origin, are of this box.
     let bb = match s.space.as_ref().map_or(TransformBox::ViewBox, |s| s.transform_box) {
@@ -4732,22 +4759,8 @@ fn svg_space(
         }
         _ => bbox(),
     };
-    let (x, y) = match s.transform_origin_declared {
-        true => (s.transform_origin.0.resolve(bb.width), s.transform_origin.1.resolve(bb.height)),
-        false => (0.0, 0.0),
-    };
-    let at = (bb.x + x, bb.y + y);
-    let own = starfish_layout::transform_about(s, at, &bb).flattened();
-    let m = own.plane().map(|v| v as f32);
-    // (A picture has no depth: what `perspective()` does to it is left out.)
-    let p = to_transform(parent).pre_concat(to_transform([m[0], m[3], m[1], m[4], m[2], m[5]]));
-    let p = [p.sx, p.ky, p.kx, p.sy, p.tx, p.ty];
-    if s.transform_declared || !s.transform.is_empty() || attr.is_none() {
-        return p;
-    }
-    let [a, b, c, d, e, f] = effective_transform([1.0, 0.0, 0.0, 1.0, at.0, at.1], attr);
-    let (e, f) = (e - a * at.0 - c * at.1, f - b * at.0 - d * at.1);
-    let p = to_transform(p).pre_concat(to_transform([a, b, c, d, e, f]));
+    let own = starfish_layout::svg_transform(s, &bb, attr.map(parse_transform_attr));
+    let p = to_transform(parent).pre_concat(to_transform(own));
     [p.sx, p.ky, p.kx, p.sy, p.tx, p.ty]
 }
 
@@ -10247,6 +10260,26 @@ mod tests {
         // … or of the box around the shape.
         let own = format!("transform-box: fill-box; {center}");
         assert_eq!(at(rect, &own), Some([2.0, 0.0, 0.0, 2.0, -40.0, -30.0]));
+    }
+
+    // E148-M7
+    #[test]
+    fn a_container_is_measured_once() {
+        let css = "body{margin:0} svg{display:block} \
+            g{transform-box:fill-box;transform-origin:100% 0;transform:scale(2)}";
+        let shapes = |n: usize| {
+            let g = "<g><rect x='10' y='10' width='30' height='10'/>".repeat(n) + &"</g>".repeat(n);
+            MEASURED.set(0);
+            let cmds = list(&format!("<svg width='200' height='100'>{g}</svg>"), css);
+            cmds.into_iter().filter_map(|c| match c {
+                PaintCmd::SvgShape { transform, .. } => Some(transform),
+                _ => None,
+            }).collect::<Vec<_>>()
+        };
+        assert_eq!(shapes(1), [[2.0, 0.0, 0.0, 2.0, -40.0, -10.0]]);
+        // Also deeper than a `<use>` may go.
+        assert_eq!(shapes(40).len(), 40);
+        assert_eq!(MEASURED.get(), 40);
     }
 
     #[test]

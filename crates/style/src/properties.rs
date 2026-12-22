@@ -1980,9 +1980,6 @@ pub(crate) fn apply_declaration(
         "perspective" => {
             let distance = match comps {
                 _ if is_none_kw(comps) => Some(None),
-                // shortcut: a number is a length only as `-webkit-perspective`, whose
-                // name is lost here; keep it when a page has just the other one.
-                [Component::Number(v)] if *v >= 0.0 => Some(Some(*v)),
                 [c] => match comp_length_pct(c, em_basis, rem, vp) {
                     Some(LengthPct::Px(v)) if v >= 0.0 => Some(Some(v)),
                     _ => None,
@@ -4618,7 +4615,8 @@ fn parse_num(s: &str) -> Option<f32> {
     let plain = s.trim().parse::<f32>().ok().filter(|v| v.is_finite());
     // E148-M1: or a math function.
     let math = || starfish_css::serialize_specified_math(s.trim());
-    plain.or_else(|| math()?.strip_prefix("calc(")?.strip_suffix(')')?.parse().ok())
+    let of = |v: f32| if v.is_nan() { 0.0 } else { v }; // CSS Values 4 §10.9
+    plain.or_else(|| math()?.strip_prefix("calc(")?.strip_suffix(')')?.parse().ok().map(of))
 }
 
 // --- individual transform properties (E45-M1) ---

@@ -43,7 +43,7 @@ use std::path::{Path, PathBuf};
 
 use starfish_css::{FontSrc, Stylesheet};
 use starfish_dom::{char_to_utf16, utf16_to_char}; // E101-M3
-use starfish_layout::{Map, Place}; // E148-M2
+use starfish_layout::{in_inline, Map, Place}; // E148-M2
 use starfish_layout::{form_control_kind, input_display, layout, BoxKind, FontQuery, FormControl};
 use starfish_style::{
     style_tree_containers, style_tree_vp, BgImage, ComputedStyle, ContainerType, Content,
@@ -673,7 +673,7 @@ impl Space {
     // shortcut: rotated/skewed boxes map to their bounding box, and rounded
     // overflow clips / `clip-path` are ignored; hit-test the shapes if needed.
     fn rect(self, r: Rect) -> Option<Rect> {
-        let r = self.at.map().map_or(r, |m| m.rect(r));
+        let r = self.at.map().map_or(r, |m| m.seen(r));
         let Some(c) = self.clip else {
             return Some(r);
         };
@@ -684,8 +684,10 @@ impl Space {
     }
 
     /// The space `b` itself is painted in (its own `transform` applied).
-    fn of(self, b: &LayoutBox, styled: &StyledTree) -> Space {
-        self.opened(b, display::layer_transform(b, styled), styled)
+    fn of(self, b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Space {
+        let flat = self.at.space.is_some() && in_inline(b, styled, doc);
+        let from = if flat { Space { at: self.at.flat(), ..self } } else { self };
+        from.opened(b, display::layer_transform(b, styled), styled)
     }
 
     /// The same when `b` is moved by `m`.
@@ -695,11 +697,6 @@ impl Space {
             to.clip = Some(to.rect(r).unwrap_or_default());
         }
         to
-    }
-
-    /// The space of `b`'s content: its `overflow` clip and scroll offset.
-    fn inside(self, b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Space {
-        Space { at: self.at.inside(b, styled), ..self.entered(b, styled) }.scrolled(b, styled, doc)
     }
 
     /// Of what is inside of the `overflow` clip of `b`.

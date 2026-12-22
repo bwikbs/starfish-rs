@@ -919,19 +919,26 @@
 
   const IDENTITY = [1, 0, 0, 1, 0, 0];
   const isSvg = (e) => e instanceof g.SVGElement;
-  // The transform attribute as SMIL animates it now; E148-M4: a declared one wins.
-  // shortcut: percentages, and an origin other than in px, are left out.
+  // The transform attribute as SMIL animates it now; E148-M4: what a style adds to
+  // it, or has in its place.
   function ownTransform(e) {
-    const cs = g.getComputedStyle(e), css = cs.transform, at = native.animated(e, 'transform');
-    if (at == null && /^matrix/.test(css)) {
-      const v = css.slice(css.indexOf('(') + 1).split(',').map(parseFloat);
-      const m = v.length === 16 ? [0, 1, 4, 5, 12, 13].map((i) => v[i]) : v;
-      const at = cs.transformOrigin, px = /^\S+px \S+px/.test(at);
-      const o = px ? at.split(' ').map(parseFloat) : [0, 0];
-      return mul(mul([1, 0, 0, 1, o[0], o[1]], m), [1, 0, 0, 1, -o[0], -o[1]]);
-    }
-    const list = parseTransforms(at ?? e.getAttribute('transform')) || [];
-    return list.reduce((m, t) => mul(m, transformMatrix(t)), IDENTITY);
+    const animated = native.animated(e, 'transform');
+    const text = animated ?? e.getAttribute('transform');
+    const m = (parseTransforms(text) || []).reduce((m, t) => mul(m, transformMatrix(t)), IDENTITY);
+    const box = animated == null ? native.transform(e, text !== null) : null;
+    if (box === null) return m;
+    const of = box === 'ViewBox' ? viewport(e) : bboxOf(e) || [0, 0, 0, 0];
+    const [x, y, w, h] = of, cs = g.getComputedStyle(e);
+    const stroked = /^(Stroke|Border)Box$/.test(box) && cs.stroke !== 'none';
+    const line = stroked ? parseFloat(cs.strokeWidth) || 0 : 0, attr = text === null ? null : m;
+    return native.transform(e, attr, x - line / 2, y - line / 2, w + line, h + line);
+  }
+  // The box percentages of `e` are of.
+  function viewport(e) {
+    const p = e.parentElement && e.parentElement.closest('svg');
+    if (!p) return [0, 0, 0, 0];
+    const vb = parseRect(native.animated(p, 'viewBox') ?? p.getAttribute('viewBox'));
+    return [0, 0, ...(vb && vb.w > 0 && vb.h > 0 ? [vb.w, vb.h] : svgSize(p))];
   }
   // The content box of an outermost `<svg>` on the page: [x, y, w, h].
   function contentBox(e) {

@@ -27,8 +27,9 @@ mod rects;
 mod space; // E148-M1
 mod table;
 pub use pin::{pin, unpin}; // E108-M8
-pub use space::{invert3, lens, preserves_3d, Map, Place}; // E148-M1
-pub use rects::{transform_about, transform_matrix, transform_of, untransform, Rects}; // E108-M7
+pub use space::{moves_svg, svg_transform}; // E148-M4
+pub use space::{in_inline, invert3, lens, preserves_3d, Map, Place}; // E148-M1
+pub use rects::{transform_matrix, transform_of, untransform, Rects}; // E108-M7
 pub use table::BorderLine; // E108-M7
 mod tracks;
 
@@ -217,7 +218,7 @@ impl LayoutBox {
             }
             // E108-M6: a stuck box overflows from where it was (Chrome).
             let (sx, sy) = c.stuck;
-            let at = at.of(c, styled);
+            let at = at.of(c, styled, None);
             let m = at.map();
             let seen_at = |r: Rect| m.map_or(r, |m| m.rect(r));
             let b = seen_at(c.dimensions.border_box());

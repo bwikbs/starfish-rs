@@ -69,6 +69,7 @@ pub(crate) fn rasterize_rows_on(
     fonts: &FontDb,
     images: &ImageStore,
 ) -> Pixmap {
+    crate::perspective::begin();
     // Dimensions are clamped to a sane range by callers, so this normally
     // succeeds; fall back to a 1×1 pixmap rather than panicking on bad input.
     let mut base = Pixmap::new(width, height)
@@ -528,6 +529,36 @@ fn cmd_box(cmd: &PaintCmd) -> Option<[f32; 4]> {
     })
 }
 
+/// E148-M7: `cmd_box` of a text, measured.
+fn text_box(cmd: &PaintCmd, fonts: &FontDb) -> Option<[f32; 4]> {
+    let (PaintCmd::GlyphRun {
+        origin, text, font_size, weight, style, family, letter_spacing, word_spacing,
+        features, kerning, variations, ..
+    }
+    | PaintCmd::GlyphShadow {
+        origin, text, font_size, weight, style, family, letter_spacing, word_spacing,
+        features, kerning, variations, ..
+    }) = cmd
+    else {
+        return None;
+    };
+    let q = FontQuery {
+        family,
+        style: *style,
+        weight: *weight,
+        size: *font_size,
+        letter_spacing: *letter_spacing,
+        word_spacing: *word_spacing,
+        features,
+        kerning: *kerning,
+        variations,
+    };
+    let [left, top, right, bottom] = cmd_box(cmd)?;
+    // A glyph can reach an em past its place.
+    let far = origin.0 + fonts.advance_width(text, &q) + (origin.0 - left);
+    Some([left, top, right.min(far), bottom])
+}
+
 /// E108-M4: the commands of the group (E138-M6: of any kind) that starts `cmds`.
 fn group_len(cmds: &[PaintCmd]) -> usize {
     let mut depth = 1;
@@ -579,7 +610,7 @@ fn beyond_canvas(group: &[PaintCmd], m: &[f32; 6], canvas: Px, reach: i32) -> Op
     let invert = [invert.sx, invert.ky, invert.kx, invert.sy, invert.tx, invert.ty];
     let [l, t, r, b] = canvas.map(|v| v as f32);
     let seen = px_grow(map_px(&invert, l, t, r, b), reach);
-    let (drawn, reach) = drawn_px(group);
+    let (drawn, reach) = drawn_px(group, None);
     // 3px around, transparent: the layer's edge pixels are repeated.
     let need = px_grow(px_meet(px_grow(drawn, reach), seen), 3);
     // 5: those and the slack of `cmd_box` and `map_px`.
@@ -587,8 +618,9 @@ fn beyond_canvas(group: &[PaintCmd], m: &[f32; 6], canvas: Px, reach: i32) -> Op
     (!px_empty(need) && cut).then_some(need)
 }
 
-/// The area `group` draws in, and how much farther its filters go.
-pub(crate) fn drawn_px(group: &[PaintCmd]) -> (Px, i32) {
+/// The area `group` draws in, and how much farther its filters go. E148-M7: with
+/// `fonts` a text is as long as it is, not as it could be.
+pub(crate) fn drawn_px(group: &[PaintCmd], fonts: Option<&FontDb>) -> (Px, i32) {
     // Nested transforms and filters move it.
     let here = Map::Flat([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
     let (mut drawn, mut reach, mut at) = (PX_EMPTY, 0, vec![here]);
@@ -615,12 +647,12 @@ pub(crate) fn drawn_px(group: &[PaintCmd]) -> (Px, i32) {
                 let r = filter.region;
                 Some([r.x, r.y, r.x + r.width, r.y + r.height])
             }
-            other => cmd_box(other),
+            other => fonts.and_then(|f| text_box(other, f)).or_else(|| cmd_box(other)),
         };
         let Some([l, t, r, b]) = b.filter(|b| b[0] <= b[2]) else { continue };
         drawn = px_union(drawn, match top {
             Map::Flat(m) => map_px(&m, l, t, r, b),
-            m => rect_px(&m.rect(Rect { x: l, y: t, width: r - l, height: b - t })),
+            m => rect_px(&m.seen(Rect { x: l, y: t, width: r - l, height: b - t })),
         });
     }
     (drawn, reach)

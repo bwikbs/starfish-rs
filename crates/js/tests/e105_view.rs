@@ -276,3 +276,32 @@ fn boxes_in_space_are_where_they_are_seen() {
     // The front of the card is turned away; twice as far is half as large.
     assert_eq!(log, ["b,c 25 125 50  far", "150 75"]);
 }
+
+// E148-M7
+#[test]
+fn a_plane_past_the_eye_does_not_blow_up_the_page() {
+    let (_, log) = start(
+        "<div id=box style='position:relative;width:400px;height:300px;overflow:auto'>\
+         <div style='position:absolute;left:-200px;top:100px;width:800px;height:300px;\
+         transform:perspective(100px) rotateX(75deg)'></div></div>\
+         <script>console.log(box.scrollWidth, box.scrollHeight);</script>",
+    );
+    assert_eq!(log, ["1091 300"]);
+}
+
+#[test]
+fn a_box_between_ends_the_space_of_its_containing_block() {
+    let (_, log) = start(
+        "<div style='position:absolute;left:20px;top:20px;width:120px;height:80px;\
+         perspective:400px'><div id=card style='width:120px;height:80px;position:relative;\
+         transform-style:preserve-3d;transform:rotateY(50deg)'><div><div id=btn style='\
+         position:absolute;left:40px;top:20px;width:60px;height:30px;transform:translateZ(90px)'>\
+         </div></div></div></div>\
+         <script>\
+         const r = btn.getBoundingClientRect(), hit = [];\
+         for (let x = 0; x < 200; x++) if (document.elementFromPoint(x, 55) === btn) hit.push(x);\
+         console.log(r.left.toFixed(), r.right.toFixed(), hit[0], hit.at(-1));\
+         </script>",
+    );
+    assert_eq!(log, ["67 104 67 103"]);
+}

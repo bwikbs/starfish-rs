@@ -16,7 +16,7 @@ use std::rc::Rc;
 use boa_engine::{Context, JsNativeError, JsResult, JsValue};
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{
-    preserves_3d, transform_of, BoxKind, BoxStyleRef, DefaultMeasurer, Dimensions, LayoutBox, Map,
+    preserves_3d, transform_of, BoxKind, BoxStyleRef, DefaultMeasurer, Dimensions, LayoutBox,
     Place, Rect, Rects,
     TextMeasurer,
 };
@@ -373,7 +373,7 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
         let (from, shares) = (out.len(), preserves_3d(b, styled));
         let mut hit = own;
         if transform_of(b, styled).is_some() || own.place.space.is_some() {
-            hit.place = own.place.of(b, styled);
+            hit.place = own.place.of(b, styled, Some(doc));
             let there = hit.place.back(page);
             let there = there.filter(|_| !own.at.0.is_nan() && !hit.place.hides(b, styled));
             // Nothing in it is there, but what turns in one space with it.
@@ -394,27 +394,23 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
         if element && seen && inside(b.dimensions().border_box()) {
             out.push((id, hit.near));
         }
+        let mut by = (0.0, 0.0);
         if !b.overflow(styled).visible() && b.kind() != BoxKind::LineBox {
-            let (x, y) = doc.scroll_offset(id);
+            by = doc.scroll_offset(id);
+            let (x, y) = by;
             // Nothing in it is out there, but what is not held by it.
             let cut = !inside(b.clip_edge(styled)); // E142-M1
             hit.at = if cut { (f32::NAN, f32::NAN) } else { (at.0 + x, at.1 + y) };
-            hit.place = hit.place.inside(b, styled);
-            if (x, y) != (0.0, 0.0) {
-                hit.place = hit.place.moved(Map::Flat([1.0, 0.0, 0.0, 1.0, -x, -y]));
-            }
-        } else {
-            hit.place = hit.place.inside(b, styled);
         }
-        hit.shared = shares || own.shared && !matches!(b.style, BoxStyleRef::Node(_));
-        outer[0] = hit;
+        let places = hit.place.within(outer.map(|h| h.place), b, styled, by);
+        let element = matches!(b.style, BoxStyleRef::Node(_));
+        hit.shared = shares || own.shared && !element;
         let (absolute, fixed) = b.holds(styled);
-        if absolute {
-            outer[1] = hit;
+        outer[0] = hit;
+        for (h, holds) in outer[1..].iter_mut().zip([absolute, fixed]) {
+            *h = if holds { hit } else { Hit { shared: h.shared && !element, ..*h } };
         }
-        if fixed {
-            outer[2] = hit;
-        }
+        outer.iter_mut().zip(places).for_each(|(h, p)| h.place = p);
         b.children().iter().for_each(|c| walk(c, outer, page, doc, styled, out));
         // E148-M3: the nearest is the last one in what is one space.
         if shares && !own.shared {

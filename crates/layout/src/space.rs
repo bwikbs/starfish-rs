@@ -3,11 +3,12 @@
 //! scrollable overflow all ask here.
 
 use starfish_style::{from_2d, matrix4, mul4, perspective4, to_2d, translate4, TransformFn};
-use starfish_style::{ComputedStyle, Mat4, SpaceFn, StyledTree, IDENTITY4};
+use starfish_dom::Document;
+use starfish_style::{ComputedStyle, Display, Mat4, SpaceFn, StyledTree, IDENTITY4};
 
 use crate::boxtree::{BoxKind, BoxStyleRef, LayoutBox};
 use crate::dimensions::Rect;
-use crate::rects::{concat, transform_of, Matrix};
+use crate::rects::{concat, transform_about, transform_of, Matrix};
 
 /// Nearer to the eye than this (`w`, 1 being where the page is) nothing is seen.
 const NEAR: f64 = 1.0 / 1024.0;
@@ -110,20 +111,29 @@ impl Map {
         out
     }
 
-    /// The box around `r` as it is seen.
+    /// The box around what is seen of `r`; it can be without an end where `r` goes
+    /// past the eye.
+    pub fn seen(&self, r: Rect) -> Rect {
+        match self {
+            Map::Flat(m) => crate::rects::transformed(*m, r),
+            _ => around(self.outline(r).iter().map(|p| [p[0], p[1]])),
+        }
+    }
+
+    /// The box around the corners of `r`, for scripts and the scrollable overflow.
+    /// As in Chrome (not in CSS Transforms 2 §9) one behind the eye is where the
+    /// division puts it, on the other side, so this has an end.
     pub fn rect(&self, r: Rect) -> Rect {
         if let Map::Flat(m) = self {
             return crate::rects::transformed(*m, r);
         }
-        let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
-        for p in self.outline(r) {
-            (0..2).for_each(|i| (lo[i], hi[i]) = (lo[i].min(p[i]), hi[i].max(p[i])));
-        }
-        if lo[0] > hi[0] {
-            return Rect::default(); // all of it is behind the eye
-        }
-        let (x, y) = (lo[0] as f32, lo[1] as f32);
-        Rect { x, y, width: (hi[0] - lo[0]) as f32, height: (hi[1] - lo[1]) as f32 }
+        let (x, y) = (r.x + r.width, r.y + r.height);
+        let corners = [(r.x, r.y), (x, r.y), (x, y), (r.x, y)];
+        around(corners.into_iter().map(|(x, y)| {
+            let [x, y, _, w] = self.at(x, y);
+            let w = if w == 0.0 { 1.0 } else { w };
+            [x / w, y / w]
+        }))
     }
 
     /// The point of the box that is seen at `at`, and how near it is.
@@ -153,6 +163,19 @@ impl Map {
         let m = self.mat4();
         [m[0], m[4], m[12], m[1], m[5], m[13], m[3], m[7], m[15]]
     }
+}
+
+/// The box around some points; empty without any.
+fn around(points: impl Iterator<Item = [f64; 2]>) -> Rect {
+    let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+    for p in points {
+        (0..2).for_each(|i| (lo[i], hi[i]) = (lo[i].min(p[i]), hi[i].max(p[i])));
+    }
+    if lo[0] > hi[0] {
+        return Rect::default();
+    }
+    let (x, y) = (lo[0] as f32, lo[1] as f32);
+    Rect { x, y, width: (hi[0] - lo[0]) as f32, height: (hi[1] - lo[1]) as f32 }
 }
 
 /// The inverse of a 3 × 3 matrix, row by row; none when it flattens all.
@@ -189,6 +212,34 @@ pub(crate) fn in_space(style: &ComputedStyle, (x, y): (f32, f32), bb: &Rect) -> 
     Some(Map::of(&about((x, y, z), &m)))
 }
 
+/// E148-M4: whether the style `s` moves its SVG element, which has a `transform`
+/// attribute or not.
+pub fn moves_svg(s: &ComputedStyle, attr: bool) -> bool {
+    let own = s.transform_declared || !s.transform.is_empty() || s.individual_transform.is_some();
+    own || s.transform_origin_declared && attr
+}
+
+/// E148-M4: what an SVG element with the style `s` is moved by: its `transform`,
+/// declared or that of the attribute, and `translate`, `rotate` and `scale`, about
+/// its origin; percentages are of the box `bb`.
+pub fn svg_transform(s: &ComputedStyle, bb: &Rect, attr: Option<Matrix>) -> Matrix {
+    let (x, y) = match s.transform_origin_declared {
+        true => (s.transform_origin.0.resolve(bb.width), s.transform_origin.1.resolve(bb.height)),
+        false => (0.0, 0.0),
+    };
+    let (x, y) = (bb.x + x, bb.y + y);
+    // (A picture has no depth: what `perspective()` does to it is left out.)
+    let m = transform_about(s, (x, y), bb).flattened().plane().map(|v| v as f32);
+    let own = [m[0], m[3], m[1], m[4], m[2], m[5]];
+    match attr.filter(|_| !s.transform_declared && s.transform.is_empty()) {
+        None => own,
+        Some(attr) => {
+            let by = |x, y| [1.0, 0.0, 0.0, 1.0, x, y];
+            concat(own, concat(concat(by(x, y), attr), by(-x, -y)))
+        }
+    }
+}
+
 /// `m` about a point.
 fn about((x, y, z): (f32, f32, f32), m: &Mat4) -> Mat4 {
     mul4(&mul4(&translate4(x, y, z), m), &translate4(-x, -y, -z))
@@ -199,6 +250,21 @@ fn of_element(b: &LayoutBox) -> bool {
     use BoxKind::{AnonymousBlock, InlineBox, LineBox, TextRun};
     !matches!(b.style, BoxStyleRef::Anonymous(_))
         && !matches!(b.kind, LineBox | AnonymousBlock | TextRun | InlineBox)
+}
+
+/// `b` is the box of an element: an inline one is no box to transform, but stands
+/// between those around and in it.
+fn has_element(b: &LayoutBox) -> bool {
+    of_element(b) || b.kind == BoxKind::InlineBox && !matches!(b.style, BoxStyleRef::Anonymous(_))
+}
+
+/// The parent of `b` is an inline element, so `b` is not in the space of the block
+/// around that: `perspective` and `preserve-3d` are for children only.
+pub fn in_inline(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> bool {
+    let BoxStyleRef::Node(n) = b.style else { return false };
+    let up = std::iter::successors(doc.parent(n), |&n| doc.parent(n));
+    let mut shown = up.filter_map(|n| styled.get(n)).filter(|s| s.display != Display::Contents);
+    shown.next().is_some_and(|s| s.display == Display::Inline)
 }
 
 /// What is directly in `b` is in one space with it.
@@ -246,6 +312,35 @@ impl Place {
         self.space.map_or(Some((at, 0.0)), |m| m.back(at))
     }
 
+    /// Of what is seen on the plane of the box, without what is around it in space.
+    /// What is in another box in between is there: a child has the space of its
+    /// parent, not of its containing block.
+    pub fn flat(self) -> Place {
+        Place { plane: self.map(), space: None }
+    }
+
+    /// The places of what is in `b`, which is at `self` and scrolled by `by`: in the
+    /// flow, absolutely positioned and fixed; `around`: those around `b`.
+    pub fn within(
+        self,
+        around: [Place; 3],
+        b: &LayoutBox,
+        styled: &StyledTree,
+        by: (f32, f32),
+    ) -> [Place; 3] {
+        let mut inner = self.inside(b, styled);
+        if by != (0.0, 0.0) {
+            inner = inner.moved(Map::Flat([1.0, 0.0, 0.0, 1.0, -by.0, -by.1]));
+        }
+        let outer = |p: Place| if has_element(b) { p.flat() } else { p };
+        let (absolute, fixed) = b.holds(styled);
+        [
+            inner,
+            if absolute { inner } else { outer(around[1]) },
+            if fixed { inner } else { outer(around[2]) },
+        ]
+    }
+
     /// Of what `m` moves in it.
     pub fn moved(self, m: Map) -> Place {
         match self.space {
@@ -261,14 +356,19 @@ impl Place {
         if preserves_3d(b, styled) {
             return Place { space: then(self.space, lens), ..self };
         }
-        if self.space.is_none() && lens.is_none() || !of_element(b) {
+        if self.space.is_none() && lens.is_none() || !has_element(b) {
             return self;
         }
         Place { plane: self.map(), space: lens }
     }
 
     /// Of the box `b` in it.
-    pub fn of(self, b: &LayoutBox, styled: &StyledTree) -> Place {
+    // shortcut: without a `doc`, for the scrollable overflow, a block in an inline
+    // element is taken for a child of the block around that.
+    pub fn of(self, b: &LayoutBox, styled: &StyledTree, doc: Option<&Document>) -> Place {
+        if self.space.is_some() && doc.is_some_and(|d| in_inline(b, styled, d)) {
+            return self.flat().of(b, styled, None);
+        }
         transform_of(b, styled).map_or(self, |m| self.moved(m))
     }
 
@@ -301,5 +401,16 @@ mod tests {
         assert_eq!(Map::of(&side).back((0.0, 0.0)), None);
         let near = Map::of(&mul4(&perspective4(100.0), &translate4(0.0, 0.0, 150.0)));
         assert_eq!((near.outline(r), near.back((50.0, 50.0))), (Vec::new(), None));
+    }
+
+    #[test]
+    fn a_plane_past_the_eye_has_a_box_with_an_end() {
+        let turn = SpaceFn::Rotate([1.0, 0.0, 0.0], 75f32.to_radians()).matrix((0.0, 0.0));
+        let m = Map::of(&about((400.0, 500.0, 0.0), &mul4(&perspective4(200.0), &turn)));
+        let r = Rect { x: -400.0, y: 200.0, width: 1600.0, height: 600.0 };
+        // As Chrome has it, and what is painted: down to the end of any window.
+        let b = m.rect(r);
+        assert_eq!(((b.x + b.width).round(), (b.y + b.height).round()), (2182.0, 468.0));
+        assert!(m.seen(r).height > 10_000.0);
     }
 }

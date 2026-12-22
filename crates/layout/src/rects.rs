@@ -9,7 +9,7 @@ use crate::boxtree::{is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::dimensions::{Dimensions, Rect};
 use crate::inline::style_line_metrics;
 use crate::measure::TextMeasurer;
-use crate::space::{in_space, lens, preserves_3d, Map}; // E148-M1
+use crate::space::{in_inline, in_space, lens, preserves_3d, Map}; // E148-M1
 
 /// `[a, b, c, d, e, f]`: the point (x, y) goes to (ax + cy + e, bx + dy + f).
 pub(crate) type Matrix = [f32; 6];
@@ -121,7 +121,12 @@ impl Rects<'_> {
         let inline = self.styled.get(id).is_some_and(|s| s.display == Display::Inline);
         self.walk(root, id, inline, (&mut out, &mut Position::Static));
         // E148-M3: at once through all that is around it.
-        out.into_iter().map(|(r, m)| m.map_or(r, |m| m.flattened().rect(r))).collect()
+        let seen = |(r, m): (Rect, Option<Map>)| {
+            let r = m.map_or(r, |m| m.flattened().rect(r));
+            // (As Chrome: one that goes on for ever is none.)
+            if (r.x + r.y + r.width + r.height).is_finite() { r } else { Rect::default() }
+        };
+        out.into_iter().map(seen).collect()
     }
 
     /// Add the rectangles of `id` in `b`. True: there are no others. `position`:
@@ -177,6 +182,11 @@ impl Rects<'_> {
         }
         if let Some(m) = transform_of(b, self.styled).filter(|_| self.seen && out.len() > from) {
             out[from..].iter_mut().for_each(|r| r.1 = Some(r.1.map_or(m, |n| m.then(&n))));
+        }
+        if out[from..].iter().any(|r| matches!(r.1, Some(Map::Deep(_))))
+            && in_inline(b, self.styled, self.doc)
+        {
+            out[from..].iter_mut().for_each(|r| r.1 = r.1.map(|m| m.flattened()));
         }
         if let Some(s) = b.own_style(self.styled).filter(|_| element && out.len() > from) {
             if *position == Position::Static && matches!(s.position, Position::Absolute | Position::Fixed) {

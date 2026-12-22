@@ -49,6 +49,18 @@ Outside of the list, reftests that failed at the baseline and are equal now:
   layer a whole number of times as large, as its nearest part needs, and each
   pixel takes the mean of what it covers there. So text is drawn at the size it
   is seen at.
+- **M7, what it costs**: a layer is as large as what is drawn (text is measured,
+  `raster::text_box`) and no larger than what is seen of it asks for; only its part
+  with ink is taken over. A plane in a plane is drawn through both matrices and not
+  on a layer in a layer (`shift::unnest`), unless a clip or an opacity is between
+  them: those layers get smaller past the fourth. After 64M pixels a picture gets
+  the rest of its planes roughly. The box of a `<g>` is measured once.
+- **M7, past the eye**: `Map::seen` is what is painted, which can be without an end;
+  `Map::rect`, for scripts and the scrollable overflow, divides each corner by its
+  `w` whatever its sign, as Chrome does, so it has one.
+- **M7, whose space** (`Place::within`, `in_inline`): a box is in the space of its
+  parent, not of its containing block. The painter, the walk for hits and
+  `elementsFromPoint` ask the same two functions.
 - **M3** (`layout/src/rects.rs`, `js/src/dom/geometry.rs`): a rectangle goes
   once through the product of the matrices around it, not from box to box (two
   turns inside each other gave too large a box). `elementsFromPoint` orders
@@ -71,6 +83,7 @@ Outside of the list, reftests that failed at the baseline and are equal now:
 | **E148-M3** | Geometry for scripts, hit testing, scrollable overflow. | `layout/src/{rects,lib}.rs`, `js/src/dom/geometry.rs` | `e105_view` | ✅ |
 | **E148-M4** | CSS transforms on SVG content; strict attributes; gradient percentages; `<switch>`. | `paint/src/{display,svg_path}.rs`, `js/src/dom/svg_dom.js` | `transform-box/*`, `svg-*-014` | ✅ |
 | **E148-M5** | Effects under a scale; sharp clips on whole pixels. | `paint/src/{shift,display}.rs` | `scale-transform-filtered-text` | ✅ |
+| **E148-M7** | Review: overflow past the eye, absolute boxes in space, bounded layers, `<g>` measured once, `getCTM` with percentages, unitless `-webkit-perspective`. | `layout/src/space.rs`, `paint/src/{perspective,shift,raster,display}.rs`, `js/src/dom/{geometry,svg}.rs`, `css/src/parser.rs` | unit tests that count layers and boxes, `e105_view` | ✅ |
 | **E148-M6** | Integration: every list against `tests/wpt/baseline/`; bench; HANDOFF. | docs | | |
 
 ## Left
@@ -84,8 +97,10 @@ Outside of the list, reftests that failed at the baseline and are equal now:
 - `translate`, `rotate` and `scale` with a third value are not mixed in it, and
   `perspective` is not animated: `animate.rs` belongs to Epic 139. Two lists with
   other functions are mixed matrix entry by matrix entry when one leaves the plane.
-- A box in an inline element is not a child of the block around it for the
-  painter, but the geometry of scripts gives it that block's `perspective`.
+- A block in an inline element gets the `perspective` of the block around that when
+  the scrollable overflow is measured (nowhere else).
+- Hundreds of `preserve-3d` boxes with a `perspective` in each other, on a page
+  that is 20000px high, take seconds: each plane covers most of the page.
 - Hit lists hold rectangles: a tilted box is hit in the box around it
   (`elementsFromPoint` is exact).
 - `filter: url()` under a scale (`filter-scale-001`, `filter-scaling-001`): the
@@ -93,8 +108,7 @@ Outside of the list, reftests that failed at the baseline and are equal now:
   only moved, too.
 - `transforms-skewX`, `-skewY`: the edge of a skewed box is a filtered pixel, not
   the exact coverage (54 levels off where 9 are allowed).
-- `getBoundingClientRect` of an SVG shape is empty, whatever moves it; `getCTM`
-  leaves out percentages. SMIL's `animateTransform` loses against a declared
+- `getBoundingClientRect` of an SVG shape is empty, whatever moves it. SMIL's `animateTransform` loses against a declared
   `transform`.
 - `transform-origin-valid`: a declared `left` is written back as `left`, not as
   `left center`. `-webkit-perspective: calc(1000)` is taken.

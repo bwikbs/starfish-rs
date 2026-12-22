@@ -2,7 +2,7 @@
 //! needs no layer: its content is drawn where and as large as it ends up, so it
 //! is sharp, and there even when it starts outside the page.
 
-use starfish_layout::Rect;
+use starfish_layout::{Map, Rect};
 use starfish_style::{ClipRadius, ClipShape, FilterFn}; // E148-M5
 use starfish_style::{GradientStop, GradientStopPos, LengthPct, RadialSize};
 
@@ -55,6 +55,82 @@ pub(crate) fn bake_transforms(cmds: &mut Vec<PaintCmd>) {
         }
         true
     });
+    unnest(cmds);
+}
+
+/// E148-M7: what is transformed in something in perspective is drawn on its own,
+/// through both matrices, and not on a layer in the layer of that. (A clip or an
+/// opacity between them still needs both.)
+fn unnest(cmds: &mut Vec<PaintCmd>) {
+    let reads_below = |c: &PaintCmd| match c {
+        PaintCmd::PushLayer { blend, .. } => *blend != Default::default(),
+        PaintCmd::ApplyBackdropFilter { .. } => true,
+        _ => false,
+    };
+    if !cmds.iter().any(|c| matches!(c, PaintCmd::PushPerspective { .. }))
+        || cmds.iter().any(reads_below)
+    {
+        return;
+    }
+    /// In one layer or clip: the transform that is open in the new list, the one
+    /// that should be, and those around that.
+    #[derive(Default)]
+    struct Level {
+        open: Option<Map>,
+        now: Option<Map>,
+        around: Vec<Option<Map>>,
+    }
+    let mut levels = vec![Level::default()];
+    let mut out = Vec::with_capacity(cmds.len());
+    for c in std::mem::take(cmds) {
+        let ends = matches!(
+            c,
+            PaintCmd::PopLayer | PaintCmd::PopBgGroup | PaintCmd::PopTextClip | PaintCmd::PopClip
+        );
+        if ends && levels.pop().is_some_and(|l| l.open.is_some()) {
+            out.push(PaintCmd::PopTransform);
+        }
+        if levels.is_empty() {
+            levels.push(Level::default());
+        }
+        let Some(l) = levels.last_mut() else { return };
+        let m = match &c {
+            PaintCmd::PushTransform { matrix } => Some(Map::Flat(*matrix)),
+            PaintCmd::PushPerspective { matrix } => Some(Map::of_plane(&matrix.map(f64::from))),
+            _ => None,
+        };
+        if let Some(m) = m {
+            l.around.push(l.now);
+            l.now = Some(l.now.map_or(m, |n| n.then(&m)));
+            continue;
+        }
+        if matches!(c, PaintCmd::PopTransform) {
+            l.now = l.around.pop().flatten();
+            continue;
+        }
+        if !ends && l.open != l.now {
+            out.extend(l.open.map(|_| PaintCmd::PopTransform));
+            out.extend(l.now.map(PaintCmd::through));
+            l.open = l.now;
+        }
+        let starts = matches!(
+            c,
+            PaintCmd::PushLayer { .. }
+                | PaintCmd::PushBgGroup
+                | PaintCmd::PushTextClip { .. }
+                | PaintCmd::PushClip { .. }
+                | PaintCmd::PushClipPath { .. }
+                | PaintCmd::PushSvgClip { .. }
+                | PaintCmd::PushSvgMask { .. }
+                | PaintCmd::PushSvgFilter { .. }
+        );
+        out.push(c);
+        if starts {
+            levels.push(Level::default());
+        }
+    }
+    out.extend(levels[0].open.map(|_| PaintCmd::PopTransform));
+    *cmds = out;
 }
 
 #[derive(Clone, Copy, PartialEq)]
