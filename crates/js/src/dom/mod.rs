@@ -42,6 +42,7 @@ pub(crate) mod report;
 pub(crate) mod html;
 pub(crate) mod interfaces; // E107-M4
 pub(crate) mod message; // E99-M4
+pub(crate) mod media; // E143-M2
 mod members; // E107-M4
 mod options; // E114-M1
 mod svg; // E117-M1
