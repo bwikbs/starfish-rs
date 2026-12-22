@@ -65,7 +65,7 @@ Measured before the work, at 8866dd1ae: 59 tests of these directories fail.
 | **E134-M5** | `text-indent` in `rtl`; all word separators. | `inline.rs`, `measure.rs`, `font.rs` | `text-indent-*`, `word-spacing-*` | ✅ |
 | **E134-M6** | Alignment of balanced lines. | `inline.rs` | `text-wrap-balance-align-001` | ✅ |
 | **E134-M7** | Line break after `<pre>`; `&Tab;`, `&NewLine;`. | `html/src/tree_builder.rs`, `entities.rs` | `white-space-zero-fontsize-001`, `white-space-nowrap-011` | ✅ |
-| **E134-M8** | Integration: every list against `tests/wpt/baseline/`; bench; HANDOFF. | docs | no loss | |
+| **E134-M8** | Integration: every list against `tests/wpt/baseline/`; bench; HANDOFF. | docs | `docs/WPT.md`, Epic 133–138 | ✅ |
 
 ## Left
 
@@ -103,3 +103,13 @@ traced in the code.
   `white-space-pre-wrap-justify-002` (the space that is stretched among
   several preserved ones).
 - `css/css-text/text-spacing-trim`: trims single characters; its own epic.
+
+## Results (M8)
+
+- `docs/WPT.md`, Epic 133–138: `css_css-text`, `css_css-text-decor`,
+  `css_CSS2` reftests. `text-indent-rtl-002`, lost at M5, passes with Epic 133.
+
+## Found and fixed during the integration
+
+- `tr-Cyrl` is Turkish in another script: the rules of the dotless i are
+  not for it.

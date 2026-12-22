@@ -40,6 +40,66 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 133–138 — every list (2026-12-22, release, `--jobs 6`)
+
+Six areas worked on at once: floats and static positions, inline text,
+sizing, selectors and shadow trees, SVG, painting effects
+(`docs/ROADMAP-epic133.md` to `-epic138.md`), one run for all. Every
+crashtest, testharness, testdriver and reftest list run; eight lists again
+with the fixes of the integration. The 40 that changed are copied into
+`tests/wpt/baseline/` (some tests are in two lists):
+
+| List | Kind | Tests |
+|---|---|---|
+| `css_CSS2` | reftest | 2781 → 2848 / 2936 |
+| `css_compositing` | reftest | 17 → 19 / 21 |
+| `css_css-align` | reftest | 9 → 10 / 14 |
+| `css_css-backgrounds` | reftest | 298 → 306 / 321 |
+| `css_css-borders` | reftest | 20 → 21 / 23 |
+| `css_css-break` | reftest | 20 → 21 / 34 |
+| `css_css-color` | reftest | 133 → 134 / 139 |
+| `css_css-display` | reftest | 79 → 88 / 93 |
+| `css_css-flexbox` | reftest | 487 → 499 / 517 |
+| `css_css-grid` | reftest | 177 → 189 / 222 |
+| `css_css-masking` | reftest | 153 → 161 / 174 |
+| `css_css-namespaces` | reftest | 3 → 8 / 8 |
+| `css_css-nesting` | reftest | 4 → 5 / 7 |
+| `css_css-overflow` | reftest | 116 → 120 / 137 |
+| `css_css-position` | reftest | 83 → 95 / 108 |
+| `css_css-pseudo` | reftest | 79 → 80 / 96 |
+| `css_css-ruby` | reftest | 29 → 28 / 37 |
+| `css_css-shadow` | reftest | 30 → 44 / 48 |
+| `css_css-sizing` | reftest | 265 → 280 / 288 |
+| `css_css-tables` | reftest | 75 → 76 / 82 |
+| `css_css-text-decor` | reftest | 63 → 72 / 78 |
+| `css_css-text` | reftest | 460 → 479 / 607 |
+| `css_css-values` | reftest | 57 → 58 / 69 |
+| `css_css-will-change` | reftest | 10 → 11 / 12 |
+| `css_css-writing-modes` | reftest | 45 → 53 / 67 |
+| `css_filter-effects` | reftest | 110 → 122 / 131 |
+| `css_mediaqueries` | reftest | 7 → 8 / 8 |
+| `css_selectors` | reftest | 65 → 79 / 81 |
+| `html` | reftest | 394 → 397 / 471 |
+| `mathml` | reftest | 94 → 96 / 99 |
+| `svg` | reftest | 95 → 150 / 177 |
+| `svg_animations` | reftest | 5 → 7 / 16 |
+| `editing` | testdriver | 127 → 127 / 463; subtests 6446 → 6458 |
+| `css_css-flexbox-1_dev_basic` | testharness | 69 → 70 / 71; subtests 69 → 70 |
+| `css_css-flexbox` | testharness | 76 → 77 / 88; subtests 203 → 204 |
+| `css_css-sizing` | testharness | 23 → 24 / 30; subtests 96 → 99 |
+| `css_css21_dev_basic` | testharness | 34 → 35 / 37; subtests 42 → 43 |
+| `css_shadow_basic` | testharness | 15 → 18 / 22; subtests 21 → 25 |
+| `html_basic` | testharness | 355 → 356 / 566; subtests 2882 → 2890 |
+| `svg_animations` | testharness | 182 → 183 / 273; subtests 192 → 193 |
+
+Lost, 3:
+
+- `css-ruby/empty-ruby-text-container-float`: `<rtc>` is laid out in the
+  ruby base, where its float counts in the width since E133-M6.
+- `svg/shapes/reftests/pathlength-004b`: `<script href>` in SVG is not
+  loaded, so its script does not run; `pathLength` was ignored on both sides.
+- `svg/painting/marker-005`: 21 pixels of anti-aliasing.
+
 ## Epic 131, 132 — every list (2026-12-22, release, `--jobs 6`)
 
 Anonymous inline tables and static positions in flex and grid containers

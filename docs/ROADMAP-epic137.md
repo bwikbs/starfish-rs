@@ -63,7 +63,7 @@ SVG in them became equal.
 | **E137-M3** | Markers of SVG 2; `paint-order: markers`. | `paint/src/{display,svg_path}.rs` | `marker*` | ✅ |
 | **E137-M4** | `context-fill`, `context-stroke`. | `paint/src/display.rs` | `paint-context-*` | ✅ |
 | **E137-M5** | Inherited `fill-opacity`, `fill-rule`, `text-anchor`; `color`, `display` attributes. | `paint/src/display.rs`, `style/src/{svg,hints}.rs` | `use-symbol-display-none`, `currentColor-override-*` | ✅ |
-| | | | | |
+| **E137-M6** | Integration: every list against `tests/wpt/baseline/`; bench; HANDOFF. | docs | `docs/WPT.md`, Epic 133–138 | ✅ |
 
 ## Left
 
@@ -85,3 +85,15 @@ SVG in them became equal.
   and `getComputedStyle` does not see those of a sheet.
 - `clip-path`, `mask` and `filter` on an SVG element still come from the
   attribute or `style=""` alone.
+
+## Results (M6)
+
+- `docs/WPT.md`, Epic 133–138: `svg` reftests 95 → 150 / 177. Lost:
+  `pathlength-004b`, `marker-005` (see there).
+- About 3 µs more a shape (`docs/BENCH.md`).
+
+## Found and fixed during the integration
+
+- A path with a fill and no area (a line without a stroke) was painted.
+- The UA sheet's `[hidden]` took SVG elements away, too; it is for HTML ones.
+- An animation of `display` from the value underneath began as `none`.

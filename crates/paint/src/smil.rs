@@ -1391,7 +1391,12 @@ fn base_value(doc: &Document, target: NodeId, name: &str, css: bool) -> String {
                 "flood-opacity",
                 "stroke-width",
             ];
-            if one.contains(&name) { "1" } else { "" }.to_string()
+            match name {
+                "display" => "inline", // E137-M5
+                _ if one.contains(&name) => "1",
+                _ => "",
+            }
+            .to_string()
         })
 }
 
@@ -1514,6 +1519,16 @@ mod e100_tests {
 
     fn close(a: f64, b: f64) -> bool {
         (a - b).abs() < 1e-6
+    }
+
+    /// E137-M5: `display` is `inline` before a `to` animation's half.
+    #[test]
+    fn display_animates_from_inline() {
+        let doc = starfish_html::parse(
+            "<svg><rect><animate attributeName=display to=none dur=4s /></rect></svg>",
+        );
+        let at = |t| sample(&doc, t).unwrap()[0].value.clone();
+        assert_eq!((at(1.0), at(3.0)), ("inline".into(), "none".into()));
     }
 
     #[test]

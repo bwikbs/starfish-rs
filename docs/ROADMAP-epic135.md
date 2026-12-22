@@ -53,7 +53,7 @@ already passing at the E132-M2 binary.
 | **E135-M3** | Content keywords limit a height. | `block.rs` | `block-size-with-min-or-max-content-*` | ✅ |
 | **E135-M4** | Replaced percentages in intrinsic widths. | `intrinsic.rs`, `cache.rs`, `block.rs`, `inline.rs`, `table.rs`, `flex.rs` | `intrinsic-percent-replaced-*` | ✅ |
 | **E135-M5** | Flex base size of a replaced item. | `flex.rs` | `flex-aspect-ratio-img-*` | ✅ |
-| **E135-M6** | Integration: every list against `tests/wpt/baseline/`; bench; HANDOFF. | docs | no loss | |
+| **E135-M6** | Integration: every list against `tests/wpt/baseline/`; bench; HANDOFF. | docs | `docs/WPT.md`, Epic 133–138 | ✅ |
 
 ## Left
 
@@ -74,3 +74,8 @@ already passing at the E132-M2 binary.
 - `table-item-flex-percentage-min-width`: a table as a flex item with a
   percentage `min-width` is far too wide; probably the probe width again.
 - The other failures are one cause each, not studied further.
+
+## Results (M6)
+
+- `docs/WPT.md`, Epic 133–138: `css_css-sizing`, `css_css-flexbox`,
+  `css_css-grid`, `css_CSS2` reftests; no loss.

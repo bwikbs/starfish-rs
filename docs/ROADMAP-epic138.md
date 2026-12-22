@@ -69,7 +69,7 @@ of `starfish wpt`.
 | **E138-M8** | `scrollbar-gutter` with overlay scrollbars. | `block.rs` | `scrollbar-gutter-*` | ✅ |
 | **E138-M9** | Backdrop filters cut by corners and clips. | `display.rs`, `raster.rs` | `backdrop-filter-plus-mask` (not in the lists) | ✅ |
 | **E138-M10** | `clip-path` in keyframes: two shapes of one kind, or `path()` and `shape()`, are mixed. | `interpolate.rs`, `raster.rs` | `clip-path-*-interpolation-*` | ✅ |
-| | | | | |
+| **E138-M11** | Integration: every list against `tests/wpt/baseline/`; bench; HANDOFF. | docs | `docs/WPT.md`, Epic 133–138 | ✅ |
 
 ## Left
 
@@ -92,3 +92,11 @@ of `starfish wpt`.
 - `<clipPath>` with `<text>`, `<use>` or a `clip-path` of its own.
 - An animation of `opacity` that is in effect makes no Backdrop Root; only
   `will-change` does.
+
+## Results (M11)
+
+- `docs/WPT.md`, Epic 133–138: `css_filter-effects`, `css_css-masking`,
+  `css_css-backgrounds`, `css_css-overflow` reftests; no loss.
+- With M10, `clip-path` animations that a script cancels or seeks (not in the
+  lists) show their first frame: the clock of the page does not follow the
+  script when it is rendered. They were right before by ignoring keyframes.

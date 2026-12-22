@@ -419,8 +419,10 @@ pub fn transform_node_text(doc: &Document, styled: &StyledTree, id: NodeId, s: &
 }
 
 fn transform_run(s: &str, tt: TextTransform, lang: &str, in_word: bool) -> String {
-    let lang = lang.split('-').next().unwrap_or("");
-    let turkic = lang.eq_ignore_ascii_case("tr") || lang.eq_ignore_ascii_case("az");
+    // Not in a script other than theirs: `tr-Cyrl` (CSS Text 3, appendix E).
+    let mut tags = lang.split('-');
+    let turkic = tags.next().is_some_and(|l| ["tr", "az"].iter().any(|t| l.eq_ignore_ascii_case(t)))
+        && tags.next().is_none_or(|t| t.len() != 4 || t.eq_ignore_ascii_case("latn"));
     match tt {
         TextTransform::None => s.to_string(),
         TextTransform::Uppercase if turkic => s.replace('i', "\u{130}").to_uppercase(),
@@ -1923,6 +1925,7 @@ mod tests {
         assert_eq!(transform_text("iı", TextTransform::Uppercase, "tr"), "İI");
         assert_eq!(transform_text("İI\u{307}I", TextTransform::Lowercase, "az-Latn"), "iiı");
         assert_eq!(transform_text("ix", TextTransform::Capitalize, "TR"), "İx");
+        assert_eq!(transform_text("I", TextTransform::Lowercase, "tr-Cyrl"), "i");
     }
 
     #[test]

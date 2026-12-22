@@ -1,133 +1,133 @@
 [
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/abspos-auto-sizing-fit-content-percentage-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/abspos-auto-sizing-fit-content-percentage-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/abspos-auto-sizing-fit-content-percentage-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/abspos-auto-sizing-fit-content-percentage-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/abspos-auto-sizing-fit-content-percentage-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/abspos-auto-sizing-fit-content-percentage-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/abspos-auto-sizing-fit-content-percentage-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/abspos-auto-sizing-fit-content-percentage-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/abspos-stretch-indefinite-cb.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-011.html"
@@ -148,126 +148,126 @@
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/auto-margins-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-013.html"
@@ -288,196 +288,196 @@
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-023.html"
   },
   {
     "kind": "reftest",
-    "ms": 134,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-024.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-025.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-026.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-027.html"
   },
   {
     "kind": "reftest",
-    "ms": 140,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-028.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-030.html"
   },
   {
     "kind": "reftest",
-    "ms": 121,
+    "ms": 156,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-031.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-032.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-033.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-034.html"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-035.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-036.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-037.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-038.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-039.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-040.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-041.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-042.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-043.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-044.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-045.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-046.html"
@@ -491,49 +491,49 @@
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-048.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-049.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-050.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-056.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-057.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-058.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-with-margin-collapsing-001.html"
@@ -547,63 +547,63 @@
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/fieldset-element-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/fieldset-element-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 40,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-008.html"
@@ -617,7 +617,7 @@
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-010.html"
@@ -631,77 +631,77 @@
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 40,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-023.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-025.html"
@@ -715,112 +715,112 @@
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-028.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-029.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-030.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-031.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-032.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-033.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-034.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-035.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-036.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-037.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-038.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-039.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 39,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-040.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 47,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-041.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-045.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-046.html"
@@ -834,49 +834,49 @@
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-048.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-049.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-050.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-051.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-052.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-053.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-054.html"
@@ -890,42 +890,42 @@
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 40,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-006.html"
@@ -939,231 +939,231 @@
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 38,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-026.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-028.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-029.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-030.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-031.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-032.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-033.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-034.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-035.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 40,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-036.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-037.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-038.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 46,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-039.html"
   },
   {
     "kind": "reftest",
-    "ms": 131,
+    "ms": 140,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-040.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 53,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-041.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-align-items-center.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 128,
+    "ms": 140,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-011.html"
@@ -1177,119 +1177,119 @@
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 38,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-023.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-024.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-025.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/percentage-resolution-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/percentage-resolution-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/percentage-resolution-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-001.html"
@@ -1303,364 +1303,364 @@
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 46,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 134,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-024.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-029.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-030.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 39,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-031.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-032.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-034.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 42,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-035.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-037.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-039.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-040.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-041.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-045.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-046.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-049.html"
   },
   {
     "kind": "reftest",
-    "ms": 216,
+    "ms": 138,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-dynamic-aspect-ratio.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 51,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/select-element-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 40,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/table-element-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/zero-or-infinity-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/zero-or-infinity-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/zero-or-infinity-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/zero-or-infinity-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 38,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/zero-or-infinity-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/zero-or-infinity-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/zero-or-infinity-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/zero-or-infinity-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/zero-or-infinity-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio/zero-or-infinity-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 39,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/aspect-ratio-percentage-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 38,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/auto-scrollbar-inside-stf-abspos.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/block-fit-content-as-initial.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
-    "outcome": "fail",
+    "ms": 41,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/block-size-with-min-or-max-content-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
-    "outcome": "fail",
+    "ms": 44,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/block-size-with-min-or-max-content-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
-    "outcome": "fail",
+    "ms": 47,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/block-size-with-min-or-max-content-4.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
-    "outcome": "fail",
+    "ms": 51,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/block-size-with-min-or-max-content-5.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
-    "outcome": "fail",
+    "ms": 52,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/block-size-with-min-or-max-content-6.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
-    "outcome": "fail",
+    "ms": 45,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/block-size-with-min-or-max-content-7.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/block-size-with-min-or-max-content-table-1b.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/border-box-and-max-content-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/border-box-and-max-content-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/border-box-and-max-content-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/box-sizing-border-box-004.xht"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-027.html"
   },
   {
     "kind": "reftest",
-    "ms": 285,
+    "ms": 233,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/dynamic-available-size-iframe.html"
   },
   {
     "kind": "reftest",
-    "ms": 185,
+    "ms": 139,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/dynamic-change-inline-size-003.html"
@@ -1674,56 +1674,56 @@
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/hori-block-size-small-or-larger-than-container-with-min-or-max-content-2a.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-fixed-width-with-max-content-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-fixed-width-with-min-content-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-height-abspos-percentage-child-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-height-abspos-percentage-child-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 38,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-height-abspos-percentage-child-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-height-abspos-percentage-child.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-height-fixedpos-percentage-child.html"
@@ -1737,175 +1737,175 @@
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-non-replaced-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-non-replaced-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
-    "outcome": "fail",
+    "ms": 46,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
-    "outcome": "fail",
+    "ms": 48,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
-    "outcome": "fail",
+    "ms": 41,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-012.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 56,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-013.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 54,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-014.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 45,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-015.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 68,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-016.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 51,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-025.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 56,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-027.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 56,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-032.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 138,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 139,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-003.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 155,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-004.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 119,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-005.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 130,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-006.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 144,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-007.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 122,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-009.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 120,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-010.html"
   },
   {
     "kind": "reftest",
     "ms": 41,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-size-min-content-box-sizing.html"
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-013.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 57,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-014.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 54,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-015.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 73,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-016.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 56,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-025.html"
   },
   {
     "kind": "reftest",
     "ms": 53,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-027.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 50,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-032.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 129,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 135,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 133,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 137,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 133,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 200,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 143,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 127,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-percent-replaced-dynamic-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 48,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-sizing/intrinsic-size-min-content-box-sizing.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/percentage-width-subpixels.tentative.html"
@@ -1919,98 +1919,98 @@
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/replaced-max-size-saturation.html"
   },
   {
     "kind": "reftest",
-    "ms": 63,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/replaced-max-width-with-height-fit-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/replaced-max-width-with-height-max-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/replaced-max-width-with-height-min-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-cross-origin-no-match-element.sub.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-cross-origin-not-embedded-sized.sub.html"
   },
   {
     "kind": "reftest",
-    "ms": 145,
+    "ms": 140,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-append.html"
   },
   {
     "kind": "reftest",
-    "ms": 137,
+    "ms": 174,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-name-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 144,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-meta-dynamic-write.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-meta-in-body.html"
   },
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-no-match-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-not-embedded-sized.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/stretch/flexbox-stretch-minimum-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-sizing/thin-element-render.html"

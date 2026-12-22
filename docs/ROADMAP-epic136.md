@@ -53,7 +53,7 @@ changed, by the milestone that did it.
 | **E136-M5** | `:required`, `:placeholder-shown` by type. | `matching.rs`, `ua.rs` | `selector-*-type-change-*` | ✅ |
 | **E136-M6** | Text over its own colour does not show. | `raster.rs` | `css-scoping-shadow-*` | ✅ |
 | **E136-M7** | The placeholder's grey is in the UA sheet. | `ua.rs` | `placeholder-excluded-properties` | ✅ |
-| | | | | |
+| **E136-M8** | Integration: every list against `tests/wpt/baseline/`; bench; HANDOFF. | docs | `docs/WPT.md`, Epic 133–138 | ✅ |
 
 ## Left
 
@@ -77,3 +77,9 @@ changed, by the milestone that did it.
   not take these properties.
 - Not done: `:host-context()`, namespaces in attribute selectors and in nested
   rules, the default namespace for subjects in `:has()` and `::slotted()`.
+
+## Results (M8)
+
+- `docs/WPT.md`, Epic 133–138: `css_css-shadow`, `css_selectors`,
+  `css_css-display`, `css_css-namespaces` reftests; no loss.
+- A page of 1600 rules renders as fast as before (`docs/BENCH.md`).

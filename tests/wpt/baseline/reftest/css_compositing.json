@@ -1,1 +1,149 @@
-[{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-blended-element-overflow-hidden-and-border-radius.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-blended-with-transform-and-perspective.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-blending-with-sibling.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-iframe-parent.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-iframe-sibling.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-image.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-intermediate-element-overflow-hidden-and-border-radius.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-mask.html"},{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-paragraph-background-image.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-paragraph.html"},{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-root-element-group.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-script.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-simple.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-stacking-context-creates-isolation.html"},{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-svg.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-video-sibling.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-video.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/root-element-blend-mode.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/root-element-filter.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/compositing/root-element-opacity-change.html"},{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/css/compositing/svg/mix-blend-mode-svg-rectangle.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 58,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-blended-element-overflow-hidden-and-border-radius.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 60,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-blended-with-transform-and-perspective.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 58,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-blending-with-sibling.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 63,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-iframe-parent.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 70,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-iframe-sibling.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 75,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-image.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 55,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-intermediate-element-overflow-hidden-and-border-radius.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 59,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-mask.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 53,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-paragraph-background-image.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 44,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-paragraph.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 43,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-root-element-group.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 194,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-script.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 48,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-simple.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 42,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-stacking-context-creates-isolation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 39,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-svg.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 57,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-video-sibling.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 47,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-video.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/root-element-blend-mode.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 120,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/root-element-filter.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 124,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/root-element-opacity-change.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 55,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/compositing/svg/mix-blend-mode-svg-rectangle.html"
+  }
+]

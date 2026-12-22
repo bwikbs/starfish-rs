@@ -215,7 +215,9 @@ pub(crate) fn attributes(doc: &Document, el: NodeId) -> Vec<(&str, Option<String
         n => a.value.contains("var(") && safe(&a.value) && takes(n),
     };
     let attrs = e.attrs.iter().filter(takes);
-    attrs.map(|a| (&*a.name, Some(a.value.clone()))).collect()
+    // `hidden` is of HTML elements only: undo the UA sheet's `[hidden]`.
+    let hidden = doc.get_attribute(el, "hidden").map(|_| ("display", Some("inline".into())));
+    hidden.into_iter().chain(attrs.map(|a| (&*a.name, Some(a.value.clone())))).collect()
 }
 
 #[cfg(test)]
@@ -260,6 +262,8 @@ mod tests {
         let get = |n| s.svg_property(n).cloned();
         assert_eq!((get("rx"), get("ry"), get("r")), (px(7.0), px(1.0), None));
         assert_eq!(s.width, Length::Px(7.0));
+        assert_eq!(rect("", "hidden").display, crate::Display::Inline);
+        assert_eq!(rect("", "hidden display='none'").display, crate::Display::None);
         let s = rect("rect { stroke-dasharray: calc(2 * 3px), 1em 5; stroke-width: 5% }", "");
         let get = |n| s.svg_property(n).cloned();
         assert_eq!(get("stroke-dasharray"), text("6px , 16px 5"));

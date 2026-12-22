@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 커밋: 이 문서를 갱신한 `E132-M2: …` 커밋.
-- **Epic 1–132 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 커밋: 이 문서를 갱신한 `E133..E138: integration …` 커밋.
+- **Epic 1–138 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -229,6 +229,18 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
   - Epic 132(`docs/ROADMAP-epic132.md`): flex·grid 컨테이너의 abs 자식 정적 위치를 콘텐츠 박스에서
     정렬(M1), `safe`/`unsafe` 정렬과 넘칠 때 `start`(M2). `css-grid` reftest 163→177/222, `css-flexbox`
     480→487/517. 우연히 통과하던 `grid-lanes` 1건 손실.
+  - Epic 133–138(에이전트 6개가 각자 worktree에서 병렬로 작업, 통합과 전체 WPT는 한 번에; 결과표는
+    `docs/WPT.md` "Epic 133–138"). 손실 3건(ruby float, `pathlength-004b`, `marker-005`).
+    - 133: float 옆 정적 위치, rtl 컨테이닝 블록, 줄·BFC 상자를 전체 높이로 float 옆에 배치, max-content에
+      float 합산. `css-position` reftest 83→95/108.
+    - 134: `text-transform`(titlecase·언어별), 폼 컨트롤 `text-align`, 장식선·강조점, `<pre>` 직후 개행.
+    - 135: 음수 크기·잘못된 `flex` 무효, grid `order`, `min/max-height`의 내용 크기 키워드, 퍼센트 replaced
+      내재 폭. `css-sizing` 265→280/288.
+    - 136: `:not()` 복합 목록, featureless host·`::slotted()::before`, `@namespace`, `display: contents`.
+      `selectors` 65→79/81, `css-shadow` 30→44/48.
+    - 137: SVG 속성을 캐스케이드에서(`style/src/svg.rs`), `textPath`·마커·`context-fill`. `svg` 95→150/177.
+    - 138: Backdrop Root, `clip-path: url()`/`shape()`와 애니메이션, `box-shadow`, 오버레이 스크롤바라
+      `scrollbar-gutter` 무효. `filter-effects` 110→122/131.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

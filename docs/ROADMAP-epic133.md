@@ -61,7 +61,7 @@ directories that failed at the last baseline; all 62 still did.
 | **E133-M4** | Boxes with their own flow beside floats. | `block.rs`, `boxtree.rs` | `floats-wrap-bfc-*`, `floats-wrap-top-below-bfc-*` | ✅ |
 | **E133-M5** | Lines beside floats. | `inline.rs` | `floats-wrap-top-below-inline-*` | ✅ |
 | **E133-M6** | Floats in max-content widths. | `intrinsic.rs` | `intrinsic-size-float-and-line` | ✅ |
-| **E133-M7** | Integration: every list against `tests/wpt/baseline/`; bench; HANDOFF. | docs | | |
+| **E133-M7** | Integration: every list against `tests/wpt/baseline/`; bench; HANDOFF. | docs | `docs/WPT.md`, Epic 133–138 | ✅ |
 
 ## Left
 
@@ -84,3 +84,9 @@ directories that failed at the last baseline; all 62 still did.
 - `css-ruby/empty-ruby-text-container-float` no longer passes: `<rtc>` is laid
   out in the ruby base, so a float in it now makes the base wider (M6). It needs
   annotation containers.
+
+## Results (M7)
+
+- `docs/WPT.md`, Epic 133–138: `css_CSS2` and `css_css-position` reftests.
+  Lost: `empty-ruby-text-container-float` (see there).
+- A page of 300 floats renders as fast as before (`docs/BENCH.md`).

@@ -297,6 +297,29 @@ px high); they are now as wide as their ratio makes them and the page is
 7,360 px high: the render time is raster of 20 times the page. Golden
 unchanged.
 
+## Six areas at once (Epic 133–138)
+
+2026-12-22, release, `bench --frames 10`, median render, three runs
+interleaved with the binary before the epics (`acc15058f`), ms, while a
+test run used 6 of the 22 cores. The first three are pages made for this
+(not in the tree): 300 floats beside text and `overflow: hidden` boxes;
+1600 rules with `:not()`, `:is()`, `>` over 1500 blocks; an SVG of 3000
+stroked circles and 3000 lines.
+
+| Page | before | after |
+|---|---|---|
+| 300 floats | 113–133 | 115–119 |
+| 1600 rules | 222–240 | 218–239 |
+| 6000 SVG shapes | 20–21 | 41–44 |
+| `docs/examples/e133.html` … `e136.html` | 0.7–1.3 | 0.7–2.4 |
+| `docs/examples/e137.html` | 1.9–2.0 | 5.3–10.3 |
+| `docs/examples/e138.html` | 31 | 38–46 |
+
+Floats and selectors cost what they did. SVG costs about 3 µs more a shape:
+its properties come from the cascade now, and a stroked circle is drawn as
+the path of arcs it stands for. The examples of Epics 137 and 138 show things
+that were not drawn before. Golden unchanged.
+
 ## Inline tables, static positions (Epic 131, 132)
 
 2026-12-22, release, `bench --frames 20`, three runs interleaved with the
