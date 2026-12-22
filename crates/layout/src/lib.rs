@@ -511,7 +511,7 @@ pub fn first_difference(a: &LayoutBox, b: &LayoutBox) -> Option<String> {
             b.style,
             b.text,
             b.dimensions,
-            b.subgrid_cols,
+            (&b.subgrid_cols, &b.subgrid_rows),
             b.initial_letter_scale,
             b.replaced_block,
             b.first_line,
@@ -7773,5 +7773,34 @@ mod tests {
         let css = "div{display:flex;width:100px} input,p{margin:0;width:100%}";
         let boxes = border_boxes(html, css, &["a", "b"]);
         assert_eq!((boxes[0].2, boxes[1].2), (50.0, 50.0));
+    }
+
+    #[test]
+    fn subgrid_items_size_the_tracks_of_the_grid() {
+        // E141-M3: `a` the first column and the second row of the grid, with
+        // the padding of the subgrid around it; `b` starts at the line `x`.
+        let html = "<div id=g><div id=s><p id=a></p><p id=b></p></div><p id=c></p></div>";
+        let css = "#g{display:inline-grid} p{margin:0} #c{grid-area:1/1;height:7px} \
+                   #s{display:grid;grid:subgrid/subgrid [] repeat(auto-fill,[x]);padding:5px;\
+                      grid-area:1/1/span 2/span 2;column-gap:10px} \
+                   #a{width:30px;height:20px;grid-row:2} #b{width:15px;height:9px;grid-area:1/x}";
+        let boxes = border_boxes(html, css, &["g", "s", "a", "b"]);
+        assert_eq!(boxes[0], (0.0, 0.0, 65.0, 39.0));
+        assert_eq!(boxes[1], boxes[0]);
+        assert_eq!(boxes[2], (5.0, 14.0, 30.0, 20.0));
+        assert_eq!(boxes[3], (45.0, 5.0, 15.0, 9.0));
+    }
+
+    #[test]
+    fn grid_with_direction_rtl_starts_at_the_right() {
+        // E141-M4: its columns, its items in them, and where an abs child is
+        // that has no insets; one with lines is in the area they name.
+        let html = "<div id=g><p id=a></p><p id=b></p><p id=c></p><p id=d></p></div>";
+        let css = "#g{display:grid;direction:rtl;grid:30px/50px 20px;position:relative} \
+                   p{margin:0;width:10px;height:10px} #c,#d{position:absolute} \
+                   #d{grid-column:2/3;left:0;align-self:last baseline}";
+        let boxes = border_boxes(html, css, &["a", "b", "c", "d"]);
+        let at: Vec<_> = boxes.iter().map(|b| (b.0, b.1)).collect();
+        assert_eq!(at, [(190.0, 0.0), (140.0, 0.0), (190.0, 0.0), (130.0, 20.0)]);
     }
 }

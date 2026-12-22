@@ -137,7 +137,9 @@ pub struct LayoutBox {
     /// E31-M3: when this box is a subgrid, the parent grid's spanned column
     /// widths injected before layout, and (E108-M6) the gap between them and
     /// the names of the lines. `None` for a normal box.
-    pub subgrid_cols: Option<(Vec<f32>, f32, Vec<(starfish_style::LineName, usize)>)>,
+    pub subgrid_cols: Option<crate::grid::SubTracks>,
+    /// E141-M3: the same of its rows.
+    pub subgrid_rows: Option<crate::grid::SubTracks>,
     /// E56-M2: `initial-letter` drop-cap multiplier for a `::first-letter` run —
     /// the run's font-size is scaled by this factor (≈ size in lines). `None` =
     /// normal first-letter run.
@@ -160,8 +162,13 @@ pub struct LayoutBox {
     pub oof_on_line: bool,
     /// E132-M1: an abs / fixed child of a flex or grid container: the size of
     /// the area its static position is aligned in (from its margin-box origin)
-    /// and where in it on each axis (0 start, 0.5 center, 1 end; whether `safe`).
-    pub static_align: Option<(f32, f32, [(f32, bool); 2])>,
+    /// and where in it on each axis (0 left / top, 0.5 center, 1 right / bottom;
+    /// E141-M4: when `safe`, the start edge, for one larger than the area).
+    pub static_align: Option<(f32, f32, [(f32, Option<f32>); 2])>,
+    /// E141-M4: an abs child of a grid with lines: the edges of its area from the
+    /// grid's content box, (left, right) then (top, bottom); `None`: the
+    /// padding edge.
+    pub(crate) grid_area: Option<[(Option<f32>, Option<f32>); 2]>,
     /// E116-M3: past a line's `text-overflow` ellipsis: laid out, not painted
     /// (nor hit or selected).
     pub ellipsis_hidden: bool,
@@ -262,12 +269,14 @@ impl LayoutBox {
             dimensions: Dimensions::default(),
             children: Vec::new(),
             subgrid_cols: None,
+            subgrid_rows: None,
             initial_letter_scale: None, // E56-M2
             replaced_block: false,      // E88-M5
             first_line: false,          // E115-M3
             split_edges: (false, false),
             oof_on_line: false, // E91-M3
             static_align: None, // E132-M1
+            grid_area: None,    // E141-M4
             ellipsis_hidden: false,
             source: None,
             cb_height: None,    // E92-M2
@@ -307,6 +316,7 @@ impl LayoutBox {
             text: self.text.clone(),
             children: children.iter().map(LayoutBox::fresh).collect(),
             subgrid_cols: self.subgrid_cols.clone(),
+            subgrid_rows: self.subgrid_rows.clone(),
             initial_letter_scale: self.initial_letter_scale,
             replaced_block: self.replaced_block,
             first_line: self.first_line,

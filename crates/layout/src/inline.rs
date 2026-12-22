@@ -3070,7 +3070,7 @@ pub(crate) fn layout_inline(
                             target.y += if item_i > 0 { line_height } else { 0.0 };
                         }
                         // E133-M1: in rtl its right edge is there.
-                        let end = (0.0, 0.0, [(1.0, false), (0.0, false)]);
+                        let end = (0.0, 0.0, [(1.0, None), (0.0, None)]);
                         sub.static_align = (rtl && !vertical).then_some(end);
                     } else {
                         target.y += y;

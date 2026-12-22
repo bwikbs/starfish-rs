@@ -1654,8 +1654,16 @@ pub(crate) fn apply_declaration(
         }
         "flex" => apply_flex_shorthand(style, comps, em_basis, rem, vp),
 
-        "row-gap" => set_len_no_auto(comps, em_basis, rem, vp, &mut style.row_gap),
-        "column-gap" => set_len_no_auto(comps, em_basis, rem, vp, &mut style.column_gap),
+        "row-gap" => {
+            if let Some(gap) = gap_of(comps, em_basis, rem, vp) {
+                style.row_gap = gap;
+            }
+        }
+        "column-gap" => {
+            if let Some(gap) = gap_of(comps, em_basis, rem, vp) {
+                style.column_gap = gap;
+            }
+        }
         "gap" => apply_gap_shorthand(style, comps, em_basis, rem, vp),
 
         // multi-column (E18-M2)
@@ -1754,13 +1762,6 @@ pub(crate) fn apply_declaration(
         },
 
         "grid-template-columns" => {
-            // E31-M3: `subgrid` adopts the parent grid's column tracks.
-            if let [Component::Keyword(k)] = comps {
-                if k.eq_ignore_ascii_case("subgrid") {
-                    style.subgrid_columns = true;
-                    return false;
-                }
-            }
             if let Some(list) = grid::track_list(comps, u) {
                 grid::set_columns(style, list);
             }
@@ -2458,6 +2459,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
                 grid_template_rows,
                 grid_template_rows_autorepeat,
                 grid_row_names,
+                subgrid_rows,
                 grid_masonry_rows
             )
         }
@@ -2485,6 +2487,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             grid_column_names,
             grid_template_areas,
             subgrid_columns,
+            subgrid_rows,
             grid_masonry_rows
         ),
         // E108-M7
@@ -2497,6 +2500,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             grid_column_names,
             grid_template_areas,
             subgrid_columns,
+            subgrid_rows,
             grid_masonry_rows,
             grid_auto_rows,
             grid_auto_columns,
@@ -5218,6 +5222,15 @@ fn align_items_of(comps: &[Component]) -> Option<AlignItems> {
             "baseline" => Some(AlignItems::Baseline),
             _ => None,
         },
+        // E141-M4
+        [Component::Keyword(k), Component::Keyword(b)] if b.eq_ignore_ascii_case("baseline") => {
+            match k.to_ascii_lowercase().as_str() {
+                "first" => Some(AlignItems::Baseline),
+                // shortcut: its fallback, the end; align last baselines when a page does.
+                "last" => Some(AlignItems::FlexEnd),
+                _ => None,
+            }
+        }
         _ => None,
     }
 }
@@ -5237,6 +5250,15 @@ fn align_self_of(comps: &[Component]) -> Option<AlignSelf> {
             "baseline" => Some(AlignSelf::Baseline),
             _ => None,
         },
+        // E141-M4
+        [Component::Keyword(k), Component::Keyword(b)] if b.eq_ignore_ascii_case("baseline") => {
+            match k.to_ascii_lowercase().as_str() {
+                "first" => Some(AlignSelf::Baseline),
+                // shortcut: its fallback, the end; align last baselines when a page does.
+                "last" => Some(AlignSelf::FlexEnd),
+                _ => None,
+            }
+        }
         _ => None,
     }
 }
@@ -5265,9 +5287,11 @@ fn single_number(comps: &[Component]) -> Option<f32> {
     }
 }
 
-fn set_len_no_auto(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport, slot: &mut Length) {
-    if let Some(l) = as_length_no_auto(comps, em_basis, rem, vp) {
-        *slot = l;
+/// One value of `gap`. E141-M3: `normal` is `Length::Auto`.
+fn gap_of(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
+    match comps {
+        [Component::Keyword(k)] if k.eq_ignore_ascii_case("normal") => Some(Length::Auto),
+        _ => as_length_no_auto(comps, em_basis, rem, vp),
     }
 }
 
@@ -5351,7 +5375,7 @@ fn apply_gap_shorthand(
 ) {
     let mut lens = Vec::with_capacity(2);
     for c in comps {
-        if let Some(l) = as_length_no_auto(std::slice::from_ref(c), em_basis, rem, vp) {
+        if let Some(l) = gap_of(std::slice::from_ref(c), em_basis, rem, vp) {
             lens.push(l);
         }
     }

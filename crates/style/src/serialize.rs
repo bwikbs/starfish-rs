@@ -585,7 +585,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "column-span" => kw(&c.column_span)?,
         "column-fill" => kw(&c.column_fill)?,
         "row-gap" | "column-gap" => match [&c.row_gap, &c.column_gap][(name == "column-gap") as usize] {
-            Length::Px(n) if *n == 0.0 => "normal".into(),
+            Length::Auto => "normal".into(),
             l => length(l),
         },
         "transform" => matrix(&c.transform, (w, h)),

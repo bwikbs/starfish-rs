@@ -447,19 +447,18 @@ pub(crate) fn layout_block_sized(
 /// container (Flexbox §4.1: its content box, `justify-content` and
 /// `align-self`) or of a grid area on its content edges (Grid §10.2:
 /// `justify-self` and `align-self`).
-// shortcut: in a grid only a child without `grid-row` / `grid-column` lines
-// (its area is the content box) is placed; a container in a vertical
-// writing mode leaves them at the start, `direction: rtl` does not flip the
-// inline axis and baselines align as start; upgrade when a page needs them.
+/// E141-M4: the alignment is on the axes of the container's writing mode, whose
+/// ends `direction: rtl` and `vertical-rl` put at the left. In a grid that is
+/// its containing block a child is in the area its lines name.
 fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTree) {
-    use starfish_style::{AlignItems, AlignSelf, FlexDirection, FlexWrap, GridLine, JustifyContent};
+    use starfish_style::{AlignItems, AlignSelf, FlexDirection, FlexWrap, JustifyContent};
     let flex = matches!(s.display, Display::Flex | Display::InlineFlex);
     let grid = matches!(s.display, Display::Grid | Display::InlineGrid);
-    if !(flex || grid) || s.writing_mode.is_vertical() {
+    if !(flex || grid) {
         return;
     }
     let d = b.dimensions;
-    let area = d.content;
+    let holds = b.holds(styled).0;
     let of = |own: AlignSelf, def: AlignItems| match (own, def) {
         (AlignSelf::FlexEnd, _) | (AlignSelf::Auto, AlignItems::FlexEnd) => (1.0, false),
         (AlignSelf::Center, _) | (AlignSelf::Auto, AlignItems::Center) => (0.5, false),
@@ -467,12 +466,14 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
         (AlignSelf::SafeCenter, _) | (AlignSelf::Auto, AlignItems::SafeCenter) => (0.5, true),
         _ => (0.0, false),
     };
+    let vertical = s.writing_mode.is_vertical();
+    let mirrored = [s.direction == Direction::Rtl, s.writing_mode == WritingMode::VerticalRl];
     for c in &mut b.children {
         let cs = style_of(styled, c);
-        let placed = !flex && (cs.grid_row != GridLine::AUTO || cs.grid_column != GridLine::AUTO);
-        if placed || !matches!(cs.position, Position::Absolute | Position::Fixed) {
+        if !matches!(cs.position, Position::Absolute | Position::Fixed) {
             continue;
         }
+        // On the inline axis, then on the block axis.
         let f = if flex {
             let main = match s.justify_content {
                 JustifyContent::FlexEnd => (1.0, false),
@@ -497,11 +498,31 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
         } else {
             [of(cs.justify_self, s.justify_items), of(cs.align_self, s.align_items)]
         };
+        let physical = |i: usize| {
+            let (at, safe) = f[i];
+            let start = f32::from(u8::from(mirrored[i]));
+            (if mirrored[i] { 1.0 - at } else { at }, safe.then_some(start))
+        };
+        let inline = usize::from(vertical);
+        let f = [physical(inline), physical(1 - inline)];
+        let area = c.grid_area.filter(|_| holds).map_or(d.content, |a| grid_area(&d, a));
         c.oof_on_line = true;
         c.dimensions = Dimensions::default();
         (c.dimensions.content.x, c.dimensions.content.y) = (area.x, area.y);
         c.static_align = Some((area.width, area.height, f));
     }
+}
+
+/// E141-M4: the area `edges` (`LayoutBox::grid_area`) of a grid sized `d`.
+fn grid_area(d: &Dimensions, [x, y]: [(Option<f32>, Option<f32>); 2]) -> Rect {
+    let pad = d.padding_box();
+    let span = |(start, end): (Option<f32>, Option<f32>), at: f32, from: f32, size: f32| {
+        let start = start.map_or(from, |v| at + v);
+        (start, (end.map_or(from + size, |v| at + v) - start).max(0.0))
+    };
+    let (x, width) = span(x, d.content.x, pad.x, pad.width);
+    let (y, height) = span(y, d.content.y, pad.y, pad.height);
+    Rect { x, y, width, height }
 }
 
 /// E133-M2: the part of `free` that goes to the left of a box with these
@@ -1122,7 +1143,7 @@ pub(crate) fn layout_block_children(
                 0.0
             };
             child.oof_on_line = true;
-            child.static_align = rtl.then_some((0.0, 0.0, [(1.0, false), (0.0, false)]));
+            child.static_align = rtl.then_some((0.0, 0.0, [(1.0, None), (0.0, None)]));
             child.dimensions = Dimensions::default();
             child.dimensions.content.x = left + x;
             child.dimensions.content.y = at;
@@ -1598,8 +1619,10 @@ pub(crate) fn layout_absolutes(
     let child_abs_cb = if holds_abs { own } else { abs_cb };
     let child_fixed_cb = if holds_fixed { Some(own) } else { fixed_cb };
     for c in &mut b.children {
+        let area = c.grid_area.filter(|_| holds_abs);
+        let cb = area.map_or(child_abs_cb, |a| (grid_area(&b.dimensions, a), own.1));
         let inner = layout_absolutes(
-            c, child_abs_cb, viewport, child_fixed_cb, styled, doc, m, images, cache, anchors,
+            c, cb, viewport, child_fixed_cb, styled, doc, m, images, cache, anchors,
         );
         (0..3).for_each(|i| reads[i] |= inner[i]);
     }
@@ -1634,7 +1657,10 @@ fn layout_abs_box(
     // E132-M1: aligned in its area once its size is known.
     let (area_w, area_h, aligned) = b.static_align.unwrap_or_default();
     // E132-M2: `safe` is `start` where the box overflows the area.
-    let shift = |free: f32, (f, safe): (f32, bool)| f * if safe { free.max(0.0) } else { free };
+    let shift = |free: f32, (f, safe): (f32, Option<f32>)| match safe {
+        Some(start) if free < 0.0 => free * start,
+        _ => free * f,
+    };
 
     // E71-M1: per-side `anchor()` insets, resolved against the referenced
     // anchor's border box (page space) and converted to insets relative to `cb`.

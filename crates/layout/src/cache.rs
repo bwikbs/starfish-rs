@@ -34,7 +34,7 @@ pub(crate) struct MeasureKey {
     cb_height: Option<u32>,
     /// E135-M4: the height the box is measured at.
     pub(crate) def_h: Option<u32>,
-    /// The parent grid gave it the column sizes, which are not in the key:
+    /// The parent grid gave it the track sizes, which are not in the key:
     /// good for one layout only.
     pub(crate) subgrid: bool,
 }
@@ -55,7 +55,7 @@ impl MeasureKey {
             width_bits: width.to_bits(),
             cb_height: b.cb_height.map(f32::to_bits),
             def_h: None,
-            subgrid: b.subgrid_cols.is_some(),
+            subgrid: b.subgrid_cols.is_some() || b.subgrid_rows.is_some(),
         })
     }
 }

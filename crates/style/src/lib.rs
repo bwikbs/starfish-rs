@@ -48,7 +48,7 @@ pub use computed::{
     ContentVisibility, Direction, Display, Easing, EmphasisMark, EmphasisShape,
     FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
     FontVariantLigatures, FontVariantNumeric, FontWeight, GradientStop, GradientStopPos,
-    AutoRepeatKind, GridAutoRepeat, GridLine,
+    AutoRepeatKind, GridAutoRepeat, GridLine, SubgridLines,
     GridPlacement, Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm,
     JustifyContent, Length, LengthPct,
     LineHeight, LinearGradient, ListStylePosition, ListStyleType, MaskComposite,
@@ -5278,7 +5278,7 @@ mod tests {
 
         let (doc3, t3) = style("<div>x</div>", "div { column-gap: 12px }");
         let d3 = t3.computed(find(&doc3, "div"));
-        assert_eq!(d3.row_gap, Length::Px(0.0));
+        assert_eq!(d3.row_gap, Length::Auto); // `normal`
         assert_eq!(d3.column_gap, Length::Px(12.0));
     }
 
@@ -6021,7 +6021,7 @@ mod tests {
         let p = t.computed(find(&doc, "p"));
         assert_eq!(p.flex_grow, 0.0);
         assert_eq!(p.align_items, AlignItems::Normal);
-        assert_eq!(p.row_gap, Length::Px(0.0));
+        assert_eq!(p.row_gap, Length::Auto);
         assert_ne!(p.display, Display::Flex);
     }
 

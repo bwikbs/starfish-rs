@@ -22,7 +22,7 @@ use crate::boxtree::{style_of, BoxKind, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
-use crate::grid::with_implicit;
+use crate::grid::{item_edges, sub_lines, with_implicit};
 use crate::measure::{ImageSource, TextMeasurer};
 use crate::tracks::{size_tracks, Room};
 
@@ -175,22 +175,49 @@ fn beside_floats(c: &LayoutBox, w: f32, styled: &StyledTree, floats: &mut f32) -
 /// E108-M4: the width the columns of grid container `b` need, and the gaps.
 // shortcut: `repeat(auto-fill)` is one column, the widest item's.
 fn grid_extent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree, at_min: bool) -> f32 {
-    let (mut spans, mut widths) = (Vec::new(), Vec::new());
-    for c in &b.children {
-        if let Some(w) = contribution(c, styled, at_min) {
-            spans.push(c.grid_cols.unwrap_or((0, 1)));
-            widths.push(w);
-        }
-    }
+    let mut needs = Vec::new();
+    let gap = resolve_or_zero(&s.column_gap, 0.0);
+    column_needs(b, styled, at_min, (0, usize::MAX), (gap, [0.0; 3]), &mut needs);
+    let (spans, widths): (Vec<_>, Vec<_>) = needs.into_iter().unzip();
     if s.grid_template_columns_autorepeat.is_some() {
         return widths.into_iter().fold(0.0, f32::max);
     }
     let cols = spans.iter().map(|s| s.1).fold(s.grid_template_columns.len(), usize::max);
     let list = with_implicit(&s.grid_template_columns, &s.grid_auto_columns, cols);
     let room = if at_min { Room::MinContent } else { Room::MaxContent(0.0) };
-    let gap = resolve_or_zero(&s.column_gap, 0.0);
     let sizes = size_tracks(&list, room, gap, &spans, &mut |i, _| widths[i], false);
     sizes.iter().sum::<f32>() + gap * cols.saturating_sub(1) as f32
+}
+
+/// The columns each item of grid container `b` is in, and its outer width.
+/// E141-M3: those of a subgrid in place of it, with what is around them there.
+/// `range`: the columns `b` itself is in; then its gap and what lies at its
+/// start, at its end and at its lines between them.
+fn column_needs(
+    b: &LayoutBox,
+    styled: &StyledTree,
+    at_min: bool,
+    range: (usize, usize),
+    (gap, edges): (f32, [f32; 3]),
+    out: &mut Vec<((usize, usize), f32)>,
+) {
+    for c in &b.children {
+        let (s, e) = c.grid_cols.map_or((0, 1), |(s, e)| (range.0 + s, range.0 + e));
+        let before = if s == range.0 { edges[0] } else { edges[2] };
+        let after = if e == range.1 { edges[1] } else { edges[2] };
+        let style = style_of(styled, c);
+        if c.grid_cols.is_some() && sub_lines(&style)[0].is_some() {
+            let own = item_edges(&style, 0.0)[0];
+            let inner = match &style.column_gap {
+                Length::Auto => gap,
+                l => resolve_or_zero(l, 0.0),
+            };
+            let edges = [before + own.0, after + own.1, (inner - gap) / 2.0];
+            column_needs(c, styled, at_min, (s, e), (inner, edges), out);
+        } else if let Some(w) = contribution(c, styled, at_min) {
+            out.push(((s, e), before + w + after));
+        }
+    }
 }
 
 /// The outer width one child adds, or `None` if it takes no part.
