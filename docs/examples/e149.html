@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Epic 149: fonts, colours, gradients, OffscreenCanvas</title>
+<style>
+  :root { color-scheme: light }
+  body { font: 16px/1.4 sans-serif; margin: 16px }
+  .caps { font-variant: small-caps }
+  .all { font-variant-caps: all-small-caps }
+  .plain { font-synthesis: none }
+  @font-face {
+    font-family: mixed; src: local("Liberation Serif"); unicode-range: U+30-39;
+    size-adjust: 150%;
+  }
+  .mixed { font-family: mixed, sans-serif }
+  .lean { font-style: oblique 25deg }
+  .row div { display: inline-block; width: 180px; height: 50px; margin: 0 8px 8px 0 }
+  .arc { background: linear-gradient(90deg in lch longer hue, red, blue) }
+  .dots { background: radial-gradient(circle, teal 40%, gold 40%) }
+  .single { background: linear-gradient(teal) }
+  .modern { background: linear-gradient(90deg, oklch(0.7 0.2 150), oklch(0.6 0.25 300)) }
+  .card { display: inline-block; padding: 8px 16px; margin-right: 8px;
+    background: light-dark(#eee, #222); color: light-dark(#222, #eee) }
+  .night { color-scheme: dark }
+  canvas { background: #f6f6f6 }
+</style>
+
+<p><span class="caps">Small Capitals</span>, <span class="all">All of Them</span>,
+  <i>slanted</i>, <i class="plain">not slanted</i>, <span class="lean">leaning</span>.</p>
+<p class="mixed">The digits 0123456789 are from another font, half as large again.</p>
+
+<div class="row">
+  <div class="arc"></div><div class="dots"></div><div class="single"></div><div class="modern"></div>
+</div>
+
+<p><span class="card">light-dark()</span><span class="card night">in a dark scheme</span></p>
+
+<canvas id="c" width="300" height="60"></canvas>
+<script>
+  const sprite = new OffscreenCanvas(40, 40), pen = sprite.getContext('2d');
+  pen.fillStyle = 'teal';
+  pen.arc(20, 20, 18, 0, 7);
+  pen.fill();
+  const bitmap = sprite.transferToImageBitmap();
+  const ctx = document.getElementById('c').getContext('2d');
+  for (let x = 10; x < 280; x += 50) ctx.drawImage(bitmap, x, 10);
+</script>

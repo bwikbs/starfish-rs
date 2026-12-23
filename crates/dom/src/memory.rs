@@ -28,7 +28,8 @@ impl MemoryReport for Document {
                 _ => {}
             }
         }
-        let ops = |v: &Vec<CanvasOp>| size_of::<(NodeId, Vec<CanvasOp>)>() + v.capacity() * size_of::<CanvasOp>();
+        let held = |v: &[CanvasOp]| v.iter().map(crate::canvas::weight).sum::<usize>();
+        let ops = |v: &Vec<CanvasOp>| size_of::<(NodeId, Vec<CanvasOp>)>() + held(v);
         let side = self.canvas_ops.values().map(ops).sum::<usize>()
             + self.shadow_roots.capacity() * size_of::<(NodeId, NodeId)>()
             + self.popover_open.capacity() * size_of::<NodeId>()

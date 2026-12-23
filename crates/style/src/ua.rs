@@ -44,7 +44,7 @@ rp   { display: none }
 
 /* E36-M2: a <dialog> is block when open, hidden otherwise; the global `hidden`
    attribute hides any element. An open dialog gets a bordered, padded box. */
-dialog { display: block; border: 2px solid #767676; padding: 16px; background: #fff }
+dialog { display: block; border: 2px solid #767676; padding: 16px }
 dialog:not([open]) { display: none }
 /* E108-M5: as Chrome's: centred across the page, a modal one in the window.
    shortcut: a modal dialog is not in a real top layer; z-index puts it above
@@ -60,7 +60,8 @@ dialog:modal { position: fixed; inset-block: 0; overflow: auto; z-index: 2147483
    (via showPopover/togglePopover, reflected by :popover-open). The open one
    gets a bordered, padded box; :popover-open outspecs [popover] so it wins. */
 [popover] { display: none }
-[popover]:popover-open { display: block; border: 1px solid #767676; padding: 8px; background: #fff;
+[popover]:popover-open { display: block; border: 1px solid #767676; padding: 8px;
+  background: Canvas;
   z-index: 2147483647 /* E142-M1: above what is contained, as a modal dialog */ }
 
 /* E39-M2: fieldset groups with a border + legend; datalist is not rendered. */
@@ -100,7 +101,7 @@ u, ins { text-decoration: underline }
 s, strike, del { text-decoration: line-through }
 /* `a[href]`, not `:any-link`: a pseudo-class here would turn the cascade
    cache off for every page. */
-a[href] { color: #0000ee; text-decoration: underline }
+a[href] { color: LinkText; text-decoration: underline }
 mark { background: yellow; color: black }
 small, sub, sup { font-size: smaller }
 big { font-size: larger }
@@ -111,6 +112,7 @@ thead, tbody, tfoot, tr { vertical-align: middle }
 td, th { vertical-align: inherit; padding: 1px }
 code, kbd, samp, tt, pre, listing, xmp, plaintext { font-family: monospace }
 pre, listing, xmp, plaintext { white-space: pre; margin: 1em 0 }
+video { object-fit: contain }
 blockquote, figure { margin: 1em 40px }
 dl     { margin: 1em 0 }
 dd     { margin-inline-start: 40px }
@@ -130,14 +132,15 @@ input:not([type]), input[type=""], input[type=text], input[type=search], input[t
 input[type=url], input[type=tel], input[type=password], input[type=number],
 input[type=date], input[type=time], input[type=month], input[type=week],
 input[type=datetime-local], textarea {
-  border: 2px solid #767676; padding: 1px 2px; background: white; color: black;
+  border: 2px solid #767676; padding: 1px 2px; background: Field; color: FieldText;
 }
 textarea { border-width: 1px; padding: 2px }
 input::placeholder, textarea::placeholder { color: #757575 } /* E136-M7 */
 button, input[type=button], input[type=submit], input[type=reset] {
-  border: 2px solid #767676; padding: 1px 6px; background: #e9e9ed; color: black; text-align: center; box-sizing: border-box;
+  border: 2px solid #767676; padding: 1px 6px; background: light-dark(#e9e9ed, #6b6b6b);
+  color: ButtonText; text-align: center; box-sizing: border-box;
 }
-select { border: 1px solid #767676; background: white; color: black; box-sizing: border-box }
+select { border: 1px solid #767676; background: Field; color: FieldText; box-sizing: border-box }
 select[multiple], select[size]:not([size="1"]):not([size="0"]) { vertical-align: text-bottom } /* E108-M6: 0 is no size */
 option, optgroup { display: none }
 
@@ -158,7 +161,7 @@ bdi { unicode-bidi: isolate }
 input[type=hidden] { display: none }
 input:disabled, textarea:disabled, select:disabled, button:disabled,
 option:disabled, optgroup:disabled, fieldset:disabled {
-  color: #999999; background: #ebebe4;
+  color: #999999; background: light-dark(#ebebe4, #2a2a2a);
 }
 "#;
 

@@ -131,17 +131,25 @@ fn array_buffer(args: &[JsValue]) -> Option<boa_engine::object::builtins::JsArra
     boa_engine::object::builtins::JsArrayBuffer::from_object(o.clone()).ok()
 }
 
-/// E110-M4: `detach(buffer)`: detach a transferred `ArrayBuffer`.
+/// E110-M4: `detach(object)`: detach a transferred `ArrayBuffer`; E149-M6: or close an
+/// `ImageBitmap`.
 fn detach(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    #[cfg(feature = "canvas")]
+    args.first().map(super::canvas::close);
     if let Some(buf) = array_buffer(args).filter(|b| b.data().is_some()) {
         buf.detach(&JsValue::undefined())?;
     }
     Ok(JsValue::undefined())
 }
 
-/// E110-M4: `detached(buffer)`: whether a buffer is detached.
+/// E110-M4: `detached(object)`: whether a buffer, or (E149-M6) an `ImageBitmap`, is
+/// detached; `undefined` for anything else.
 fn detached(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
-    Ok(array_buffer(args).is_some_and(|b| b.data().is_none()).into())
+    #[cfg(feature = "canvas")]
+    if let Some(closed) = args.first().and_then(super::canvas::closed) {
+        return Ok(closed.into());
+    }
+    Ok(array_buffer(args).map_or(JsValue::undefined(), |b| b.data().is_none().into()))
 }
 
 /// `sender()`: the window whose script is running — the entered frame's,
