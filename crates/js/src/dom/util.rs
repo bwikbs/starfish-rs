@@ -15,7 +15,7 @@
 
 use boa_engine::class::{Class, ClassBuilder};
 use boa_engine::job::{Job, PromiseJob};
-use boa_engine::object::builtins::{JsArray, JsDate, JsMap, JsSet};
+use boa_engine::object::builtins::{JsArray, JsDate, JsFunction, JsMap, JsSet};
 use boa_engine::object::JsObject;
 use boa_engine::{
     js_string, Context, Finalize, JsData, JsNativeError, JsResult, JsValue, NativeFunction, Trace,
@@ -149,20 +149,23 @@ fn object_keys(obj: &JsObject, ctx: &mut Context) -> JsResult<JsArray> {
 pub(crate) fn queue_microtask(
     _this: &JsValue,
     args: &[JsValue],
-    _ctx: &mut Context,
+    ctx: &mut Context,
 ) -> JsResult<JsValue> {
     let cb = args
         .first()
         .and_then(JsValue::as_object)
-        .filter(|o| o.is_callable())
+        .and_then(JsFunction::from_object)
         .ok_or_else(|| {
             JsNativeError::typ().with_message("queueMicrotask requires a callback function")
-        })?
-        .clone();
+        })?;
     // The job captures the callback (rooted while the job lives) and invokes it
     // with no args + `undefined` this, mirroring the spec's microtask queueing.
-    let job = PromiseJob::new(move |ctx: &mut Context| cb.call(&JsValue::undefined(), &[], ctx));
-    _ctx.enqueue_job(Job::from(job));
+    let cb = super::message::job_callback(cb, ctx); // E145-M10
+    let run = move |ctx: &mut Context| {
+        super::message::call_job(&cb, &JsValue::undefined(), &[], ctx)
+    };
+    let job = PromiseJob::with_realm(run, ctx.realm().clone());
+    ctx.enqueue_job(Job::from(job));
     Ok(JsValue::undefined())
 }
 

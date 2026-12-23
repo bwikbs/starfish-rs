@@ -516,28 +516,35 @@
   }
   for (const C of [IntersectionObserverEntry, ResizeObserverEntry, ResizeObserverSize]) expose(C);
 
+  // E145-M10: what runs callbacks stops after each, for the microtasks (`view.rs`, `hook`).
   return {
-    changed(resized, moved) {
+    * changed(resized, moved) {
       if (resized) {
         fire(g, new Event('resize'));
+        yield;
         fire(visualViewport, new Event('resize'));
+        yield;
       }
       for (const [list, was] of watched) {
         const matches = list.matches;
         if (matches === was) continue;
         watched.set(list, matches);
         fire(list, new MediaQueryListEvent('change', { media: list.media, matches }));
+        yield;
       }
       if (moved) tellScrolled(document);
     },
     released() { capture(null); },
     // HTML "update the rendering": sizes first, then what is in sight.
-    update() {
+    * update() {
       for (const C of [ResizeObserver, IntersectionObserver]) {
         const [gather, notify] = steps.get(C);
         const of = [...observers].filter((o) => o instanceof C);
         of.forEach(gather);
-        of.forEach(notify);
+        for (const o of of) {
+          notify(o);
+          yield;
+        }
       }
     },
   };

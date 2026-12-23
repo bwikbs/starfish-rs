@@ -11,6 +11,7 @@ use boa_engine::builtins::promise::{OperationType, Promise};
 use boa_engine::context::intrinsics::Intrinsics;
 use boa_engine::context::HostHooks;
 use boa_engine::job::JobCallback;
+use boa_engine::object::builtins::JsFunction;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::realm::Realm;
@@ -57,6 +58,10 @@ impl HostHooks for Hooks {
             .into())
     }
 
+    fn make_job_callback(&self, callback: JsFunction, ctx: &mut Context) -> JobCallback {
+        super::message::job_callback(callback, ctx)
+    }
+
     fn call_job_callback(
         &self,
         job: &JobCallback,
@@ -64,7 +69,7 @@ impl HostHooks for Hooks {
         args: &[JsValue],
         ctx: &mut Context,
     ) -> JsResult<JsValue> {
-        let result = job.callback().call(this, args, ctx);
+        let result = super::message::call_job(job, this, args, ctx);
         super::report::callback_threw(result.as_ref().err(), ctx);
         result
     }
