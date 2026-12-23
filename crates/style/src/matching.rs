@@ -893,7 +893,8 @@ pub(crate) fn state_reach(sel: &Selector, out: &mut Vec<StateReach>) -> Result<u
                 ))
             );
             let mut filter = c.clone();
-            filter.pseudos.retain(|p| pseudo_states(p) == Ok(0));
+            // (E155-M1: `:host` matches in its own way.)
+            filter.pseudos.retain(|p| pseudo_states(p) == Ok(0) && !matches!(p, PseudoClass::Host(_)));
             out.push(StateReach {
                 states,
                 filter,
@@ -922,7 +923,10 @@ fn pseudo_states(p: &PseudoClass) -> Result<u8, ()> {
         PseudoClass::Focus | PseudoClass::FocusVisible => Ok(FOCUS),
         PseudoClass::FocusWithin => Ok(FOCUS_WITHIN),
         PseudoClass::Target => Ok(TARGET),
-        PseudoClass::Not(list) | PseudoClass::Is(list) | PseudoClass::Where(list) => {
+        PseudoClass::Not(list)
+        | PseudoClass::Is(list)
+        | PseudoClass::Where(list)
+        | PseudoClass::Host(Some(list)) => {
             let mut s = 0;
             for sel in list {
                 let mut inner = Vec::new();
