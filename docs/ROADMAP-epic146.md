@@ -34,6 +34,8 @@ faster than linear, or was slow, at 4n:
 | `dispatchEvent(new Event())`, 20,000 times | 2,980 ms | 1,070 ms | M4 |
 | `classList.add` and `toggle` on 20,000 elements | 5,810 ms | 1,750 ms | M4 |
 | two `style.x = …` on 20,000 elements | 880 ms | 770 ms | M4 |
+| an `<ol>` of 4000 items: append and `offsetHeight`, 100 times | 90,600 ms | 3,900 ms | M9 |
+| a page that is an `<ol>` of 10,000 items | 7,700 ms | 1,000 ms | M9 |
 | `:nth-child()` and `:last-child` rules on 10,000 elements | 290 ms | 50 ms | M5 |
 
 The others were linear and stayed as they were within the noise: `append` (20,000
@@ -63,9 +65,8 @@ measured, serialized) and texts of 5 MB ended no process before either.
   is found (M7: a page that renders again and again leaves many) and added again
   when it, or what it is in, gets a parent (`Document::take_renamed`). Where two
   nodes match, the tree is walked for the order. A search below another node walks
-  that tree, as before. `Document::keep_child_list` marks a parent of 16 or
-  more children: the fourth time its list is asked for while it is the same the
-  list is frozen and kept. `list_version` counts the changes of the tree and of
+  that tree, as before. `Document::number_child_list` gives a child list a
+  number that holds until it changes. `list_version` counts the changes of the tree and of
   `class` attributes.
 - **M3** (`layout/src/{lib,boxtree,block,cache}.rs`, `js/src/dom/shown.rs`,
   `style/src/restyle_mutation.rs`): the partial layout of Epic 103 was there,
@@ -90,6 +91,17 @@ measured, serialized) and texts of 5 MB ended no process before either.
   to each changed node is laid out again; a node put in a list outside of its items builds the list again, whose
   later items count it; a `<details>` whose children moved is styled whole. The
   root element has a box even with `display: none`.
+- **M8** (`js/src/dom/live.rs`): `children`, `childNodes`, `querySelectorAll()` and
+  all lists of `html.js` and `options.js` are proxies around a `List`: the
+  children of a node, nodes for good, or what a function of the shim reads.
+  `get` and `has` are natives, the other traps are one handler in `html.js`. The
+  children are read once for each number of the child list, so 10,000 turns of
+  `el.children[i]` take as long as with an array, and a loop that takes the
+  first child out 10,000 times 140 ms in place of 3.7 s. `forEach` and the
+  iterators are those of `Array.prototype`, as the standard says: they see the
+  list change.
+- **M9** (`layout/src/boxtree.rs`): `numbers_of` numbers a list once for each
+  build of boxes (`KeepNumbers`); it was done for each item.
 - **M5** (`dom/src/lib.rs`): `count_siblings` keeps, for each long list, the last
   element asked for and its count.
 
@@ -107,6 +119,8 @@ moves, and every page in `docs/examples`.
 | **E146-M4** | Events, token lists, tables, live lists, rectangles. | `js/src/dom/{event,html,geometry}.rs`, `layout/src/rects.rs`, shims | `tests/e146_dom.rs`, `layout` | ✅ |
 | **E146-M5** | Sibling counts. | `dom/src/lib.rs`, `style/src/matching.rs` | `dom` | ✅ |
 | **E146-M7** | The review: rectangles of `absolute` and floating inline elements, selects, lists, hidden roots, rendering again with the same ids, frozen child lists, shadow roots in `compareDocumentPosition`. | as above | the tests of those files | ✅ |
+| **E146-M8** | Live `HTMLCollection` and `NodeList` objects. | `js/src/dom/live.rs`, `html.js`, `options.js` | `tests/e146_dom.rs` | ✅ |
+| **E146-M9** | A list numbered once. | `layout/src/boxtree.rs` | `layout` | ✅ |
 | **E146-M6** | Integration. | docs | | |
 
 ## Left
@@ -124,8 +138,6 @@ moves, and every page in `docs/examples`.
   410 ms, the square of the length); the garbage collector is 20 to 40 % of the
   event, `classList` and custom element pages (`boa_gc::Collector::collect`); a
   regular expression literal is compiled at each evaluation.
-- `children` and `childNodes` are arrays of a moment, not live lists. A long one
-  asked for often is frozen: `sort()` on it throws, as on a `NodeList`.
 - `flex` nested 800 levels deep takes 12 s, 10,000 levels more than two
   minutes. Nothing breaks; no page does it.
 - Moving a subtree deeper than 512 levels to a frame cuts it there
