@@ -578,6 +578,32 @@ fn block_functions_of_strict_code_are_not_hoisted() {
     assert_eq!(eval(code), "4,1,3,5,5,function,5");
 }
 
+/// E153-M1: a proxy that is its own prototype ended the process.
+#[test]
+fn proxies_in_a_circle_are_an_error() {
+    let code = "const out = [], p = new Proxy({}, {}); Object.setPrototypeOf(p, p);
+        for (const f of [() => p.a, () => 'a' in p, () => { p.a = 1; }]) {
+          try { f(); out.push('no'); } catch (e) { out.push(e.name); }
+        }
+        let q = { a: 1 }; for (let i = 0; i < 100; i++) q = new Proxy(q, {}); out.push(q.a);
+        for (const k in new Proxy(Object.create({ up: 1 }), {})) out.push(k);
+        try { for (const k in p) out.push(k); } catch (e) { out.push(e.name); }
+        out.join()";
+    assert_eq!(eval(code), "RangeError,RangeError,RangeError,1,up,RangeError");
+}
+
+/// E153-M5: as deep as browsers go, also through built-in functions, and with many
+/// arguments; it was 512 calls and 10,240 values.
+#[test]
+fn calls_go_deep() {
+    let code = "const down = (n) => n && 1 + down(n - 1), some = (n) => n && [0].map(() => some(n - 1))[0] + 1;
+        const many = Array.from({ length: 100000 }, (_, i) => i);
+        [down(9000), some(1500), Math.max(...many), Math.max.apply(null, many)].join()";
+    let big = std::thread::Builder::new().stack_size(64 << 20);
+    let got = big.spawn(move || eval(code)).unwrap().join().unwrap();
+    assert_eq!(got, "9000,1500,99999,99999");
+}
+
 /// E150-M9: what a page nests or calls without end is an error it can catch.
 #[test]
 fn depth_is_an_error_a_script_can_catch() {

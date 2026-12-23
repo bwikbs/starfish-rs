@@ -895,26 +895,39 @@ fn activate_default(doc: &mut Document, node: NodeId) {
     }
 }
 
+fn takes_click(doc: &Document, n: NodeId) -> bool {
+    matches!(doc.tag_name(n), Some("label" | "input" | "button" | "select" | "textarea" | "a"))
+}
+
+/// E153-M3: the control of the `<label>` that `node` is in. The nearest interactive
+/// element takes a click: a link or a button inside a label is not its control.
+fn labeled(doc: &Document, node: NodeId) -> Option<NodeId> {
+    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
+    let label = up(node).find(|&n| takes_click(doc, n))?;
+    if doc.tag_name(label) != Some("label") {
+        return None;
+    }
+    let is_control =
+        |n: &NodeId| matches!(doc.tag_name(*n), Some("input" | "textarea" | "select" | "button"));
+    let control = match doc.get_attribute(label, "for") {
+        Some(id) => {
+            let root = up(label).find(|&n| doc.shadow_mode(n).is_some());
+            let mut tree = subtree(doc, root.unwrap_or(doc.root())).into_iter();
+            tree.find(|&n| doc.get_attribute(n, "id") == Some(id)).filter(is_control)
+        }
+        None => subtree(doc, label).into_iter().find(is_control),
+    }?;
+    doc.get_attribute(control, "disabled").is_none().then_some(control)
+}
+
 /// The enabled checkbox / radio a click on `node` acts on, after resolving the
 /// nearest interactive ancestor and a `<label>` to its control.
 fn activation_target(doc: &Document, node: NodeId) -> Option<NodeId> {
     let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
-    // The nearest interactive element takes the click: a link or a button
-    // inside a <label> does not toggle the label's control.
-    let mut target = up(node).find(|&n| {
-        let tag = doc.tag_name(n);
-        matches!(tag, Some("label" | "input" | "button" | "select" | "textarea" | "a"))
-    })?;
-    if doc.tag_name(target) == Some("label") {
-        target = match doc.get_attribute(target, "for") {
-            Some(id) => subtree(doc, doc.root())
-                .into_iter()
-                .find(|&n| doc.get_attribute(n, "id") == Some(id)),
-            None => subtree(doc, target).into_iter().find(|&n| {
-                matches!(doc.tag_name(n), Some("input" | "textarea" | "select" | "button"))
-            }),
-        }?;
-    }
+    let target = match labeled(doc, node) {
+        Some(control) => control,
+        None => up(node).find(|&n| takes_click(doc, n))?,
+    };
     choice_input(doc, target)?;
     doc.get_attribute(target, "disabled").is_none().then_some(target)
 }
@@ -944,14 +957,10 @@ fn text_value(doc: &Document, n: NodeId) -> Option<String> {
 /// The selection of text control `n` (value `value`), in chars: (start, end,
 /// the caret — the end that moves). E101-M3: it is the document's
 /// (`Document::text_selection`, which scripts see too), clamped to the
-/// value; a control without one has its caret at the end (E84-M2).
-// shortcut: such an untouched control reports `selectionStart` 0 to scripts
-// (HTML's initial value) while the host's caret shows at the end; store the
-// end on focus when a page reads the offset before any typing.
+/// value; a control without one has its caret at the start (HTML's initial value).
 pub(crate) fn sel_at(doc: &Document, n: NodeId, value: &str) -> (usize, usize, usize) {
     let Some(s) = doc.text_selection(n) else {
-        let len = value.chars().count();
-        return (len, len, len);
+        return (0, 0, 0);
     };
     let (a, b) = (utf16_to_char(value, s.start), utf16_to_char(value, s.end));
     (a, b, if s.backward == Some(true) { a } else { b })
@@ -1905,6 +1914,26 @@ impl<'a> Page<'a> {
         selection::position_at(self, page)
     }
 
+    /// E153-M9: the caret's place for a press on `over`, `at` being the text nearest to it: in
+    /// an editing host an empty block has one of its own.
+    pub fn caret_place(&self, over: NodeId, at: Option<Position>) -> Option<Position> {
+        if frames::peek_node(self, over, |_, n| Some(n)).is_some() {
+            return at;
+        }
+        let doc = &self.doc;
+        let inside = |p: Position| std::iter::successors(Some(p.node), |&n| doc.parent(n)).any(|n| n == over);
+        let holds = |n: NodeId| {
+            const NOT: [&str; 7] = ["br", "img", "hr", "input", "textarea", "select", "button"];
+            doc.tag_name(n).is_some_and(|t| !NOT.contains(&t))
+        };
+        if at.is_some_and(inside) || !holds(over) || starfish_dom::editing::editing_host(doc, over).is_none() {
+            return at;
+        }
+        let down = |&n: &NodeId| doc.first_child(n).filter(|&c| holds(c));
+        let node = std::iter::successors(Some(over), down).last()?;
+        Some(Position { node, offset: 0 })
+    }
+
     /// E101-M1: where a caret at `position` is painted: a thin page-space
     /// rect, from the last `render`'s layout. `None` when it is not rendered.
     pub fn position_rect(&self, position: Position) -> Option<Rect> {
@@ -1963,6 +1992,40 @@ impl<'a> Page<'a> {
             return found; // E99-M5
         }
         activation_target(&self.doc, node)
+    }
+
+    /// E153-M3: the enabled control a click on `node` goes on to, `node` being in its label.
+    pub fn labeled(&self, node: NodeId) -> Option<NodeId> {
+        if let Some(found) = frames::peek_node(self, node, |p, n| p.labeled(n)) {
+            return found;
+        }
+        labeled(&self.doc, node)
+    }
+
+    /// E153-M3: whether the last render shows `node`; what it does not cannot have the
+    /// focus (HTML's "focus fixup").
+    pub fn shows(&self, node: NodeId) -> bool {
+        if let Some(shows) = frames::peek(self, node, |p, n| Some(p.shows(n))) {
+            return shows.unwrap_or(true);
+        }
+        let (frame, stale) = (self.frame.borrow(), self.stale.borrow());
+        let last = frame.as_ref().or(stale.as_ref().map(|s| &s.frame));
+        last.is_none_or(|f| f.styled.rendered(&self.doc, node, false))
+    }
+
+    /// E153-M3: whether Space clicks `node`: a button, a checkbox, a radio, a summary.
+    pub fn takes_space(&self, node: NodeId) -> bool {
+        if let Some(takes) = frames::peek(self, node, |p, n| Some(p.takes_space(n))) {
+            return takes.unwrap_or(false);
+        }
+        const KINDS: [&str; 7] = ["button", "submit", "reset", "checkbox", "radio", "file", "color"];
+        let kind = self.doc.get_attribute(node, "type").unwrap_or("").to_ascii_lowercase();
+        let clicks = match self.doc.tag_name(node) {
+            Some("button" | "summary") => true,
+            Some("input") => KINDS.contains(&kind.as_str()),
+            _ => false,
+        };
+        clicks && self.doc.get_attribute(node, "disabled").is_none()
     }
 
     /// Whether `node` is an editable text control, and of which kind:
@@ -2058,9 +2121,7 @@ impl<'a> Page<'a> {
     // version when arrow keys lag on large live pages.
     fn put_sel(&mut self, node: NodeId, value: &str, anchor: usize, focus: usize) -> bool {
         let now = (anchor.min(focus), anchor.max(focus), focus);
-        // E108-M6: one not stored yet is 0 to scripts, though at the end here.
-        let stored = self.doc.text_selection(node).is_some();
-        (!stored || now != sel_at(&self.doc, node, value))
+        now != sel_at(&self.doc, node, value)
             && self.mutate(|doc| set_sel(doc, node, value, anchor, focus))
     }
 
@@ -2413,6 +2474,17 @@ impl<'a> Page<'a> {
         form_submission(&self.doc, &self.base, node, self.asker())
     }
 
+    /// E153-M9: whether a click on `node`, or `enter` typed in it, submits or resets a form.
+    pub fn submits(&self, node: NodeId, enter: bool) -> bool {
+        if let Some(submits) = frames::peek(self, node, |p, n| Some(p.submits(n, enter))) {
+            return submits.unwrap_or(false);
+        }
+        if self.doc.csp().is_some() && Csp::of(self.doc.csp()).sandboxed("allow-forms") {
+            return false;
+        }
+        starfish_layout::submits(&self.doc, node, enter)
+    }
+
     /// E99-M5: the user followed a link or submitted a form (`to`) at
     /// `node`. For an element of a frame that frame navigates — or, by the
     /// link's / form's `target`, the frame it is nested in; `_blank` goes
@@ -2458,8 +2530,9 @@ impl<'a> Page<'a> {
     /// `location` and `history.state` (`id` = the entry's state, `None` for
     /// an entry without one) and fire `popstate` (and `hashchange` when the
     /// fragment changed). Returns (unused, document changed) (E85).
-    pub fn traverse(&mut self, url: &Url, id: Option<u32>) -> (bool, bool) {
-        self.dispatch(|s| s.traverse(url, id))
+    /// E153-M4: `new`: the user followed a link to a fragment, which made the entry.
+    pub fn traverse(&mut self, url: &Url, id: Option<u32>, new: bool) -> (bool, bool) {
+        self.dispatch(|s| s.traverse(url, id, new))
     }
 
     /// The URL a form submission triggered at `node` loads: `node` is a submit
@@ -7180,6 +7253,10 @@ mod tests {
         let id = |p: &Page, s| p.fragment_target(s).unwrap();
         let (before, _) = page.render(200.0, 0.0);
         // Newlines never enter an <input>; a <textarea> keeps them (not `\r`).
+        // (The caret is at the start until something moves it.)
+        for s in ["i", "t", "m"] {
+            page.move_caret(id(&page, s), CaretMove::End);
+        }
         assert!(page.insert_text(id(&page, "i"), "b\r\nc"));
         assert_eq!(value(&page, "i"), "abc");
         assert_ne!(before.data(), page.render(200.0, 0.0).0.data());
@@ -7200,6 +7277,7 @@ mod tests {
 
         let base = Url::parse("http://example.com/").unwrap();
         let mut dead = Page::load(html, &base, 200.0, &LocalLoader, MediaPrefs::default());
+        dead.move_caret(id(&dead, "i"), CaretMove::End);
         assert!(dead.insert_text(id(&dead, "i"), "bc"));
         assert_eq!(value(&dead, "i"), "abc");
     }
@@ -7210,6 +7288,8 @@ mod tests {
             "<html><body><input id='i' value='a한'><textarea id='t'>xy</textarea></body></html>",
         );
         let (i, t) = (page.fragment_target("i").unwrap(), page.fragment_target("t").unwrap());
+        assert!(!page.delete_backward(i), "the caret is at the start");
+        assert!(page.move_caret(i, CaretMove::End) && page.move_caret(t, CaretMove::End));
         assert!(page.delete_backward(i));
         assert_eq!(value(&page, "i"), "a");
         assert!(page.delete_backward(i));
@@ -7440,6 +7520,7 @@ mod tests {
     fn caret_x_after(body: &str, text: &str) -> f32 {
         let mut page = load_e82(body);
         let i = page.fragment_target("i").unwrap();
+        page.move_caret(i, CaretMove::End);
         page.insert_text(i, text);
         caret_of(&mut page, "i").0.unwrap().x
     }
@@ -7620,7 +7701,7 @@ mod tests {
     fn caret_offset_counts_chars_and_mask_glyphs() {
         let mut page = load_e82("<input id='i' value='한글a'><input id='p' type='password'>");
         let (i, p) = (page.fragment_target("i").unwrap(), page.fragment_target("p").unwrap());
-        assert!(page.move_caret(i, CaretMove::Left) && page.move_caret(i, CaretMove::Left));
+        assert!(page.move_caret(i, CaretMove::Right));
         assert!(page.insert_text(i, "b"));
         assert_eq!(value(&page, "i"), "한b글a");
         assert!(page.delete_forward(i) && page.delete_backward(i) && page.delete_backward(i));
@@ -7640,6 +7721,7 @@ mod tests {
     fn caret_offset_past_a_shortened_value_is_the_end() {
         let mut page = load_e82("<input id='i' value='abcdefg'>");
         let i = page.fragment_target("i").unwrap();
+        assert!(page.move_caret(i, CaretMove::End));
         assert!(page.move_caret(i, CaretMove::Left) && page.move_caret(i, CaretMove::Left));
         assert_eq!(page.doc.text_selection(i).map(|s| s.end), Some(5)); // E101-M3
         assert!(page.mutate(|doc| doc.set_attribute(i, "value", "ab")));
@@ -7725,7 +7807,8 @@ mod tests {
     fn caret_offset_belongs_to_one_control() {
         let mut page = load_e82("<input id='a' value='abc'><input id='b' value='xyz'>");
         let (a, b) = (page.fragment_target("a").unwrap(), page.fragment_target("b").unwrap());
-        assert!(page.move_caret(a, CaretMove::Home));
+        assert!(!page.move_caret(a, CaretMove::Home), "it is there");
+        assert!(page.move_caret(b, CaretMove::End));
         let end = caret_x_after("<input id='a' value='abc'><input id='i' value='xyz'>", "");
         assert_eq!(cx(&mut page, "b"), end);
         assert!(page.insert_text(b, "!"));
@@ -7742,7 +7825,7 @@ mod tests {
         let i = page.fragment_target("i").unwrap();
         let (idle, _) = page.render(200.0, 0.0);
         caret_of(&mut page, "i");
-        assert!(page.move_caret(i, CaretMove::Left) && page.place_caret(i, (0.0, 0.0)));
+        assert!(page.move_caret(i, CaretMove::Right) && page.place_caret(i, (0.0, 0.0)));
         assert_eq!(idle.data(), page.render(200.0, 0.0).0.data());
     }
 }
@@ -8004,10 +8087,10 @@ mod e92_tests {
         });
         let (_, focused, ran) = frame(&page, &mut last);
         assert!(ran && focused.caret.is_some());
-        assert!(page.move_caret(i, CaretMove::Left));
+        assert!(page.move_caret(i, CaretMove::Right));
         let (_, moved, ran) = frame(&page, &mut last);
         assert!(ran, "caret moved");
-        assert!(moved.caret.unwrap().x < focused.caret.unwrap().x);
+        assert!(moved.caret.unwrap().x > focused.caret.unwrap().x);
         assert!(page.insert_text(i, "X"));
         assert!(frame(&page, &mut last).2, "value changed");
         assert!(!frame(&page, &mut last).2);

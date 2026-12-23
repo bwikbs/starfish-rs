@@ -1116,15 +1116,7 @@ pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) -> JsResult<()> 
             }
             (ds.cache.borrow_mut().remove(&old.index()), ns, listeners, handlers, custom)
         });
-        // E146-M8: and its `childNodes` and `children`.
-        for elements in [false, true] {
-            let key = (old.index(), elements);
-            let list = host(&from, |_, ds| ds.child_lists.borrow_mut().remove(&key)).flatten();
-            let Some(list) = list else { continue };
-            dom::live::adopted(&list, ctx);
-            let key = (new.index(), elements);
-            host(&here, |_, ds| ds.child_lists.borrow_mut().insert(key, list));
-        }
+        dom::live::adopted(&from, old, new, ctx); // E146-M8
         let Some((wrapper, ns, listeners, handlers, custom)) = moved else {
             continue;
         };

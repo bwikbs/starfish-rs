@@ -487,13 +487,15 @@ pub struct Document {
     cssom: Cssom,
     /// E109-M2: see [`Change`]; `None` while nothing observes.
     journal: Option<Vec<Change>>,
+    /// E153-M9: the journal of the user's edits (`editing::apply`), to be told to scripts.
+    edited: Vec<Change>,
     /// E144-M11: see [`Document::take_renamed`]: the nodes it knows are below the
     /// number.
     renamed: (u32, Option<Vec<(NodeId, bool)>>),
     /// E146-M2: see [`Document::number_child_list`].
     kept_lists: std::collections::HashMap<NodeId, u64>,
     /// E146-M2: see [`Document::list_version`].
-    list_versions: [u64; 2],
+    list_versions: [u64; 3],
     /// E146-M5: see `count_siblings`: the `mutation_version` and, by parent, end,
     /// kind and tag, the last node asked for and its count.
     counted: std::cell::RefCell<(u64, SiblingCounts)>,
@@ -536,6 +538,8 @@ pub enum Change {
     Data(NodeId, String),
     /// A node detached from `parent`, between `prev` and `next`.
     Detached { parent: NodeId, node: NodeId, prev: Option<NodeId>, next: Option<NodeId> },
+    /// E153-M9: a node put into `parent`, between `prev` and `next`.
+    Inserted { parent: NodeId, node: NodeId, prev: Option<NodeId>, next: Option<NodeId> },
 }
 
 /// E108-M3: what scripts made of the document's style sheets through the
@@ -596,9 +600,10 @@ impl Document {
             frame_margins: [None, None], // E130-M1
             cssom: Cssom::default(), // E108-M3
             journal: None, // E109-M2
+            edited: Vec::new(),
             renamed: Default::default(),
             kept_lists: Default::default(),
-            list_versions: [0; 2],
+            list_versions: [0; 3],
             counted: Default::default(),
             written: (list_number(), Vec::new()),
             copied: None,
@@ -643,6 +648,11 @@ impl Document {
         self.list_versions[0] + if class { self.list_versions[1] } else { 0 }
     }
 
+    /// E153-M1: a number that changes when an `id` or `name` attribute does.
+    pub fn names_version(&self) -> u64 {
+        self.list_versions[2]
+    }
+
     /// The child list of `parent` changes.
     fn relist(&mut self, parent: NodeId) {
         self.kept_lists.remove(&parent);
@@ -672,6 +682,23 @@ impl Document {
         self.journal.as_mut().map(std::mem::take).unwrap_or_default()
     }
 
+    /// E153-M9: `edit`, whose changes [`Self::take_edited`] gives.
+    pub(crate) fn journaled<R>(&mut self, edit: impl FnOnce(&mut Self) -> R) -> R {
+        let before = self.take_journal();
+        let out = edit(self);
+        let changes = self.take_journal();
+        self.edited.extend(changes);
+        if let Some(journal) = &mut self.journal {
+            *journal = before;
+        }
+        out
+    }
+
+    /// E153-M9: what the user's edits changed since the last call, while scripts observe.
+    pub fn take_edited(&mut self) -> Vec<Change> {
+        std::mem::take(&mut self.edited)
+    }
+
     fn note(&mut self, change: impl FnOnce(&Self) -> Option<Change>) {
         if self.journal.is_some() {
             if let Some(c) = change(self) {
@@ -685,6 +712,7 @@ impl Document {
             self.note_renamed(id, false);
         }
         self.list_versions[1] += u64::from(name == "class");
+        self.list_versions[2] += u64::from(matches!(name, "id" | "name"));
         self.note(|d| {
             let NodeKind::Element(e) = &d.node(id).kind else { return None };
             let old = e.attrs.iter().find(|a| a.name == name).map(|a| a.value.clone());
@@ -867,6 +895,7 @@ impl Document {
             frame_margins,
             cssom,
             journal,
+            edited: _,
             renamed: _,
             kept_lists: _, // the script's document alone has them
             list_versions,
@@ -1304,6 +1333,7 @@ impl Document {
         self.relist(parent);
         self.note_renamed(child, true);
         let last = self.node(parent).last_child;
+        self.note(|_| Some(Change::Inserted { parent, node: child, prev: last, next: None }));
         self.node_mut(child).parent = Some(parent);
         match last {
             Some(prev) => {
@@ -1389,6 +1419,7 @@ impl Document {
                 self.relist(parent);
                 self.note_renamed(child, true);
                 let prev = self.node(r).prev_sibling;
+                self.note(|_| Some(Change::Inserted { parent, node: child, prev, next: Some(r) }));
                 {
                     let n = self.node_mut(child);
                     n.parent = Some(parent);
@@ -2136,9 +2167,9 @@ impl Document {
     fn import_subtree_inner(&mut self, src: &Document, src_id: NodeId, depth: usize) -> NodeId {
         let new_id = match src.kind(src_id) {
             NodeKind::Element(e) => {
-                let id = self.create_element(&e.name);
+                let id = self.create_element_ns(&e.name); // E153-M9: SVG's names have capitals
                 for a in &e.attrs {
-                    self.set_attribute(id, &a.name, &a.value);
+                    self.set_attribute_raw(id, &a.name, &a.value);
                 }
                 if let Some(state) = forms::cloned_state(src, src_id) {
                     self.update_control_state(id, |s| *s = state); // E114-M1
@@ -2180,9 +2211,9 @@ impl Document {
         self.mutation_version += 1;
         match self.kind(id).clone() {
             NodeKind::Element(e) => {
-                let new = self.create_element(&e.name);
+                let new = self.create_element_ns(&e.name); // E153-M9
                 for a in &e.attrs {
-                    self.set_attribute(new, &a.name, &a.value);
+                    self.set_attribute_raw(new, &a.name, &a.value);
                 }
                 if let Some(state) = forms::cloned_state(self, id) {
                     self.update_control_state(new, |s| *s = state); // E114-M1

@@ -345,6 +345,7 @@ impl StyledTree {
     /// `::placeholder` / `::first-letter` entry changed, is a `Rebuild`.
     /// Elements only `old` has are not listed (their nodes left the tree).
     pub fn damage_since(&self, old: &StyledTree) -> Vec<(NodeId, RestyleDamage)> {
+        let _once = custom::CompareOnce::new();
         let mut out = Vec::new();
         // Elements share style allocations (E96-M4): each (old, new) pair of
         // allocations is compared once.

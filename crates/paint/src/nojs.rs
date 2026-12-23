@@ -194,7 +194,7 @@ impl ScriptSession {
         match *self {}
     }
 
-    pub fn traverse(&mut self, _url: &Url, _id: Option<u32>) -> EventOutcome {
+    pub fn traverse(&mut self, _url: &Url, _id: Option<u32>, _new: bool) -> EventOutcome {
         match *self {}
     }
 

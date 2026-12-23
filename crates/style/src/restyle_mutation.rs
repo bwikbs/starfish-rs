@@ -366,7 +366,9 @@ pub fn restyle_mutation(
         if old.kind != new.kind {
             match (&old.kind, &new.kind) {
                 (NodeKind::Element(a), NodeKind::Element(b)) if a.name == b.name => {
-                    let mut level = 0;
+                    // E153-M7: `:checked`, `:invalid`…: what the user or a script did to a
+                    // control, which no attribute says.
+                    let mut level = if a.state == b.state { 0 } else { reach.other };
                     let names = a.attrs.iter().chain(&b.attrs).map(|a| a.name.as_str());
                     for name in names.filter(|&name| attr(old, name) != attr(new, name)) {
                         let (was, now) = (attr(old, name).unwrap_or(""), attr(new, name).unwrap_or(""));

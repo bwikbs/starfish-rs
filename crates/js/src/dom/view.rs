@@ -296,7 +296,7 @@ fn rect_array(r: starfish_layout::Rect, ctx: &mut Context) -> JsValue {
 }
 
 /// `boxes(element)`: the border box of each of its lines, as `box`.
-fn boxes_of(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+pub(super) fn boxes_of(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let rects = geometry::client_boxes(ctx, node_arg(args)?.id, "border")?;
     let rects: Vec<_> = rects.into_iter().map(|r| rect_array(r, ctx)).collect();
     Ok(JsArray::from_iter(rects, ctx).into())

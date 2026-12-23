@@ -3,11 +3,13 @@
 //! is an object with the list's prototype and expandos, and a [`List`].
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 
-use boa_engine::object::builtins::{JsArray, JsFunction};
+use boa_engine::object::builtins::{JsArray, JsFunction, JsProxy};
+use boa_engine::object::WeakJsObject;
 use boa_engine::realm::Realm;
 use boa_engine::{
-    js_string, Context, Finalize, JsData, JsObject, JsResult, JsString, JsSymbol, JsValue, Trace,
+    js_string, Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, Trace,
 };
 use starfish_dom::NodeId;
 
@@ -36,6 +38,66 @@ struct List {
     /// and the nodes, as last read.
     #[unsafe_ignore_trace]
     kept: RefCell<Option<(SharedDoc, u64, Vec<NodeId>)>>,
+    names: boa_gc::GcRefCell<Names>,
+}
+
+/// E153-M1: the first place of each id and name in a list, while it is the same.
+#[derive(Default, Trace, Finalize)]
+struct Names {
+    /// The array a function gave.
+    array: Option<JsObject>,
+    /// The number of the child list, and [`starfish_dom::Document::names_version`].
+    #[unsafe_ignore_trace]
+    of: Option<(u64, u64)>,
+    #[unsafe_ignore_trace]
+    places: HashMap<JsString, usize>,
+    /// In the order of the elements.
+    #[unsafe_ignore_trace]
+    all: Vec<JsString>,
+}
+
+impl Names {
+    fn read(&mut self, nodes: &[NodeHandle], ctx: &Context) {
+        self.places.clear();
+        self.all.clear();
+        for (i, h) in nodes.iter().enumerate() {
+            let doc = h.shared.borrow();
+            let id = doc.get_attribute(h.id, "id");
+            let html = || super::members::element_names(ctx, h).0 == super::interfaces::XHTML_NS;
+            let name = doc.get_attribute(h.id, "name").filter(|_| html());
+            for name in id.into_iter().chain(name).filter(|n| !n.is_empty()).map(JsString::from) {
+                if let std::collections::hash_map::Entry::Vacant(at) = self.places.entry(name) {
+                    self.all.push(at.key().clone());
+                    at.insert(i);
+                }
+            }
+        }
+    }
+}
+
+/// `(node, elements only)` -> its `childNodes` or `children`, while a page has it or
+/// (the second) wrote to it: the wrappers of nodes are never let go.
+#[derive(Default, Trace, Finalize)]
+pub(crate) struct ChildLists {
+    #[allow(clippy::type_complexity)]
+    lists: HashMap<(u32, bool), (WeakJsObject, Option<JsObject>)>,
+    /// How many there were after the dead ones were last dropped.
+    #[unsafe_ignore_trace]
+    alive: usize,
+}
+
+impl ChildLists {
+    fn get(&self, key: (u32, bool)) -> Option<JsObject> {
+        self.lists.get(&key)?.0.upgrade()
+    }
+
+    fn insert(&mut self, key: (u32, bool), list: &JsObject, written: bool) {
+        self.lists.insert(key, (WeakJsObject::new(list), written.then(|| list.clone())));
+        if self.lists.len() > self.alive * 2 + 1024 {
+            self.lists.retain(|_, list| list.0.upgrade().is_some());
+            self.alive = self.lists.len();
+        }
+    }
 }
 
 /// What `html.js` gave: the handler of the lists and `Reflect.get`.
@@ -46,7 +108,7 @@ pub(crate) struct Maker {
 }
 
 /// What `html.js` calls.
-pub(crate) const NATIVES: [(&str, super::NativeFn); 9] = [
+pub(crate) const NATIVES: [(&str, super::NativeFn); 11] = [
     ("lists", lists),
     ("list", list),
     ("listTarget", list_target),
@@ -56,12 +118,9 @@ pub(crate) const NATIVES: [(&str, super::NativeFn); 9] = [
     ("item", item),
     ("items", items),
     ("namedItem", named),
+    ("listKeys", keys),
+    ("listWritten", written),
 ];
-
-thread_local! {
-    /// The key a proxy gives its target for.
-    static TARGET: JsSymbol = JsSymbol::new(None).expect("a symbol");
-}
 
 fn maker(ctx: &Context) -> Option<Maker> {
     ctx.realm().host_defined().get::<DomState>()?.list_maker.borrow().clone()
@@ -85,7 +144,8 @@ fn make(
     ctx: &mut Context,
 ) -> JsResult<JsObject> {
     let named = !iface.ends_with("NodeList");
-    let list = List { items, named, by_name, kept: RefCell::default() };
+    let names = Default::default();
+    let list = List { items, named, by_name, kept: RefCell::default(), names };
     let proto = super::interfaces::proto(ctx, iface);
     let target = JsObject::from_proto_and_data(proto, list);
     // (None yet: the shims are not all there.)
@@ -116,7 +176,7 @@ pub(crate) fn children(this: &JsValue, elements: bool, ctx: &mut Context) -> JsR
     let known = |ctx: &Context| {
         let host = ctx.realm().host_defined();
         let state = host.get::<DomState>()?;
-        let list = state.child_lists.borrow().get(&key).cloned();
+        let list = state.child_lists.borrow().get(key);
         list
     };
     if let Some(list) = known(ctx) {
@@ -130,18 +190,46 @@ pub(crate) fn children(this: &JsValue, elements: bool, ctx: &mut Context) -> JsR
         if state.list_maker.borrow().is_none() {
             return Ok(list.into());
         }
-        state.child_lists.borrow_mut().insert(key, list.clone());
+        state.child_lists.borrow_mut().insert(key, &list, false);
     }
     Ok(list.into())
 }
 
-/// The node of `children`'s `list` is in the document of the current realm now.
-pub(crate) fn adopted(list: &JsObject, ctx: &mut Context) {
-    let Ok(object) = target(Some(&list.clone().into()), ctx) else { return };
-    let list = object.downcast_ref::<List>();
-    if let Some(Items::Children { home, .. }) = list.as_ref().map(|l| &l.items) {
-        *home.borrow_mut() = ctx.realm().clone();
+/// The node `old` of the realm `from` is `new` in the current one: so are its lists.
+pub(crate) fn adopted(from: &Realm, old: NodeId, new: NodeId, ctx: &mut Context) {
+    for elements in [false, true] {
+        let key = (old.index(), elements);
+        let list = from.host_defined().get::<DomState>().and_then(|state| {
+            let (list, written) = state.child_lists.borrow_mut().lists.remove(&key)?;
+            Some((list.upgrade()?, written.is_some()))
+        });
+        let Some((proxy, written)) = list else { continue };
+        let Ok(object) = target(Some(&proxy.clone().into())) else { continue };
+        let list = object.downcast_ref::<List>();
+        if let Some(Items::Children { home, .. }) = list.as_ref().map(|l| &l.items) {
+            *home.borrow_mut() = ctx.realm().clone();
+        }
+        if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+            state.child_lists.borrow_mut().insert((new.index(), elements), &proxy, written);
+        }
     }
+}
+
+/// `listWritten(list)`: a page gave it a property, so it is kept.
+fn written(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let own = |l: &List, ctx: &mut Context| {
+        if let Items::Children { node, elements, .. } = &l.items {
+            let key = (handle(node)?.id.index(), *elements);
+            if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+                if let Some(list) = state.child_lists.borrow_mut().lists.get_mut(&key) {
+                    list.1 = list.0.upgrade();
+                }
+            }
+        }
+        Ok(())
+    };
+    with_list(args.first(), ctx, own, |_, _| Ok(()))?;
+    Ok(JsValue::undefined())
 }
 
 impl List {
@@ -216,15 +304,14 @@ fn handle(node: &JsObject) -> JsResult<NodeHandle> {
     h.ok_or_else(|| type_err("not a DOM node"))
 }
 
-/// The target of the list `v`: itself, or that of the proxy.
-fn target(v: Option<&JsValue>, ctx: &mut Context) -> JsResult<JsObject> {
-    let illegal = || type_err("Illegal invocation");
-    let object = v.and_then(JsValue::as_object).ok_or_else(illegal)?;
-    if object.is::<List>() {
-        return Ok(object);
-    }
-    let target = object.get(TARGET.with(JsSymbol::clone), ctx)?;
-    target.as_object().filter(|t| t.is::<List>()).ok_or_else(illegal)
+/// The target of the list `v`: itself, or that of the proxy (no script is asked).
+fn target(v: Option<&JsValue>) -> JsResult<JsObject> {
+    let object = v.and_then(JsValue::as_object);
+    let target = object.and_then(|object| match object.is::<List>() {
+        true => Some(object),
+        false => JsProxy::from_object(object).ok()?.target().filter(|t| t.is::<List>()),
+    });
+    target.ok_or_else(|| type_err("Illegal invocation"))
 }
 
 /// Run `f` on the list, in the realm of the document its node is in, or `g` on the
@@ -235,7 +322,7 @@ fn with_list<R>(
     f: impl FnOnce(&List, &mut Context) -> JsResult<R>,
     g: impl FnOnce(JsArray, &mut Context) -> JsResult<R>,
 ) -> JsResult<R> {
-    let object = target(v, ctx)?;
+    let object = target(v)?;
     let list = || object.downcast_ref::<List>().ok_or_else(|| type_err("Illegal invocation"));
     let read = list()?.read();
     if let Some(read) = read {
@@ -265,26 +352,73 @@ fn all(v: Option<&JsValue>, ctx: &mut Context) -> JsResult<JsArray> {
     with_list(v, ctx, |l, ctx| l.all(ctx), |a, _| Ok(a))
 }
 
+/// Run `f` on the names in the list.
+fn with_names<R>(
+    v: Option<&JsValue>,
+    ctx: &mut Context,
+    f: impl Fn(&Names) -> R,
+) -> JsResult<R> {
+    let object = target(v)?;
+    let own = |l: &List, ctx: &mut Context| {
+        let mut names = l.names.borrow_mut();
+        if let Items::Children { node, elements, .. } = &l.items {
+            let h = handle(node)?;
+            l.ids(&h, *elements, |_| ());
+            let number = l.kept.borrow().as_ref().map_or(0, |k| k.1);
+            let of = Some((number, h.shared.borrow().names_version()));
+            if names.of != of {
+                let node = |&id: &NodeId| NodeHandle { shared: h.shared.clone(), id };
+                let nodes = l.ids(&h, *elements, |ids| ids.iter().map(node).collect::<Vec<_>>());
+                names.read(&nodes, ctx);
+                names.of = of;
+            }
+        }
+        Ok(f(&names))
+    };
+    let read = |a: JsArray, ctx: &mut Context| {
+        let first = NodeHandle::from_this(&a.get(0, ctx)?).ok();
+        let of = Some((0, first.map_or(0, |h| h.shared.borrow().names_version())));
+        let list = object.downcast_ref::<List>();
+        let mut names = list.as_ref().ok_or_else(|| type_err("not a list"))?.names.borrow_mut();
+        if names.of != of || !names.array.as_ref().is_some_and(|old| JsObject::equals(old, &a)) {
+            let mut nodes = Vec::new();
+            for i in 0..a.length(ctx)? {
+                nodes.extend(NodeHandle::from_this(&a.get(i, ctx)?));
+            }
+            names.read(&nodes, ctx);
+            (names.of, names.array) = (of, Some(a.into()));
+        }
+        Ok(f(&names))
+    };
+    with_list(v, ctx, own, read)
+}
+
 /// The first element of the `HTMLCollection` with the id `name`, or HTML element with
 /// that name.
 fn by_name(v: Option<&JsValue>, name: &JsString, ctx: &mut Context) -> JsResult<JsValue> {
-    let object = target(v, ctx)?;
+    let object = target(v)?;
     let own = object.downcast_ref::<List>().filter(|l| l.named).map(|l| l.by_name.clone());
     let Some(own) = own.filter(|_| !name.is_empty()) else { return Ok(JsValue::undefined()) };
-    if let Some(own) = own {
-        return own.call(&JsValue::undefined(), &[name.clone().into()], ctx);
+    let Some(place) = with_names(v, ctx, |names| names.places.get(name).copied())? else {
+        return Ok(JsValue::undefined());
+    };
+    match own {
+        Some(own) => own.call(&JsValue::undefined(), &[name.clone().into()], ctx),
+        None => at(v, place, ctx),
     }
-    let (name, all) = (name.to_std_string_escaped(), all(v, ctx)?);
-    for i in 0..all.length(ctx)? {
-        let v = all.get(i, ctx)?;
-        let Ok(h) = NodeHandle::from_this(&v) else { continue };
-        let is = |attr| h.shared.borrow().get_attribute(h.id, attr) == Some(&*name);
-        let html = |ctx| super::members::element_names(ctx, &h).0 == super::interfaces::XHTML_NS;
-        if is("id") || is("name") && html(ctx) {
-            return Ok(v);
-        }
+}
+
+/// `listKeys(list)`: its indices and names.
+fn keys(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let list = args.first();
+    let named = target(list)?.downcast_ref::<List>().is_some_and(|l| l.named);
+    let mut keys: Vec<JsValue> = Vec::new();
+    keys.extend((0..len_of(list, ctx)?).map(|i| JsValue::from(js_string!(i.to_string()))));
+    if named {
+        let names = with_names(list, ctx, |names| names.all.clone())?;
+        keys.extend(names.into_iter().map(JsValue::from));
     }
-    Ok(JsValue::undefined())
+    Ok(JsArray::from_iter(keys, ctx).into())
 }
 
 /// An array index ("0", "17"), of a property key.
@@ -309,11 +443,9 @@ fn get(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
         if name == js_string!("length") {
             return Ok((len_of(args.first(), ctx)? as u32).into());
         }
-        if !target(args.first(), ctx)?.has_property(name.clone(), ctx)? {
+        if !target(args.first())?.has_property(name.clone(), ctx)? {
             return by_name(args.first(), &name, ctx);
         }
-    } else if key.as_symbol().is_some_and(|s| TARGET.with(|t| *t == s)) {
-        return Ok(args.first().cloned().unwrap_or_default());
     }
     match maker(ctx) {
         Some(maker) => maker.get.call(&JsValue::undefined(), args, ctx),
@@ -328,7 +460,7 @@ fn has(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
         return Ok((i < len_of(args.first(), ctx)?).into());
     }
     let own = key.to_property_key(ctx)?;
-    if target(args.first(), ctx)?.has_property(own, ctx)? {
+    if target(args.first())?.has_property(own, ctx)? {
         return Ok(true.into());
     }
     let Some(name) = key.as_string() else { return Ok(false.into()) };
@@ -336,8 +468,8 @@ fn has(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
 }
 
 /// `listTarget(list)`: the target of its proxy.
-fn list_target(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    Ok(target(args.first(), ctx)?.into())
+fn list_target(_t: &JsValue, args: &[JsValue], _: &mut Context) -> JsResult<JsValue> {
+    Ok(target(args.first())?.into())
 }
 
 /// `listLength(list)`.

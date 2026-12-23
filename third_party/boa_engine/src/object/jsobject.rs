@@ -83,6 +83,25 @@ pub(crate) struct VTableObject<T: NativeObject + ?Sized> {
     object: GcRefCell<Object<T>>,
 }
 
+/// starfish: an object that is not kept.
+#[derive(Clone, Trace, Finalize)]
+#[allow(missing_debug_implementations)]
+pub struct WeakJsObject(boa_gc::WeakGc<ErasedVTableObject>);
+
+impl WeakJsObject {
+    /// `object`, not kept.
+    #[must_use]
+    pub fn new(object: &JsObject) -> Self {
+        Self(boa_gc::WeakGc::new(&object.inner))
+    }
+
+    /// The object, if something else has kept it.
+    #[must_use]
+    pub fn upgrade(&self) -> Option<JsObject> {
+        self.0.upgrade().map(|inner| JsObject { inner })
+    }
+}
+
 impl JsObject {
     /// Converts the `JsObject` into a raw pointer to its inner `GcBox<ErasedVTableObject>`.
     #[cfg(not(feature = "jsvalue-enum"))]

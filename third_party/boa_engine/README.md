@@ -19,6 +19,16 @@ workspace's `Cargo.toml`. The changes are marked `// starfish:`.
   the same moment (`builtins/symbol/mod.rs`, `get_or_create_symbol`), so the
   realms of a page could differ in theirs. Test: the same file.
 
+- `for…in` on a proxy goes on with the prototypes of its target
+  (`builtins/object/for_in_iterator.rs`). Test: the same file.
+
+- 10,000 calls deep, not 512, and 524,288 values on the stack of the VM, not 10,240
+  (`vm/runtime_limits.rs`). RxJS gave up in silence when Angular nested it. Test: the
+  same file.
+
+- `JsProxy::target` and `WeakJsObject` are new: for the lists of the DOM
+  (`crates/js/src/dom/live.rs`).
+
 - Modules (`module/source.rs`, E147-M1). Linking and evaluation called themselves
   for each import, so a long chain of modules overflowed the native stack: they
   keep a list now, and so does what waits for a top-level `await`. A cycle in

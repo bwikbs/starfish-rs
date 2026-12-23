@@ -32,6 +32,10 @@ pub(crate) fn request(ctx: &mut Context, r: HostRequest) {
 /// E81-M2: `location.href = url` / `assign(url)` / `replace(url)` — resolve
 /// against the current URL and queue `Navigate`; an unparsable URL throws.
 pub(crate) fn navigate(ctx: &mut Context, args: &[JsValue]) -> JsResult<JsValue> {
+    go(ctx, args, false)
+}
+
+fn go(ctx: &mut Context, args: &[JsValue], replace: bool) -> JsResult<JsValue> {
     let rel = match args.first() {
         Some(v) => v.to_string(ctx)?.to_std_string_escaped(),
         None => String::new(),
@@ -42,9 +46,30 @@ pub(crate) fn navigate(ctx: &mut Context, args: &[JsValue]) -> JsResult<JsValue>
         .unwrap_or_else(|| current_url(ctx))
         .join(&rel)
         .map_err(|e| JsNativeError::typ().with_message(format!("Invalid URL: {e}")))?;
+    // E153-M4: to a fragment of its own document a script is there at once.
+    let old = current_url(ctx);
+    let page = |u: &Url| u.as_str().split('#').next().map(str::to_string);
+    if url.fragment().is_some()
+        && page(&url) == page(&old)
+        && crate::frames::entered(ctx) == *ctx.realm()
+    {
+        to_fragment(ctx, old, url, replace);
+        return Ok(JsValue::undefined());
+    }
     let asker = crate::frames::asker(ctx.realm()); // E143-M9
     request(ctx, HostRequest::Navigate(url, asker));
     Ok(JsValue::undefined())
+}
+
+/// E85-M3, E153-M4: a script goes from `old` to a fragment of its document, `url`.
+// shortcut: the events are fired at once and not in a task; queue them when a page
+// depends on the order.
+fn to_fragment(ctx: &mut Context, old: Url, url: Url, replace: bool) {
+    commit(ctx, url.clone(), JsValue::null(), replace || url == old);
+    super::event::fire_at_window("popstate", &[("state", JsValue::null())], ctx);
+    if url != old {
+        fire_hashchange(ctx, &old, &url);
+    }
 }
 
 /// Read the current navigation `Url` from `DomState` (clone). Falls back to a
@@ -135,10 +160,7 @@ pub(crate) fn build_location(ctx: &mut Context) -> JsObject {
             if url == old {
                 return;
             }
-            commit(ctx, url.clone(), JsValue::null(), false);
-            // shortcut: fired synchronously, not queued as a task; queue it
-            // when a page depends on the ordering.
-            fire_hashchange(ctx, &old, &url);
+            to_fragment(ctx, old, url, false);
         },
     );
     settable(
@@ -156,9 +178,9 @@ pub(crate) fn build_location(ctx: &mut Context) -> JsObject {
         },
     );
 
-    for name in ["assign", "replace"] {
+    for (name, replace) in [("assign", false), ("replace", true)] {
         init.function(
-            NativeFunction::from_fn_ptr(|_t, args, ctx| navigate(ctx, args)),
+            NativeFunction::from_copy_closure(move |_t, args, ctx| go(ctx, args, replace)),
             js_string!(name),
             1,
         );
@@ -266,10 +288,19 @@ fn fire_hashchange(ctx: &mut Context, old: &Url, new: &Url) {
 /// E85-M3 `ScriptSession::traverse`: switch to the same-document entry
 /// `(url, id)`, then fire `popstate` and (fragment changed) `hashchange` at the
 /// window. Returns the messages of the listener throws.
-pub(crate) fn traverse(ctx: &mut Context, url: &Url, id: Option<u32>) -> Vec<String> {
+/// E153-M4: `new`: that is a new entry, after this one.
+pub(crate) fn traverse(ctx: &mut Context, url: &Url, id: Option<u32>, new: bool) -> Vec<String> {
     let Some(state) = ctx.realm().host_defined().get::<DomState>().map(|s| {
         let (entries, at) = &mut *s.history_entries.borrow_mut();
-        if let Some(i) = entries.iter().position(|e| e.0 == *url && e.1 == id) {
+        if new {
+            if entries.is_empty() {
+                entries.push((s.current_url.borrow().clone(), None));
+            }
+            entries.truncate(*at + 1);
+            entries.push((url.clone(), id));
+            *at += 1;
+            s.history_length.set(entries.len() as u32);
+        } else if let Some(i) = entries.iter().position(|e| e.0 == *url && e.1 == id) {
             *at = i;
         }
         s.event_errors.take(); // drop throws left over from an earlier dispatch
@@ -347,7 +378,7 @@ fn history_go(ctx: &mut Context, n: i32) -> JsResult<JsValue> {
                 entries.get(usize::try_from(*at as i64 + i64::from(n)).ok()?).cloned()
             });
             if let Some((url, id)) = entry {
-                for message in traverse(ctx, &url, id) {
+                for message in traverse(ctx, &url, id, false) {
                     super::script::record(ctx, message);
                 }
             }

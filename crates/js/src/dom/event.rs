@@ -766,13 +766,39 @@ pub(crate) fn dispatch_from_host(
 ) -> (bool, Vec<String>) {
     // E114-M4: a text control the user changed since it got the focus fires
     // `change` as it loses it, before `blur` (as Chrome does).
+    super::selection::moved(ctx, ty == "selectionchange"); // E153-M9
+    super::observer::record_edits(ctx);
     let mut changed = Vec::new();
     if ty == "blur" && user_change(target, ctx) {
         changed = dispatch_host_event(target, "change", crate::EventInit::default(), ctx).1;
     }
+    if ty == "submit" {
+        let go = by_user(&[js_string!("submit").into()], target, ctx);
+        return (!go.is_none_or(|go| go.to_boolean()), changed);
+    }
     let (prevented, mut errors) = dispatch_host_event(target, ty, init, ctx);
     changed.append(&mut errors);
+    if ty == "keydown" && !prevented {
+        if let Some((_, key)) = init.strings.iter().find(|(k, _)| *k == "key") {
+            let args = [js_string!("key").into(), JsString::from(*key).into(), init.modifiers[1].into()];
+            by_user(&args, target, ctx);
+        }
+    }
+    let enter = ty == "keypress" && init.strings.contains(&("key", "Enter"));
+    if enter && !prevented && !multi_line(target, ctx) && user_change(target, ctx) {
+        note_focus_value(target, "focus", ctx);
+        changed.extend(dispatch_host_event(target, "change", crate::EventInit::default(), ctx).1);
+    }
     (prevented, changed)
+}
+
+/// E153-M9: run the page's part (html.js) of what the user did at `target`.
+fn by_user(what: &[JsValue], target: NodeId, ctx: &mut Context) -> Option<JsValue> {
+    let hook = ctx.realm().host_defined().get::<DomState>()?.user_hook.borrow().clone()?;
+    let node = super::wrap_node(target, ctx).ok()?;
+    let mut args = what.to_vec();
+    args.insert(1, node.into());
+    hook.call(&JsValue::undefined(), &args, ctx).ok()
 }
 
 /// E114-M4: note what the change on blur needs — the value of a text
@@ -780,8 +806,7 @@ pub(crate) fn dispatch_from_host(
 /// `input`) — and, at `blur`, whether the value went on to differ from that
 /// one (HTML: "the user commits the change"). A script's `.value` alone
 /// fires none.
-// shortcut: committed on blur only, while Chrome also commits on Enter in
-// an `<input>`; add that with implicit submission.
+/// E153-M3: so does Enter in an `<input>`, if the page lets it.
 fn user_change(target: NodeId, ctx: &mut Context) -> bool {
     let realm = ctx.realm().clone();
     let host = realm.host_defined();
@@ -792,6 +817,11 @@ fn user_change(target: NodeId, ctx: &mut Context) -> bool {
     noted.is_some_and(|(n, before, edited)| {
         n == target && edited && state.doc.borrow().control_value(n) != before
     })
+}
+
+fn multi_line(target: NodeId, ctx: &mut Context) -> bool {
+    let state = ctx.realm().host_defined().get::<DomState>().map(|s| s.doc.clone());
+    state.is_some_and(|doc| doc.borrow().tag_name(target) == Some("textarea"))
 }
 
 fn note_focus_value(target: NodeId, ty: &str, ctx: &mut Context) {
@@ -860,6 +890,9 @@ fn dispatch_host_event(
         props.push((js_string!("code"), JsString::from(code).into()));
         props.push((js_string!("keyCode"), number.into()));
         props.push((js_string!("which"), number.into()));
+        if ty == "keypress" {
+            props.push((js_string!("charCode"), number.into())); // E153-M9
+        }
     }
     // E114-M4: `input` and `change` cannot be cancelled, and `change` stays
     // in its shadow tree (HTML, UI Events).

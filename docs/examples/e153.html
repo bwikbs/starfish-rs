@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>Epic 153: applications made with frameworks</title>
+<style>
+  body { font: 16px/1.5 sans-serif; margin: 16px; width: 640px }
+  :checked + span { color: seagreen; font-weight: bold }
+  [contenteditable] { border: 1px solid silver; padding: 4px 8px }
+  pre { background: #f4f4f4; padding: 8px; white-space: pre-wrap }
+  svg { width: 48px; height: 48px }
+</style>
+<h1>What applications count on</h1>
+<p><label><input type="checkbox" id="c"><span>A label clicks its control</span></label></p>
+<form id="f" action="#sent">
+  <label>Name <input id="name" name="name" required></label>
+  <label>Count <input type="number" name="n" value="1" step="2"></label>
+  <button id="send" name="by" value="button">Send</button> <button type="reset">Reset</button>
+</form>
+<div id="h" contenteditable><p>Type here; the page hears of it.</p><p><br></p></div>
+<p id="icon"></p>
+<pre id="log"></pre>
+<script>
+  const log = (t) => { document.getElementById('log').append(t + '\n'); };
+  document.getElementById('icon').innerHTML =
+    '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="teal"/></svg>';
+  document.getElementById('c').checked = true;
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    log('submit at ' + e.target.id + ' by ' + (e.submitter && e.submitter.id) + ': ' + new URLSearchParams(new FormData(f)));
+  });
+  f.addEventListener('invalid', (e) => log('invalid: ' + e.target.id), true);
+  new MutationObserver((r) => r.forEach((x) => log(x.type))).observe(h,
+    { subtree: true, childList: true, characterData: true });
+</script>
+</html>

@@ -2,7 +2,7 @@
 //! one with `inherits: false` starts anew in each element, from its initial value
 //! (CSS Properties and Values API §3).
 
-use std::cell::OnceCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::ops::Deref;
 use std::rc::Rc;
@@ -34,7 +34,35 @@ impl Deref for CustomProps {
 
 impl PartialEq for CustomProps {
     fn eq(&self, o: &CustomProps) -> bool {
-        self.values == o.values
+        let pair = (std::ptr::from_ref(self), std::ptr::from_ref(o));
+        let equal = || self.values == o.values;
+        pair.0 == pair.1
+            || COMPARED.with_borrow_mut(|c| match c {
+                Some(known) => *known.entry(pair).or_insert_with(equal),
+                None => equal(),
+            })
+    }
+}
+
+type Pair = (*const CustomProps, *const CustomProps);
+thread_local! {
+    static COMPARED: RefCell<Option<HashMap<Pair, bool>>> = const { RefCell::new(None) };
+}
+
+/// E153-M6: while this lives each pair of those is compared once: thousands of elements
+/// share a few, with hundreds of values. For as long as all of them are borrowed.
+pub(crate) struct CompareOnce;
+
+impl CompareOnce {
+    pub(crate) fn new() -> CompareOnce {
+        COMPARED.set(Some(HashMap::new()));
+        CompareOnce
+    }
+}
+
+impl Drop for CompareOnce {
+    fn drop(&mut self) {
+        COMPARED.set(None);
     }
 }
 
