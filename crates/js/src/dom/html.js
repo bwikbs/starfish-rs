@@ -1214,9 +1214,10 @@
   g.addEventListener('keydown', (e) => {
     if (!e.isTrusted || e.key !== 'Escape') return;
     task(() => {
-      const p = !e.defaultPrevented && shown().pop();
-      if (p) { hide(p, true); return; }
-      const d = !e.defaultPrevented && topmost();
+      if (e.defaultPrevented) return;
+      const p = shown().pop(), d = topmost();
+      // (A dialog in the popover is above it.)
+      if (p && !(d && d !== p && nearest(d) === p)) { hide(p, true); return; }
       if (d && closedBy(d) !== 'none') request(d);
     });
   });
@@ -1252,12 +1253,15 @@
     const low = v.toLowerCase();
     return low === '' || low === 'auto' ? 'auto' : low === 'hint' ? 'hint' : 'manual';
   };
+  // What `e` is shown in: its slot, if one takes it.
+  const slotOf = getter('Element', 'assignedSlot'), pathOf = g.Event.prototype.composedPath;
+  const around = (e) => (nodeType(e) === 1 && slotOf(e)) || parentOf(e);
   // The last of the stack that holds `e` (or is it), itself or through the button that opened it.
   const nearest = (e, invoker, self) => {
     const all = shown();
     let best = -1;
-    for (let start of [self ? e : parentOf(e), invoker]) {
-      for (const seen = new Set(); start && !seen.has(start); start = parentOf(start)) {
+    for (let start of [self ? e : around(e), invoker]) {
+      for (const seen = new Set(); start && !seen.has(start); start = around(start)) {
         seen.add(start);
         const i = all.indexOf(start);
         if (i >= 0 && (self || start !== e)) { best = Math.max(best, i); break; }
@@ -1266,10 +1270,15 @@
     return best < 0 ? null : all[best];
   };
   const under = (ev) => {
-    if (!(ev.target instanceof g.Node)) return null;
+    let at = pathOf.call(ev)[0];
+    if (!(at instanceof g.Node)) at = null;
+    // A press beside a modal dialog is one on its backdrop.
+    const d = OPENED.filter((d) => d[MODAL]).pop();
+    if (d) { let p = at; while (p && p !== d) p = around(p); if (!p) at = d; }
+    if (!at) return null;
     const all = shown();
-    let best = all.indexOf(nearest(ev.target, null, true));
-    for (let b = ev.target; b; b = parentOf(b)) {
+    let best = all.indexOf(nearest(at, null, true));
+    for (let b = at; b; b = around(b)) {
       const t = nodeType(b) === 1 && (targetOf(b, 'popovertarget') || targetOf(b, 'commandfor'));
       if (t) { best = Math.max(best, all.indexOf(t)); break; }
     }

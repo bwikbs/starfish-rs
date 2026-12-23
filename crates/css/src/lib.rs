@@ -1668,13 +1668,17 @@ mod tests {
     }
 
     #[test]
-    fn supports_function_prelude_unknown() {
-        // `selector(…)` (a Function token) is not modelled → Unknown.
-        let sheet = parse_stylesheet("@supports selector(a:hover) { p { x: 1 } }");
-        assert!(matches!(
-            sheet.supports_blocks[0].condition,
-            SupportsCondition::Unknown
-        ));
+    fn supports_selector() {
+        let known = |sel: &str| {
+            let sheet = parse_stylesheet(&format!("@supports selector({sel}) {{ p {{ x: 1 }} }}"));
+            matches!(&sheet.supports_blocks[0].condition, SupportsCondition::And(l) if l.is_empty())
+        };
+        for yes in ["a:hover", ":focus-visible", ":has(> p)", "a::before", ":not(.x) > b"] {
+            assert!(known(yes), "{yes}");
+        }
+        for no in [":nonsense", ":not(:nonsense)", "a >", "", ":has()", "::nonsense"] {
+            assert!(!known(no), "{no}");
+        }
     }
 
     #[test]

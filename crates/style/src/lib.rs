@@ -27,6 +27,7 @@ mod selection; // E101-M2
 pub mod serialize; // E108-M3
 pub mod shorthands; // E108-M3
 mod supports;
+pub use supports::supports_text;
 mod space; // E148-M1
 mod svg; // E137-M1
 mod ua;
@@ -832,12 +833,14 @@ pub fn restyle_interaction(
             .collect()
     };
     let one = |n: Option<NodeId>| -> Vec<NodeId> { n.into_iter().filter(is_el).collect() };
+    let shown = old.focus == now.focus && old.by_pointer != now.by_pointer;
     let mut flips: Vec<(u8, NodeId)> = Vec::new();
     for (state, a, b) in [
         (HOVER, chain(old.hover), chain(now.hover)),
         (ACTIVE, chain(old.active), chain(now.active)),
         (FOCUS_WITHIN, chain(old.focus), chain(now.focus)),
-        (FOCUS, one(old.focus), one(now.focus)),
+        // (`:focus-visible` may change where the focus is.)
+        (FOCUS, one(old.focus.filter(|_| !shown)), one(now.focus)),
         (TARGET, one(old.target), one(now.target)),
     ] {
         if used & state != 0 {

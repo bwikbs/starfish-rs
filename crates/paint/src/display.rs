@@ -2082,15 +2082,17 @@ fn emit_form_control(
         return;
     }
     // E51-M1: `accent-color` (inherited). `None` = `auto` → keep the UA colors.
-    // E116-M3: a translucent one is used over the Canvas colour (white), as
-    // browsers do.
+    // E116-M3: a translucent one is used over the Canvas colour, as browsers do.
+    let dark = b.style(styled).is_some_and(|s| s.dark);
+    let canvas = starfish_css::dark_system_color("canvas").filter(|_| dark);
+    let canvas = canvas.unwrap_or(Rgba { r: 255, g: 255, b: 255, a: 255 });
     let over_canvas = |c: Rgba| {
         let a = c.a as f32 / 255.0;
-        let mix = |v: u8| (v as f32 * a + 255.0 * (1.0 - a)).round() as u8;
+        let mix = |v: u8, on: u8| (v as f32 * a + on as f32 * (1.0 - a)).round() as u8;
         Rgba {
-            r: mix(c.r),
-            g: mix(c.g),
-            b: mix(c.b),
+            r: mix(c.r, canvas.r),
+            g: mix(c.g, canvas.g),
+            b: mix(c.b, canvas.b),
             a: 255,
         }
     };

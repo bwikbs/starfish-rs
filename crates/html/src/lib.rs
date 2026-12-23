@@ -352,7 +352,7 @@ mod tests {
         assert_eq!(body("<tr><td>a</td></tr>b"), "body('ab')");
         assert_eq!(body("<table><col><form><input type=hidden><input><tr>"), "body(input+table(colgroup(col)+form+input+tbody(tr)))");
         let fragment = |html: &str, context| {
-            let doc = crate::parse_in_mode(&format!("<body>{html}"), Some(context), starfish_dom::DocumentMode::NoQuirks);
+            let doc = crate::parse_in_mode(&format!("<body>{html}"), Some(context), starfish_dom::DocumentMode::NoQuirks, true);
             let body = doc.last_child(doc.first_child(doc.root()).unwrap()).unwrap();
             tree_of(&doc, body)
         };
@@ -986,7 +986,7 @@ mod e91_tests {
     /// E91-M5: `parse_in_mode` uses the given mode for a doctype-less string.
     #[test]
     fn parse_in_mode_sets_mode() {
-        let doc = parse_in_mode("<p>a<table></table>", None, DocumentMode::NoQuirks);
+        let doc = parse_in_mode("<p>a<table></table>", None, DocumentMode::NoQuirks, true);
         assert_eq!(doc.mode(), DocumentMode::NoQuirks);
         let table = (0..doc.node_count())
             .map(NodeId::from_index)
@@ -994,7 +994,7 @@ mod e91_tests {
             .unwrap();
         assert_eq!(doc.tag_name(doc.parent(table).unwrap()), Some("body"));
         assert_eq!(
-            parse_in_mode("<p>", None, DocumentMode::Quirks).mode(),
+            parse_in_mode("<p>", None, DocumentMode::Quirks, true).mode(),
             DocumentMode::Quirks
         );
     }

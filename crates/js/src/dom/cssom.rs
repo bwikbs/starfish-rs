@@ -38,8 +38,6 @@ fn arg(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {
 }
 
 /// `CSS.supports(prop, value)` / `CSS.supports("(prop: value)")`.
-/// shortcut: the one-argument form takes a single parenthesised declaration
-/// (no `and` / `or` / `not` / `selector()`), upgrade when a page needs more.
 fn css_supports(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let ok = if args.len() >= 2 {
         super::style::supports(&arg(args, 0, ctx)?, &arg(args, 1, ctx)?)
@@ -50,8 +48,8 @@ fn css_supports(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
             .strip_prefix('(')
             .and_then(|c| c.strip_suffix(')'));
         match inner.and_then(|c| c.split_once(':')) {
-            Some((p, v)) => super::style::supports(p, v),
-            None => false,
+            Some((p, v)) if super::style::supports(p, v) => true,
+            _ => starfish_style::supports_text(&cond),
         }
     };
     Ok(JsValue::from(ok))

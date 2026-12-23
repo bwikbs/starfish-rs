@@ -195,7 +195,7 @@ pub enum PseudoClass {
     Active,
     /// `:focus` — the focused element.
     Focus,
-    /// `:focus-visible` — treated like `:focus`.
+    /// `:focus-visible` — the focused element, when it is to show it.
     FocusVisible,
     /// `:focus-within` — the focused element or one of its ancestors.
     FocusWithin,
@@ -276,6 +276,20 @@ impl Selector {
             SelectorPart::Compound(c) => Some(c.pseudo_element.as_ref()),
             SelectorPart::Combinator(_) => None,
         })?
+    }
+
+    /// Whether no pseudo-class in it is unknown, for `@supports selector(…)`.
+    // shortcut: one that `:is()` or `:has()` dropped is not seen; keep them when a page asks.
+    pub(crate) fn is_known(&self) -> bool {
+        self.parts.iter().all(|p| match p {
+            SelectorPart::Compound(c) => c.pseudos.iter().all(|p| match p {
+                PseudoClass::NeverMatch => false,
+                PseudoClass::Is(l) | PseudoClass::Where(l) | PseudoClass::Not(l) => l.iter().all(Selector::is_known),
+                PseudoClass::Has(l) => !l.is_empty() && l.iter().all(|r| r.selector.is_known()),
+                _ => true,
+            }),
+            SelectorPart::Combinator(_) => true,
+        })
     }
 
     /// E62-M3: a synthetic `:root` selector, used as the implicit scope root of

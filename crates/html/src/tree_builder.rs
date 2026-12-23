@@ -892,8 +892,9 @@ pub fn parse_without_scripts(html: &str) -> Document {
 /// parsing (`innerHTML` etc.) follows the owner document's mode. E108-M7:
 /// `context`: the name of the element that a fragment is for, which is then the
 /// `<body>` (`html` starts with one).
-pub fn parse_in_mode(html: &str, context: Option<&str>, mode: DocumentMode) -> Document {
-    let mut tb = TreeBuilder::new();
+/// `scripting`: whether scripts run there, as in [`parse_without_scripts`].
+pub fn parse_in_mode(html: &str, context: Option<&str>, mode: DocumentMode, scripting: bool) -> Document {
+    let mut tb = TreeBuilder { scripting, ..TreeBuilder::new() };
     tb.context = context.map(str::to_string);
     tb.no_doctype_mode = mode;
     let mut doc = tb.build(html);
