@@ -158,8 +158,8 @@ impl Doc for Mock {
         }
         false
     }
-    fn focus_moved(&mut self, old: Option<NodeId>, new: Option<NodeId>) -> bool {
-        for (node, types) in [(old, ["blur", "focusout"]), (new, ["focus", "focusin"])] {
+    fn focus_moved(&mut self, old: Option<NodeId>, now: Interaction) -> bool {
+        for (node, types) in [(old, ["blur", "focusout"]), (now.focus, ["focus", "focusin"])] {
             node.map(|n| types.map(|ty| self.event(n, ty)));
         }
         false

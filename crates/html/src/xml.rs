@@ -400,11 +400,15 @@ mod e107_tests {
     use super::*;
 
     fn shape(xml: &str) -> String {
-        let doc = parse_strict(xml).expect("well-formed");
+        let doc = read(xml).expect("well-formed");
         doc.serialize(doc.root())
     }
 
     const X: &str = r#"xmlns="http://www.w3.org/1999/xhtml""#;
+
+    fn read(src: &str) -> Result<Document, String> {
+        parse_strict(src, false).map_err(|e| format!("{e:?}"))
+    }
 
     #[test]
     fn prolog_pi_comment_doctype_and_whitespace() {
@@ -421,7 +425,7 @@ mod e107_tests {
                  (element body\n      (element p\n        \"a \"\n        (element b\n          \"b\")))\n    \"\n\"))"
             )
         );
-        let doc = parse_strict(&src).unwrap();
+        let doc = read(&src).unwrap();
         let pi = doc.first_child(doc.root()).unwrap();
         assert!(matches!(doc.kind(pi), starfish_dom::NodeKind::ProcessingInstruction(t, d) if t == "xml-stylesheet" && d == "href=\"a.css\""));
         let dt = doc.next_sibling(pi).unwrap();
@@ -448,7 +452,7 @@ mod e107_tests {
 
     #[test]
     fn cdata_is_text_and_script_style_are_plain_text() {
-        let doc = parse_strict(&format!(
+        let doc = read(&format!(
             "<html {X}><style><![CDATA[a > b {{}}]]></style>\
              <script>if (a &lt; b) <![CDATA[x && y]]></script></html>"
         ))
@@ -467,7 +471,7 @@ mod e107_tests {
 
     #[test]
     fn entities_predefined_numeric_and_html_fallback() {
-        let doc = parse_strict(&format!(
+        let doc = read(&format!(
             "<p {X} title=\"&quot;&#65;&#x42;&apos;\">&lt;&gt;&amp;&#233;&nbsp;&times;</p>"
         ))
         .unwrap();
@@ -477,14 +481,14 @@ mod e107_tests {
             starfish_dom::NodeKind::Text(t) => assert_eq!(t, "<>&\u{e9}\u{a0}\u{d7}"),
             k => panic!("{k:?}"),
         }
-        assert!(parse_strict("<p>&bogus;</p>").is_err());
-        assert!(parse_strict("<p>a & b</p>").is_err());
-        assert!(parse_strict("<p>&#0;</p>").is_err());
+        assert!(read("<p>&bogus;</p>").is_err());
+        assert!(read("<p>a & b</p>").is_err());
+        assert!(read("<p>&#0;</p>").is_err());
     }
 
     #[test]
     fn attributes_quotes_case_and_xml_lang() {
-        let doc = parse_strict(&format!(
+        let doc = read(&format!(
             "<svg xmlns=\"{SVG_NS}\" viewBox='0 0 1 1' xml:lang=\"en\" a=\"x\ty\nz\"/>"
         ))
         .unwrap();
@@ -496,7 +500,7 @@ mod e107_tests {
 
     #[test]
     fn namespaces_svg_children_and_prefixes() {
-        let doc = parse_strict(&format!(
+        let doc = read(&format!(
             "<html {X} xmlns:h=\"{XHTML_NS}\" xmlns:o=\"urn:o\"><body>\
              <svg xmlns=\"{SVG_NS}\"><foreignObject><h:div/></foreignObject><linearGradient/></svg>\
              <o:x/></body></html>"
@@ -507,7 +511,7 @@ mod e107_tests {
         assert!(out.contains("(element div)"), "{out}");
         assert!(out.contains("(element linearGradient)"), "{out}");
         assert!(out.contains("(element o:x)"), "{out}");
-        assert!(parse_strict("<a:b/>").is_err(), "unbound prefix");
+        assert!(read("<a:b/>").is_err(), "unbound prefix");
     }
 
     #[test]
@@ -531,7 +535,7 @@ mod e107_tests {
             "<!-- x",
             "",
         ] {
-            assert!(parse_strict(bad).is_err(), "{bad}");
+            assert!(read(bad).is_err(), "{bad}");
         }
         // The HTML parser takes over: <html>/<head>/<body> are synthesized.
         let doc = parse_xml("<p><b>x</p></b>");

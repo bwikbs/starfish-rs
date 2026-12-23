@@ -154,6 +154,9 @@ impl Doc for PageDoc {
     fn shows(&self, node: NodeId) -> bool {
         self.page.shows(node)
     }
+    fn loses_focus(&self, node: NodeId) -> bool {
+        self.page.loses_focus(node)
+    }
     fn body(&self) -> Option<NodeId> {
         let doc = self.page.document(); // E108-M5
         let html = doc.children(doc.root()).into_iter().find(|&c| doc.tag_name(c).is_some())?;
@@ -223,8 +226,8 @@ impl Doc for PageDoc {
     fn pointer_moved(&mut self, left: Option<NodeId>, entered: Option<NodeId>, client: (f32, f32), scroll_y: f32) -> bool {
         self.page.pointer_moved(left, entered, client, scroll_y)
     }
-    fn focus_moved(&mut self, old: Option<NodeId>, new: Option<NodeId>) -> bool {
-        self.page.focus_moved(old, new)
+    fn focus_moved(&mut self, old: Option<NodeId>, now: Interaction) -> bool {
+        self.page.focus_moved(old, now)
     }
     fn connected(&self, node: NodeId) -> bool {
         self.page.is_connected(node)

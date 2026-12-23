@@ -1726,14 +1726,24 @@ impl<'a> Page<'a> {
         self.dispatch(|s| s.dispatch_event_with(target, event_type, init))
     }
 
-    /// E157-M7: the focus went from `old` to `new`: the events of it. Returns whether
+    /// E157-M7: the focus went from `old` to that of `now`: the events of it. Nothing has
+    /// it at `blur`, and a listener that moves it then has the last word. Returns whether
     /// the document changed.
-    pub fn focus_moved(&mut self, old: Option<NodeId>, new: Option<NodeId>) -> bool {
-        let mut changed = false;
+    pub fn focus_moved(&mut self, old: Option<NodeId>, now: Interaction) -> bool {
+        let (new, mut changed) = (now.focus, false);
+        if old.is_some() && new.is_some() {
+            changed |= self.set_interaction(Interaction { focus: None, ..now });
+        }
         for (node, other, types) in [(old, new, ["blur", "focusout"]), (new, old, ["focus", "focusin"])] {
             for ty in types {
                 self.relate(node, other);
                 changed |= node.is_some_and(|n| self.dispatch_event(n, ty).1);
+            }
+            if node == old && old.is_some() && new.is_some() {
+                if self.focused().is_some() {
+                    break;
+                }
+                changed |= self.set_interaction(now);
             }
         }
         self.relate(None, None);
@@ -1766,6 +1776,12 @@ impl<'a> Page<'a> {
         }
         self.relate(None, None);
         changed
+    }
+
+    /// What has the focus as the scripts see it: the shell hears of what they do later.
+    fn focused(&self) -> Option<NodeId> {
+        let live = self.session.as_ref().map(|s| s.document().interaction());
+        live.unwrap_or_else(|| self.doc.interaction()).focus
     }
 
     /// What `node` is in, in its own document.
@@ -2164,6 +2180,12 @@ impl<'a> Page<'a> {
             return found;
         }
         labeled(&self.doc, node)
+    }
+
+    /// E157-M7: whether `node` has the focus and cannot keep it. (A script may have moved
+    /// the focus on already, which the shell has yet to hear.)
+    pub fn loses_focus(&self, node: NodeId) -> bool {
+        (frames::node_of(self, node).is_some() || self.focused() == Some(node)) && !self.shows(node)
     }
 
     /// E153-M3: whether the last render shows `node`; what it does not cannot have the

@@ -139,8 +139,11 @@ fn query_commands_and_select_all() {
     );
     let (doc, h) = (session.document(), by_id(&session.document(), "h"));
     let sel = doc.selection().unwrap();
-    let at = |offset| Position { node: h, offset };
-    assert_eq!((sel.anchor, sel.focus), (at(0), at(2)));
+    // (E157-M7: from the first to the last place of the caret.)
+    let (first, bold) = (doc.children(h)[0], doc.children(h)[1]);
+    let last = doc.children(bold)[0];
+    let want = (Position { node: first, offset: 0 }, Position { node: last, offset: 2 });
+    assert_eq!((sel.anchor, sel.focus), want);
 }
 
 // E101-M6

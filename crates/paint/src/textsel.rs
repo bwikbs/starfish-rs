@@ -31,7 +31,11 @@ impl<'a> Page<'a> {
         }
         // E101-M6: in an editing host (E101-M4), the host's contents.
         let host = focus.and_then(|f| self.host_of(f));
-        let Some(body) = host.or_else(|| self.body()) else {
+        if let Some(host) = host {
+            let (anchor, focus) = starfish_dom::editing::contents(&self.doc, host);
+            return self.select(Some(DocSelection { anchor, focus }));
+        }
+        let Some(body) = self.body() else {
             return false;
         };
         let end = self.doc.children(body).len() as u32;

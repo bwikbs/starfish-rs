@@ -837,15 +837,31 @@ pub fn select_all(doc: &mut Document, hint: Option<NodeId>) -> bool {
         .children(doc.root())
         .into_iter()
         .find(|&c| doc.tag_name(c).is_some());
-    let Some(node) = target(doc, hint).map(|t| t.0).or(root) else {
+    let host = target(doc, hint).map(|t| t.0);
+    let Some((anchor, focus)) = host.map(|h| contents(doc, h)).or_else(|| Some(whole(doc, root?))) else {
         return false;
     };
-    let focus = pos(node, doc.children(node).len());
-    doc.set_selection(Some(DocSelection {
-        anchor: pos(node, 0),
-        focus,
-    }));
+    doc.set_selection(Some(DocSelection { anchor, focus }));
     true
+}
+
+fn whole(doc: &Document, n: NodeId) -> (Position, Position) {
+    (pos(n, 0), pos(n, doc.children(n).len()))
+}
+
+/// E157-M7: the first and the last place of the caret in `host`.
+pub fn contents(doc: &Document, host: NodeId) -> (Position, Position) {
+    let order = preorder(doc, host, false);
+    let mut leaves = order.into_iter().filter(|&n| n != host && is_leaf(doc, n) && !between_blocks(doc, n));
+    let Some(first) = leaves.next() else {
+        return whole(doc, host);
+    };
+    let last = leaves.last().unwrap_or(first);
+    let at = |n: NodeId, end: bool| match (text(doc, n), doc.parent(n)) {
+        (None, Some(p)) => pos(p, index_of(doc, n) + (end && !tag_is(doc, n, "br")) as usize),
+        _ => pos(n, if end { units(doc, n).len() } else { 0 }),
+    };
+    (at(first, false), at(last, true))
 }
 
 /// Whether the selection has the format `tag` (`queryCommandState`): all of
@@ -1162,7 +1178,7 @@ mod e101_tests {
         caret(&mut doc, 0, 1);
         assert!(select_all(&mut doc, None));
         let sel = doc.selection().unwrap();
-        assert_eq!((sel.anchor, sel.focus), (pos(h, 0), pos(h, 2)));
+        assert_eq!((sel.anchor, sel.focus), (pos(nth_text(&doc, 0), 0), pos(h, 2)));
         doc.set_design_mode(true);
         assert!(editing_host(&doc, isle).is_some_and(|r| doc.tag_name(r) == Some("html")));
         doc.set_selection(None);

@@ -65,15 +65,16 @@ impl TextCursor {
 
     /// E156-M5: the preserved spaces before the next fragment, and the tab it is
     /// (`tab`): each node of them, the offset there and how many. `fresh`: it is the
-    /// first on its line. And whether the line before it broke at them.
-    fn spaces(&mut self, doc: &Document, fresh: bool, tab: bool) -> (Vec<(NodeId, u32, u32)>, bool) {
+    /// first on its line. `alone`: it has no text, so an element ends them (E157-M8). And
+    /// whether the line before it broke at them.
+    fn spaces(&mut self, doc: &Document, fresh: bool, tab: bool, alone: bool) -> (Vec<(NodeId, u32, u32)>, bool) {
         let mut out = Vec::new();
         let mut wrapped = fresh && (self.at, self.pos) != (0, 0);
-        while fresh && self.peek() == Some('\n') {
-            wrapped = false;
-            self.step();
-        }
         loop {
+            while fresh && out.is_empty() && self.peek() == Some('\n') {
+                wrapped = false;
+                self.step();
+            }
             let from = self.unit;
             while self.peek() == Some(' ') {
                 self.step();
@@ -82,6 +83,11 @@ impl TextCursor {
                 out.push((self.texts[self.at], from, self.unit - from));
             }
             if self.peek().is_some() || self.at + 1 >= self.texts.len() {
+                break;
+            }
+            let mut to_next = std::iter::successors(doc.next_sibling(self.texts[self.at]), |&n| doc.next_sibling(n))
+                .take_while(|&n| n != self.texts[self.at + 1]);
+            if alone && !out.is_empty() && to_next.any(|n| doc.tag_name(n).is_some()) {
                 break;
             }
             self.at += 1;
@@ -266,7 +272,7 @@ impl Contents<'_> {
         let (r, feats) = (b.dimensions.content, style.run_features(b.half));
         let cursor = out.cursors.entry(elem).or_insert_with(|| TextCursor::new(self.doc, elem));
         let tab = text.is_empty() && r.width > 0.0;
-        let spaces = if preserve { cursor.spaces(self.doc, out.before.is_none(), tab) } else { Default::default() };
+        let spaces = if preserve { cursor.spaces(self.doc, out.before.is_none(), tab, text.is_empty() && !tab) } else { Default::default() };
         let read = cursor.read(self.doc, text, preserve);
         let spaced = !spaces.0.is_empty();
         if spaced {

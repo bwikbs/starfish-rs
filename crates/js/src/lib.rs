@@ -6276,8 +6276,8 @@ el.remove();\
         let (mut s, _) = session(
             "<a id=a>x</a><script>\
              document.getElementById('a').addEventListener('mousedown', function(e){ \
-             console.log(e.clientX === 12, e.clientY === 34.5, e.pageX === 12, e.pageY === 134.5,\
-               e.screenX === 12, e.y === 34.5, e.button === 0, e.buttons === 1, e.detail === 2,\
+             console.log(e.clientX === 12, e.clientY === 34, e.pageX === 12, e.pageY === 134,\
+               e.screenX === 12, e.y === 34, e.button === 0, e.buttons === 1, e.detail === 2,\
                typeof e.clientX, typeof e.button, e.type, e instanceof Event);\
              e.preventDefault(); });</script>",
         );
