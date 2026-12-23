@@ -14,7 +14,7 @@ use crate::cache::{same_bits, LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::{ClearSides, FloatContext, FloatSide};
 use crate::inline::{align_fraction, layout_inline, slack, translate_box};
-use crate::intrinsic::content_widths;
+use crate::intrinsic::{content_widths, edge_base};
 use crate::margins::{independent, leading, Collapse, Strut};
 use crate::measure::{ImageSource, TextMeasurer};
 use starfish_style::{Float, StyledTree};
@@ -756,8 +756,8 @@ pub(crate) fn layout_inline_block(
     // An inline-block establishes its own BFC: fresh float context (§3.2).
     let mut local_floats = FloatContext::default();
     layout_block_at_width(b, cb, fit, styled, doc, m, images, &mut local_floats, cache);
-    b.dimensions.margin.left = resolve_or_zero(&style.margin_left, cbw);
-    b.dimensions.margin.right = resolve_or_zero(&style.margin_right, cbw);
+    b.dimensions.margin.left = resolve_or_zero(&style.margin_left, edge_base(cbw));
+    b.dimensions.margin.right = resolve_or_zero(&style.margin_right, edge_base(cbw));
 }
 
 /// E89-M2: the shrink-to-fit content width (CSS 2.1 §10.3.5, §10.3.7, §10.3.9)
@@ -814,12 +814,13 @@ fn calculate_block_width(
     let cb = containing.content.width;
 
     let width = &style.width;
-    let margin_l = resolve(&style.margin_left, cb);
-    let margin_r = resolve(&style.margin_right, cb);
+    let base = edge_base(cb);
+    let margin_l = resolve(&style.margin_left, base);
+    let margin_r = resolve(&style.margin_right, base);
     let border_l = style.border_left_width;
     let border_r = style.border_right_width;
-    let padding_l = resolve_or_zero(&style.padding_left, cb);
-    let padding_r = resolve_or_zero(&style.padding_right, cb);
+    let padding_l = resolve_or_zero(&style.padding_left, base);
+    let padding_r = resolve_or_zero(&style.padding_right, base);
 
     // box-sizing: a border-box width folds horizontal padding+border into the
     // specified width (content shrinks). Auto width is untouched (E13-M1).

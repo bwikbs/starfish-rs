@@ -185,15 +185,16 @@ fn measure(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
     }
     let m = state.as_ref().map(|s| s.measurer.borrow().clone());
     let m = m.unwrap_or_else(super::geometry::text_measurer);
+    let width = || starfish_layout::canvas_words(&text).map(|w| m.measure(w, &q)).sum::<f32>();
     let line = loop {
-        let (line, _) = (m.line_metrics(&q), m.measure(&text, &q));
+        let (line, _) = (m.line_metrics(&q), width());
         // E152-M3: with the fonts it needs.
         if !state.as_ref().is_some_and(|s| s.load_fonts()) {
             break line;
         }
     };
     drop(host);
-    let all = [m.measure(&text, &q), line.ascent, line.descent].map(JsValue::from);
+    let all = [width(), line.ascent, line.descent].map(JsValue::from);
     Ok(JsArray::from_iter(all, ctx).into())
 }
 

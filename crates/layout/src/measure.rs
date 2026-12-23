@@ -75,6 +75,18 @@ pub fn extra_spacing(text: &str, q: &FontQuery) -> f32 {
     extra
 }
 
+/// E158-M3: the parts of the text of a canvas that are shaped on their own: browsers have
+/// no kerning with spaces there.
+// shortcut: they do when the font has it in `GPOS`; ask the font when a page shows it.
+pub fn canvas_words(text: &str) -> impl Iterator<Item = &str> {
+    // (Words of text from the right are not in the order they are drawn in.)
+    let split = text.chars().all(|c| c < '\u{590}');
+    text.split_inclusive(move |c| split && c == ' ').flat_map(move |w| {
+        let (word, space) = w.split_at(w.len() - (split && w.ends_with(' ')) as usize);
+        [word, space].into_iter().filter(|w| !w.is_empty())
+    })
+}
+
 /// Measures the advance width of a text string at a given font.
 pub trait TextMeasurer {
     /// Advance width in px of `text` for the queried face/size.
@@ -90,6 +102,12 @@ pub trait TextMeasurer {
             avg_char_width: font.size * 0.5,
             max_char_width: font.size * 0.5,
         }
+    }
+
+    /// E158-M3: how much closer than their widths say `a` and `b` are, which end and
+    /// start two texts in this font on a line, `spaced` by one space or more.
+    fn kern(&self, _a: char, _spaced: bool, _b: char, _font: &FontQuery) -> f32 {
+        0.0
     }
 
     /// E108-M7: the metrics of the other faces that draw characters of `text`

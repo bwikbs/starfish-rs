@@ -52,7 +52,7 @@ pub use form::{
 };
 pub use inline::{marker_symbol, used_line_height};
 pub use measure::{
-    extra_spacing, set_font_units, DefaultMeasurer, FontQuery, ImageSource, LineMetrics, NaturalSize, NoImages,
+    canvas_words, extra_spacing, set_font_units, DefaultMeasurer, FontQuery, ImageSource, LineMetrics, NaturalSize, NoImages,
     font_of, want_fonts, FaceState, TextMeasurer, WebFace, WebFonts,
 };
 pub use responsive::{image_file, image_key, resolve_img_src, DEVICE_PIXEL_RATIO};

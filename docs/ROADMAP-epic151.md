@@ -101,7 +101,7 @@ rules and in one another, with several names (M21).
 
 Found on sites, by how much it shows:
 
-- **Fonts** (Epic 149): `sans-serif` and `system-ui` are the bundled DejaVu Sans,
+- **Fonts** (Epic 149; done in Epic 158): `sans-serif` and `system-ui` are the bundled DejaVu Sans,
   about a tenth wider than what Chrome takes from the system. That is the largest
   difference left on most sites.
 - **Container queries in what scripts measure** (css-tricks.com, ikea.com,

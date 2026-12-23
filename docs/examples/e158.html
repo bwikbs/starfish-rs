@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Epic 158: text as wide as in Chrome</title>
+<style>
+  body { margin: 16px; width: 640px }
+  .big { font-size: 40px } .fit { float: left; clear: left; margin: 4px 0; background: gold }
+  .fit p { margin: 0; padding: 4px 10%; background: khaki }
+  .grid { display: grid; width: max-content; clear: left; outline: 1px solid }
+  .grid p { margin: 0 25%; background: lightblue }
+</style>
+<p>No font is asked for: Liberation Serif, as for <code>serif</code>.</p>
+<p style="font-family: sans-serif">Liberation Sans is <code>sans-serif</code>.</p>
+<p style="font-family: system-ui">The font of the desktop is <code>system-ui</code>.</p>
+<p class="big"><span id="one">AVAVA To A Yes</span></p>
+<p class="big"><span id="many">A<i style="font-style: normal">V</i>A<b style="font-weight: normal">V</b>A T<u>o</u> A <a>Yes</a></span></p>
+<p id="same"></p>
+<div class="fit"><p>As wide as this text</p></div>
+<div class="grid"><p>And a grid of it</p></div>
+<script>
+  const [a, b] = [one, many].map((e) => Math.round(e.getBoundingClientRect().width));
+  same.textContent = 'In one element ' + a + 'px, in five ' + b + 'px.';
+</script>

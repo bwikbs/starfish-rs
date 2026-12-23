@@ -2956,17 +2956,36 @@ fn draw_glyph_run(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) -> Px {
     // rasterized by glyph index. The pen advances by exactly the shaped
     // x_advances, so the painted width matches `advance_width` (measure == paint).
     let glyphs = fonts.shape(text, &q);
-    let mut area = PX_EMPTY;
+    let mut placed = Vec::with_capacity(glyphs.len());
+    let (mut area, mut last, mut overlap) = (PX_EMPTY, PX_EMPTY, false);
     for g in glyphs.iter() {
         let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &g.query(&q));
         if bmp.width > 0 && bmp.height > 0 {
             let gx = (pen_x + g.x_offset + bmp.left as f32).round() as i32;
             // y_offset is +up; the baseline grows downward, so subtract it.
             let gy = (baseline - g.y_offset - bmp.top as f32).round() as i32;
-            blit_coverage(pixmap, &bmp, gx, gy, *color);
-            area = px_union(area, glyph_px(&bmp, gx, gy));
+            let here = glyph_px(&bmp, gx, gy);
+            overlap |= !px_empty(px_meet(last, here));
+            (area, last) = (px_union(area, here), here);
+            placed.push((bmp, gx, gy));
         }
         pen_x += g.x_advance;
+    }
+    // E158-M2: a pixel two glyphs share is painted once, as that of a shadow: painted
+    // twice, it would come out another in a layer than on the page.
+    if overlap {
+        let Some((mut mask, m)) = shadow_mask(pixmap.width(), pixmap.height(), area, 0) else {
+            return PX_EMPTY;
+        };
+        let (mw, mh) = (mask.width(), mask.height());
+        for (bmp, gx, gy) in &placed {
+            accumulate_coverage(mask.data_mut(), mw, mh, bmp, gx - m[0], gy - m[1]);
+        }
+        composite_mask_color(pixmap, &mask, m, *color, area);
+        return area;
+    }
+    for (bmp, gx, gy) in &placed {
+        blit_coverage(pixmap, bmp, *gx, *gy, *color);
     }
     area
 }
@@ -4189,7 +4208,8 @@ fn draw_canvas_text(
         // E46-M3: canvas text has no font-variation-settings
         variations: if st.font_stretch == 100.0 { &[] } else { &stretch },
     };
-    let glyphs = fonts.shape(text, &q);
+    let words = starfish_layout::canvas_words(text).map(|w| fonts.shape(w, &q));
+    let glyphs: Vec<_> = words.flat_map(|w| w.to_vec()).collect();
     let advance: f32 = glyphs.iter().map(|g| g.x_advance).sum();
     if advance <= 0.0 {
         return;
@@ -5612,6 +5632,16 @@ mod tests {
             below_top > below_alpha + 10,
             "top baseline draws below y, alphabetic above: top={below_top} alpha={below_alpha}"
         );
+    }
+
+    /// E158-M2: where letters overlap, text in a layer is that on the page.
+    #[test]
+    fn letters_that_overlap_are_the_same_in_a_layer() {
+        let draw = |css: &str| {
+            let p = "margin:0;font:16px serif;letter-spacing:-3px;background:yellow";
+            crate::render_html_cwd(&format!("<body style='margin:0'><p style='{p};{css}'>Line"), 200.0).data().to_vec()
+        };
+        assert!(draw("") == draw("overflow:hidden"));
     }
 
     #[test]

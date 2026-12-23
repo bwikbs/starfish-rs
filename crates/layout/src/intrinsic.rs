@@ -31,6 +31,12 @@ use crate::tracks::{size_tracks, Need, Room};
 // shrink-to-fit takes min(max-content, available).
 pub(crate) const MAX_PROBE: f32 = 100_000.0;
 
+/// E158-M4: what percentages of margins and paddings are of in a containing block `cbw`
+/// wide: nothing while its max-content width is being found (CSS Sizing 3 §5.2.1).
+pub(crate) fn edge_base(cbw: f32) -> f32 {
+    if cbw > MAX_PROBE / 2.0 { 0.0 } else { cbw }
+}
+
 /// Content-box widths of a box (padding, border and margins excluded).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct ContentWidths {
@@ -312,17 +318,18 @@ fn contribution(c: &LayoutBox, styled: &StyledTree, at_min: bool) -> Option<f32>
         return None;
     }
     let d = &c.dimensions;
-    // Auto and percentage margins count as 0 (they depend on the width being found).
-    let px = |l: &Length| match l {
-        Length::Px(v) => *v,
-        _ => 0.0,
+    // Percentages of margins and paddings (E158-M4) count as 0: they depend on the width
+    // being found. (An anonymous box has the style of another, but no padding.)
+    let px = |l: &Length| resolve_or_zero(l, 0.0);
+    let padding = |l: &Length, used: f32| match l {
+        Length::Px(_) => used,
+        l => px(l).clamp(0.0, used.max(0.0)),
     };
-    let edges = d.padding.left
-        + d.padding.right
+    let pb = padding(&s.padding_left, d.padding.left)
+        + padding(&s.padding_right, d.padding.right)
         + d.border.left
-        + d.border.right
-        + px(&s.margin_left)
-        + px(&s.margin_right);
+        + d.border.right;
+    let edges = pb + px(&s.margin_left) + px(&s.margin_right);
     // E119-M2: a block whose `aspect-ratio` and definite height set its width.
     let pb_v = d.padding.top + d.padding.bottom + d.border.top + d.border.bottom;
     let ratio = s.width == Length::Auto
@@ -344,7 +351,6 @@ fn contribution(c: &LayoutBox, styled: &StyledTree, at_min: bool) -> Option<f32>
         Length::Px(_) => s.max_width.clone(),
         _ => Length::Auto,
     };
-    let pb = d.padding.left + d.padding.right + d.border.left + d.border.right;
     let inner = if let (Length::Px(w), BoxKind::BlockContainer, false) = (&s.width, c.kind, matches!(s.display, Display::Table | Display::InlineTable)) {
         // E108-M7: not what a flex container without room shrank it to.
         let w = content_from_specified(*w, s.box_sizing, pb);
@@ -456,6 +462,24 @@ mod tests {
         let w = widths("<div id=t>ab cdef g</div>", "");
         assert_eq!(w.max, 90.0);
         assert_eq!(w.min, 40.0);
+    }
+
+    /// E158-M4: the widths are those of Chrome.
+    #[test]
+    fn percentages_of_edges_are_of_nothing() {
+        for inner in [
+            "<p>abcd</p>",
+            "<div style='display:grid'><p>abcd</p></div>",
+            "<div style='display:flex'><p>abcd</p></div>",
+            "<span class=e>abcd</span>",
+            "<i style='display:inline-block' class=e>abcd</i>",
+        ] {
+            let css = "p,.e{margin:0 10%;padding:0 calc(10% + 5px)}";
+            assert_eq!(widths(&format!("<div id=t>{inner}</div>"), css).max, 50.0, "{inner}");
+        }
+        // Those of a box with a width of its own are of that.
+        let w = widths("<div id=t><div style='width:200px'><p>a</p></div></div>", "p{padding:10%}");
+        assert_eq!(w.max, 200.0);
     }
 
     /// E108-M4: no fragment has the preserved spaces a line starts with.

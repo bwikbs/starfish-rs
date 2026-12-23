@@ -26,12 +26,17 @@ use crate::lru::Lru;
 use crate::shape::ShapedGlyph;
 use crate::web_font::Web;
 
-// Vendored faces, embedded for determinism (no I/O for these). DejaVu covers
-// sans/serif/mono; Liberation Serif provides a real italic.
+// Vendored faces, embedded for determinism (no I/O for these). Liberation Serif and Sans
+// are what Chrome has for `serif` and `sans-serif` on Linux (E158-M1); DejaVu Sans has
+// the most characters, for what they lack.
 const DEJAVU_SANS: &[u8] = include_bytes!("../assets/DejaVuSans.ttf");
 const DEJAVU_SANS_BOLD: &[u8] = include_bytes!("../assets/DejaVuSans-Bold.ttf");
 const DEJAVU_SERIF: &[u8] = include_bytes!("../assets/DejaVuSerif.ttf");
 const DEJAVU_SERIF_BOLD: &[u8] = include_bytes!("../assets/DejaVuSerif-Bold.ttf");
+const LIB_SANS: &[u8] = include_bytes!("../assets/LiberationSans-Regular.ttf");
+const LIB_SANS_IT: &[u8] = include_bytes!("../assets/LiberationSans-Italic.ttf");
+const LIB_SANS_BD: &[u8] = include_bytes!("../assets/LiberationSans-Bold.ttf");
+const LIB_SANS_BDIT: &[u8] = include_bytes!("../assets/LiberationSans-BoldItalic.ttf");
 const DEJAVU_MONO: &[u8] = include_bytes!("../assets/DejaVuSansMono.ttf");
 const DEJAVU_MONO_BOLD: &[u8] = include_bytes!("../assets/DejaVuSansMono-Bold.ttf");
 const LIB_SERIF: &[u8] = include_bytes!("../assets/LiberationSerif-Regular.ttf");
@@ -46,7 +51,7 @@ const NOTO_ARABIC: &[u8] = include_bytes!("../assets/NotoSansArabic-Regular.ttf"
 const NOTO_DEVANAGARI: &[u8] = include_bytes!("../assets/NotoSansDevanagari-Regular.ttf");
 
 /// Every vendored face; borrowed from the binary, never copied (E104-M3).
-pub(crate) static VENDORED: [&[u8]; 12] = [
+pub(crate) static VENDORED: [&[u8]; 16] = [
     DEJAVU_SANS,
     DEJAVU_SANS_BOLD,
     DEJAVU_SERIF,
@@ -57,6 +62,10 @@ pub(crate) static VENDORED: [&[u8]; 12] = [
     LIB_SERIF_IT,
     LIB_SERIF_BD,
     LIB_SERIF_BDIT,
+    LIB_SANS,
+    LIB_SANS_IT,
+    LIB_SANS_BD,
+    LIB_SANS_BDIT,
     NOTO_ARABIC,
     NOTO_DEVANAGARI,
 ];
@@ -233,8 +242,7 @@ fn web_family(rule: &FontFaceRule) -> String {
 fn is_generic(name: &str) -> bool {
     matches!(
         name.to_ascii_lowercase().as_str(),
-        "serif" | "sans-serif" | "monospace" | "cursive" | "fantasy" | "system-ui" | "ui-sans-serif"
-            | "ui-rounded" | "ui-serif" | "ui-monospace"
+        "serif" | "sans-serif" | "monospace" | "cursive" | "fantasy" | "system-ui" | "sans"
     )
 }
 
@@ -373,6 +381,8 @@ pub struct FontDb {
     ranged: RefCell<Vec<(String, Vec<(CodePoints, String)>)>>,
     /// Which of `ranged` are for a character: a Korean family has some 120.
     covering: RefCell<HashMap<char, Covering>>,
+    /// E158-M3: what two characters have between them, per pixel of the font size.
+    kerns: RefCell<HashMap<(ID, char, char), f32>>,
 }
 
 /// Families and faces of `FontDb::ranged`, by their places.
@@ -432,26 +442,32 @@ impl FontDb {
         for bytes in VENDORED {
             db.load_font_source(Source::Binary(std::sync::Arc::new(bytes)));
         }
+        // E158-M1: the font of the desktop, in the place of `fantasy`, which is `serif` in
+        // Chrome. The last of these is vendored.
+        // shortcut: the order of fontconfig's `60-latin.conf`; read the settings of the
+        // desktop when another font matters.
+        let desktop = ["Adwaita Sans", "Cantarell", "Noto Sans UI", "Segoe UI", "Noto Sans", "DejaVu Sans"];
+        let installed = |n: &&&str| db.faces().any(|f| f.families.iter().any(|f| f.0 == **n));
+        let ui = desktop.iter().find(installed).copied();
+        db.set_fantasy_family(ui.unwrap_or("DejaVu Sans"));
         // Map generics deterministically to vendored families.
-        db.set_sans_serif_family("DejaVu Sans");
-        db.set_serif_family("DejaVu Serif");
+        db.set_sans_serif_family("Liberation Sans");
+        db.set_serif_family("Liberation Serif");
         db.set_monospace_family("DejaVu Sans Mono");
-        db.set_cursive_family("Liberation Serif");
-        db.set_fantasy_family("DejaVu Sans");
         db
     }
 
     fn finish(db: Arc<Database>, system_faces: Vec<ID>) -> FontDb {
-        // The hard default: query for our sans regular; it is guaranteed present.
+        // The hard default: query for our serif regular; it is guaranteed present.
         let default_id = db
             .query(&Query {
-                families: &[Family::Name("DejaVu Sans")],
+                families: &[Family::Serif],
                 weight: FdbWeight::NORMAL,
                 stretch: Default::default(),
                 style: FdbStyle::Normal,
             })
             .or_else(|| db.faces().next().map(|f| f.id))
-            .expect("vendored DejaVu Sans always present");
+            .expect("vendored Liberation Serif always present");
         // E10-M3: last-resort fallback tail, in coverage-priority order. DejaVu
         // Sans is broadest (Latin/Arabic/Hebrew/Emoji) so it comes first; the
         // specialized faces cover scripts DejaVu lacks (Devanagari) or sharpen
@@ -489,6 +505,7 @@ impl FontDb {
             descriptors: Default::default(),
             ranged: Default::default(),
             covering: Default::default(),
+            kerns: Default::default(),
         }
     }
 
@@ -574,6 +591,7 @@ impl FontDb {
         Arc::make_mut(&mut self.db.borrow_mut()).remove_face(id);
         self.descriptors.borrow_mut().remove(&id);
         self.facts.borrow_mut().remove(&id);
+        self.kerns.borrow_mut().retain(|k, _| k.0 != id);
     }
 
     /// Resolve the matched face id for a query, delegating the CSS match to
@@ -618,33 +636,40 @@ impl FontDb {
             .filter(|name| !is_generic(name))
             .map(|name| name.to_ascii_lowercase())
             .collect();
+        // E158-M1: the case of an installed family does not matter, either.
+        let installed: Vec<Option<String>> = lowered
+            .iter()
+            .map(|low| {
+                let db = self.db.borrow();
+                let mut names = db.faces().flat_map(|f| &f.families);
+                names.find(|(n, _)| n.eq_ignore_ascii_case(low)).map(|n| n.0.clone())
+            })
+            .collect();
         // Build the borrowed Family list: per requested family, a generic keyword
         // maps to its Family variant (so fontdb's set_*_family applies); a real
         // name pushes BOTH the original (exact-case system-font match) AND the
         // lowercased variant (matches @font-face faces indexed by normalized key).
-        let mut lowered_iter = lowered.iter();
+        let mut lowered_iter = lowered.iter().zip(&installed);
         let mut families: Vec<Family> = Vec::with_capacity(q.family.len() * 2);
         for name in q.family {
             match name.to_ascii_lowercase().as_str() {
-                "serif" | "ui-serif" => families.push(Family::Serif),
-                "sans-serif" | "system-ui" | "ui-sans-serif" | "ui-rounded" => families.push(Family::SansSerif),
-                "monospace" | "ui-monospace" => families.push(Family::Monospace),
-                "cursive" => families.push(Family::Cursive),
-                "fantasy" => families.push(Family::Fantasy),
+                "serif" | "cursive" | "fantasy" => families.push(Family::Serif),
+                "sans-serif" => families.push(Family::SansSerif),
+                // (fontconfig knows "sans", too, which pages take for a generic family.)
+                "system-ui" | "sans" => families.push(Family::Fantasy),
+                "monospace" => families.push(Family::Monospace),
                 _ => {
                     // Paired lowercased copy (built in the same name order).
-                    let low = lowered_iter.next().expect("one lowered per name family");
+                    let (low, installed) = lowered_iter.next().expect("one lowered per name family");
                     // E149-M2: `@font-face` before an installed font of the name.
                     families.push(Family::Name(low.as_str()));
-                    if low.as_str() != name.as_str() {
-                        families.push(Family::Name(name.as_str()));
-                    }
+                    families.extend(installed.as_deref().map(Family::Name));
                     families.extend(metric_twin(low).map(Family::Name));
                 }
             }
         }
-        // None of them (or no font-family) → UA default sans.
-        families.push(Family::SansSerif);
+        // None of them, or no `font-family` (E158-M1: as Chrome).
+        families.push(Family::Serif);
 
         self.db
             .borrow()
@@ -1408,6 +1433,35 @@ impl FontDb {
         self.shape(text, q).iter().map(|g| g.x_advance).sum()
     }
 
+    /// E158-M3: see `TextMeasurer::kern`.
+    fn kern(&self, a: char, spaced: bool, b: char, q: &FontQuery) -> f32 {
+        // shortcut: Latin, Greek, Cyrillic and punctuation; other scripts when a page
+        // needs them (their letters join, or there are very many pairs).
+        let kerns = |c| matches!(c, ' '..='\u{2ff}' | '\u{370}'..='\u{58f}' | '\u{1e00}'..='\u{2bff}');
+        if q.kerning == FontKerning::None || !kerns(a) || !kerns(b) {
+            return 0.0;
+        }
+        let id = self.resolve_id(q);
+        let pair = |a: char, b: char| {
+            let measure = || {
+                let features = [&[(*b"liga", 0), (*b"clig", 0)], q.features].concat();
+                let q = FontQuery { letter_spacing: 0.0, word_spacing: 0.0, features: &features, ..*q };
+                let width = |t: String| self.shape_uncached(&t, &q).iter().map(|g| g.x_advance).sum::<f32>();
+                (width(format!("{a}{b}")) - width(a.into()) - width(b.into())) / q.size.max(1.0)
+            };
+            if !q.features.is_empty() || !q.variations.is_empty() {
+                return measure();
+            }
+            if let Some(&k) = self.kerns.borrow().get(&(id, a, b)) {
+                return k;
+            }
+            let k = measure();
+            self.kerns.borrow_mut().insert((id, a, b), k);
+            k
+        };
+        q.size * if spaced { pair(a, ' ') + pair(' ', b) } else { pair(a, b) }
+    }
+
     /// Ascent/descent (both positive, pointing away from the baseline) for one
     /// line of the resolved face, from its horizontal line metrics.
     pub fn line_metrics(&self, q: &FontQuery) -> LineMetrics {
@@ -1676,6 +1730,9 @@ impl TextMeasurer for FontDb {
     fn fallback_metrics(&self, text: &str, font: &FontQuery) -> Vec<LineMetrics> {
         FontDb::fallback_metrics(self, text, font)
     }
+    fn kern(&self, a: char, spaced: bool, b: char, font: &FontQuery) -> f32 {
+        FontDb::kern(self, a, spaced, b, font)
+    }
     fn has_ranges(&self, font: &FontQuery) -> bool {
         self.ranged(font)
     }
@@ -1699,6 +1756,9 @@ impl TextMeasurer for FontMeasurer<'_> {
     }
     fn fallback_metrics(&self, text: &str, font: &FontQuery) -> Vec<LineMetrics> {
         self.0.fallback_metrics(text, font)
+    }
+    fn kern(&self, a: char, spaced: bool, b: char, font: &FontQuery) -> f32 {
+        self.0.kern(a, spaced, b, font)
     }
     fn has_ranges(&self, font: &FontQuery) -> bool {
         self.0.ranged(font)
@@ -1805,10 +1865,13 @@ mod tests {
         let a = f.advance_width("Reading", &q(&serif, FontStyle::Normal, 400, 16.0));
         let b = f.advance_width("Reading", &q(&sans, FontStyle::Normal, 400, 16.0));
         assert_ne!(a, b, "serif advances differ from sans");
-        // serif generic resolves to the same DejaVu Serif face as the explicit name.
-        let generic = fam(&["serif"]);
-        let c = f.advance_width("Reading", &q(&generic, FontStyle::Normal, 400, 16.0));
-        assert_eq!(a, c);
+        // E158-M1: the generic families are those of Chrome.
+        let id = |name: &str| f.resolve_id(&q(&fam(&[name]), FontStyle::Normal, 400, 16.0));
+        assert_eq!(id("serif"), id("Liberation Serif"));
+        assert_eq!(id("sans-serif"), id("Liberation Sans"));
+        assert_eq!(id("monospace"), id("DejaVu Sans Mono"));
+        assert_eq!(id("ui-sans-serif"), id("serif"), "no such family");
+        assert_eq!(id("system-ui"), id("DejaVu Sans"), "nothing is installed");
     }
 
     #[test]
@@ -1853,13 +1916,26 @@ mod tests {
     }
 
     #[test]
-    fn empty_family_behaves_as_sans() {
+    fn empty_family_behaves_as_serif() {
         let f = db();
         let empty: Vec<String> = Vec::new();
-        let sans_generic = fam(&["sans-serif"]);
+        let generic = fam(&["serif"]);
         let a = f.advance_width("xyz", &q(&empty, FontStyle::Normal, 400, 16.0));
-        let b = f.advance_width("xyz", &q(&sans_generic, FontStyle::Normal, 400, 16.0));
+        let b = f.advance_width("xyz", &q(&generic, FontStyle::Normal, 400, 16.0));
         assert_eq!(a, b);
+    }
+
+    /// E158-M3: over a space and between texts; the values are those of Chrome.
+    #[test]
+    fn kerning_between_texts() {
+        let f = db();
+        let serif = fam(&["serif"]);
+        let query = q(&serif, FontStyle::Normal, 400, 100.0);
+        let kern = |a, spaced, b| f.kern(a, spaced, b, &query).round();
+        assert_eq!([kern('A', true, 'x'), kern('x', true, 'A'), kern('A', true, 'A')], [-6.0, -6.0, -11.0]);
+        assert_eq!([kern('A', false, 'V'), kern('x', false, 'x'), kern('f', false, 'i')], [-13.0, 0.0, 0.0]);
+        let none = FontQuery { kerning: FontKerning::None, ..query };
+        assert_eq!(f.kern('A', false, 'V', &none), 0.0);
     }
 
     #[test]
@@ -2027,9 +2103,9 @@ mod tests {
         );
         let b = f.advance_width(
             "Reading",
-            &q(&fam(&["sans-serif"]), FontStyle::Normal, 400, 16.0),
+            &q(&fam(&["dejavu sans"]), FontStyle::Normal, 400, 16.0),
         );
-        assert_eq!(a, b, "DejaVu Sans matches the sans-serif generic face");
+        assert_eq!(a, b, "the case of a name does not matter");
     }
 
     #[test]
@@ -2441,7 +2517,7 @@ mod tests {
         // A generic family that has it is asked alone.
         let generic = fam(&["sans-serif", "web"]);
         let q3 = q(&generic, FontStyle::Normal, 400, 10.0);
-        assert!(f.shape("ab", &q3).iter().all(|g| g.face == glyphs[2].face));
+        assert!(f.shape("ab", &q3).iter().all(|g| g.face == f.resolve_id(&q3)));
         // An "x" half as high as the font size.
         let high = FontQuery { variations: &[(SIZE_ADJUST, 0.5)], ..query };
         assert!((f.face_metrics(faces[0], &high).x_height - 5.0).abs() < 0.01);
@@ -2891,8 +2967,8 @@ mod tests {
         // vendored_only() never reaches installed fonts: every CJK char stays
         // .notdef from the primary face, exactly as before E87-M3.
         let f = db();
-        let sans = fam(&["sans-serif"]);
-        let shaped = f.shape(CJK, &q(&sans, FontStyle::Normal, 400, 16.0));
+        let serif = fam(&["serif"]);
+        let shaped = f.shape(CJK, &q(&serif, FontStyle::Normal, 400, 16.0));
         assert_eq!(shaped.iter().filter(|g| g.glyph_id == 0).count(), 8);
         assert!(shaped.iter().all(|g| g.face == f.default_id));
         assert!(f.system_fallback_cache.borrow().is_empty());

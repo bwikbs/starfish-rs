@@ -1130,8 +1130,9 @@ fn item_widths(
     images: &dyn ImageSource,
     cache: &LayoutCache,
 ) -> (f32, f32, f32) {
-    let extra = item_extras(s, cbw).0;
-    let pb = extra - resolve_or_zero(&s.margin_left, cbw) - resolve_or_zero(&s.margin_right, cbw);
+    // E158-M4: nor do its margins and paddings of percentages count (CSS Sizing 3 §5.2.1).
+    let extra = item_extras(s, 0.0).0;
+    let pb = extra - resolve_or_zero(&s.margin_left, 0.0) - resolve_or_zero(&s.margin_right, 0.0);
     // A percentage is one of the columns being sized: `auto` / none.
     let px = |l: &Length| match l {
         Length::Percent(_) | Length::Auto | Length::Content(_) => None,

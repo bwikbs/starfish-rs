@@ -1992,7 +1992,7 @@ mod e101_m2_tests {
         assert_eq!(shell.info.caret, None);
         click(&mut shell, (30.0, 5.0));
         let caret = shell.info.caret.expect("a caret in the editing host");
-        assert!(caret.x > 15.0 && caret.x < 45.0 && caret.y == 0.0, "{caret:?}");
+        assert!(caret.x > 15.0 && caret.x < 45.0 && caret.y == 1.0, "{caret:?}");
         click(&mut shell, (30.0, 25.0));
         assert_eq!(shell.info.caret, None);
     }

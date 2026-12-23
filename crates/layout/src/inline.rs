@@ -21,6 +21,7 @@ use crate::boxtree::{is_normal_flow, is_out_of_flow, style_of, BoxKind, BoxStyle
 use crate::cache::LayoutCache;
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::{FloatContext, FloatSide};
+use crate::intrinsic::edge_base;
 use crate::measure::{FontQuery, ImageSource, NaturalSize, LineMetrics, TextMeasurer};
 
 /// Used line-height in px for a style in a font (§4.3).
@@ -511,6 +512,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                     pb_v,
                 );
 
+                let cbw = edge_base(cbw);
                 let mut sub = child.clone();
                 sub.dimensions = Dimensions::default();
                 sub.dimensions.content.width = w.max(0.0);
@@ -547,7 +549,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
 // left edge does not cover a space it starts with.
 fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     let style = style_of(c.styled, ib);
-    let cbw = c.cb.content.width;
+    let cbw = edge_base(c.cb.content.width);
     let px = |l: &Length| resolve_or_zero(l, cbw);
     let mut left = px(&style.margin_left) + style.border_left_width + px(&style.padding_left);
     let mut right = px(&style.margin_right) + style.border_right_width + px(&style.padding_right);
@@ -795,6 +797,7 @@ fn nest_inline_decos(
     m: &dyn TextMeasurer,
     cbw: f32,
 ) -> Vec<LayoutBox> {
+    let cbw = edge_base(cbw);
     let mut out = Vec::new();
     let mut kids = kids.into_iter().peekable();
     while let Some((kid, chain)) = kids.next() {
@@ -1593,6 +1596,7 @@ fn collect_replaced(c: &mut Collector, child: &LayoutBox) {
     sub.dimensions = Dimensions::default();
     let d = &mut sub.dimensions;
     (d.content.width, d.content.height) = replaced_size(child, &style, cbw, c.doc, c.images);
+    let cbw = edge_base(cbw);
     d.margin.left = resolve_or_zero(&style.margin_left, cbw);
     d.margin.right = resolve_or_zero(&style.margin_right, cbw);
     d.margin.top = resolve_or_zero(&style.margin_top, cbw);
@@ -1604,6 +1608,7 @@ fn collect_replaced(c: &mut Collector, child: &LayoutBox) {
 /// Horizontal + vertical padding+border of a replaced element, used as the `pb`
 /// for box-sizing / min-max clamping on each axis (E13-M1).
 fn replaced_pb(s: &starfish_style::ComputedStyle, cbw: f32) -> (f32, f32) {
+    let cbw = edge_base(cbw);
     let h = s.border_left_width
         + s.border_right_width
         + resolve_or_zero(&s.padding_left, cbw)
@@ -2273,6 +2278,7 @@ pub(crate) fn layout_inline(
     let items = std::mem::take(&mut collector.out);
     let mut atomics = std::mem::take(&mut collector.atomics);
     let marker = collector.marker.take();
+    let marker_at = collector.inside_marker;
     let mut inside_marker = collector.inside_marker.and_then(|i| match &items[i] {
         CollectedItem::Word { text, .. } => Some(text.clone()),
         _ => None,
@@ -2319,6 +2325,32 @@ pub(crate) fn layout_inline(
     let space_of = |r: &BoxStyleRef| {
         let style = lookup_style(r, styled, &container_style);
         m.measure(" ", &font_query(style, &style.effective_font_features()))
+    };
+
+    // E158-M3: what kerning puts between two items next to each other: `a` ends with a
+    // character of the run in it, `b` is a word. Text is one across boxes, as long as
+    // the font is.
+    let b_style = b.style.clone();
+    let kern = |a: Option<&(char, BoxStyleRef)>, b: &CollectedItem| -> f32 {
+        let (Some((a, r)), CollectedItem::Word { text, style_ref, spaces_before, half: false, .. }) = (a, b) else {
+            return 0.0;
+        };
+        let Some(b) = text.chars().next() else { return 0.0 };
+        let (old, style) = (lookup_style(r, styled, &container_style), lookup_style(style_ref, styled, &container_style));
+        let feats = style.effective_font_features();
+        let q = font_query(style, &feats);
+        let isolate = |r: &BoxStyleRef, s: &ComputedStyle| *r != b_style && s.unicode_bidi == UnicodeBidi::Isolate;
+        let same = r == style_ref || !isolate(r, old) && !isolate(style_ref, style) && {
+            let feats = old.effective_font_features();
+            let o = font_query(old, &feats);
+            (o.family, o.style, o.weight, o.size) == (q.family, q.style, q.weight, q.size)
+                && (o.kerning, o.features, o.variations) == (q.kerning, q.features, q.variations)
+        };
+        if same { m.kern(*a, *spaces_before > 0, b, &q) } else { 0.0 }
+    };
+    let end_of = |i: &CollectedItem| match i {
+        CollectedItem::Word { text, style_ref, half: false, .. } => Some((text.chars().next_back()?, style_ref.clone())),
+        _ => None,
     };
 
     // E22-M2 text-indent: applies to the first line only. `%` resolves against
@@ -2370,6 +2402,7 @@ pub(crate) fn layout_inline(
                 let style = lookup_style(style_ref, styled, &container_style);
                 let space = if *spaces_before > 0 { space_of(style_ref) } else { 0.0 };
                 m.measure(text, &font_query(style, &style.run_features(*half))) + space
+                    + kern(end_of(&items[i - 1]).as_ref(), &items[i])
             }
             // (The space a box ends with hangs.)
             CollectedItem::Atomic { width, .. } => *width,
@@ -2509,6 +2542,7 @@ pub(crate) fn layout_inline(
         let count = items.len();
         let mut wrapped = false; // E115-M5: the line was just ended before this item
         let mut ends_soft = false; // E140-M5: a soft hyphen is before this item
+        let mut before: Option<(char, BoxStyleRef)> = None; // E158-M3: the last item, a word
         for (item_i, item) in items.into_iter().enumerate() {
         at.set(item_i);
         if first_only.get() && first_end.get().is_some() {
@@ -2594,6 +2628,8 @@ pub(crate) fn layout_inline(
             continue;
         }
 
+        let kerned = kern(before.as_ref().filter(|_| !cur.is_empty()), &item);
+        before = end_of(&item).filter(|_| marker_at != Some(item_i)); // (A marker is an isolate.)
         let (width, space_w, sp_before, per_space): (f32, f32, u16, f32) = match &item
         {
             CollectedItem::Word {
@@ -2629,8 +2665,9 @@ pub(crate) fn layout_inline(
                     Some(r) => space_of(r),
                     None => m.measure(" ", &q),
                 };
-                let space_w = per_space * (*spaces_before as f32);
-                (w, space_w, *spaces_before, per_space)
+                let count = *spaces_before as f32;
+                let space_w = per_space * count + kerned;
+                (w, space_w, *spaces_before, if count > 0.0 { space_w / count } else { 0.0 })
             }
             CollectedItem::Atomic { width, space_before, .. } => {
                 let space_w = space_before.as_ref().map_or(0.0, space_of);
@@ -3009,6 +3046,10 @@ pub(crate) fn layout_inline(
             );
             line_start
         };
+        // Without a space between them, it is the end of the word before that moves.
+        if let Some(PlacedItem::Word { width, .. }) = cur.last_mut().filter(|_| sp_before == 0) {
+            *width += kerned;
+        }
         cursor_x = x + width;
         ends_soft = false;
         if sp_before > 0 && !cur.is_empty() {

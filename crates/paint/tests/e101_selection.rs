@@ -83,7 +83,7 @@ fn position_rects_step_along_the_line_and_round_trip() {
     for (i, pair) in rects.windows(2).enumerate() {
         assert!(pair[1].x > pair[0].x, "offset {i}: {pair:?}");
     }
-    assert_eq!((rects[0].x, rects[0].y, rects[0].width, rects[0].height), (0.0, 20.0, 1.0, 19.0));
+    assert_eq!((rects[0].x, rects[0].y, rects[0].width, rects[0].height), (0.0, 21.0, 1.0, 17.0));
     for (offset, r) in rects.iter().enumerate() {
         let at = page.position_at((r.x + 0.1, r.y + 1.0)).unwrap();
         assert_eq!(at, Position { offset: offset as u32, ..start });
@@ -204,7 +204,7 @@ fn a_collapsed_selection_in_an_editing_host_is_the_caret() {
     let at = Position { offset: 3, ..start };
     let caret = caret_at(&mut page, at).unwrap();
     assert_eq!(Some(caret), page.position_rect(at));
-    assert!(caret.x > 10.0 && caret.x < 40.0 && caret.y == 0.0 && caret.width == 1.0, "{caret:?}");
+    assert!(caret.x > 10.0 && caret.x < 40.0 && caret.y == 1.0 && caret.width == 1.0, "{caret:?}");
     assert!(caret_at(&mut page, Position { offset: 4, ..start }).unwrap().x > caret.x);
     // A range is not a caret; text outside a host has none.
     page.select(Some(DocSelection { anchor: start, focus: at }));
