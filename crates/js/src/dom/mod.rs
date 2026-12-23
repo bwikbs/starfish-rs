@@ -241,9 +241,8 @@ pub(crate) struct DomState {
     pub attr_maps: boa_gc::GcRefCell<(std::collections::HashSet<u32>, Option<JsObject>)>,
     #[unsafe_ignore_trace]
     pub named: RefCell<html::NameIndex>, // E144-M11
-    /// E146-M8: `(node, elements only)` -> its `childNodes` or `children`, and how
-    /// lists are made.
-    pub child_lists: boa_gc::GcRefCell<HashMap<(u32, bool), JsObject>>,
+    /// E146-M8: the `childNodes` and `children` of the nodes, and how lists are made.
+    pub child_lists: boa_gc::GcRefCell<live::ChildLists>,
     pub list_maker: boa_gc::GcRefCell<Option<live::Maker>>,
 
     // --- E52-M2: NodeIterator / TreeWalker registry ---

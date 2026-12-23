@@ -19,6 +19,14 @@ workspace's `Cargo.toml`. The changes are marked `// starfish:`.
   the same moment (`builtins/symbol/mod.rs`, `get_or_create_symbol`), so the
   realms of a page could differ in theirs. Test: the same file.
 
+- The internal methods of a proxy count for the recursion limit
+  (`builtins/proxy/mod.rs`, `nested`): `Object.setPrototypeOf(p, p); p.x` ended the
+  process. `for…in` on a proxy goes on with the prototypes of its target
+  (`builtins/object/for_in_iterator.rs`). Test: the same file.
+
+- `JsProxy::target` and `WeakJsObject` are new: for the lists of the DOM
+  (`crates/js/src/dom/live.rs`).
+
 Speed (E150). The tests are in the same file:
 
 - `+=`, templates and `concat` use `JsString::append` (`../boa_string`).

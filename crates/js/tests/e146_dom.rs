@@ -279,3 +279,39 @@ fn an_event_has_its_state_and_token_lists_their_words() {
         ]
     );
 }
+
+/// E153-M1: the names of a list are read once, no script sees what is behind a list, one in
+/// a circle of prototypes is an error, and one a page wrote to is kept.
+#[test]
+fn lists_know_their_names_and_keep_to_themselves() {
+    let js = "const T = (f) => { try { return f(); } catch (e) { return e.name; } };\
+        const d = document.querySelector('div'), c = d.children;\
+        const names = () => Object.getOwnPropertyNames(c).join();\
+        console.log(names(), 'q' in c, c.item2);\
+        c[1].id = 'q'; console.log(names(), c.q === c[1], c.b);\
+        c[0].remove(); console.log(names(), c.q === c[0]);\
+        const seen = []; for (const k in c) seen.push(k); console.log(seen.slice(0, 4).join());\
+        const p = new Proxy({}, { get(t, k) { seen.push(typeof k); } });\
+        seen.length = 0; console.log(T(() => HTMLCollection.prototype.item.call(p, 0)), seen.length,\
+          T(() => HTMLCollection.prototype.item.call(new Proxy(c, {}), 0)));\
+        Object.prototype.isExtensible = (t) => { seen.push(t); return true; };\
+        Object.isExtensible(c); delete Object.prototype.isExtensible; console.log(seen.length);\
+        const l = document.createElement('p').childNodes; Object.setPrototypeOf(l, l);\
+        console.log(T(() => l.foo), T(() => 'foo' in l), l.length);\
+        d.childNodes.mine = 1; for (let i = 0; i < 3000; i++) document.createElement('i').children;\
+        console.log(d.childNodes.mine, d.children === c);";
+    let body = "<div><b id=a name=b></b><b name=item2></b><b id=a></b></div>";
+    assert_eq!(
+        run(body, js),
+        [
+            "0,1,2,a,b,item2 false [object HTMLElement]",
+            "0,1,2,a,b,q,item2 true [object HTMLElement]",
+            "0,1,q,item2,a true",
+            "0,1,item,namedItem",
+            "TypeError 0 TypeError",
+            "0",
+            "RangeError RangeError 0",
+            "1 true",
+        ]
+    );
+}

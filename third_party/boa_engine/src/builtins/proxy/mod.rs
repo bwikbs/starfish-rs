@@ -43,21 +43,38 @@ pub struct Proxy {
     data: Option<(JsObject, JsObject)>,
 }
 
+/// starfish: an internal method of a proxy goes to its target, and from there, through the
+/// prototypes, may come back to it: that ended the process when the native stack was full.
+macro_rules! nested {
+    ($context:ident, $call:expr) => {{
+        // (Before `check_runtime_limits` says so, in a trap: a script cannot catch that.)
+        let depth = $context.vm.frames.len() + $context.vm.host_call_depth + 8;
+        if $context.vm.runtime_limits.recursion_limit() <= depth {
+            let error = JsNativeError::range().with_message("Maximum call stack size exceeded");
+            return Err(error.into());
+        }
+        $context.vm.host_call_depth += 1;
+        let result = $call;
+        $context.vm.host_call_depth -= 1;
+        result
+    }};
+}
+
 impl JsData for Proxy {
     fn internal_methods(&self) -> &'static InternalObjectMethods {
         static BASIC: InternalObjectMethods = InternalObjectMethods {
-            __get_prototype_of__: proxy_exotic_get_prototype_of,
-            __set_prototype_of__: proxy_exotic_set_prototype_of,
-            __is_extensible__: proxy_exotic_is_extensible,
-            __prevent_extensions__: proxy_exotic_prevent_extensions,
-            __get_own_property__: proxy_exotic_get_own_property,
-            __define_own_property__: proxy_exotic_define_own_property,
-            __has_property__: proxy_exotic_has_property,
-            __try_get__: proxy_exotic_try_get,
-            __get__: proxy_exotic_get,
-            __set__: proxy_exotic_set,
-            __delete__: proxy_exotic_delete,
-            __own_property_keys__: proxy_exotic_own_property_keys,
+            __get_prototype_of__: |o, c| nested!(c, proxy_exotic_get_prototype_of(o, c)),
+            __set_prototype_of__: |o, p, c| nested!(c, proxy_exotic_set_prototype_of(o, p, c)),
+            __is_extensible__: |o, c| nested!(c, proxy_exotic_is_extensible(o, c)),
+            __prevent_extensions__: |o, c| nested!(c, proxy_exotic_prevent_extensions(o, c)),
+            __get_own_property__: |o, k, c| nested!(c, proxy_exotic_get_own_property(o, k, c)),
+            __define_own_property__: |o, k, d, c| nested!(c, proxy_exotic_define_own_property(o, k, d, c)),
+            __has_property__: |o, k, c| nested!(c, proxy_exotic_has_property(o, k, c)),
+            __try_get__: |o, k, r, c| nested!(c, proxy_exotic_try_get(o, k, r, c)),
+            __get__: |o, k, r, c| nested!(c, proxy_exotic_get(o, k, r, c)),
+            __set__: |o, k, v, r, c| nested!(c, proxy_exotic_set(o, k, v, r, c)),
+            __delete__: |o, k, c| nested!(c, proxy_exotic_delete(o, k, c)),
+            __own_property_keys__: |o, c| nested!(c, proxy_exotic_own_property_keys(o, c)),
             ..ORDINARY_INTERNAL_METHODS
         };
 

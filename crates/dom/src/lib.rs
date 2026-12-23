@@ -491,7 +491,7 @@ pub struct Document {
     /// E146-M2: see [`Document::number_child_list`].
     kept_lists: std::collections::HashMap<NodeId, u64>,
     /// E146-M2: see [`Document::list_version`].
-    list_versions: [u64; 2],
+    list_versions: [u64; 3],
     /// E146-M5: see `count_siblings`: the `mutation_version` and, by parent, end,
     /// kind and tag, the last node asked for and its count.
     counted: std::cell::RefCell<(u64, SiblingCounts)>,
@@ -596,7 +596,7 @@ impl Document {
             journal: None, // E109-M2
             renamed: Default::default(),
             kept_lists: Default::default(),
-            list_versions: [0; 2],
+            list_versions: [0; 3],
             counted: Default::default(),
             written: (list_number(), Vec::new()),
             copied: None,
@@ -641,6 +641,11 @@ impl Document {
         self.list_versions[0] + if class { self.list_versions[1] } else { 0 }
     }
 
+    /// E153-M1: a number that changes when an `id` or `name` attribute does.
+    pub fn names_version(&self) -> u64 {
+        self.list_versions[2]
+    }
+
     /// The child list of `parent` changes.
     fn relist(&mut self, parent: NodeId) {
         self.kept_lists.remove(&parent);
@@ -683,6 +688,7 @@ impl Document {
             self.note_renamed(id, false);
         }
         self.list_versions[1] += u64::from(name == "class");
+        self.list_versions[2] += u64::from(matches!(name, "id" | "name"));
         self.note(|d| {
             let NodeKind::Element(e) = &d.node(id).kind else { return None };
             let old = e.attrs.iter().find(|a| a.name == name).map(|a| a.value.clone());
