@@ -338,7 +338,7 @@ fn lay_out(
         for &n in damaged.iter().chain(nodes) {
             let mut cur = Some(n);
             while let Some(c) = cur.filter(|&c| dirty.insert(c)) {
-                cur = doc.parent(c);
+                cur = doc.composed_parent(c);
             }
         }
         cache.reuse = Some(cache::Reuse {
@@ -542,7 +542,7 @@ pub fn relayout(
             for &n in damaged.iter().chain(damage.nodes) {
                 let mut cur = Some(n);
                 while let Some(c) = cur.filter(|&c| touched.insert(c)) {
-                    cur = doc.parent(c);
+                    cur = doc.composed_parent(c);
                 }
             }
             touched.extend(reshaped);
@@ -554,7 +554,7 @@ pub fn relayout(
                 .collect();
             while let Some(n) = marked.pop() {
                 touched.insert(n);
-                marked.extend(doc.children(n));
+                marked.extend(doc.composed_children(n));
             }
             measures = k.measures;
             measures.retain(|key, _| !key.subgrid && !touched.contains(&key.node));

@@ -76,6 +76,6 @@ and compares each with the full cascade.
 - **`MessagePort` to a `Worker`.** Ports are objects of one thread; both ends need a channel.
 - **The User-Agent.** Some sites serve only browsers they know. Saying to be Chrome is a decision, not a
   repair.
-- An element *in* a shadow tree, or in a slot, still restyles the page as a whole, as does a nested `:has()`.
+- A nested `:has()` still restyles the page as a whole. (An element in a shadow tree: Epic 155.)
 - An empty inline element has no `getClientRects()`; Chrome gives one of no width.
 - In quirks mode the names of classes and ids still differ by case; in browsers they do not.

@@ -4,9 +4,9 @@
 use std::collections::HashMap;
 
 use starfish_css::{parse_stylesheet, Stylesheet};
-use starfish_dom::{Document, NodeId, NodeKind, ShadowMode};
+use starfish_dom::{Document, Interaction, NodeId, NodeKind, ShadowMode};
 use starfish_style::{
-    apply_animations, restyle_mutation, style_tree_vp, RestyleDamage, StyledTree, Viewport,
+    apply_animations, restyle_interaction, restyle_mutation, style_tree_vp, RestyleDamage, StyledTree, Viewport,
     REFLOW_FIELDS, REPAINT_FIELDS,
 };
 
@@ -112,6 +112,121 @@ fn mutate(doc: &mut Document, rng: &mut Rng) {
     }
 }
 
+/// E155-M1: a shadow tree for `host`.
+fn shadow(doc: &mut Document, host: NodeId, kind: usize) {
+    const CSS: [&str; 4] = [
+        ":host(:hover) b { color: red } ::slotted(.b) { color: gray } p:hover { top: 1px }
+         b:hover ::slotted(*) { top: 2px } :host(:focus-within) p { left: 1px } b:hover + p { left: 2px }
+         :host(.a:active) { right: 1px } p:hover::before { content: 'z' }",
+        ":host(.a) { color: red } ::slotted(.b) { margin: 1px } .c { top: 1px } .a .c { left: 1px }",
+        ":host { font-size: 20px } :host(.b) p { color: teal } slot[name=s]::slotted(*) { top: 2px }
+         .c ::slotted(p) { left: 2px } p::before { content: 'x' } ::slotted(.a)::after { content: 'y' }",
+        ":host([title]) b { color: olive } :host(:has(.c)) b { top: 3px } b:has(.d) + p { left: 3px }
+         p:first-child { color: gray } :host-x { top: 9px } ::slotted(:first-child) { right: 3px }",
+    ];
+    let root = doc.attach_shadow(host, ShadowMode::Open);
+    let [style, b, slot, p] = ["style", "b", "slot", "p"].map(|t| doc.create_element(t));
+    doc.append_text(style, CSS[kind % 4]);
+    for (parent, child) in [(root, style), (root, b), (b, slot), (root, p)] {
+        doc.append_child(parent, child);
+    }
+}
+
+/// E155-M1: a random change of what shadow trees and their slots are about.
+fn mutate_shadow(doc: &mut Document, rng: &mut Rng) {
+    let (_, elements, _) = nodes(doc);
+    if elements.is_empty() {
+        return;
+    }
+    let el = rng.pick(&elements);
+    let slots: Vec<NodeId> = elements.iter().copied().filter(|&n| doc.tag_name(n) == Some("slot")).collect();
+    let hosts: Vec<NodeId> = elements.iter().copied().filter(|&n| doc.shadow_root(n).is_some()).collect();
+    match rng.below(9) {
+        0 if hosts.len() < 6 && !matches!(doc.tag_name(el), Some("style" | "slot")) => {
+            shadow(doc, el, rng.below(4))
+        }
+        1 | 2 if !hosts.is_empty() => {
+            let kids = doc.children(rng.pick(&hosts));
+            let kids: Vec<NodeId> = kids.into_iter().filter(|&n| doc.tag_name(n).is_some()).collect();
+            if !kids.is_empty() {
+                doc.set_attribute(rng.pick(&kids), "slot", rng.pick(&["s", "", "t"]));
+            }
+        }
+        3 if !slots.is_empty() => doc.set_attribute(rng.pick(&slots), "name", rng.pick(&["s", "", "t"])),
+        4 if !hosts.is_empty() => {
+            let slot = doc.create_element("slot");
+            doc.set_attribute(slot, "name", rng.pick(&["s", "", "t"]));
+            let fallback = doc.create_element("p");
+            doc.append_child(slot, fallback);
+            let root = doc.shadow_root(rng.pick(&hosts)).unwrap();
+            let before = doc.children(root).first().copied().filter(|_| rng.below(2) == 0);
+            doc.insert_before(root, slot, before).unwrap();
+        }
+        5 if !hosts.is_empty() => {
+            let root = doc.shadow_root(rng.pick(&hosts)).unwrap();
+            let style = doc.create_element("style");
+            doc.append_text(style, rng.pick(&["p { bottom: 1px }", ":host { bottom: 2px }", "b { }"]));
+            doc.append_child(root, style);
+        }
+        6 if !hosts.is_empty() => {
+            // The CSSOM of one tree.
+            let mut cssom = doc.cssom().clone();
+            let root = doc.shadow_root(rng.pick(&hosts)).unwrap();
+            cssom.adopted.insert(root, vec![rng.pick(&["p { bottom: 3px }", "* { bottom: 4px }"]).to_string()]);
+            doc.set_cssom(cssom);
+        }
+        _ => {
+            // Into a host, or out of one.
+            let to = if hosts.is_empty() { el } else { rng.pick(&hosts) };
+            let up = std::iter::successors(Some(to), |&c| doc.parent(c)).any(|a| a == el);
+            if !up && doc.parent(el).is_some() {
+                doc.detach(el);
+                doc.append_child(to, el);
+            }
+        }
+    }
+}
+
+/// E155-M1: what is under the pointer or has the focus, in shadow trees and out of them.
+#[test]
+fn interaction_in_shadow_trees_equals_the_full_cascade() {
+    let sheets = [parse_stylesheet(
+        "div:hover p { color: blue } i:hover { top: 5px } p:focus { left: 5px } .a:hover + * { right: 5px }
+         i:focus-within { bottom: 5px } span:active { color: lime }",
+    )];
+    let vp = Viewport::from_width(800.0);
+    let (mut answered, mut asked) = (0, 0);
+    for seed in 0..60 {
+        let mut rng = Rng(seed + 7);
+        let mut doc = starfish_html::parse(HTML[[6, 11, 12][seed as usize % 3]]);
+        for _ in 0..12 {
+            mutate_shadow(&mut doc, &mut rng);
+        }
+        let elements = nodes(&doc).1;
+        let mut tree = full(&doc, &sheets, vp);
+        for step in 0..60 {
+            let old = doc.interaction();
+            let mut some = |was| match rng.below(3) {
+                0 => was,
+                1 => None,
+                _ => Some(rng.pick(&elements)),
+            };
+            let (hover, active, focus) = (some(old.hover), some(old.active), some(old.focus));
+            doc.set_interaction(Interaction { hover, active, focus, ..old });
+            let expected = full(&doc, &sheets, vp);
+            asked += 1;
+            match restyle_interaction(&doc, &sheets, vp, &mut tree, old, Some(AT), None) {
+                Some(_) => answered += 1,
+                None => tree = expected.clone(),
+            }
+            if let Some(d) = tree.first_difference(&expected) {
+                panic!("seed {seed} step {step}: {d}");
+            }
+        }
+    }
+    assert!(answered * 10 > asked * 9, "{answered} of {asked}");
+}
+
 /// 200 random mutations of `html` styled by `css`: after each, a
 /// `restyle_mutation` that answers equals the full cascade (the tree and the
 /// damage list). Returns how many answered.
@@ -123,13 +238,7 @@ fn run(html: &str, css: &str, seed: u64) -> usize {
         if doc.get_attribute(t, "class") != Some("host") {
             continue;
         }
-        let root = doc.attach_shadow(t, ShadowMode::Open);
-        let (style, b, slot) =
-            (doc.create_element("style"), doc.create_element("b"), doc.create_element("slot"));
-        doc.append_text(style, ":host(.a) { color: red } ::slotted(.b) { margin: 1px } .c { top: 1px }");
-        doc.append_child(root, style);
-        doc.append_child(root, b);
-        doc.append_child(b, slot);
+        shadow(&mut doc, t, 1);
     }
     let sheets = [parse_stylesheet(css)];
     let vp = Viewport::from_width(800.0);
@@ -141,6 +250,9 @@ fn run(html: &str, css: &str, seed: u64) -> usize {
         // E139-M23: some frames have several.
         for _ in 0..if step % 6 == 5 { 4 } else { 1 } {
             mutate(&mut doc, &mut rng);
+        }
+        if doc.has_shadow_trees() && step % 3 == 0 {
+            mutate_shadow(&mut doc, &mut rng);
         }
         // E154-M5
         let popovers = nodes(&doc).1.into_iter().filter(|&n| doc.get_attribute(n, "popover").is_some());
@@ -173,7 +285,7 @@ fn run(html: &str, css: &str, seed: u64) -> usize {
     answered
 }
 
-const HTML: [&str; 11] = [
+const HTML: [&str; 13] = [
     "<html><body><div class=a id=x><p class=b>one <span class=c>two</span></p>\
      <p>three</p><ul><li>1</li><li class=a>2</li><li>3</li><li>4</li></ul></div>\
      <div class=d><span>s</span><i>i</i><b></b></div><p class='c d'>tail</p></body></html>",
@@ -212,9 +324,14 @@ const HTML: [&str; 11] = [
     "<html><body><div class=a><p class=b>1 <span class=c>2</span></p><p>3</p></div>\
      <section><div class=d><input><li class=c id=x></li></div><p title=t>6</p></section>\
      </body></html>",
+    // E155-M1: more shadow trees, one in another.
+    "<html><body><div class=a><i class=host><p class=b>1</p><span class=a slot=s>2</span></i></div>\
+     <i class=host><li>3</li><i class=host><p>4</p></i></i><p class=c>5</p></body></html>",
+    "<html><body><i class=host><p class=b>1</p><span class=a slot=s>2 <q>x</q></span></i>\
+     <div dir=auto><i class=host title=t><li>3</li></i></div><p class=c>5</p></body></html>",
 ];
 
-const CSS: [&str; 11] = [
+const CSS: [&str; 13] = [
     // Combinators and structural pseudo-classes.
     ".a .b { color: red } .a > p { margin-left: 4px } .b + p { color: green }
      .a ~ .d span { font-size: 20px } li:nth-child(2n) { background-color: silver }
@@ -264,6 +381,10 @@ const CSS: [&str; 11] = [
     "body:has(li:empty) p { color: red } div:has(> .b + .c) > * { padding: 1px }
      :has(:placeholder-shown) + p { top: 2px } section:has(p:first-child) li { margin: 3px }
      :has(+ .c) span { left: 4px } .a:has(:is(.b, .d) .c:lang(fr)) { width: 5px }",
+    ".a .b { color: green } .a + .b { padding: 2px } .host p { font-size: 18px } i { display: block }
+     .c b { margin: 1px } .d { font-weight: bold } p::first-line { color: navy }",
+    ".host:has(.b) { color: red } .b ~ p { opacity: 0.5 } li { counter-increment: n }
+     p:nth-child(2) { color: blue } .d ::before { color: red }",
 ];
 
 #[test]
@@ -373,4 +494,19 @@ fn damage_by_property() {
     let count = names.len();
     names.dedup();
     assert_eq!(names.len(), count);
+}
+
+/// E155-M1: what is on a first line in a shadow tree follows the rules of that tree.
+#[test]
+fn a_first_line_goes_by_the_rules_of_its_tree() {
+    let mut doc = starfish_html::parse("<html><body><div></div></body></html>");
+    let host = nodes(&doc).1[0];
+    let root = doc.attach_shadow(host, ShadowMode::Open);
+    let b = doc.create_element("b");
+    doc.append_text(b, "text");
+    doc.append_child(root, b);
+    let sheets = [parse_stylesheet("div::first-line { color: red } b { top: 9px }")];
+    let tree = full(&doc, &sheets, Viewport::from_width(800.0));
+    let line = tree.pseudo_style(b, starfish_css::PseudoElement::FirstLine).unwrap();
+    assert_eq!(line.top, tree.get(b).unwrap().top);
 }

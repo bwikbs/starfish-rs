@@ -91,7 +91,7 @@ pub(crate) fn foreign_rules<'a>(
     doc: &Document,
     node: NodeId,
     pe: Option<&PseudoElement>,
-    scoped: &'a crate::ScopedActive<'a>,
+    scoped: &'a crate::scoped::Scoped<'a>,
 ) -> Vec<ForeignRule<'a>> {
     if scoped.is_empty() {
         return Vec::new();
@@ -101,7 +101,7 @@ pub(crate) fn foreign_rules<'a>(
     let trees = trees.chain([(doc.shadow_root(node), None)]);
     let mut out = Vec::new();
     for (context, (sr, slot)) in (1..).zip(trees) {
-        let Some((sr, sheets)) = sr.and_then(|sr| Some((sr, scoped.get(&sr)?))) else {
+        let Some((sr, sheets)) = sr.and_then(|sr| Some((sr, scoped.get(sr)?))) else {
             continue;
         };
         let hit = |sel: &&Selector| match (slot, sel.pseudo_element()) {

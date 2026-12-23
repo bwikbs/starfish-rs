@@ -111,8 +111,7 @@ pub struct Line(Option<Vec<NodeId>>);
 impl Line {
     pub fn of(doc: &Document, id: NodeId) -> Line {
         // The boxes of what a slot shows are in that of the slot.
-        let up = || std::iter::successors(Some(id), |&n| doc.parent(n)).collect();
-        Line((!doc.has_shadow_trees()).then(up))
+        Line(Some(std::iter::successors(Some(id), |&n| doc.composed_parent(n)).collect()))
     }
 
     /// Any box may hold it (to check the others with).

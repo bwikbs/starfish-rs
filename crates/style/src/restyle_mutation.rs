@@ -21,7 +21,7 @@
 //! ancestors and the earlier siblings of every element that changed are
 //! cascaded again too — and, for a `:has()` left of a combinator, the
 //! subtrees of those its compound matches. Whatever is not modelled (a
-//! nested `:has()`, what is in shadow trees, `@scope`, counters
+//! nested `:has()`, `slot.assign()`, `@scope`, counters
 //! that would shift) returns `None`: the caller styles in full.
 
 use std::collections::{HashMap, HashSet};
@@ -33,7 +33,7 @@ use starfish_dom::{Document, Node, NodeId, NodeKind};
 
 use crate::matching::{compound_matches, nth_matches};
 use crate::{
-    active_sheets, is_auto_direction, restyle_marked, ua, RestyleDamage, StyledTree,
+    active_sheets, is_auto_direction, restyle_marked, scoped, ua, RestyleDamage, StyledTree,
     Viewport,
 };
 
@@ -238,7 +238,27 @@ impl<'a> Reach<'a> {
         }
     }
 
-    fn compound(&mut self, c: &'a Compound, level: u8) -> Result<(), ()> {
+    fn compound(&mut self, c: &'a Compound, mut level: u8) -> Result<(), ()> {
+        match &c.pseudo_element {
+            // E155-M1: the rest of the compound is about the slot.
+            Some(PseudoElement::Slotted(list, _)) => {
+                for s in list {
+                    self.selector(s, level)?;
+                }
+                level = level.max(1);
+            }
+            Some(
+                PseudoElement::Before
+                | PseudoElement::After
+                | PseudoElement::Marker
+                | PseudoElement::Placeholder
+                | PseudoElement::FirstLetter
+                | PseudoElement::FirstLine
+                | PseudoElement::Selection
+                | PseudoElement::Unshown,
+            )
+            | None => {}
+        }
         if self.in_has {
             self.args.classes.extend(c.classes.iter().map(String::as_str));
             self.args.ids.extend(c.ids.iter().map(String::as_str));
@@ -252,20 +272,6 @@ impl<'a> Reach<'a> {
         }
         for a in &c.attrs {
             widen(&mut self.attrs, &a.name, level);
-        }
-        match &c.pseudo_element {
-            Some(PseudoElement::Slotted(..)) => return Err(()), // shadow trees
-            Some(
-                PseudoElement::Before
-                | PseudoElement::After
-                | PseudoElement::Marker
-                | PseudoElement::Placeholder
-                | PseudoElement::FirstLetter
-                | PseudoElement::FirstLine
-                | PseudoElement::Selection
-                | PseudoElement::Unshown,
-            )
-            | None => {}
         }
         let lines = Some(PseudoElement::FirstLine);
         self.whole |= c.pseudo_element == lines; // which children are on it
@@ -374,7 +380,7 @@ impl<'a> Reach<'a> {
                     self.in_has = false;
                     if level > 0 {
                         let mut rest = c.clone();
-                        rest.pseudos.retain(|p| !matches!(p, PseudoClass::Has(_)));
+                        rest.pseudos.retain(|p| !matches!(p, PseudoClass::Has(_) | PseudoClass::Host(_)));
                         self.has_left.push((rest, level));
                     }
                 }
@@ -397,12 +403,29 @@ impl<'a> Reach<'a> {
                         self.selector(s, 3)?;
                     }
                 }
-                // E154-M5: no element is one: there is no shadow tree here.
-                PseudoClass::Host(_) => {}
+                PseudoClass::Host(None) => {}
+                PseudoClass::Host(Some(list)) => {
+                    for s in list {
+                        self.selector(s, level)?;
+                    }
+                }
             }
         }
         Ok(())
     }
+}
+
+/// E155-M1: `n` and all that is in it, shadow trees and what its slots take, too.
+fn inside(doc: &Document, n: NodeId) -> Vec<NodeId> {
+    let mut all = vec![n];
+    let mut i = 0;
+    while let Some(&n) = all.get(i) {
+        all.extend(doc.children(n));
+        all.extend(doc.shadow_root(n));
+        all.extend(doc.slot_assigned_nodes(n));
+        i += 1;
+    }
+    all
 }
 
 /// The attributes of an element node (none for another kind).
@@ -438,16 +461,8 @@ pub fn restyle_mutation(
     from_tree: Option<&StyledTree>,
 ) -> Option<(Vec<(NodeId, RestyleDamage)>, Vec<crate::Restyled>)> {
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
-    // `@scope` roots: matched against other roots. E154-M5: what is in a shadow tree or
-    // may come into its slots is cascaded with the rest.
-    let shadows = doc.has_shadow_trees()
-        && (tree.shadow_version != doc.shadow_version()
-            || changed.keys().any(|&n| n.index() < doc.node_count() && doc.near_shadow(n)));
-    if shadows
-        || std::iter::once(&*ua)
-            .chain(author_sheets)
-            .any(|s| !s.scope_blocks.is_empty())
-    {
+    // `@scope` roots: matched against other roots.
+    if std::iter::once(&*ua).chain(author_sheets).any(|s| !s.scope_blocks.is_empty()) {
         return None;
     }
     // E149-M5: it may be the `color-scheme` of the page.
@@ -455,8 +470,33 @@ pub fn restyle_mutation(
         return None;
     }
     let active = active_sheets(&ua, author_sheets, vp);
+    // E155-M1: the shadow trees whose rules read what changed, or have changed.
+    let hosted = doc.has_shadow_trees();
+    let mut owned: Vec<(NodeId, scoped::SheetList)> = Vec::new();
+    if hosted {
+        let here = |n: &NodeId| n.index() < doc.node_count();
+        let raised = tree.raised.iter().map(|r| r.0).chain(doc.raised().into_iter().map(|r| r.0));
+        let mut trees = scoped::around(doc, changed.keys().copied().chain(raised).filter(here));
+        if tree.shadow_version != doc.shadow_version() {
+            if doc.has_manual_slots() {
+                return None;
+            }
+            trees.extend(doc.shadow_hosts().into_iter().filter_map(|h| doc.shadow_root(h)));
+        }
+        owned.extend(trees.into_iter().map(|sr| (sr, scoped::sheets_of(doc, sr))));
+    }
+    let scoped = scoped::Scoped::new(&ua, &owned, vp);
+    // The hosts whose shadow tree has other sheets now, and (`true`) those whose slots
+    // may show other nodes.
+    let mut hosts: HashMap<NodeId, bool> = HashMap::new();
+    for (sr, list) in &owned {
+        let was = tree.scopes.get(sr);
+        if !was.is_some_and(|w| std::rc::Rc::ptr_eq(w, list)) {
+            hosts.extend(doc.parent(*sr).map(|h| (h, was.is_none())));
+        }
+    }
     let mut reach = Reach::default();
-    for (_, rules) in &active {
+    for (_, rules) in active.iter().chain(scoped.lists.iter().flat_map(|l| &l[1..])) {
         for sel in rules.iter().flat_map(|(rule, _)| &rule.selectors) {
             reach.selector(sel, 0).ok()?;
         }
@@ -471,6 +511,9 @@ pub fn restyle_mutation(
     let mut marks: Vec<(NodeId, u8)> = Vec::new();
     // Parents whose child list may differ, and nodes that left the tree.
     let (mut parents, mut gone) = (HashSet::new(), Vec::new());
+    // E155-M1: whether a slot came, went or has another name.
+    let slot = |n: NodeId| doc.tag_name(n) == Some("slot");
+    let mut slots = changed.keys().any(|&n| n.index() < doc.node_count() && slot(n));
     // Elements whose text (theirs or a descendant's) may differ.
     let mut texts = HashSet::new();
     // E154-M5: elements in which a `:has()` may find something else.
@@ -517,6 +560,10 @@ pub fn restyle_mutation(
                             // ancestor's attributes (a table's `border`…).
                             _ => reach.other.max(1),
                         });
+                        if name == "slot" {
+                            let host = doc.parent(n).filter(|&p| doc.shadow_root(p).is_some());
+                            hosts.extend(host.map(|h| (h, true)));
+                        }
                         if name == "dir" {
                             texts.insert(n); // out of / into a `dir=auto` ancestor's text
                         }
@@ -561,6 +608,9 @@ pub fn restyle_mutation(
     let element = |n: &Node| matches!(n.kind, NodeKind::Element(_));
     for &p in &parents {
         texts.insert(p);
+        if doc.shadow_root(p).is_some() {
+            hosts.insert(p, true);
+        }
         // Its child elements as they were, against what they are.
         let mut before = Vec::new();
         let mut cur = was(p).and_then(|o| o.links()[1]);
@@ -589,6 +639,9 @@ pub fn restyle_mutation(
             asked.push(p);
         }
         let (mid, was_mid) = (&n[..n.len() - tail], &b[..b.len() - tail]);
+        if hosted && !slots {
+            slots = mid.iter().chain(was_mid).any(|&n| inside(doc, n).into_iter().any(slot));
+        }
         let here: HashSet<NodeId> = mid.iter().copied().collect();
         let old: HashSet<NodeId> = was_mid.iter().copied().collect();
         let stayed = was_mid.iter().filter(|n| here.contains(n));
@@ -665,7 +718,8 @@ pub fn restyle_mutation(
             if style.is_some_and(|s| crate::counters::counts(s)) || tree.counted.contains_key(&n) {
                 return None;
             }
-            stack.extend(doc.children(n).into_iter().filter(is_el));
+            stack.extend(doc.children(n));
+            stack.extend(doc.shadow_root(n));
         }
         marks.extend(new.into_iter().map(|n| (n, 1)));
     }
@@ -675,7 +729,8 @@ pub fn restyle_mutation(
         }
         match reach.content {
             Some(level) => marks.push((t, level)),
-            None if parents.contains(&t) => marks.push((t, 0)),
+            // E155-M1: a block after text is not on the first line.
+            None if parents.contains(&t) || !tree.first_line.is_empty() => marks.push((t, 0)),
             None => {}
         }
         // `dir=auto` reads the text below it.
@@ -717,9 +772,6 @@ pub fn restyle_mutation(
     // What left the tree: no counter may have left with it.
     let mut removed = Vec::new();
     while let Some(n) = gone.pop() {
-        if doc.shadow_root(n).is_some() {
-            return None; // E154-M5: and its shadow tree
-        }
         if let Some(style) = tree.unsampled.get(&n).or(tree.styles.get(&n)) {
             if crate::counters::counts(style) || tree.counted.contains_key(&n) {
                 return None;
@@ -727,6 +779,41 @@ pub fn restyle_mutation(
             removed.push(n);
         }
         gone.extend(doc.children(n));
+        gone.extend(doc.shadow_root(n));
+    }
+
+    // E155-M1: the shadow trees with other sheets or slots, whole.
+    if slots {
+        let trees = parents.iter().chain(changed.keys()).filter(|n| n.index() < doc.node_count());
+        let own = |&n: &NodeId| doc.shadow_mode(n).map(|_| n).or_else(|| doc.enclosing_shadow_root(n));
+        hosts.extend(trees.filter_map(own).filter_map(|sr| Some((doc.parent(sr)?, true))));
+    }
+    for (&h, _) in hosts.iter().filter(|h| connected(*h.0)) {
+        marks.push((h, 1));
+    }
+    if hosted {
+        // What is not shown any more has no style.
+        let mut out: Vec<NodeId> = marks.iter().map(|m| m.0).filter(|&n| !doc.is_shown(n)).collect();
+        for (&h, _) in hosts.iter().filter(|h| *h.1) {
+            let all = inside(doc, h);
+            // Counters run in the order of what is shown.
+            let counts = |n: &NodeId| {
+                let style = tree.unsampled.get(n).or(tree.styles.get(n));
+                style.is_some_and(|s| crate::counters::counts(s)) || tree.counted.contains_key(n)
+            };
+            if all.iter().any(counts) {
+                return None;
+            }
+            out.extend(all.into_iter().filter(|&n| doc.flat_parent(n).is_none()));
+        }
+        for n in out.into_iter().flat_map(|n| inside(doc, n)) {
+            if tree.counted.contains_key(&n) {
+                return None;
+            }
+            if tree.styles.contains_key(&n) {
+                removed.push(n);
+            }
+        }
     }
 
     let (mut dirty, mut forced) = (HashSet::new(), HashSet::new());
@@ -739,16 +826,27 @@ pub fn restyle_mutation(
             forced.extend(later(n));
         }
         if level == 3 {
-            forced.extend(doc.parent(n));
+            let parent = doc.parent(n);
+            forced.extend(parent.filter(|&p| doc.shadow_mode(p).is_none()).or(parent.and_then(|p| doc.parent(p))));
         }
     }
     // E103-M6: with the changed elements' styles from before, for a
     // paint-only frame (`Restyled`).
-    let (_, restyled, damage) = restyle_marked(
+    let (_, restyled, mut damage) = restyle_marked(
         doc, author_sheets, &active, vp, tree, dirty, forced, at_seconds, from_tree,
         Default::default(),
     )?;
     tree.raised = raised;
+    if hosted {
+        tree.shadow_version = doc.shadow_version();
+        let other = |(sr, list): &&(NodeId, scoped::SheetList)| {
+            !tree.scopes.get(sr).is_some_and(|w| std::rc::Rc::ptr_eq(w, list))
+        };
+        let other: Vec<_> = owned.iter().filter(other).cloned().collect();
+        if !other.is_empty() {
+            std::rc::Rc::make_mut(&mut tree.scopes).extend(other);
+        }
+    }
     for &n in &removed {
         tree.styles.remove(&n);
         tree.unsampled.remove(&n);
@@ -765,7 +863,9 @@ pub fn restyle_mutation(
         }
     }
     // E115-M3: the removed elements' first-line styles go with them.
+    let removed: HashSet<NodeId> = removed.into_iter().collect();
     tree.first_line_of.retain(|n, _| !removed.contains(n));
+    damage.retain(|d| !removed.contains(&d.0));
     Some((damage, restyled))
 }
 

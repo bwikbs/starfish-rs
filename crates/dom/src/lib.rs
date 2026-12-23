@@ -1689,6 +1689,28 @@ impl Document {
                 || self.enclosing_shadow_root(n).is_some())
     }
 
+    /// E155-M1: the parent in the tree that is shown, as `composed_children` has it.
+    /// `None`, too, where `n` is not shown: no slot takes it, or a slot shows others.
+    pub fn flat_parent(&self, n: NodeId) -> Option<NodeId> {
+        let parent = self.parent(n)?;
+        if !self.has_shadow_trees() || self.shadow_mode(n).is_some() {
+            return Some(parent);
+        }
+        if self.shadow_mode(parent).is_some() {
+            return self.parent(parent);
+        }
+        if self.shadow_roots.contains_key(&parent) {
+            return self.assigned_slot(n);
+        }
+        let others = self.tag_name(parent) == Some("slot") && !self.slot_assigned_nodes(parent).is_empty();
+        (!others).then_some(parent)
+    }
+
+    /// E155-M1: whether `n` is in the tree that is shown.
+    pub fn is_shown(&self, n: NodeId) -> bool {
+        std::iter::successors(Some(n), |&c| self.flat_parent(c)).last() == Some(self.root)
+    }
+
     /// E154-M5: whether `slot.assign()` is in use, of which the nodes do not tell.
     pub fn has_manual_slots(&self) -> bool {
         !self.manual_roots.is_empty()

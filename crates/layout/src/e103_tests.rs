@@ -129,8 +129,54 @@ fn nodes(doc: &Document) -> (Vec<NodeId>, Vec<NodeId>) {
             _ => {}
         }
         stack.extend(doc.children(n));
+        stack.extend(doc.shadow_root(n).map(|sr| doc.children(sr)).unwrap_or_default());
     }
     (elements, texts)
+}
+
+/// E155-M2: a shadow tree for `host`, with two slots.
+fn shadow(doc: &mut Document, host: NodeId, rng: &mut Rng) {
+    let root = doc.attach_shadow(host, starfish_dom::ShadowMode::Open);
+    let [style, b, slot, p, named] = ["style", "b", "slot", "p", "slot"].map(|t| doc.create_element(t));
+    let css = [
+        ":host { display: block } p { margin: 3px } ::slotted(p) { padding: 2px }",
+        "b { display: block } ::slotted(*) { float: left } p { display: flex }",
+        ":host(.flt) { width: 90px } slot { display: inline-block } p::before { content: 'x' }",
+    ];
+    doc.append_text(style, rng.pick(&css));
+    doc.append_text(b, "in the tree");
+    doc.append_text(named, "else");
+    doc.set_attribute(named, "name", "s");
+    for (parent, child) in [(root, style), (root, b), (b, slot), (root, p), (p, named)] {
+        doc.append_child(parent, child);
+    }
+}
+
+/// E155-M2: a change of what the slots of shadow trees show.
+fn mutate_shadow(doc: &mut Document, rng: &mut Rng) {
+    let elements = nodes(doc).0;
+    let slot = |n: &NodeId| doc.tag_name(*n) == Some("slot");
+    let (slots, others): (Vec<_>, Vec<_>) = elements.iter().copied().partition(slot);
+    let hosts: Vec<_> = others.iter().copied().filter(|&n| doc.shadow_root(n).is_some()).collect();
+    match rng.next(4) {
+        0 if hosts.len() < 6 && !others.is_empty() => {
+            let el = rng.pick(&others);
+            let taken = matches!(doc.tag_name(el), Some("style" | "img" | "input" | "br" | "details" | "summary"));
+            if !taken && doc.shadow_root(el).is_none() {
+                shadow(doc, el, rng);
+            }
+        }
+        1 if !slots.is_empty() => doc.set_attribute(rng.pick(&slots), "name", rng.pick(&["s", "", "t"])),
+        2 if !slots.is_empty() => doc.detach(rng.pick(&slots)),
+        _ if !hosts.is_empty() => {
+            let kids = doc.children(rng.pick(&hosts));
+            let kids: Vec<_> = kids.into_iter().filter(|&n| doc.tag_name(n).is_some()).collect();
+            if !kids.is_empty() {
+                doc.set_attribute(rng.pick(&kids), "slot", rng.pick(&["s", "", "t"]));
+            }
+        }
+        _ => {}
+    }
 }
 
 fn mutate(doc: &mut Document, rng: &mut Rng) {
@@ -206,15 +252,19 @@ fn relayout_equals_layout_under_random_mutations() {
     let sheets = [parse_stylesheet(CSS)];
     let vp = Viewport::from_width(400.0);
     let (mut patched, mut steps) = (0, 0);
-    for (d, html) in DOCS.iter().enumerate() {
+    // (E155-M2: and once more, with shadow trees.)
+    for (d, html) in DOCS.iter().chain(&DOCS).enumerate() {
         let mut rng = Rng(d as u64 + 1);
         let mut doc = parse(html);
         let mut styled = style_tree(&doc, &sheets);
         let none = LayoutDamage { nodes: &[], styles: &[] };
         let mut prev = relayout(None, Some(none), &doc, &styled, 400.0, &Fixed, &NoImages);
-        for i in 0..100 {
+        for i in 0..std::env::var("E103_STEPS").map_or(100, |s| s.parse().unwrap()) {
             let (old_doc, old_styled) = (doc.clone(), styled);
             mutate(&mut doc, &mut rng);
+            if d >= DOCS.len() && i % 3 == 0 {
+                mutate_shadow(&mut doc, &mut rng);
+            }
             styled = style_tree(&doc, &sheets);
             let (nodes, styles) = (changed(&doc, &old_doc), styled.damage_since(&old_styled));
             let damage = LayoutDamage { nodes: &nodes, styles: &styles };

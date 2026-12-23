@@ -19,7 +19,8 @@ mod interpolate;
 mod matching;
 mod media;
 mod properties;
-mod restyle_mutation; // E103-M2
+mod restyle_mutation;
+mod scoped; // E155 // E103-M2
 mod memory; // E104-M2
 mod rule_index; // E91-M4
 mod selection; // E101-M2
@@ -97,8 +98,6 @@ use properties::EmContext;
 /// E33-M3: one cascade scope's active rules — UA + author sheets pre-flattened
 /// to their viewport-active rules, each tagged with origin + layer rank.
 type ActiveSheets<'a> = Vec<(Origin, Vec<(&'a Rule, u32)>)>;
-/// E33-M3: per-shadow-root scoped active rules, keyed by the shadow root id.
-type ScopedActive<'a> = HashMap<NodeId, ActiveSheets<'a>>;
 
 /// Layer rank for rules outside any `@layer` (E24-M2): unlayered styles beat
 /// every layered style (for normal declarations), so they get the largest rank.
@@ -313,6 +312,8 @@ pub struct StyledTree {
     viewport: Option<Viewport>,
     /// E154-M5: `Document::shadow_version` of the styles. Not part of `==`.
     shadow_version: u64,
+    /// E155-M1: the sheets of each shadow root. Not part of `==`.
+    scopes: Rc<HashMap<NodeId, scoped::SheetList>>,
     /// E139-M1: the CSS animations and transitions are not this tree's to
     /// sample: `apply_overrides` puts them in. Not part of `==`.
     scripted: bool,
@@ -440,7 +441,7 @@ impl StyledTree {
         counter_styles: &HashMap<String, CounterStyleData>,
         changed: Option<&HashSet<NodeId>>,
     ) {
-        let up = |n: NodeId| std::iter::successors(Some(n), |&n| doc.parent(n));
+        let up = |n: NodeId| std::iter::successors(Some(n), |&n| doc.flat_parent(n));
         let mut hosts: Vec<NodeId> = self.first_line.keys().copied().collect();
         match changed {
             None => self.first_line_of.clear(),
@@ -460,6 +461,17 @@ impl StyledTree {
             }
         }
         hosts.sort_by_key(|n| n.index());
+        // E155-M1: in a shadow tree, by the rules of that tree.
+        let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
+        let owned: Vec<(NodeId, scoped::SheetList)> = match doc.has_shadow_trees() && !hosts.is_empty() {
+            true => scoped::within(doc, &hosts.iter().copied().collect())
+                .into_iter()
+                .map(|sr| (sr, scoped::sheets_of(doc, sr)))
+                .collect(),
+            false => Vec::new(),
+        };
+        let scoped = scoped::Scoped::new(&ua, &owned, vp);
+        let mut scoped_caches = scoped.caches();
         for host in hosts {
             // Only block containers have a first line (not flex, grid or
             // table containers).
@@ -504,7 +516,13 @@ impl StyledTree {
                         counter_styles,
                     };
                     let none = ContainerEnv::none();
-                    let v = cascade_shared(doc, c, sheets, ctx, &x_fl, cache, none, &[], &[]);
+                    let own = doc.enclosing_shadow_root(c).and_then(|sr| scoped.at(sr));
+                    let (sheets, cache) = match own {
+                        Some(i) => (&scoped.lists[i], &mut scoped_caches[i]),
+                        None => (sheets, &mut *cache),
+                    };
+                    let foreign = foreign_rules(doc, c, None, &scoped);
+                    let v = cascade_shared(doc, c, sheets, ctx, &x_fl, cache, none, &foreign, &[]);
                     self.first_line_of.insert(c, Box::new(((*v).clone(), String::new())));
                     stack.push((c, v));
                 }
@@ -667,35 +685,23 @@ fn style_tree_impl(
     // root, parse every `<style>` element's text within that root's subtree
     // (plain-children DFS — nested shadow roots aren't in the child chain, so
     // they form separate scopes automatically). Owned here for the whole fn.
-    let shadow_owned: Vec<(NodeId, Vec<Stylesheet>)> = doc
+    let shadow_owned: Vec<(NodeId, scoped::SheetList)> = doc
         .shadow_hosts()
         .into_iter()
-        .filter_map(|host| {
-            let sr = doc.shadow_root(host)?;
-            let sheets: Vec<Stylesheet> = gather_shadow_styles(doc, sr)
-                .into_iter()
-                .map(|(css, media)| {
-                    let media = media.map(starfish_css::parse_media_query);
-                    Stylesheet { media, ..starfish_css::parse_stylesheet(&css) }
-                })
-                .collect();
-            Some((sr, sheets))
-        })
+        .filter_map(|host| doc.shadow_root(host))
+        .map(|sr| (sr, scoped::sheets_of(doc, sr)))
         .collect();
 
     // sr → its active rules (UA + the scoped sheets). Document author sheets are
     // intentionally excluded (encapsulation).
-    let mut scoped_active: ScopedActive = HashMap::new();
-    let mut scoped_caches: HashMap<NodeId, CascadeCache> = HashMap::new();
-    for (sr, sheets) in &shadow_owned {
-        let sa = active_sheets(&ua, sheets, vp);
-        scoped_caches.insert(*sr, CascadeCache::new(&sa, Vec::new()));
-        scoped_active.insert(*sr, sa);
-    }
+    let scoped_active = scoped::Scoped::new(&ua, &shadow_owned, vp);
+    let mut scoped_caches = scoped_active.caches();
 
     let shadow_version = doc.shadow_version();
     let raised = doc.raised();
-    let mut tree = StyledTree { viewport: Some(vp), shadow_version, raised, ..StyledTree::default() };
+    let scopes: HashMap<_, _> = shadow_owned.iter().cloned().collect();
+    let scopes = Rc::new(scopes);
+    let mut tree = StyledTree { viewport: Some(vp), shadow_version, raised, scopes, ..StyledTree::default() };
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
     let parent_initial = Rc::new(root_parent_style(doc, author_sheets, vp));
     let counter_styles = counter_style_map(author_sheets);
@@ -773,13 +779,10 @@ pub fn restyle_interaction(
     // with what they were; empty = no style changed.
     use matching::{ACTIVE, FOCUS, FOCUS_WITHIN, HOVER, TARGET};
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
-    // `@scope` roots: matched against other roots. E154-M5: in a shadow tree, or in what
-    // its slots show, the rules of that tree count (`:host(:hover)`, `::slotted(:hover)`).
+    // `@scope` roots: matched against other roots.
     let now = doc.interaction();
     let nodes = [old.hover, old.active, old.focus, old.target, now.hover, now.active, now.focus, now.target];
-    let hosted = |n: NodeId| std::iter::successors(Some(n), |&c| doc.parent(c)).any(|c| doc.shadow_root(c).is_some());
-    if doc.has_shadow_trees()
-        && (tree.shadow_version != doc.shadow_version() || nodes.into_iter().flatten().any(hosted))
+    if tree.shadow_version != doc.shadow_version()
         || std::iter::once(&*ua)
             .chain(author_sheets)
             .any(|s| !s.scope_blocks.is_empty())
@@ -787,8 +790,17 @@ pub fn restyle_interaction(
         return None;
     }
     let active = active_sheets(&ua, author_sheets, vp);
+    // E155-M1: in a shadow tree, or in what its slots show, the rules of that tree count.
+    let owned: Vec<(NodeId, scoped::SheetList)> = match doc.has_shadow_trees() {
+        true => scoped::around(doc, nodes.into_iter().flatten())
+            .into_iter()
+            .map(|sr| (sr, scoped::sheets_of(doc, sr)))
+            .collect(),
+        false => Vec::new(),
+    };
+    let scoped = scoped::Scoped::new(&ua, &owned, vp);
     let (mut reach, mut used) = (Vec::new(), 0);
-    for (_, rules) in &active {
+    for (_, rules) in active.iter().chain(scoped.lists.iter().flat_map(|l| &l[1..])) {
         for (rule, _) in rules {
             let mut states = 0;
             for sel in &rule.selectors {
@@ -847,7 +859,8 @@ pub fn restyle_interaction(
                 let next = |&s: &NodeId| doc.next_element_sibling(s);
                 forced.extend(std::iter::successors(doc.next_element_sibling(e), next));
             } else {
-                forced.extend(doc.children(e).into_iter().filter(is_el));
+                let shadow = doc.shadow_root(e).map(|sr| doc.children(sr)).unwrap_or_default();
+                forced.extend(doc.children(e).into_iter().chain(shadow).filter(is_el));
             }
         }
     }
@@ -882,7 +895,7 @@ fn restyle_marked(
     for &n in dirty.iter().chain(&forced) {
         let mut cur = Some(n);
         while let Some(c) = cur.filter(|&c| marks.insert(c)) {
-            cur = doc.parent(c);
+            cur = doc.flat_parent(c); // E155-M1: what is not shown is not reached
             if let Some(p) = cur {
                 below.entry(p).or_default().push(c);
             }
@@ -900,6 +913,16 @@ fn restyle_marked(
         .map_or_else(|| ComputedStyle::initial().font_size, |s| s.font_size);
     let mut cache = CascadeCache::new(active, sheet_ids(doc, author_sheets));
     cache.animated = animated; // E139-M5
+    // E155-M1: the rules of the shadow trees the walk may come to.
+    let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
+    let owned: Vec<(NodeId, scoped::SheetList)> = match doc.has_shadow_trees() {
+        true => scoped::within(doc, &dirty.union(&forced).copied().collect())
+            .into_iter()
+            .map(|sr| (sr, scoped::sheets_of(doc, sr)))
+            .collect(),
+        false => Vec::new(),
+    };
+    let scoped = scoped::Scoped::new(&ua, &owned, vp);
     let mut walk = Restyle {
         doc,
         sheets: active,
@@ -910,6 +933,8 @@ fn restyle_marked(
         anim_rfs,
         from_tree,
         cache,
+        scoped: &scoped,
+        scoped_caches: scoped.caches(),
         counter_styles: &counter_styles,
         dirty,
         forced,
@@ -923,14 +948,18 @@ fn restyle_marked(
         walk.node(child, &parent, parent.font_size, false).ok()?;
     }
     let (out, any, mut cache) = (walk.out, walk.changed, walk.cache);
+    let walk_marks = (walk.dirty, walk.forced);
     let mut changed = Vec::new(); // E103-M5
     let mut damage = Vec::new(); // E103-M2
-    let restyled_nodes: HashSet<NodeId> = out.iter().map(|o| o.0).collect(); // E115-M5
+    // E115-M5 (E155-M1: what is on a first line also depends on what is before it).
+    let mut restyled_nodes = &walk_marks.0 | &walk_marks.1;
+    restyled_nodes.extend(out.iter().map(|o| o.0));
     for (node, style, unsampled, pseudos) in out {
         // E103-M6: as `StyledTree::damage_since` — see `pseudo_damage`.
         let pseudo = PSEUDO_SIDES
             .into_iter()
             .zip(&pseudos)
+            .filter(|(side, _)| *side != PseudoElement::FirstLine) // below
             .map(|(side, p)| pseudo_damage(tree.cascaded(node, side), p.as_deref()))
             .max()
             .unwrap_or_default();
@@ -962,6 +991,8 @@ fn restyle_marked(
             changed.push(Restyled { node, style, pseudos: was });
         }
     }
+    // E155-M1: which elements are on a first line is part of the damage.
+    let first = tree.first_line_of.clone();
     // E115-M3, E115-M5: only around what was restyled.
     tree.derive_first_lines(
         doc,
@@ -971,6 +1002,16 @@ fn restyle_marked(
         &counter_styles,
         Some(&restyled_nodes),
     );
+    let lines = first.keys().chain(tree.first_line_of.keys().filter(|n| !first.contains_key(n)));
+    for &n in lines {
+        let d = pseudo_damage(first.get(&n).map(|e| &**e), tree.first_line_of.get(&n).map(|e| &**e));
+        if d != RestyleDamage::None {
+            match damage.iter_mut().find(|e| e.0 == n) {
+                Some(e) => e.1 = e.1.max(d),
+                None => damage.push((n, d)),
+            }
+        }
+    }
     damage.sort_by_key(|d| d.0.index());
     Some((any, changed, damage))
 }
@@ -1014,6 +1055,9 @@ struct Restyle<'a> {
     anim_rfs: f32,
     from_tree: Option<&'a StyledTree>,
     cache: CascadeCache,
+    /// E155-M1: of the shadow trees.
+    scoped: &'a scoped::Scoped<'a>,
+    scoped_caches: Vec<CascadeCache>,
     counter_styles: &'a HashMap<String, CounterStyleData>,
     /// Elements entering / leaving a state.
     dirty: HashSet<NodeId>,
@@ -1048,7 +1092,7 @@ impl Restyle<'_> {
     ) -> Result<(), ()> {
         let doc = self.doc;
         let Some(tag) = doc.tag_name(node) else {
-            return if doc.shadow_mode(node).is_some() { Err(()) } else { Ok(()) };
+            return Ok(());
         };
         let forced = forced || self.forced.contains(&node);
         if !forced && !self.marks.contains(&node) {
@@ -1074,12 +1118,19 @@ impl Restyle<'_> {
             }
             return Ok(());
         }
-        // shortcut: E154-M5: the style sheets of shadow trees are not here. All is
-        // cascaded when one inherits another style; give the walk the scopes of
-        // `style_node` when a page of web components needs it.
-        if doc.near_shadow(node) {
+        // E155-M1: by the rules of its own tree, as in `style_node`.
+        // shortcut: not what is animated there; add its declarations to that tree's
+        // cache when a page of web components animates.
+        let near = doc.near_shadow(node);
+        if near && !(self.cache.animated.is_empty() && self.scoped.covers(doc, node)) {
             return Err(());
         }
+        let own = near.then(|| doc.enclosing_shadow_root(node)).flatten();
+        let own = own.and_then(|sr| self.scoped.at(sr));
+        let (sheets, cache) = match own {
+            Some(i) => (&self.scoped.lists[i], &mut self.scoped_caches[i]),
+            None => (self.sheets, &mut self.cache),
+        };
         let ctx = EmContext {
             parent_font_size: parent.font_size,
             root_font_size: rfs,
@@ -1087,18 +1138,19 @@ impl Restyle<'_> {
             counter_styles: self.counter_styles,
         };
         let none = ContainerEnv::none(); // the first (container-unaware) pass
-        self.cache.props = old_raw.map(|s| s.custom_props.clone()); // E154-M5
+        cache.props = old_raw.map(|s| s.custom_props.clone()); // E154-M5
         let style = element_style(
             doc,
             node,
             parent,
-            self.sheets,
+            sheets,
             ctx,
-            &mut self.cache,
+            cache,
             none,
-            &[],
+            &foreign_rules(doc, node, None, self.scoped),
             &[],
         );
+        let (index, anc) = (cache.index.clone(), cache.anc.clone());
         // E103-M2: a new element (no old style) counts as restyled / changed.
         let restyled = old_raw.is_none_or(|o| !Rc::ptr_eq(&style, o) && style != *o);
         // Counters run in document order: a changed reset / increment shifts
@@ -1119,7 +1171,6 @@ impl Restyle<'_> {
         }
         let sampled = self.sample(&style, parent, |t| t.get(node))?;
         let changed = old.is_none_or(|o| sampled.as_ref().unwrap_or(&*style) != &**o);
-        let (index, anc) = (self.cache.index.clone(), self.cache.anc.clone());
         let mut pseudos = Vec::with_capacity(PSEUDO_SIDES.len());
         let mut pseudo_changed = false;
         for side in PSEUDO_SIDES {
@@ -1132,12 +1183,12 @@ impl Restyle<'_> {
                 node,
                 side.clone(),
                 &style,
-                self.sheets,
+                sheets,
                 &index,
                 &anc,
                 ctx,
                 &mut counters,
-                &[],
+                &foreign_rules(doc, node, Some(&side), self.scoped),
             );
             let read = counters.touched.take().is_some();
             if counted.map_or(read, |c| c.1 .1 != counters) {
@@ -1447,9 +1498,9 @@ fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<(String, Option<&str>
 /// on the non-shadow path → every node uses the document `sheets`/`cache`.
 struct Scopes<'a> {
     /// sr → its active rules (UA + scoped sheets).
-    scoped_active: &'a ScopedActive<'a>,
-    /// sr → per-scope match cache.
-    scoped_caches: &'a mut HashMap<NodeId, CascadeCache>,
+    scoped_active: &'a scoped::Scoped<'a>,
+    /// The match caches of its `lists`.
+    scoped_caches: &'a mut [CascadeCache],
 }
 
 // --- E64-M3: HTML `dir=auto` first-strong-character directionality ---
@@ -1620,11 +1671,8 @@ fn style_node(
     // on top of its own cascade (`foreign_rules`).
     let scope_sr = doc.enclosing_shadow_root(node);
     let (scope_sheets, scope_cache): (&ActiveSheets, &mut CascadeCache) =
-        match scope_sr {
-            Some(sr) => (
-                &scopes.scoped_active[&sr],
-                scopes.scoped_caches.get_mut(&sr).expect("scope cache"),
-            ),
+        match scope_sr.and_then(|sr| scopes.scoped_active.at(sr)) {
+            Some(i) => (&scopes.scoped_active.lists[i], &mut scopes.scoped_caches[i]),
             None => (sheets, cache),
         };
     // E91-M4: the scope's rule index, kept past the subtree walk for `::after`.
