@@ -3567,8 +3567,24 @@ pub(crate) fn has_var(comps: &[Component]) -> bool {
     // E127-M2: or in a function's arguments (`rgb(0, var(--g), 0)`).
     comps.iter().any(|c| {
         matches!(c, Component::Function { name, raw_args }
-            if name == "var" || name == "env" || raw_args.contains("var("))
+            if name == "var" || name == "env" || holds_var(raw_args))
     })
+}
+
+/// E151-M9: also `env()`: `max(12px, env(safe-area-inset-left))`.
+fn holds_var(args: &str) -> bool {
+    args.contains("var(") || args.contains("env(")
+}
+
+/// E42-M2: what `env(name[, fallback])` stands for. E151-M9: an inset is 0, for there
+/// is no device chrome, also with a fallback; that is for names nobody defines.
+fn env_value(raw_args: &str) -> Option<&str> {
+    let (name, fallback) = match raw_args.split_once(',') {
+        Some((n, f)) => (n.trim(), Some(f.trim())),
+        None => (raw_args.trim(), None),
+    };
+    let inset = name.starts_with("safe-area-") || name.starts_with("keyboard-inset-");
+    if inset { Some("0px") } else { fallback.filter(|f| !f.is_empty()) }
 }
 
 /// E127-M2: `comps` as CSS text again, to parse the function they are the
@@ -3702,19 +3718,13 @@ pub(crate) fn substitute_vars(
                 }
             }
             Component::Function { name, raw_args } if name == "env" => {
-                // E42-M2: env(name[, fallback]). No device chrome, so every known
-                // inset is 0; substitute the fallback when present, else `0px`.
-                let fallback = raw_args.split_once(',').map(|(_, f)| f.trim());
-                let replacement: Vec<Component> = match fallback {
-                    Some(f) if !f.is_empty() => starfish_css::parse_component_values(f),
-                    _ => starfish_css::parse_component_values("0px"),
-                };
+                let replacement = starfish_css::parse_component_values(env_value(raw_args)?);
                 let resolved = substitute_vars(&replacement, custom, stack)?;
                 out.extend(resolved);
             }
             // E127-M2: a var() in the arguments: substituted, then the
             // function parsed again.
-            Component::Function { name, raw_args } if raw_args.contains("var(") => {
+            Component::Function { name, raw_args } if holds_var(raw_args) => {
                 let args = starfish_css::parse_component_values(raw_args);
                 let text = components_text(&substitute_vars(&args, custom, stack)?);
                 out.extend(starfish_css::parse_component_values(&format!("{name}({text})")));
@@ -3774,17 +3784,9 @@ fn as_length(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Opti
     }
 }
 
-/// Resolve `env(name[, fallback])` to a length (E24-M3). The name is ignored
-/// (no device safe-areas); the fallback is parsed as a length, defaulting to
-/// `Px(0)` when there's no comma/empty fallback.
+/// Resolve `env(name[, fallback])` to a length (E24-M3).
 fn resolve_env_length(raw_args: &str, em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
-    match split_first_top_comma(raw_args) {
-        Some(fb) if !fb.trim().is_empty() => {
-            let comps = starfish_css::parse_component_values(fb.trim());
-            as_length(&comps, em_basis, rem, vp)
-        }
-        _ => Some(Length::Px(0.0)),
-    }
+    as_length(&starfish_css::parse_component_values(env_value(raw_args)?), em_basis, rem, vp)
 }
 
 /// Return the substring after the first top-level (paren-aware) comma, or

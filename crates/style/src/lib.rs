@@ -2382,9 +2382,14 @@ mod tests {
 
     #[test]
     fn env_resolves_to_fallback() {
-        // No device chrome → env() uses its fallback length.
-        let (doc, t) = style("<p>x</p>", "p { width: env(safe-area-inset-top, 10px) }");
+        // A name nobody defines → env() uses its fallback length.
+        let (doc, t) = style("<p>x</p>", "p { width: env(x, 10px) }");
         assert_eq!(t.computed(find(&doc, "p")).width, Length::Px(10.0));
+        // E151-M9: an inset is 0, also inside of a function.
+        let css = "p { width: max(12px, env(safe-area-inset-left, 20px) - 2px); height: env(y) }";
+        let (doc, t) = style("<p>x</p>", css);
+        assert_eq!(t.computed(find(&doc, "p")).width, Length::Px(12.0));
+        assert_eq!(t.computed(find(&doc, "p")).height, Length::Auto);
         // No fallback → 0.
         let (doc2, t2) = style("<p>x</p>", "p { width: env(safe-area-inset-left) }");
         assert_eq!(t2.computed(find(&doc2, "p")).width, Length::Px(0.0));
@@ -2396,7 +2401,7 @@ mod tests {
         // multi-value shorthand (top/bottom from fallback, left/right from 0).
         let (doc, t) = style(
             "<p>x</p>",
-            "p { padding: env(safe-area-inset-top, 20px) env(x, 40px) }",
+            "p { padding: env(y, 20px) env(x, 40px) }",
         );
         let s = t.computed(find(&doc, "p"));
         assert_eq!(s.padding_top, Length::Px(20.0));
