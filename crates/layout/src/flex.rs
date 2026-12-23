@@ -576,7 +576,12 @@ fn flex_item<'a>(
         l => main_len(l).unwrap_or_else(|| content(child, ContentSize::Max)),
     };
     let min = min_size.unwrap_or_else(|| {
-        if s.overflow.scrolls() {
+        // E151-M8: an `<svg>` has `overflow: hidden` by the UA sheet of browsers, for
+        // which ours has `clip`: an icon shrinks. (Its container is as wide as it for
+        // all that.)
+        let icon = child.kind == BoxKind::Svg && !s.overflow.visible();
+        let icon = icon && !cx.cache.at_min.get();
+        if s.overflow.scrolls() || icon {
             return 0.0;
         }
         content(child, ContentSize::Min).min(size.unwrap_or(f32::INFINITY)).min(max)

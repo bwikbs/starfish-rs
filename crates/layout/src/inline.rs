@@ -4366,12 +4366,18 @@ fn atomic_baseline_from_top(
     // E131-M2: an anonymous inline-table has its parent's style; its first.
     let last = matches!(style.display, Display::InlineBlock | Display::Inline | Display::Block)
         && sub.part != Some(Display::InlineTable);
+    // E151-M8: a button has that of its text whatever its `overflow`, without any
+    // (an icon) the bottom of its content.
+    let button = doc.tag_name(sub.style.node()) == Some("button");
+    let button = button && sub.kind == BoxKind::InlineBlock;
     let found = match sub.kind {
         BoxKind::FormControl => control_baseline(sub, style, doc, m),
-        BoxKind::InlineBlock if last && !style.overflow.visible() => None,
+        BoxKind::InlineBlock if last && !style.overflow.visible() && !button => None,
         BoxKind::InlineBlock => line_baseline(sub, last, doc, styled, m),
         _ => None,
     };
+    let content = sub.dimensions.content;
+    let found = found.or(button.then_some(content.y + content.height));
     found.map_or(mb.height, |y| y - mb.y)
 }
 

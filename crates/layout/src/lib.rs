@@ -8259,6 +8259,22 @@ mod tests {
         ids.map(|id| of(id).height)
     }
 
+    /// E151-M8: a button with an icon alone stands on the line with its content's
+    /// bottom, and an `<svg>` in a flex box shrinks.
+    #[test]
+    fn icons_in_buttons_and_flex_boxes() {
+        let html = "<div id=d><button id=b><i></i></button></div>";
+        let css = "div{font-size:10px;line-height:10px} button{border:0;padding:8px}\
+                   i{display:block;height:32px} p{display:flex;width:12px} svg{overflow:clip}";
+        assert_eq!(heights(html, css, ["d", "b"]), [48.0, 48.0]);
+        let (doc, t) = build("<p><svg id=s width=16 height=16></svg></p>", css);
+        let root = layout(&doc, &t, 400.0, &DefaultMeasurer, &NoImages);
+        let svg = box_for(&root, find_id(&doc, "s")).unwrap();
+        assert_eq!(svg.dimensions.content.width, 12.0);
+        let html = "<b id=a><span><svg width=16 height=16></svg></span></b>";
+        assert_eq!(shrunk(html, "span{display:flex} #a{width:min-content}"), 16.0);
+    }
+
     /// E142-M3: the search for the height of the columns ends also where a step is
     /// less than such a number can show, and columns in columns in columns are not
     /// laid out many times for each level.
