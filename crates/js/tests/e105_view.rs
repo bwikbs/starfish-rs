@@ -161,7 +161,7 @@ fn a_loading_document_is_written_after_the_script() {
     );
     assert_eq!(log, ["loading 1", "in", "10", "interactive", "complete"]);
     let html = doc.inner_html(doc.root()).replace('\n', "");
-    let html = html[html.find("<b id").unwrap()..].split("<script>").collect::<Vec<_>>();
+    let html = html[html.find("<b id=\"b\"").unwrap()..].split("<script>").collect::<Vec<_>>();
     assert_eq!(html[0], "<b id=\"b\">1</b><ul><li>x</li><li>y</li></ul>");
     assert!(html[1].ends_with("</script><i>2</i><u>3</u><s></s><p>z</p>"), "{html:?}");
 }

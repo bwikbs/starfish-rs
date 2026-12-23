@@ -152,6 +152,8 @@ struct TreeBuilder {
     context: Option<String>,
     /// E108-M7: the last character went before a table.
     fostering: bool,
+    /// E151-M13: `Tokenizer::scripting`.
+    scripting: bool,
 }
 
 impl TreeBuilder {
@@ -165,7 +167,12 @@ impl TreeBuilder {
             no_doctype_mode: DocumentMode::Quirks,
             context: None,
             fostering: false,
+            scripting: true,
         }
+    }
+
+    fn is_head_element(&self, name: &str) -> bool {
+        is_head_element(name) || name == "noscript" && self.scripting
     }
 
     /// Whether we are inside SVG foreign content: an `<svg>` is on the
@@ -280,6 +287,7 @@ impl TreeBuilder {
 
     fn build(mut self, input: &str) -> Document {
         let mut tok = Tokenizer::new(input);
+        tok.scripting = self.scripting;
         // E134-M7: a line break right after these start tags is not content
         // (HTML §13.2.6.4.7).
         let mut after_start = false;
@@ -429,7 +437,7 @@ impl TreeBuilder {
             // E108-M5: a second `<head>` is ignored here, after the head and
             // in the body (HTML §13.2.6.4.4-7); it used to hide what followed.
             Token::StartTag { ref name, .. } if name == "head" => {}
-            Token::StartTag { name, attrs, .. } if is_head_element(&name) => {
+            Token::StartTag { name, attrs, .. } if self.is_head_element(&name) => {
                 if is_void(&name) {
                     self.insert_element(&name, attrs);
                 } else {
@@ -443,7 +451,7 @@ impl TreeBuilder {
             }
             // `</script>` too: left to `other`, it popped the script instead of
             // the head and the body grew inside the head.
-            Token::EndTag { ref name, .. } if is_head_element(name) => {
+            Token::EndTag { ref name, .. } if self.is_head_element(name) => {
                 // pop non-void head element if it is current
                 if self.doc.tag_name(self.current()) == Some(name.as_str()) {
                     self.open.pop();
@@ -477,7 +485,7 @@ impl TreeBuilder {
                 self.open.push(body);
                 self.mode = Mode::InBody;
             }
-            Token::StartTag { ref name, .. } if is_head_element(name) => {
+            Token::StartTag { ref name, .. } if self.is_head_element(name) => {
                 // late head element: process in head temporarily
                 if let Some(head) = self.head {
                     self.open.push(head);
@@ -866,6 +874,15 @@ const LEAVES_SVG: &[&str] = &[
 /// Parse an HTML document string into a DOM `Document`. Infallible/lenient.
 pub fn parse(html: &str) -> Document {
     let mut doc = TreeBuilder::new().build(html);
+    attach_declarative_shadow_roots(&mut doc);
+    doc.move_template_contents(); // E112-M3
+    doc
+}
+
+/// E151-M13: `parse` for a document whose scripts do not run: a `<noscript>` holds
+/// elements.
+pub fn parse_without_scripts(html: &str) -> Document {
+    let mut doc = TreeBuilder { scripting: false, ..TreeBuilder::new() }.build(html);
     attach_declarative_shadow_roots(&mut doc);
     doc.move_template_contents(); // E112-M3
     doc

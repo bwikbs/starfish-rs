@@ -8,7 +8,7 @@ mod tree_builder;
 mod xml;
 
 pub use starfish_dom::{Document, NodeId};
-pub use tree_builder::{parse, parse_in_mode};
+pub use tree_builder::{parse, parse_in_mode, parse_without_scripts};
 pub use xml::parse_xml;
 
 #[cfg(test)]
@@ -235,6 +235,23 @@ mod tests {
             let body = doc.children(doc.children(doc.root())[0])[1];
             assert_eq!(names(&doc, doc.children(body)[0]), tags);
         }
+    }
+
+    /// E151-M13: a `<noscript>` holds text where scripts run, else elements.
+    #[test]
+    fn noscript_holds_elements_without_scripts() {
+        let elements = |doc: Document| {
+            let mut all = vec![doc.root()];
+            let mut at = 0;
+            while let Some(&n) = all.get(at) {
+                all.extend(doc.children(n));
+                at += 1;
+            }
+            all.into_iter().filter(|&n| doc.tag_name(n) == Some("i")).count()
+        };
+        let html = "<!DOCTYPE html><body><noscript><i>x</i></noscript><i>y</i>";
+        assert_eq!(elements(parse(html)), 1);
+        assert_eq!(elements(crate::parse_without_scripts(html)), 2);
     }
 
     #[test]
