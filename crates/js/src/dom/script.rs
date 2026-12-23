@@ -418,9 +418,7 @@ pub(crate) fn run_pending(ctx: &mut Context) {
         if !run_next(ctx) {
             break;
         }
-        if let Err(e) = ctx.run_jobs() {
-            record_throw(ctx, &e);
-        }
+        crate::run_jobs(ctx, record_throw); // E150-M8
     }
 }
 

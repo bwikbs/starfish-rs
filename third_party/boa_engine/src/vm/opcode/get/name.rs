@@ -97,9 +97,7 @@ impl GetNameGlobal {
             let slot = *context.slot();
             if slot.is_cacheable() {
                 let ic = &context.vm.frame().code_block.ic[usize::from(ic_index)];
-                let object_borrowed = object.borrow();
-                let shape = object_borrowed.shape();
-                ic.set(shape, slot);
+                ic.set(&object, slot);
             }
 
             context.vm.set_register(dst.into(), result);

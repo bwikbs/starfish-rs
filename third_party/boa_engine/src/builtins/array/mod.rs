@@ -313,6 +313,35 @@ impl Array {
         Ok(())
     }
 
+    /// starfish: replaces `count` elements at `start` of the `len` of an ordinary array by
+    /// `items`, in one move of those behind them; `false` if the steps of the
+    /// specification must be gone through one by one (a hole, a frozen array, ...).
+    // shortcut: a setter for an index on `Array.prototype` does not see a new last
+    // element, add a check when a page is found that has one.
+    fn splice_dense(
+        o: &JsObject,
+        len: u64,
+        start: u64,
+        count: u64,
+        items: &[JsValue],
+        context: &Context,
+    ) -> bool {
+        if !o.is_array() || len + items.len() as u64 > i32::MAX as u64 {
+            return false;
+        }
+        let mut o = o.borrow_mut();
+        // The shape of an array as it is made: nothing but a writable `length`.
+        let plain = context.intrinsics().templates().array().shape();
+        o.extensible
+            && o.properties().shape.to_addr_usize() == plain.to_addr_usize()
+            && o.properties_mut().indexed_properties.splice_dense(
+                len as usize,
+                start as usize,
+                count as usize,
+                items,
+            )
+    }
+
     /// Utility for constructing `Array` objects.
     ///
     /// More information:
@@ -1290,6 +1319,11 @@ impl Array {
                 return Err(JsNativeError::typ()
                     .with_message("length + number of arguments exceeds the max safe integer limit")
                     .into());
+            }
+            // starfish: at once.
+            if Self::splice_dense(&o, len, 0, 0, args, context) {
+                Self::set_length(&o, len + arg_count, context)?;
+                return Ok((len + arg_count).into());
             }
             // b. Let k be len.
             let mut k = len;
@@ -2341,6 +2375,12 @@ impl Array {
         Self::set_length(&arr, actual_delete_count, context)?;
 
         let item_count = items.len() as u64;
+
+        // starfish: at once.
+        if Self::splice_dense(&o, len, actual_start, actual_delete_count, items, context) {
+            Self::set_length(&o, len - actual_delete_count + item_count, context)?;
+            return Ok(JsValue::from(arr));
+        }
 
         match item_count.cmp(&actual_delete_count) {
             Ordering::Equal => {}

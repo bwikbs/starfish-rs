@@ -290,3 +290,290 @@ fn chains_of_re_exports_are_not_gone_through_again() {
         assert_eq!(modules(&all, &["root"]).1, "7", "{link}");
     }
 }
+
+/// Evaluates `code` in a context of its own, as text.
+fn eval(code: &str) -> String {
+    let mut ctx = Context::default();
+    let out = ctx.eval(Source::from_bytes(code)).unwrap();
+    out.to_string(&mut ctx).unwrap().to_std_string_escaped()
+}
+
+/// E150: `code` defines `run(n)`. The time of ten times as much work, at most 50
+/// times as long (it is 100 times when each step goes over all that is there). The
+/// smaller one is some milliseconds: a slow machine does not matter.
+fn assert_not_quadratic(what: &str, n: u32, code: &str) {
+    let mut ctx = Context::default();
+    ctx.eval(Source::from_bytes(code)).unwrap();
+    let mut time = |n: u32| {
+        let start = std::time::Instant::now();
+        ctx.eval(Source::from_bytes(&format!("run({n})"))).unwrap();
+        start.elapsed().as_secs_f64()
+    };
+    let small = time(n).min(time(n)).min(time(n)).max(0.002);
+    let large = time(n * 10);
+    assert!(large < small * 50.0, "{what}: {small} s for {n}, {large} s for ten times that");
+}
+
+/// E150-M1, `third_party/boa_string`: `s += x` writes behind `s`, and no string that
+/// shares the room sees what another one put there.
+#[test]
+fn appended_strings_do_not_change_each_other() {
+    let code = "
+        const base = 'x'.repeat(300) + 'y';
+        let a = base + '1', b = base + '2', c = a + '3', d = a + '4', e = a + '한';
+        const all = [a, b, c, d, e, a + a, a].map((s) => s.length + s.slice(300));
+        let s = '', t = '', half;
+        for (let i = 0; i < 2000; i++) { s += 'ab'; t = `${t}ab`; if (i == 999) half = s; }
+        for (let i = 0; i < 5; i++) { half += 'é'; t = t.concat('한', i); }
+        let left = 'abc'.repeat(200000);
+        while (left.length > 3) left = left.slice(3);
+        [...all, s === 'ab'.repeat(2000), half === 'ab'.repeat(1000) + 'ééééé',
+         t.slice(-10), left].join()";
+    let y = |s: &str| format!("302y{s},302y{s2},303y{s}3,303y{s}4,303y{s}한", s2 = 2);
+    let twice = format!("604y1{}y1", "x".repeat(300));
+    let want = format!("{},{twice},302y1,true,true,한0한1한2한3한4,abc", y("1"));
+    assert_eq!(eval(code), want);
+}
+
+/// E150-M1: text in either encoding is found from any index on.
+#[test]
+fn index_of_finds_text_in_both_encodings() {
+    let code = "
+        const s = 'aab,aaab,é,aab', k = '한' + s, u = k.slice(1);
+        [s.indexOf('aab', 1), s.indexOf('aaab'), s.indexOf('é'), u.indexOf('aab', 1),
+         k.indexOf('é'), s.indexOf('한'), s.indexOf('', 99), s.indexOf('b', 99), s.indexOf('aabb'),
+         s.lastIndexOf('aab'), s.split('aab').length, u.split(',').length,
+         s.replaceAll('a', '$&$&').length, s.indexOf(u)].join()";
+    assert_eq!(eval(code), "5,4,9,5,10,-1,14,-1,-1,11,4,4,21,0");
+}
+
+/// E150-M1, M2: loops over a long text.
+#[test]
+fn loops_over_strings_are_not_quadratic() {
+    let text = "const text = (n) => 'abc,de '.repeat(n);";
+    for (what, n, run) in [
+        ("+=", 20_000, "let s = ''; for (let i = 0; i < n; i++) s += 'ab<c>';"),
+        ("indexOf", 10_000, "const s = text(n); let p = 0; while ((p = s.indexOf(',', p) + 1));"),
+        ("split", 10_000, "text(n).split(','); text(n).replaceAll(',', ';;');"),
+        ("exec", 3_000, r"const s = text(n), re = /\w+/g; while (re.exec(s));"),
+        ("replace", 3_000, "text(n).replace(/,/g, ';');"),
+        ("sticky", 3_000, r"const s = text(n), re = /\d+|\w+|,|\s/y; while (re.exec(s));"),
+        ("split by a pattern", 2_000, "text(n).split(/[, ]/);"),
+    ] {
+        assert_not_quadratic(what, n, &format!("{text} function run(n) {{ {run} }}"));
+    }
+}
+
+/// E150-M2, `third_party/boa_engine`: a sticky pattern has a matcher of its own, and
+/// literals share theirs, not their state.
+#[test]
+fn regexes_match_as_before() {
+    let code = r"
+        const y = /(a)|(?<n>b)/y, out = [];
+        for (const s of ['ab', 'cab', 'bab']) {
+          y.lastIndex = 0; const m = y.exec(s);
+          out.push(m && m.length, m?.groups?.n, y.lastIndex);
+        }
+        y.lastIndex = 1; out.push(y.test('cab'), y.test('cab'), y.test('cab'), y.lastIndex);
+        out.push(/(a)\1/y.test('aa'), /$/y.test(''), /a/y.exec('ba'));
+        out.push('a1b2'.split(/(\d)/y).join('|'), 'aab'.replace(/a/gy, '-'));
+        const lit = () => /x/g, p = lit(), q = lit(); p.test('xx');
+        out.push(p.lastIndex, q.lastIndex, p === q, /é+/.exec('caféé')[0]);
+        out.push(/(b)(?<z>c)?/d.exec('abc').indices.groups.z.join('-'));
+        out.push('x' + 'ab'.replace(/b/, '한$&'), 'indices' in /a/.exec('a'));
+        out.join()";
+    let want = "3,,1,,,0,3,b,1,true,true,false,0,true,true,,a|1|b|2|,--b,1,0,false,éé,2-3,xa한b,false";
+    assert_eq!(eval(code), want);
+}
+
+/// E150-M3: arrays, maps, sets and objects that are taken apart from the front or in
+/// the middle.
+#[test]
+fn removing_one_by_one_is_not_quadratic() {
+    for (what, n, run) in [
+        ("splice", 2_000, "const a = Array(n).fill(1); while (a.length > 2) a.splice(1, 1);"),
+        ("unshift", 2_000, "const a = []; for (let i = 0; i < n; i++) a.unshift(i);"),
+        ("Map", 5_000, "const m = new Map(Array(n).fill().map((_, i) => [i, i]));
+            for (let i = 0; i < n; i++) m.delete(i);"),
+        ("Set, oldest first", 5_000, "const s = new Set(Array(n).keys());
+            while (s.size) s.delete(s.values().next().value);"),
+        ("delete", 2_000, "const o = {}; for (let i = 0; i < n; i++) o['k' + i] = i;
+            for (let i = 0; i < n; i++) delete o['k' + i];"),
+    ] {
+        assert_not_quadratic(what, n, &format!("function run(n) {{ {run} }}"));
+    }
+}
+
+/// E150-M3: iterators over what changes meanwhile, and after a `clear`.
+#[test]
+fn collections_that_change_while_iterated() {
+    let code = "
+        const m = new Map(), s = new Set(), seen = [];
+        for (let i = 0; i < 100; i++) { m.set(i, i); s.add(i); }
+        const it = m.keys(); it.next();
+        for (const k of m.keys()) {
+          if (k % 3) m.delete(k);
+          if (k == 50) m.set('new', 1);
+          if (k % 10 == 0) seen.push(k);
+        }
+        for (const v of s) {
+          s.delete(v); s.delete(v + 1);
+          if (v == 90) s.add('last');
+          if (v > 88) seen.push(v);
+        }
+        seen.push(it.next().value, m.size, s.size, [...m.keys()].slice(-2).join('-'));
+        m.set('a', 1); it.next(); m.clear(); m.set('b', 2);
+        seen.push(it.next().value, [...m.keys()].join());
+        const d = new Set([1, 2, 3, 4]).difference(new Set([1, 2, 3])); seen.push([...d].join('-'));
+        seen.join()";
+    assert_eq!(eval(code), "0,10,20,30,40,50,60,70,80,90,90,92,94,96,98,3,35,0,99-new,b,b,4");
+}
+
+/// E150-M3: `splice` and `unshift` in one move, where that is allowed.
+#[test]
+fn splice_and_unshift_of_any_array() {
+    let code = "
+        const out = [];
+        const show = (a) => out.push(a.length + ':' + Object.keys(a).map((k) => k + a[k]));
+        const a = [1, 2, 3]; a.unshift(1.5, 'x'); show(a); show(a.splice(1, 3, 9)); show(a);
+        a.splice(-1, 0, 7, 8, 9); show(a);
+        const hole = [1, , 3]; hole.unshift(0); show(hole); hole.splice(0, 1); show(hole);
+        const f = Object.preventExtensions([1, 2]);
+        try { f.unshift(0); } catch (e) { out.push(e.name); } show(f);
+        class B extends Array {} const b = B.from([1, 2, 3]);
+        out.push(b.splice(0, 1) instanceof B); show(b);
+        out.join()";
+    let want = "5:01.5,1x,21,32,43,3:0x,11,22,3:01.5,19,23,6:01.5,19,27,38,49,53,\
+                4:00,11,33,3:01,23,TypeError,2:01,12,true,2:02,13";
+    assert_eq!(eval(code), want);
+}
+
+/// E150-M7: found by comparing random programs with another engine. A `delete` gave
+/// other properties back the attributes they were made with; the second
+/// `a.length = 0` in one place took nothing away; an inline cache wrote to a property
+/// that became read-only.
+#[test]
+fn property_attributes_and_array_length_hold() {
+    let code = "
+        const o = { a: 1, b: 2, c: 3 }, out = [];
+        Object.defineProperty(o, 'a', { enumerable: false }); delete o.b; out.push(Object.keys(o));
+        Object.defineProperty(o, 'c', { get() { return 4; } }); out.push(Object.keys(o), o.c);
+        for (let i = 0; i < 3; i++) { const a = [1, 2, 3]; a.length = 1; out.push(2 in a); }
+        const m = {}, set = (v) => { m.x = v; }; for (let i = 0; i < 1100; i++) m['k' + i] = i;
+        set(1); set(2); Object.defineProperty(m, 'x', { writable: false }); set(3); out.push(m.x);
+        out.join()";
+    assert_eq!(eval(code), "c,c,4,false,false,false,2");
+}
+
+/// E150-M7: the same: a variable that the right side of an operator assigns, `x++` of a
+/// text, and `r = a ||= b` with an `a` that a closure uses.
+#[test]
+fn variables_assigned_within_an_expression() {
+    let code = "(function () {
+        let last = 10, now = 30; const d = now - (now = last), out = [d];
+        let i = 1; out.push(i + i++, i < (i = 0), i + (i += 5) * 2);
+        let t = '5'; out.push(typeof t++, t);
+        var a = { v: 1 }, r = 5, k = [() => a, () => r]; r = a ||= {}; out.push(r === a);
+        return out.join(); })()";
+    assert_eq!(eval(code), "20,2,false,10,number,6,true");
+}
+
+/// E150-M4, `third_party/boa_ast`: each name of a bundle was looked for among all.
+#[test]
+fn many_functions_in_one_scope_are_compiled_fast() {
+    let code = "function run(n) {
+        const one = (_, i) => `function f${i}(a) { return f${i >> 1}(a) + f0(a) }`;
+        return new Function(Array(n).fill().map(one).join(';')); }";
+    assert_not_quadratic("scopes", 1_000, code);
+    let code = "(function () { let a = 1; { let a0=0,a1=1,a2=2,a3=3,a4=4,a5=5,a6=6,a7=7,a8=8,a9=9,
+          b0=0,b1=1,b2=2,b3=3,b4=4,b5=5,b6=6,a=2;
+        const f = () => a + b6 + a0; a += 1; return [a, f(), typeof c0].join(); } })()";
+    assert_eq!(eval(code), "3,9,undefined");
+}
+
+/// E150-M7: a collection while a `Set` is borrowed, with an iterator over it that nobody
+/// holds, was a panic.
+#[test]
+fn iterators_left_behind_are_collected_at_any_time() {
+    let code = "let n = 0; const s = new Set([1, 2, 3]), m = new Map([[1, 2]]);
+        for (let i = 0; i < 60000; i++) {
+          s.values().next(); m.keys().next(); n += (i % 2 ? s : m).size;
+        }
+        n";
+    assert_eq!(eval(code), "120000");
+}
+
+/// E150-M8: `clear` while an iterator nobody finished still counts.
+#[test]
+fn clearing_with_an_iterator_left_behind_is_not_quadratic() {
+    for (what, run) in [
+        ("Map", "const m = new Map(); for (let r = 0; r < n; r++) {
+            for (let i = 0; i < 20; i++) m.set(i, r); for (const [k] of m) break; m.clear(); }"),
+        ("Set", "const s = new Set(); for (let r = 0; r < n; r++) {
+            for (let i = 0; i < 20; i++) s.add(i); s.values().next(); s.clear(); }"),
+        ("forEach", "const m = new Map(); for (let r = 0; r < n; r++) {
+            m.set(1, r); m.keys().next(); m.clear(); m.forEach(() => 0); }"),
+    ] {
+        assert_not_quadratic(what, 500, &format!("function run(n) {{ {run} }}"));
+    }
+}
+
+/// E150-M8: an inline cache keeps where a method is on the prototype: that may move, go,
+/// be hidden by an own property, or be replaced by the getter that was called. It gave
+/// another method, or ended the process.
+#[test]
+fn inline_caches_follow_the_prototype() {
+    let code = "
+        const out = [], b = (o) => o.b, last = (o) => o.z, set = (o, v) => { o.s = v; };
+        const make = (n) => { const p = { a: 1, b: 2, c: 3, z: 4 };
+          for (let i = 0; i < n; i++) p['p' + i] = i; return p; };
+        for (const n of [0, 30, 1200]) {
+          const p = make(n), o = Object.create(p); b(o); out.push(b(o)); last(o); last(o);
+          delete p.a; out.push(b(o), last(o)); delete p.z; out.push(last(o));
+          p.z = 5; out.push(last(o));
+          delete p.b; p.b = 6; out.push(b(o)); Object.defineProperty(p, 'b', { get: () => 7 });
+          out.push(b(o)); Object.defineProperty(o, 'b', { value: 8 }); out.push(b(o), '');
+          const big = Object.setPrototypeOf({ ...make(n) }, p); delete big.z;
+          last(big); out.push(last(big)); big.z = 9; out.push(last(big), '');
+        }
+        const lazy = { get b() {
+          Object.defineProperty(this, 'b', { value: 'once' }); return 'made'; } };
+        const l = Object.create(lazy); out.push(b(l), b(l), b(l));
+        const p = { q: 1, set s(v) { out.push('set' + v); } }, o = Object.create(p);
+        set(o, 1); set(o, 2); delete p.q; set(o, 3); delete p.s; set(o, 4); out.push(o.s);
+        class A {} class B extends A {} Object.setPrototypeOf(B, null);
+        try { new B(); } catch (e) { out.push(e.name); }
+        out.join()";
+    let one = "2,2,4,,5,6,7,8,,5,9,,";
+    let want = format!("{one}{one}{one}made,once,once,set1,set2,set3,4,TypeError");
+    assert_eq!(eval(code), want);
+}
+
+/// E150-M8: a `let` assigned before it is there; parameters of a function in a `case` are
+/// no `var`s; the flag `v` steps over whole characters.
+#[test]
+fn syntax_and_patterns_bundles_meet() {
+    let code = "const out = [];
+        for (let i = 0; i < 2; i++) {
+          try { let a = (a = 1); out.push(a); } catch (e) { out.push(e.name); }
+        }
+        for (const x of [1]) { let a = 2; switch (x) { case [1].some((a) => a) && 1: out.push(a); } }
+        out.push('a😀b'.split(/(?:)/v).join('-'), 'a😀'.replace(/(?:)/gv, '-')); out.join()";
+    assert_eq!(eval(code), "ReferenceError,ReferenceError,2,a-😀-b,-a-😀-");
+}
+
+/// E150-M8: a function in a block of strict code is that block's alone, also where the
+/// function or the class around it is strict: it hid the variable outside.
+#[test]
+fn block_functions_of_strict_code_are_not_hoisted() {
+    let code = "(function () { let b = 2; const out = [];
+        class K { m() { b = 1; if (0) { function b() {} } return b; }
+          n() { return (() => { b = 3; { function b() {} } return b; })(); }
+          static s = (function () { b = 4; { function b() {} } return b; })(); }
+        out.push(K.s, new K().m(), new K().n());
+        out.push((function () { 'use strict';
+          return (() => { b = 5; { function b() {} } return b; })(); })());
+        out.push(b, (function () { b = 7; { function b() {} } return typeof b; })(), b);
+        return out.join(); })()";
+    assert_eq!(eval(code), "4,1,3,5,5,function,5");
+}

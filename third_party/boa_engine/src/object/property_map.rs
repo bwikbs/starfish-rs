@@ -407,6 +407,57 @@ impl IndexedProperties {
         }
     }
 
+    /// starfish: replaces `count` elements at `start` by `items`, if there are `len`
+    /// elements without a hole; returns whether there are.
+    pub(crate) fn splice_dense(
+        &mut self,
+        len: usize,
+        start: usize,
+        count: usize,
+        items: &[JsValue],
+    ) -> bool {
+        fn splice<T>(vec: &mut ThinVec<T>, start: usize, count: usize, mut items: Vec<T>) {
+            vec.drain(start..start + count);
+            if items.len() == 1 {
+                vec.insert(start, items.remove(0));
+            } else if !items.is_empty() {
+                let tail = vec.split_off(start);
+                vec.extend(items);
+                vec.extend(tail);
+            }
+        }
+        let same = match self {
+            Self::DenseI32(vec) => vec.len() == len,
+            Self::DenseF64(vec) => vec.len() == len,
+            Self::DenseElement(vec) => vec.len() == len,
+            Self::SparseElement(_) | Self::SparseProperty(_) => false,
+        };
+        if !same {
+            return false;
+        }
+        match self {
+            Self::DenseI32(vec) => {
+                if let Some(items) = items.iter().map(JsValue::as_i32).collect() {
+                    splice(vec, start, count, items);
+                    return true;
+                }
+                *self = Self::DenseElement(vec.iter().copied().map(JsValue::from).collect());
+            }
+            Self::DenseF64(vec) => {
+                if let Some(items) = items.iter().map(JsValue::as_number).collect() {
+                    splice(vec, start, count, items);
+                    return true;
+                }
+                *self = Self::DenseElement(vec.iter().copied().map(JsValue::from).collect());
+            }
+            _ => {}
+        }
+        if let Self::DenseElement(vec) = self {
+            splice(vec, start, count, items.to_vec());
+        }
+        true
+    }
+
     /// Transform this array into a sparse array if it isn't so already.
     pub(crate) fn transform_to_sparse(&mut self) {
         match &*self {
@@ -699,13 +750,9 @@ impl PropertyMap {
             return self.indexed_properties.remove(index.get());
         }
         if let Some(slot) = self.shape.lookup(key) {
-            // shift all elements when removing.
-            if slot.attributes.is_accessor_descriptor() {
-                self.storage.remove(slot.index as usize + 1);
-            }
-            self.storage.remove(slot.index as usize);
-
-            self.shape = self.shape.remove_property_transition(key);
+            self.shape = self
+                .shape
+                .remove_property_transition(key, slot, &mut self.storage);
             return true;
         }
 

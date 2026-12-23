@@ -811,9 +811,7 @@ pub(crate) fn run(ctx: &mut Context, id: NodeId) -> bool {
     if let Err(e) = module.and_then(|m| run_reporting(ctx, &m)) {
         script::record_throw(ctx, &e);
     }
-    if let Err(e) = ctx.run_jobs() {
-        script::record_throw(ctx, &e);
-    }
+    crate::run_jobs(ctx, script::record_throw);
     if external == Some(true) {
         script::fire(ctx, id, "load");
     }

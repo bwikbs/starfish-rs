@@ -660,7 +660,7 @@ impl String {
         for arg in args {
             // a. Let nextString be ? ToString(next).
             // b. Set R to the string-concatenation of R and nextString.
-            string = js_string!(&string, &arg.to_string(context)?);
+            string = string.append(&[arg.to_string(context)?.as_str()]); // starfish
         }
 
         // 5. Return R.
@@ -1390,10 +1390,11 @@ impl String {
             // 11. For each non-negative integer i starting with start such that i ≤ len - searchLen, in descending order, do
             for i in (0..=min(start, end)).rev() {
                 // a. Let candidate be the substring of S from i to i + searchLen.
-                let candidate = string.get_expect(i..i + search_len);
+                // starfish: borrowed, not a new string for each.
+                let candidate = string.as_str().get_expect(i..i + search_len);
 
                 // b. If candidate is the same sequence of code units as searchStr, return 𝔽(i).
-                if candidate == search_str {
+                if candidate == search_str.as_str() {
                     return Ok(i.into());
                 }
             }
@@ -2649,6 +2650,11 @@ pub(crate) fn get_substitution(
     replacement: &JsString,
     context: &mut Context,
 ) -> JsResult<JsString> {
+    // starfish: most have no `$`.
+    if !replacement.contains(b'$') {
+        return Ok(replacement.clone());
+    }
+
     let mut buf = [0; 2];
     // 1. Assert: Type(matched) is String.
 

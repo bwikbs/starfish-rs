@@ -2,7 +2,7 @@ use std::{cell::RefCell, fmt::Debug};
 
 use boa_gc::{Finalize, Gc, GcRefCell, Trace, WeakGc};
 
-use crate::property::PropertyKey;
+use crate::{JsValue, property::PropertyKey};
 
 use super::{
     ChangeTransition, ChangeTransitionAction, JsPrototype, Shape, Slot,
@@ -70,50 +70,40 @@ impl UniqueShape {
         self.clone()
     }
 
-    /// Remove a property from the [`UniqueShape`].
+    /// Remove a property from the [`UniqueShape`], and its value from `storage`.
     ///
     /// This will cause the current shape to be invalidated, and a new [`UniqueShape`] will be returned.
-    pub(crate) fn remove_property_transition(&self, key: &PropertyKey) -> Self {
-        let mut property_table = self.property_table().borrow_mut();
-        let Some((index, _attributes)) = property_table.map.remove(key) else {
-            return self.clone();
-        };
-
-        let index = index as usize;
-
-        // shift elements
-        property_table.keys.remove(index);
-
-        // The property that was deleted was not the last property added.
-        // Therefore we need to create a new unique shape,
+    // starfish: the other values stay where they are until half of the slots are of
+    // removed properties: upstream moves all that follow, so to `delete` the keys of a
+    // large object one by one took a time that is quadratic.
+    pub(crate) fn remove_property(&self, key: &PropertyKey, storage: &mut Vec<JsValue>) -> Self {
+        // We need to create a new unique shape,
         // to invalidate any pointers to this shape i.e inline caches.
-        let mut property_table = std::mem::take(&mut *property_table);
-
-        // If it is not the last property that was deleted,
-        // then update all the property slots that are after it.
-        if index != property_table.keys.len() {
-            // Get the previous value before the value at index,
-            //
-            // NOTE: calling wrapping_sub when usize index is 0 will wrap into usize::MAX
-            //       which will return None, avoiding unneeded checks.
-            let mut previous_slot = property_table.keys.get(index.wrapping_sub(1)).map(|x| x.1);
-
-            // Update all slot positions
-            for (index, (key, slot)) in property_table.keys.iter_mut().enumerate().skip(index) {
-                *slot = Slot::from_previous(previous_slot, slot.attributes);
-
-                let Some((map_index, map_slot)) = property_table.map.get_mut(key) else {
-                    unreachable!("There should already be a property")
-                };
-                *map_index = index as u32;
-                *map_slot = *slot;
-
-                previous_slot = Some(*slot);
+        let mut table = std::mem::take(&mut *self.property_table().borrow_mut());
+        if let Some((index, slot)) = table.map.remove(key) {
+            let at = slot.index as usize;
+            if index as usize + 1 == table.keys.len() {
+                table.keys.pop();
+                storage.truncate(at);
+            } else {
+                storage[at..at + slot.attributes.width() as usize].fill(JsValue::undefined());
+                table.removed += 1;
+            }
+            if table.removed as usize > table.map.len() {
+                let mut left = PropertyTableInner::with_capacity(table.map.len());
+                let mut values = Vec::with_capacity(table.map.len());
+                for (_, (key, slot)) in table.live_keys() {
+                    let at = slot.index as usize;
+                    let width = slot.attributes.width() as usize;
+                    values.extend_from_slice(&storage[at..at + width]);
+                    left.insert(key.clone(), slot.attributes);
+                }
+                table = left;
+                *storage = values;
             }
         }
-
         let prototype = self.inner.prototype.borrow_mut().take();
-        Self::new(prototype, property_table)
+        Self::new(prototype, table)
     }
 
     /// Does a property lookup on the [`UniqueShape`] returning the [`Slot`] where it's
@@ -147,9 +137,11 @@ impl UniqueShape {
         if slot.attributes.width_match(key.attributes) {
             slot.attributes = key.attributes;
             property_table.keys[index].1.attributes = key.attributes;
-            // TODO: invalidate the pointer.
+            // starfish: a new shape, or inline caches go on writing to what is read-only.
+            let property_table = std::mem::take(&mut *property_table);
+            let prototype = self.inner.prototype.borrow_mut().take();
             return ChangeTransition {
-                shape: self.clone().into(),
+                shape: Self::new(prototype, property_table).into(),
                 action: ChangeTransitionAction::Nothing,
             };
         }
@@ -196,13 +188,15 @@ impl UniqueShape {
         //                          previous ----/              \-------- next
         //
         let next = index + 1;
-        for (key, slot) in property_table.keys.iter_mut().skip(next) {
+        for (i, (key, slot)) in property_table.keys.iter_mut().enumerate().skip(next) {
             *slot = Slot::from_previous(Some(previous_slot), slot.attributes);
 
-            let Some((_, map_slot)) = property_table.map.get_mut(key) else {
-                unreachable!("There should already be a property")
-            };
-            *map_slot = *slot;
+            // starfish: the key of a removed property is not in the map, or added anew.
+            if let Some((map_index, map_slot)) = property_table.map.get_mut(key)
+                && *map_index as usize == i
+            {
+                *map_slot = *slot;
+            }
 
             previous_slot = *slot;
         }

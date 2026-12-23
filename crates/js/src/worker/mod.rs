@@ -22,7 +22,7 @@ use crate::tasks::{self, Task, TaskSource};
 use crate::{ConsoleLevel, ConsoleMessage};
 
 pub(crate) mod clone; // E99-M4: also `dom/message.rs`
-mod scope;
+pub(crate) mod scope;
 
 use clone::Cloned;
 
@@ -433,6 +433,28 @@ mod e102_tests {
             "{console:?}"
         );
         assert!(!console.contains(&"quiet error".to_string()), "{console:?}");
+    }
+
+    /// E150-M8: each error of a worker reaches the page, with its place, and the jobs
+    /// behind one that throws run.
+    #[test]
+    fn all_errors_of_a_worker_are_told() {
+        let page = r#"<script>
+            const w = new Worker('w.js');
+            w.onerror = (e) => console.log(e.message + '|' + e.lineno);
+            w.onmessage = (e) => console.log(e.data);
+        </script>"#;
+        let worker = "const t = new EventTarget(), fail = () => { throw new Error('a') };\
+             t.addEventListener('x', fail); t.dispatchEvent(new Event('x'));\n\
+             queueMicrotask(() => { throw Error('b') });\n\
+             queueMicrotask(() => { throw Error('c') }); \
+             Promise.resolve().then(() => postMessage('on'));\n\
+             throw Error('d');";
+        let mut console = render("errors", &[("index.html", page), ("w.js", worker)]);
+        console.sort();
+        let want = "Uncaught Error: a|1, Uncaught Error: b|2, Uncaught Error: c|3, \
+                    Uncaught Error: d|4, on";
+        assert_eq!(console.join(", "), want);
     }
 
     #[test]

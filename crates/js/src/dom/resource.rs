@@ -331,9 +331,7 @@ pub(crate) fn run_pending(ctx: &mut Context) {
         if !run_next(ctx) {
             break;
         }
-        if let Err(e) = ctx.run_jobs() {
-            super::script::record(ctx, format!("{e}"));
-        }
+        crate::run_jobs(ctx, super::script::record_throw); // E150-M8
     }
 }
 

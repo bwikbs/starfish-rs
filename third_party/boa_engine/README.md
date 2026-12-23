@@ -34,5 +34,39 @@ workspace's `Cargo.toml`. The changes are marked `// starfish:`.
   host's data; `ModuleLoader::import_call` gets each `import()` first
   (`module/{mod,loader/mod}.rs`, `script.rs`, `vm/opcode/call/mod.rs`).
 
+Speed (E150). The tests are in the same file:
+
+- `+=`, templates and `concat` use `JsString::append` (`../boa_string`).
+- Regular expressions (`builtins/regexp/mod.rs`): what was compiled is shared by
+  source and flags; a loop of `exec` converts its input to UTF-16 once; a sticky one
+  has a matcher that does not search on (`regress` has no such flag); `indices` are
+  made for the flag `d` alone.
+- `splice` and `unshift` of a plain array move the rest at once
+  (`IndexedProperties::splice_dense`).
+- `delete` for `Map`, `Set` and objects with more than 16 properties leaves an empty
+  entry; all are moved up when half of them are empty (`OrderedMap::emptied`,
+  `UniqueShape::remove_property`).
+
+Wrong results, found by comparing random programs with another engine (E150):
+
+- `a.length = n` took nothing away the second time in the same place: an inline cache
+  wrote the number alone (`vm/opcode/set/property.rs`).
+- An inline cache went on writing to a property that `defineProperty` or `freeze` made
+  read-only (`UniqueShape::change_attributes_transition`).
+- `delete o.b` gave the other properties the attributes they were made with
+  (`SharedShape::rollback_before`).
+- `a - (a = b)` read the new `a` twice (`compile_lhs_operand`); `x++` gave the text,
+  not a number, for a text in `x`; `r = a ||= b` assigned to `a` (`compile_assign`).
+- An iterator over a `Map` or `Set` that was cleared saw nothing that was added since
+  (`OrderedMap::offset`).
+- An inline cache did not notice that the prototype changed: `delete B.prototype.a`
+  and `o.b()` called `c`, or ended the process. It keeps the shape of the prototype,
+  and looks again at what was found before it takes it (`InlineCache::set`, `get`).
+- A job that throws took all that waited behind it away (`SimpleJobExecutor`).
+- `{ let a = (a = 1) }` did not throw; `new B()` with a parent class of `null` could
+  not be caught; `split` and `replace` with the flag `v` cut surrogate pairs.
+- A panic when a collection dropped an iterator while its `Map` or `Set` was
+  borrowed, and an endless loop of `for_each_native` over an empty entry.
+
 When Boa is updated: run that test without the patch, and drop this directory
 if it passes.
