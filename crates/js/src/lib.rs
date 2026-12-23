@@ -30,6 +30,8 @@ mod idb; // E106-M2
 #[cfg(feature = "webcrypto")]
 mod crypto; // E106-M3
 mod inspect; // E105-M2
+#[cfg(not(feature = "intl"))]
+mod intl; // E154-M2
 mod memory; // E104-M2
 pub mod tasks; // E102-M1
 pub use dom::animation::ScriptAnimations; // E100-M4
@@ -6402,6 +6404,43 @@ el.remove();\
              console.log(['나', '가', '다'].sort(new Intl.Collator('ko').compare).join(''), new Intl.PluralRules('en').select(1));</script>",
         );
         assert_eq!(lines, ["1970년 1월 1일", "1,234,567.5 오전 12:00:00", "가나다 one"]);
+    }
+
+    /// E154-M2: the own `Intl`; what Chrome gives for the same calls.
+    #[cfg(not(feature = "intl"))]
+    #[test]
+    fn intl_formats_numbers_dates_and_lists() {
+        let lines = lines_of(
+            "<script>const n = (l, v, o) => new Intl.NumberFormat(l, o).format(v), T = { timeZone: 'UTC' }, d = new Date(Date.UTC(2023, 8, 3, 15, 7, 8));\
+             console.log((1234567.891).toLocaleString(), n('de', 1234.5, { style: 'currency', currency: 'EUR' }), n('ko', 12345678, { notation: 'compact' }), n('en', 0.256, { style: 'percent' }), 10n.toLocaleString());\
+             console.log(n('en', 1.005, { maximumFractionDigits: 2 }), n('en', 2.5, { maximumFractionDigits: 0, roundingMode: 'halfEven' }), n('en', 999999, { notation: 'compact' }), n('en', -5, { style: 'currency', currency: 'USD', currencySign: 'accounting' }));\
+             console.log(d.toLocaleDateString('ko', T), '|', d.toLocaleString('en-US', T), '|', d.toLocaleTimeString('de', T), '|', d.toLocaleDateString('ja', { ...T, dateStyle: 'full' }));\
+             console.log(d.toLocaleString('en', { timeZone: 'America/New_York', timeZoneName: 'short' }), new Date(NaN).toLocaleString());\
+             console.log(new Intl.RelativeTimeFormat('ko', { numeric: 'auto' }).format(-1, 'day'), new Intl.RelativeTimeFormat('en').format(3, 'weeks'), new Intl.ListFormat('en').format(['a', 'b', 'c']));\
+             console.log(new Intl.PluralRules('en', { type: 'ordinal' }).select(22), new Intl.DisplayNames('ko', { type: 'region' }).of('US'), String(new Intl.Locale('zh-tw').maximize()));\
+             console.log(['b', 'a', 'B', 'ä', 'A', '10', '9'].sort(new Intl.Collator('en', { numeric: true }).compare).join(''), ['z', 'é', 'e'].sort((a, b) => a.localeCompare(b)).join(''));\
+             console.log([...new Intl.Segmenter('en', { granularity: 'word' }).segment('Hi, you')].filter(s => s.isWordLike).map(s => s.segment).join('|'), new Intl.NumberFormat('sv').resolvedOptions().locale);\
+             for (const f of [() => n('en', 1, { style: 'currency' }), () => new Intl.DateTimeFormat('en', { timeZone: '../../etc/passwd' }), () => n('x', 1), () => d.toLocaleString.call(1)]) try { f(); console.log('no'); } catch (e) { console.log(e.name); }\
+             console.log(typeof Intl, String(Intl), Intl === window.Intl, Object.keys(window).includes('Intl'), Intl.NumberFormat('en') instanceof Intl.NumberFormat);</script>",
+        );
+        assert_eq!(
+            lines,
+            [
+                "1,234,567.891 1.234,50\u{a0}€ 1235만 26% 10",
+                "1.01 2 1M ($5.00)",
+                "2023. 9. 3. | 9/3/2023, 3:07:08 PM | 15:07:08 | 2023年9月3日日曜日",
+                "9/3/2023, 11:07:08 AM EDT Invalid Date",
+                "어제 in 3 weeks a, b, and c",
+                "two 미국 zh-Hant-TW",
+                "910aAäbB eéz",
+                "Hi|you en-US",
+                "TypeError",
+                "RangeError",
+                "RangeError",
+                "TypeError",
+                "object [object Intl] true false true",
+            ]
+        );
     }
 
     /// E109-M1: `innerText` follows `white-space`, `display` and
