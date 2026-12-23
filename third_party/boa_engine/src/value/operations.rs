@@ -24,14 +24,19 @@ impl JsValue {
             (JsVariant::BigInt(x), JsVariant::BigInt(y)) => Self::new(JsBigInt::add(&x, &y)),
 
             // String concat
-            (JsVariant::String(x), JsVariant::String(y)) => Self::from(js_string!(&x, &y)),
+            (JsVariant::String(x), JsVariant::String(y)) => {
+                // starfish: `append`, as `s += y` in a loop copied `s` each time.
+                Self::from(x.append(&[y.as_str()]))
+            }
 
             // Slow path:
             (_, _) => {
                 let x = self.to_primitive(context, PreferredType::Default)?;
                 let y = other.to_primitive(context, PreferredType::Default)?;
                 match (x.variant(), y.variant()) {
-                    (JsVariant::String(x), _) => Self::from(js_string!(&x, &y.to_string(context)?)),
+                    (JsVariant::String(x), _) => {
+                        Self::from(x.append(&[y.to_string(context)?.as_str()]))
+                    }
                     (_, JsVariant::String(y)) => Self::from(js_string!(&x.to_string(context)?, &y)),
                     (_, _) => {
                         match (x.to_numeric(context)?, y.to_numeric(context)?) {

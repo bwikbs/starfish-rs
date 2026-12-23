@@ -7,6 +7,14 @@ without its tests, used through `[patch.crates-io]` in the workspace's
 - `() => () => this` in a method gave the global object when the outer arrow
   function did not use `this` itself (`Scope::escape_this_in_enclosing_function_scope`).
   Test: `crates/js/tests/boa_patches.rs`.
+- `let a; switch (x) { case y.some((a) => a): }` was a syntax error: parameters in a
+  `case` counted as `var`s (`VarDeclaredNamesVisitor::visit_case`). Test: the same file.
+- Functions inside of a strict function or a class are strict for the scopes, too
+  (`BindingCollectorVisitor::strict`): one in a block hid the variable outside. Test:
+  the same file.
+- Speed only: the bindings of a scope are found by name in a map when there are more
+  than 16 (`Bindings`); each use of a name was compared with all of them, and a
+  bundle has thousands in one function. Test: the same file.
 - Speed only: a hoisted function declaration shares its body (`Rc`) instead of
   copying it.
 
