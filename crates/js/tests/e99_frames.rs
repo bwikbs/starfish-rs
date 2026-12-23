@@ -689,3 +689,37 @@ fn animations_end_in_a_nested_frame() {
     let out = run(html, &Files(&[]));
     assert_eq!(lines(&out), ["removed active 50"]);
 }
+
+/// E145-M10: what is left of a frame that was removed is freed, if no script has it.
+#[test]
+fn a_removed_frame_is_collected() {
+    let html = "<body><script>
+        const refs = [], kept = [];
+        const add = (keep) => new Promise((r) => {
+          const f = document.createElement('iframe'); refs.push(new WeakRef(f.contentWindow || {}));
+          f.srcdoc = '<p id=p>x</p><script>addEventListener(`message`, () => 1);' +
+            'const o = new ResizeObserver(() => 1); o.observe(p); localStorage.a = 1;' +
+            'parent.addEventListener(`x`, () => 1, { once: true });' +
+            'setTimeout(() => 1);<\\/script>';
+          f.onload = () => { refs.push(new WeakRef(f.contentWindow));
+            if (keep) kept.push(f.contentWindow); f.remove(); r(); };
+          document.body.append(f);
+        });
+        (async () => { for (let i = 0; i < 12; i++) await add(i === 2);
+          dispatchEvent(new Event('x')); })();
+        setInterval(() => { const live = refs.filter((r) => r.deref()).length;
+          console.log(live, kept[0].document.querySelector('p').textContent); }, 1000);
+        </script>";
+    let files: Rc<Files> = Rc::new(Files(&[]));
+    let doc = starfish_html::parse(html);
+    let (mut session, _) =
+        ScriptSession::start_realtime(doc, &base(), files, Rc::new(Vec::new()), 800.0);
+    for _ in 0..19 {
+        session.advance(50.0);
+    }
+    boa_gc::force_collect();
+    let out = session.advance(200.0);
+    // The one that was kept, and two the page's storage knows of: the first and the last.
+    let said = out.console.last().map(|m| m.text.clone()).unwrap_or_default();
+    assert!(["1 x", "2 x", "3 x"].contains(&said.as_str()), "{said}");
+}

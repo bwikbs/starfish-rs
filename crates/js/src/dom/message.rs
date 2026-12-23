@@ -16,12 +16,19 @@
 //! script runs: [`enter_window`] is called by whoever enters a frame's realm
 //! to run its scripts, timers and listeners (E99-M3), and a page with one
 //! window never calls it — the sender is then the receiving window itself.
-// shortcut: the sender is the entry window (whose task this is), not the
-// incumbent one (whose function made the call); track the incumbent if a
-// page posts from a function of another frame than the running one.
+//!
+//! E145-M10: a job, a timer and a listener keep the window that made them
+//! ([`job_callback`], `frames::registrant`) and run as that, whichever window
+//! the event loop is in by then. And an entered window counts only for realms
+//! of its own origin (`frames::entered`): a message never has another's.
+// shortcut: a function of another frame of this origin, called as such, still
+// sends as the running window, and so does an `on<type>` handler; track the
+// incumbent if a page depends on it.
 
 use std::cell::RefCell;
 
+use boa_engine::job::JobCallback;
+use boa_engine::object::builtins::JsFunction;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
     js_string, Context, Finalize, JsData, JsObject, JsResult, JsValue, NativeFunction, Source,
@@ -44,6 +51,47 @@ thread_local! {
 // E99-M4: the seam for E99-M3's realm entry (`frames::enter`).
 pub(crate) fn enter_window(window: Option<JsObject>) -> Option<JsObject> {
     ENTRY.with(|e| e.replace(window))
+}
+
+thread_local! {
+    /// E145-M10: whose the callback of a job was that threw last.
+    static THREW: RefCell<Option<JsObject>> = const { RefCell::new(None) };
+}
+
+/// Whose job it was that `Context::run_jobs` gave the error of.
+pub(crate) fn threw() -> Option<JsObject> {
+    THREW.take()
+}
+
+/// E145-M10: what a job keeps of the window that made it.
+#[derive(Trace, Finalize, JsData)]
+struct Maker(JsObject);
+
+/// A callback that a job will run (HTML HostMakeJobCallback): of the window whose
+/// script runs now.
+pub(crate) fn job_callback(callback: JsFunction, ctx: &Context) -> JobCallback {
+    match crate::frames::registrant(ctx) {
+        Some(window) => JobCallback::new(callback, Maker(window)),
+        None => JobCallback::new(callback, ()),
+    }
+}
+
+/// The job runs, whenever that is, as the window that made it (HostCallJobCallback).
+pub(crate) fn call_job(
+    job: &JobCallback,
+    this: &JsValue,
+    args: &[JsValue],
+    ctx: &mut Context,
+) -> JsResult<JsValue> {
+    let maker = job.host_defined().downcast_ref::<Maker>().map(|m| m.0.clone());
+    // Made when the page had no frames yet: its own.
+    let maker = maker.or_else(|| crate::frames::any().then(|| ctx.global_object()));
+    let call = |ctx: &mut Context| job.callback().call(this, args, ctx);
+    let result = crate::frames::run_as(maker.as_ref(), ctx, call);
+    if result.is_err() {
+        THREW.set(maker);
+    }
+    result
 }
 
 /// The window [`enter_window`] told last.
@@ -76,6 +124,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         .function(NativeFunction::from_fn_ptr(sender), js_string!("sender"), 0)
         .function(NativeFunction::from_fn_ptr(crate::frames::origin_of_window),
             js_string!("originOf"), 1)
+        .function(NativeFunction::from_fn_ptr(task), js_string!("task"), 1)
         .function(NativeFunction::from_fn_ptr(detach), js_string!("detach"), 1)
         .function(NativeFunction::from_fn_ptr(detached), js_string!("detached"), 1)
         .function(NativeFunction::from_fn_ptr(super::fetch::streams), js_string!("streams"), 0)
@@ -152,12 +201,18 @@ fn detached(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsVa
     Ok(array_buffer(args).map_or(JsValue::undefined(), |b| b.data().is_none().into()))
 }
 
+/// `task(f)`: `f` runs next, in this window and as it.
+fn task(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    if let Some(f) = args.first().and_then(JsValue::as_object) {
+        super::timer::task(ctx, f);
+    }
+    Ok(JsValue::undefined())
+}
+
 /// `sender()`: the window whose script is running — the entered frame's,
 /// else the page's top one (E99-M6: the receiving realm may be a frame's).
 fn sender(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    Ok(ENTRY
-        .with(|e| e.borrow().clone())
-        .map_or_else(|| crate::frames::top_window(ctx), Into::into))
+    Ok(crate::frames::window_of(&crate::frames::entered(ctx)))
 }
 
 #[cfg(test)]
@@ -165,8 +220,7 @@ mod e99_tests {
     use std::rc::Rc;
 
     use boa_engine::object::ObjectInitializer;
-    use boa_engine::property::Attribute;
-    use boa_engine::{js_string, Context};
+    use boa_engine::Context;
     use starfish_net::{RouterLoader, Url};
 
     /// Console lines of `js` run as the page `http://page.test/index.html`.
@@ -354,30 +408,15 @@ mod e99_tests {
         assert_eq!(run(js), ["InvalidStateError", "1 http://page.test n true"]);
     }
 
-    /// The seam for a page with frames: the window `enter_window` names is
-    /// the sender (`event.source`, `event.origin`, the `/` target origin).
+    /// A window that is entered sends for documents of its own origin only.
     #[test]
-    fn the_entered_window_is_the_sender() {
-        let mut other = Context::default();
-        let location = ObjectInitializer::new(&mut other)
-            .property(
-                js_string!("origin"),
-                js_string!("http://frame.test"),
-                Attribute::all(),
-            )
-            .build();
-        let frame = ObjectInitializer::new(&mut other)
-            .property(js_string!("location"), location, Attribute::all())
-            .property(js_string!("name"), js_string!("frame"), Attribute::all())
-            .build();
-        // It says so, but no document of the page is in it.
+    fn an_entered_window_without_the_origin_is_no_sender() {
+        let frame = ObjectInitializer::new(&mut Context::default()).build();
         assert!(super::enter_window(Some(frame)).is_none());
-        let js = "const of = (w) => { try { return w.name; } catch (e) { return e.name; } };\
-            onmessage = (e) => console.log(\
-              [e.data, e.origin, of(e.source), e.source === window].join(' '));\
+        let js = "onmessage = (e) => console.log(e.data, e.origin, e.source === window);\
             postMessage('slash', '/'); postMessage('star', '*');";
         let lines = run(js);
         assert!(super::enter_window(None).is_some());
-        assert_eq!(lines, ["star null SecurityError false"]);
+        assert_eq!(lines, ["slash http://page.test true", "star http://page.test true"]);
     }
 }

@@ -42,6 +42,8 @@ pub(crate) struct Timer {
     pub callback: JsObject,
     /// E144-M10: the realm of the window that set it.
     pub realm: Realm,
+    /// E145-M10: and the window whose script did.
+    pub by: Option<JsObject>,
     /// E105-M2: what the callback is called with (`setTimeout(f, ms, ...args)`).
     pub args: Vec<JsValue>,
 }
@@ -89,6 +91,7 @@ pub(crate) struct TimerStep {
     pub args: Vec<JsValue>,
     pub is_raf: bool,
     pub realm: Realm,
+    pub by: Option<JsObject>,
 }
 
 fn callable_arg(args: &[JsValue], i: usize) -> Option<JsObject> {
@@ -125,7 +128,19 @@ pub(crate) fn enqueue(
     is_raf: bool,
     args: &[JsValue],
 ) -> u64 {
-    push(ctx, &ctx.realm().clone(), cb, delay_ms, (interval, is_raf, true), args)
+    let (own, realm) = (ctx.global_object(), ctx.realm().clone());
+    crate::frames::run_as(Some(&own), ctx, |ctx| {
+        push(ctx, &realm, cb, delay_ms, (interval, is_raf, true), args)
+    })
+}
+
+/// E145-M10: a task of this window that the engine queues, whoever caused it.
+pub(crate) fn task(ctx: &mut Context, cb: JsObject) {
+    let own = ctx.global_object();
+    let top = top(ctx);
+    crate::frames::run_as(Some(&own), ctx, |ctx| {
+        push(ctx, &top, cb, 0, (None, false, true), &[])
+    });
 }
 
 fn push(
@@ -153,6 +168,7 @@ fn push(
         wake: false,
         callback: cb,
         realm: ctx.realm().clone(),
+        by: crate::frames::registrant(ctx),
         args: args.to_vec(),
     });
     id
@@ -391,6 +407,7 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
     let cb = q.timers[idx].callback.clone();
     let is_raf = q.timers[idx].is_raf;
     let realm = q.timers[idx].realm.clone();
+    let by = q.timers[idx].by.clone();
     let args = if is_raf {
         vec![JsValue::from(q.timers[idx].due_ms as f64)]
     } else {
@@ -419,5 +436,6 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
         args,
         is_raf,
         realm,
+        by,
     })
 }
