@@ -2313,6 +2313,7 @@ pub(crate) fn layout_inline(
     // Provisional band height for float queries (§3.4): the container's used
     // line-height. Lines below a float return to full width.
     let aligner = Aligner::new(b.style.node(), &container_style, doc, styled, m);
+    let list_item = b.kind == BoxKind::BlockContainer && container_style.list_item;
     let band_h = aligner.root.line_height;
     // The width of a space of the run `r`.
     let space_of = |r: &BoxStyleRef| {
@@ -2486,7 +2487,7 @@ pub(crate) fn layout_inline(
             let (height, baseline, deco_ys) = if vertical {
                 (aligner.vertical_line(&items), 0.0, Vec::new())
             } else {
-                aligner.line(&mut items, atomics, &decos, forced_end)
+                aligner.line(&mut items, atomics, &decos, forced_end, list_item)
             };
             lines.push(Line {
                 items,
@@ -2714,6 +2715,9 @@ pub(crate) fn layout_inline(
                         }
                         let (to, text, width) = best;
                         let x = if cur.is_empty() { line_start } else { cursor_x } + space_w;
+                        if sp_before > 0 && !cur.is_empty() {
+                            aligner.space_before(&item);
+                        }
                         if !text.is_empty() {
                             cur.push(PlacedItem::Word {
                                 text,
@@ -2900,6 +2904,9 @@ pub(crate) fn layout_inline(
                             piece.push(chars[idx + take]);
                             take += 1;
                         }
+                        if first_piece && sp_before > 0 && !cur.is_empty() {
+                            aligner.space_before(&item);
+                        }
                         let piece_w = m.measure(&piece, &q);
                         let sp = if first_piece { space_w } else { 0.0 };
                         let spc = if first_piece { sp_before } else { 0 };
@@ -3004,6 +3011,9 @@ pub(crate) fn layout_inline(
         };
         cursor_x = x + width;
         ends_soft = false;
+        if sp_before > 0 && !cur.is_empty() {
+            aligner.space_before(&item);
+        }
 
         match item {
             CollectedItem::Word {
@@ -4051,6 +4061,8 @@ struct Aligner<'a> {
     root: Rc<InlinePos>,
     /// The inline boxes met so far, by node (pseudo-elements share theirs).
     known: RefCell<HashMap<NodeId, Vec<(BoxStyleRef, Rc<InlinePos>)>>>,
+    /// E151-M15: the runs the spaces between the items of the current line are from.
+    spaces: RefCell<Vec<BoxStyleRef>>,
 }
 
 fn include(extents: &mut Vec<(AlignSubtree, f32, f32)>, subtree: &AlignSubtree, top: f32, bottom: f32) {
@@ -4076,7 +4088,8 @@ impl<'a> Aligner<'a> {
     ) -> Self {
         let quirks = doc.mode() != starfish_dom::DocumentMode::NoQuirks;
         let root = Rc::new(InlinePos { quirks, ..Self::inline_box(None, None, style, m) });
-        Aligner { container, style, doc, styled, m, root, known: RefCell::default() }
+        let spaces = RefCell::default();
+        Aligner { container, style, doc, styled, m, root, known: RefCell::default(), spaces }
     }
 
     /// The inline box styled `style`: `r` in `parent`, or the root.
@@ -4133,6 +4146,20 @@ impl<'a> Aligner<'a> {
             VerticalAlign::Length(len) => p.baseline - resolve_or_zero(len, line_height),
         };
         (p.subtree.clone(), base)
+    }
+
+    /// E151-M15: a space is before `item`, which goes on the line after others: text
+    /// of the box it is from.
+    fn space_before(&self, item: &CollectedItem) {
+        let from = match item {
+            CollectedItem::Word { spaces_before: 0, .. } => None,
+            CollectedItem::Word { style_ref, space_from, .. } => {
+                Some(space_from.as_ref().unwrap_or(style_ref))
+            }
+            CollectedItem::Atomic { space_before, .. } => space_before.as_ref(),
+            _ => None,
+        };
+        self.spaces.borrow_mut().extend(from.filter(|_| self.root.quirks).cloned());
     }
 
     /// The inline box of `r`, an element in this context or a pseudo-element.
@@ -4201,13 +4228,14 @@ impl<'a> Aligner<'a> {
         atomics: &[LayoutBox],
         decos: &[BoxStyleRef],
         breaks: bool, // it ends with a `<br>`, which is text
+        list_item: bool, // these have a strut in quirks mode, too
     ) -> (f32, f32, Vec<f32>) {
         let mut extents = Vec::new();
         let out_of_flow = |i: &PlacedItem| matches!(i, PlacedItem::Atomic { atom, .. } if atomics[*atom].oof_on_line);
         // shortcut: with text on the line the `<br>` counts as in the box of that.
         let breaks = breaks && !items.iter().any(|i| matches!(i, PlacedItem::Word { .. }));
         let strut = match self.root.quirks {
-            true => breaks,
+            true => breaks || list_item,
             false => !items.iter().all(out_of_flow),
         };
         if items.is_empty() || strut {
@@ -4221,6 +4249,9 @@ impl<'a> Aligner<'a> {
                 last = Some(p);
             }
         };
+        for space in self.spaces.take() {
+            join(self.pos(&space), &mut extents);
+        }
         let mut local: Vec<Option<(AlignSubtree, f32)>> = Vec::with_capacity(items.len());
         for item in items.iter() {
             local.push(match item {

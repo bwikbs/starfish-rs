@@ -8324,11 +8324,16 @@ mod tests {
         let canvas = "<canvas width=9 height=9></canvas>";
         let html = format!(
             "<div id=a><b><small>x</small></b></div><div id=b>{canvas}</div>\
-             <div id=c>x<br><small>x</small></div><div id=d><br></div><div id=e>{canvas}<br></div>"
+             <div id=c>x<br><small>x</small></div><div id=d><br></div><div id=e>{canvas}<br></div>\
+             <div id=f>{canvas} {canvas}</div><div id=g>{canvas}<a> {canvas}</a></div>\
+             <ul><li id=h>{canvas}</ul><div id=i>{canvas} </div>"
         );
-        let css = "body{font-size:20px;line-height:30px} small{font-size:10px} b{font-weight:400}";
+        let css = "body{font-size:20px;line-height:30px} small{font-size:10px} b{font-weight:400}\
+                   a{line-height:50px}";
         let ids = ["a", "b", "c", "d", "e"];
         assert_eq!(heights(&html, css, ids), [30.0, 9.0, 60.0, 30.0, 30.0]);
+        // A space between them is text, of the box it is in; a list item has a strut.
+        assert_eq!(heights(&html, css, ["f", "g", "h", "i"]), [30.0, 50.0, 30.0, 9.0]);
         let standard = heights(&format!("<!DOCTYPE html>{html}"), css, ids);
         assert!(standard[0] > 30.0 && standard[1] > 29.0 && standard[2] > 60.0, "{standard:?}");
     }

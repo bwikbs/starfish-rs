@@ -9,6 +9,8 @@ use std::rc::Rc;
 
 use starfish_css::Component;
 
+use crate::properties::{has_var, substitute_vars};
+
 type Values = HashMap<String, Vec<Component>>;
 
 /// Of a registered property: whether it is inherited, and its initial value.
@@ -85,12 +87,32 @@ impl CustomProps {
         self.passed = self.registered.values().any(|r| !r.0).then(OnceCell::new);
     }
 
+    /// Puts the values of others where the ones of `names` say `var()`: what is
+    /// inherited is what this element made of it (CSS Variables §2.2, §3). One that
+    /// does not resolve is unset, if it is registered.
+    fn substitute<'a>(&mut self, from: &CustomProps, names: impl Iterator<Item = &'a str>) {
+        let with_var = |n: &&str| self.values.get(*n).is_some_and(|v| has_var(v));
+        let value = |n: &'a str| {
+            let own = substitute_vars(&self.values[n], &self.values, &mut vec![n.to_string()]);
+            let inherited = || from.get(n).filter(|_| self.registered.contains_key(n)).cloned();
+            (n, own.or_else(inherited))
+        };
+        let values: Vec<_> = names.filter(with_var).map(value).collect();
+        for (n, value) in values {
+            match value {
+                Some(v) => self.set(n, &v),
+                None => drop(self.values.remove(n)),
+            }
+        }
+    }
+
     /// These are of an element that started with `from` and declared `names`.
     pub(crate) fn declared<'a>(
         mut self,
         from: &Rc<CustomProps>,
         mut names: impl Iterator<Item = &'a str> + Clone,
     ) -> Rc<CustomProps> {
+        self.substitute(from, names.clone());
         if names.clone().any(|n| !self.inherits(n)) {
             let passed = OnceCell::new();
             // (Most often nothing else: then the children start with the same.)

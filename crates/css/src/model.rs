@@ -27,11 +27,14 @@ pub struct Stylesheet {
     pub id: SheetId,
     /// E151-M5: the `media` of its `<link>` or `<style>`: when its rules apply.
     pub media: Option<MediaQuery>,
+    /// E151-M16: the conditions of the `@import` that brought it in, and the layer.
+    pub gates: Vec<Gate>,
+    pub layer: Option<String>,
     pub rules: Vec<Rule>,
     /// E107-M1: `@import` URLs in source order, unresolved (filled by
     /// E107-M5). The page loader fetches each against the sheet's URL and
     /// cascades it before this sheet.
-    pub imports: Vec<String>,
+    pub imports: Vec<Import>,
     /// Captured `@font-face` rules in source order. Other at-rules are skipped.
     pub font_faces: Vec<FontFaceRule>,
     /// Captured `@media` blocks in source order (E13-M3). Each records the
@@ -46,10 +49,10 @@ pub struct Stylesheet {
     /// Captured named `@layer` blocks in source order (E24-M2). Anonymous,
     /// multi-name and dotted (nested) layer blocks are skipped (deferred).
     pub layer_blocks: Vec<LayerBlock>,
-    /// Layer names in declaration order (first appearance wins), from both
-    /// `@layer a, b;` ordering statements and `@layer name { … }` blocks.
-    /// Later-declared layers have higher cascade priority.
-    pub layer_order: Vec<String>,
+    /// Layer names as they are declared, from both `@layer a, b;` ordering
+    /// statements and `@layer name { … }` blocks, E151-M16: with the conditions
+    /// around them ([`Stylesheet::order_layers`]).
+    pub layer_order: Vec<(String, Vec<Gate>)>,
     /// Captured `@container` blocks in source order (E25-M1). Evaluated per
     /// element against its nearest query container, so not flattened into the
     /// viewport-wide active rules like `@media`.
@@ -65,6 +68,47 @@ pub struct Stylesheet {
     // E42-M3: captured `@counter-style` rules in source order. The last rule
     // for a given name wins. Empty on pages without `@counter-style`.
     pub counter_style_rules: Vec<CounterStyleRule>,
+}
+
+impl Stylesheet {
+    /// E151-M16: puts its layers into `order`, those whose conditions `hold`. Later
+    /// ones have higher cascade priority.
+    pub fn order_layers(&self, order: &mut Vec<String>, hold: impl Fn(&[Gate]) -> bool) {
+        for (name, _) in self.layer_order.iter().filter(|l| hold(&l.1)) {
+            crate::register_layer(order, name);
+        }
+    }
+
+    /// E151-M16: this sheet as `import` of `by` brings it in: under its conditions, in
+    /// its layer, and after the layers that `by` names before it.
+    pub fn imported(mut self, by: &Stylesheet, import: &Import) -> Stylesheet {
+        self.gates = [&by.gates[..], &import.gates].concat();
+        let layers = [&by.layer, &import.layer].into_iter().flatten().cloned();
+        self.layer = layers.reduce(|outer, name| format!("{outer}.{name}"));
+        let mut order = by.layer_order[..import.layers].to_vec();
+        if let Some(outer) = &self.layer {
+            order.push((outer.clone(), self.gates.clone()));
+            let blocks = self.layer_blocks.iter_mut().map(|b| &mut b.name);
+            let containers = self.container_blocks.iter_mut().filter_map(|b| b.layer.as_mut());
+            for name in blocks.chain(containers).chain(self.layer_order.iter_mut().map(|l| &mut l.0)) {
+                *name = format!("{outer}.{name}");
+            }
+        }
+        order.append(&mut self.layer_order);
+        self.layer_order = order;
+        self
+    }
+}
+
+/// An `@import` (E107-M5).
+#[derive(Debug, Clone)]
+pub struct Import {
+    pub url: String,
+    /// E151-M16: its media list and its `supports()`, and its layer.
+    pub gates: Vec<Gate>,
+    pub layer: Option<String>,
+    /// How many of `Stylesheet::layer_order` are before it.
+    pub layers: usize,
 }
 
 /// A parsed `@supports` prelude condition (E24-M2). Anything not modelled
@@ -265,16 +309,23 @@ pub struct MediaBlock {
     pub gates: Vec<Gate>,
 }
 
-/// A captured `@container` block (E25-M1): an optional container name, a size
-/// condition, the inner rules, and the source position (interleaving rules like
-/// `@media`). Unlike `@media`, the condition is evaluated per element against
-/// its nearest query container, not the viewport.
-#[derive(Debug)]
-pub struct ContainerBlock {
-    /// E151-M16: the conditions of the blocks it is in.
-    pub gates: Vec<Gate>,
+/// The prelude of a `@container`: an optional container name and a size condition.
+#[derive(Debug, Clone)]
+pub struct ContainerQuery {
     pub name: Option<String>,
     pub condition: MediaFeature,
+}
+
+/// A captured `@container` block (E25-M1): its queries, the inner rules, and the
+/// source position (interleaving rules like `@media`). Unlike `@media`, a condition
+/// is evaluated per element against its nearest query container, not the viewport.
+#[derive(Debug)]
+pub struct ContainerBlock {
+    /// E151-M16: the conditions and the layer of the blocks it is in.
+    pub gates: Vec<Gate>,
+    pub layer: Option<String>,
+    /// E151-M21: its own and those of the `@container` blocks it is in.
+    pub queries: Vec<ContainerQuery>,
     pub rules: Vec<Rule>,
     pub source_index: usize,
     pub at_ordinal: usize,

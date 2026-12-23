@@ -365,8 +365,7 @@ fn rel_is_stylesheet(rel: Option<&str>) -> bool {
 
 /// E107-M1: push `sheet` after the sheets it `@import`s (fetched against
 /// `url`, the sheet's own URL, recursively). A failed fetch is skipped.
-/// shortcut: an import's media / layer / supports conditions are not kept and
-/// import cycles stop only at the depth cap; honour them when E107-M5 parses them.
+/// shortcut: import cycles stop only at the depth cap.
 /// E98-M2: imports without a charset decode with `encoding` (the document's).
 /// shortcut: the spec falls back to the importing sheet's encoding; pass it
 /// down if a legacy site mixes encodings across `@import`s.
@@ -380,8 +379,8 @@ fn push_with_imports(
     depth: usize,
 ) {
     if depth < 8 {
-        for href in &sheet.imports {
-            let Some(import_url) = url.join(href.trim()).ok() else {
+        for import in &sheet.imports {
+            let Some(import_url) = url.join(import.url.trim()).ok() else {
                 continue;
             };
             if !csp.allows_url("style-src", &import_url, None) {
@@ -391,7 +390,7 @@ fn push_with_imports(
             if let Some(res) = res.filter(|r| !r.blocked_by_nosniff(false)) {
                 let ct = res.content_type.as_deref();
                 let css = starfish_net::decode_subresource(&res.bytes, ct, encoding); // E98-M2
-                let imported = starfish_css::parse_stylesheet(&css);
+                let imported = starfish_css::parse_stylesheet(&css).imported(&sheet, import);
                 let at = res.final_url.unwrap_or(import_url);
                 push_with_imports(sheets, imported, &at, loader, encoding, csp, depth + 1);
             }
@@ -8227,7 +8226,13 @@ mod e107_tests {
         let url = file_url_from_path(&dir.join("css/main.css")).unwrap();
         let sheet_with = |css: &str, imports: &[&str]| {
             let mut s = starfish_css::parse_stylesheet(css);
-            s.imports = imports.iter().map(|s| s.to_string()).collect();
+            let import = |url: &&str| starfish_css::Import {
+                url: url.to_string(),
+                gates: Vec::new(),
+                layer: None,
+                layers: 0,
+            };
+            s.imports = imports.iter().map(import).collect();
             s
         };
         let mut sheets = Vec::new();

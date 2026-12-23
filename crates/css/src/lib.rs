@@ -20,8 +20,8 @@ pub mod tokenizer;
 
 pub use model::{
     font_stretch_keyword, property_name, FaceDescriptors, PREFIXED,
-    ColorScheme, Component, ContainerBlock, Contrast, CounterStyleRule, Declaration,
-    FontFaceRule, FontFaceStyle, FontSrc, Gate, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
+    ColorScheme, Component, ContainerBlock, ContainerQuery, Contrast, CounterStyleRule, Declaration,
+    FontFaceRule, FontFaceStyle, FontSrc, Gate, Import, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, PointerKind, PropertyRule, RangeAxis,
     RangeBound, RangeFeature, Rgba, Rule, ScopeBlock, SheetId, Stylesheet,
     SupportsBlock, SupportsCondition, Value,
@@ -1476,7 +1476,8 @@ mod tests {
         assert_eq!(s.rules[0].declarations[0].value.components, [Component::Str("ab".into())]);
         assert_eq!(decls("@-1x y; p { a: x } q { b: y }"), ["y"]);
         // An unknown at-rule or an invalid rule does not end the imports.
-        assert_eq!(parse_stylesheet("@foo; 1x {} @import 'a.css';").imports, ["a.css"]);
+        let imports = parse_stylesheet("@foo; 1x {} @import 'a.css';").imports;
+        assert_eq!(imports.iter().map(|i| i.url.as_str()).collect::<Vec<_>>(), ["a.css"]);
     }
 
     #[test]
@@ -1658,10 +1659,16 @@ mod tests {
 
     // --- E24-M2: @layer capture ---
 
+    fn layers(sheet: &Stylesheet) -> Vec<String> {
+        let mut order = Vec::new();
+        sheet.order_layers(&mut order, |_| true);
+        order
+    }
+
     #[test]
     fn layer_ordering_statement() {
         let sheet = parse_stylesheet("@layer base, theme; p { color: red }");
-        assert_eq!(sheet.layer_order, vec!["base", "theme"]);
+        assert_eq!(layers(&sheet), vec!["base", "theme"]);
         assert!(sheet.layer_blocks.is_empty());
         assert_eq!(sheet.rules.len(), 1);
     }
@@ -1669,7 +1676,7 @@ mod tests {
     #[test]
     fn layer_block_captured_and_registered() {
         let sheet = parse_stylesheet("@layer theme { p { color: red } }");
-        assert_eq!(sheet.layer_order, vec!["theme"]);
+        assert_eq!(layers(&sheet), vec!["theme"]);
         assert_eq!(sheet.layer_blocks.len(), 1);
         let lb = &sheet.layer_blocks[0];
         assert_eq!(lb.name, "theme");
@@ -1684,7 +1691,7 @@ mod tests {
         let sheet = parse_stylesheet(
             "@layer base, theme; @layer theme { p { x: 1 } } @layer base { a { x: 1 } }",
         );
-        assert_eq!(sheet.layer_order, vec!["base", "theme"]);
+        assert_eq!(layers(&sheet), vec!["base", "theme"]);
         assert_eq!(sheet.layer_blocks.len(), 2);
         assert_eq!(sheet.layer_blocks[0].name, "theme");
         assert_eq!(sheet.layer_blocks[1].name, "base");
@@ -1705,7 +1712,7 @@ mod tests {
         ] {
             let sheet = parse_stylesheet(&format!("{css} div {{ color: blue }}"));
             assert_eq!(sheet.layer_blocks.len(), blocks, "{css}");
-            assert_eq!(sheet.layer_order.join(" "), order, "{css}");
+            assert_eq!(layers(&sheet).join(" "), order, "{css}");
             assert_eq!(sheet.rules.len(), 1, "{css}");
             assert_eq!(fmt_selector(&sheet.rules[0].selectors[0]), "div", "{css}");
         }
@@ -1730,7 +1737,7 @@ mod tests {
         assert_eq!(blocks, want.map(|(n, g)| (n.to_string(), g)));
         assert_eq!((sheet.keyframes.len(), sheet.container_blocks.len()), (2, 2));
         assert_eq!(sheet.container_blocks[1].gates.len(), 1);
-        assert_eq!((sheet.media_blocks.len(), sheet.layer_order.len()), (1, 1));
+        assert_eq!((sheet.media_blocks.len(), layers(&sheet).len()), (1, 1));
     }
 
     #[test]
@@ -1842,7 +1849,7 @@ mod e107_tests {
     use super::*;
 
     fn imports(css: &str) -> Vec<String> {
-        parse_stylesheet(css).imports
+        parse_stylesheet(css).imports.into_iter().map(|i| i.url).collect()
     }
 
     /// E107-M5: `@import` URL forms, the trailing layer / supports / media
@@ -1854,10 +1861,12 @@ mod e107_tests {
              @import url( 'c d.css' ) screen; @import url(\"e.css\") layer(base) \
              supports(display: grid) not print; @import 'f.css' layer; p { color: red }",
         );
-        assert_eq!(
-            sheet.imports,
-            ["a.css", "b.css", "c d.css", "e.css", "f.css"]
-        );
+        let urls: Vec<_> = sheet.imports.iter().map(|i| i.url.as_str()).collect();
+        assert_eq!(urls, ["a.css", "b.css", "c d.css", "e.css", "f.css"]);
+        // E151-M16: with what is after the URL.
+        let rest: Vec<_> = sheet.imports.iter().map(|i| (i.layer.as_deref(), i.gates.len())).collect();
+        assert_eq!(rest[..4], [(None, 0), (None, 0), (None, 1), (Some("base"), 2)]);
+        assert!(rest[4].0.is_some_and(|l| l != "base") && rest[4].1 == 0);
         assert_eq!(sheet.rules.len(), 1);
         assert_eq!(
             imports("@import url(//h.test/x.css?a=1&b=2);"),

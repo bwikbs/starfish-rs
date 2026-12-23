@@ -63,6 +63,13 @@ M2, M8, M17 and M19, which a second comparison without the network found.)
 - **M21** The condition of a `@container` is a `MediaFeature`, evaluated with the
   container for the window. Containers are linked to the one around them.
 
+The review found what main had right and the first version had not; since then a space
+between two images is text also without a doctype (M15), a custom property is
+substituted where it is declared (M6), `::backdrop` in `:is()` matches nothing (M10),
+tables start without `text-indent` (M7), and `@container`, `@import` and conditions
+that do not hold keep their place among layers (M16). `@container` may be nested in
+rules and in one another, with several names (M21).
+
 ## Milestones
 
 | # | What | Check | Status |
@@ -124,7 +131,10 @@ Found on sites, by how much it shows:
 - Percentages in the width of a `display: table-caption` alone in a shrunk box
   (`caption-cyclic-percentage.html`: one subtest passed before because the block
   beside it was as wrong).
-- The rules of an `@import` in a `layer()` are in no layer.
+- Blocks nested thousands deep take quadratic time (160 kB of `@layer {` in one another:
+  12s; `@media`: as long as before this epic). No site has them.
+- `width` in a `@container` and `cqw` are those of the inline axis, also where the
+  container has vertical text.
 - Without a doctype, lines with small text beside larger text are less high than in
   Chrome (news.ycombinator.com at 390px: three lines of a title are 56px for 58).
 - An `<img>` in a link that is a flex item shrinks below its `width` (github.com,

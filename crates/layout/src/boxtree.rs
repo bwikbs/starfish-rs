@@ -1473,6 +1473,12 @@ fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
     let Some(parent) = list.or_else(|| doc.parent(li)) else {
         return 1;
     };
+    // E151-M2: inside another item it counts on from that one's number.
+    let around = std::iter::successors(doc.parent(li), |&n| doc.parent(n));
+    let mut around = around.take_while(|&n| n != parent);
+    if let Some(outer) = around.find(|&n| is_list_item(styled, n)) {
+        return ordinal_of(doc, styled, outer).saturating_add(step(doc, styled, parent, li));
+    }
     let of = |(numbers, last): &Numbers| *numbers.get(&li).unwrap_or(last);
     let known = NUMBERS.with_borrow(|kept| Some(of(kept.as_ref()?.get(&parent)?)));
     known.unwrap_or_else(|| {
@@ -1483,6 +1489,21 @@ fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
     })
 }
 
+fn is_reversed(doc: &Document, list: NodeId) -> bool {
+    doc.tag_name(list) == Some("ol") && doc.get_attribute(list, "reversed").is_some()
+}
+
+/// The sum of what `of` says of the counter `list-item`.
+fn own(of: &[(String, i32)]) -> Option<i32> {
+    of.iter().filter(|c| c.0 == "list-item").map(|c| c.1).reduce(i32::saturating_add)
+}
+
+/// By how much `item` of `list` changes the counter.
+fn step(doc: &Document, styled: &StyledTree, list: NodeId, item: NodeId) -> i32 {
+    let set = styled.get(item).and_then(|s| own(&s.counter_increment));
+    set.unwrap_or(if is_reversed(doc, list) { -1 } else { 1 })
+}
+
 /// The numbers of the items of `parent`: the counter `list-item`, which every item
 /// changes by 1 (HTML §4.4.5: `start` and `reversed` of an `<ol>`, `value` of an
 /// `<li>`; CSS Lists 3 §4.6).
@@ -1491,23 +1512,10 @@ fn numbers_of(doc: &Document, styled: &StyledTree, parent: NodeId) -> Numbers {
     NUMBERED.set(NUMBERED.get() + 1);
     let number = |n, name| doc.get_attribute(n, name).and_then(|v| v.trim().parse::<i32>().ok());
     let ol = doc.tag_name(parent) == Some("ol");
-    let reversed = ol && doc.get_attribute(parent, "reversed").is_some();
+    let reversed = is_reversed(doc, parent);
     let mut items = Vec::new();
     list_items(doc, styled, parent, &mut items);
-    let own = |of: &[(String, i32)]| {
-        let own = of.iter().filter(|c| c.0 == "list-item").map(|c| c.1);
-        own.reduce(i32::saturating_add)
-    };
-    let step = |n| {
-        let set = styled.get(n).and_then(|s| own(&s.counter_increment));
-        set.unwrap_or(if reversed { -1 } else { 1 })
-    };
-    // E151-M2: inside another item it counts on from that one's number.
-    let around = std::iter::successors(doc.parent(li), |&n| doc.parent(n));
-    let mut around = around.take_while(|&n| n != parent);
-    if let Some(outer) = around.find(|&n| is_list_item(styled, n)) {
-        return ordinal_of(doc, styled, outer).saturating_add(step(li));
-    }
+    let step = |n| step(doc, styled, parent, n);
     let value = |n| {
         let attribute = number(n, "value").filter(|_| doc.tag_name(n) == Some("li"));
         styled.get(n).and_then(|s| own(&s.counter_set)).or(attribute)

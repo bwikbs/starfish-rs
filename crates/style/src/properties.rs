@@ -6396,12 +6396,14 @@ fn container_type_of(comps: &[Component]) -> Option<ContainerType> {
     })
 }
 
-/// `container-name` (E25-M1): the first name ident, or `None` for `none`/empty.
+/// `container-name` (E25-M1): the names with spaces between, or `None` for
+/// `none`/empty.
 fn container_name_of(comps: &[Component]) -> Option<String> {
-    comps.iter().find_map(|c| match c {
+    let names = comps.iter().filter_map(|c| match c {
         Component::Keyword(k) if !k.eq_ignore_ascii_case("none") => Some(k.to_ascii_lowercase()),
         _ => None,
-    })
+    });
+    names.reduce(|all, name| all + " " + &name)
 }
 
 /// `container: <name> [ / <type> ]` shorthand (E25-M1).

@@ -628,13 +628,15 @@ fn style_tree_impl(
     // E25-M1: gather every `@container` block (UA + author) in precedence order.
     // Empty on pages without `@container`, so the per-element loop stays on the
     // byte-identical path. Only consulted when `sizes` is `Some` (second pass).
-    let mut container_blocks: Vec<(Origin, &ContainerBlock)> = Vec::new();
+    let mut container_blocks: Vec<(Origin, u32, &ContainerBlock)> = Vec::new();
     for cb in &ua.container_blocks {
-        container_blocks.push((Origin::UserAgent, cb));
+        container_blocks.push((Origin::UserAgent, UNLAYERED, cb));
     }
+    let layers = layer_names(author_sheets, vp);
     for s in author_sheets.iter().filter(|s| applies(s, vp)) {
         for cb in s.container_blocks.iter().filter(|b| gates_match(&b.gates, vp)) {
-            container_blocks.push((Origin::Author, cb));
+            let rank = layer_rank(&layers, cb.layer.as_ref().or(s.layer.as_ref()));
+            container_blocks.push((Origin::Author, rank, cb));
         }
     }
 
@@ -666,7 +668,10 @@ fn style_tree_impl(
             let sr = doc.shadow_root(host)?;
             let sheets: Vec<Stylesheet> = gather_shadow_styles(doc, sr)
                 .into_iter()
-                .map(|css| starfish_css::parse_stylesheet(&css))
+                .map(|(css, media)| {
+                    let media = media.map(starfish_css::parse_media_query);
+                    Stylesheet { media, ..starfish_css::parse_stylesheet(&css) }
+                })
                 .collect();
             Some((sr, sheets))
         })
@@ -1276,12 +1281,24 @@ fn active_sheets<'a>(
     sheets: &'a [Stylesheet],
     vp: Viewport,
 ) -> ActiveSheets<'a> {
-    let mut layers = Vec::new();
-    for name in sheets.iter().flat_map(|s| &s.layer_order) {
-        starfish_css::register_layer(&mut layers, name);
-    }
+    let layers = layer_names(sheets, vp);
     let author = sheets.iter().map(|s| (Origin::Author, active_rules(s, vp, &layers)));
     std::iter::once((Origin::UserAgent, active_rules(ua, vp, &[]))).chain(author).collect()
+}
+
+/// E151-M16: the layers of `sheets` in order: not those in a condition that does not
+/// hold.
+fn layer_names(sheets: &[Stylesheet], vp: Viewport) -> Vec<String> {
+    let mut layers = Vec::new();
+    for s in sheets.iter().filter(|s| applies(s, vp)) {
+        s.order_layers(&mut layers, |gates| gates_match(gates, vp));
+    }
+    layers
+}
+
+fn layer_rank(layers: &[String], name: Option<&String>) -> u32 {
+    let at = name.and_then(|name| layers.iter().position(|n| n == name));
+    at.map_or(UNLAYERED, |at| at as u32)
 }
 
 /// Flatten one stylesheet to its viewport-active rules in TRUE source order,
@@ -1300,11 +1317,12 @@ fn active_rules<'a>(
     if !applies(sheet, vp) {
         return Vec::new();
     }
+    let own = layer_rank(layers, sheet.layer.as_ref());
     if sheet.media_blocks.is_empty()
         && sheet.supports_blocks.is_empty()
         && sheet.layer_blocks.is_empty()
     {
-        return sheet.rules.iter().map(|r| (r, UNLAYERED)).collect();
+        return sheet.rules.iter().map(|r| (r, own)).collect();
     }
     let mb = &sheet.media_blocks;
     let sb = &sheet.supports_blocks;
@@ -1333,13 +1351,13 @@ fn active_rules<'a>(
                 let b = &mb[mi];
                 mi += 1;
                 if media::media_matches(&b.query, vp) && gates_match(&b.gates, vp) {
-                    out.extend(b.rules.iter().map(|r| (r, UNLAYERED)));
+                    out.extend(b.rules.iter().map(|r| (r, own)));
                 }
             } else if s.map(|b| b.at_ordinal) == Some(min) {
                 let b = &sb[si];
                 si += 1;
                 if supports::supports_matches(&b.condition, vp) && gates_match(&b.gates, vp) {
-                    out.extend(b.rules.iter().map(|r| (r, UNLAYERED)));
+                    out.extend(b.rules.iter().map(|r| (r, own)));
                 }
             } else {
                 let b = &lb[li];
@@ -1347,26 +1365,21 @@ fn active_rules<'a>(
                 if !gates_match(&b.gates, vp) {
                     continue; // E151-M16
                 }
-                // Blocks register their name in layer_order, so position()
-                // always finds it; UNLAYERED is a defensive fallback.
-                let rank = layers
-                    .iter()
-                    .position(|n| *n == b.name)
-                    .map(|p| p as u32)
-                    .unwrap_or(UNLAYERED);
+                let rank = layer_rank(layers, Some(&b.name));
                 out.extend(b.rules.iter().map(|r| (r, rank)));
             }
         }
         if idx < sheet.rules.len() {
-            out.push((&sheet.rules[idx], UNLAYERED));
+            out.push((&sheet.rules[idx], own));
         }
     }
     out
 }
 
-/// E151-M5: whether the `media` of the sheet's element matches.
+/// E151-M5: whether the `media` of the sheet's element matches, and the conditions it
+/// is imported under.
 fn applies(sheet: &Stylesheet, vp: Viewport) -> bool {
-    sheet.media.as_ref().is_none_or(|q| media::media_matches(q, vp))
+    sheet.media.as_ref().is_none_or(|q| media::media_matches(q, vp)) && gates_match(&sheet.gates, vp)
 }
 
 /// E121-M2: whether the conditions of the blocks a block is in all hold.
@@ -1379,8 +1392,9 @@ fn gates_match(gates: &[starfish_css::Gate], vp: Viewport) -> bool {
 
 /// E33-M3: gather the CSS text of every `<style>` element within `sr`'s shadow
 /// subtree, in document order. Plain-children DFS: nested shadow roots are not
-/// in the child chain, so they (correctly) form separate scopes.
-fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<String> {
+/// in the child chain, so they (correctly) form separate scopes. E151-M5: with its
+/// `media`.
+fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<(String, Option<&str>)> {
     let mut out = Vec::new();
     let mut stack = doc.children(sr);
     stack.reverse(); // process in document order
@@ -1393,16 +1407,18 @@ fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<String> {
                 }
             }
             // E108-M3: the rules the CSSOM made of it.
-            match doc.cssom().rewritten.get(&n) {
-                Some((source, css)) if *source == text => out.push(css.clone()),
-                _ => out.push(text),
-            }
+            let text = match doc.cssom().rewritten.get(&n) {
+                Some((source, css)) if *source == text => css.clone(),
+                _ => text,
+            };
+            out.push((text, doc.get_attribute(n, "media")));
         }
         let mut kids = doc.children(n);
         kids.reverse();
         stack.extend(kids);
     }
-    out.extend(doc.cssom().adopted.get(&sr).into_iter().flatten().cloned()); // E108-M3
+    let adopted = doc.cssom().adopted.get(&sr).into_iter().flatten(); // E108-M3
+    out.extend(adopted.map(|css| (css.clone(), None)));
     out
 }
 
@@ -1546,7 +1562,7 @@ fn style_node(
     counters: &mut counters::CounterState,
     // E25-M1 container-query threading: all blocks, the nearest query
     // container's size/name, and the measured-size map (Some on the 2nd pass).
-    container_blocks: &[(Origin, &ContainerBlock)],
+    container_blocks: &[(Origin, u32, &ContainerBlock)],
     // E62-M1: all `@scope` blocks (UA + author); empty on the byte-identical path.
     scope_blocks: &[(Origin, &starfish_css::ScopeBlock)],
     cq: Option<&container::Container>,
@@ -1672,9 +1688,13 @@ fn style_node(
     let mut counted = counters.touched; // E103-M2
     let own = sizes.filter(|_| style.container_type != ContainerType::Normal);
     let own = own.and_then(|m| m.get(&node));
-    let own = own.map(|&(inline, h)| container::Container {
+    // shortcut: `width` and `cqw` are those of the inline axis, also in vertical text;
+    // tell them apart if a page asks a vertical container for its width.
+    let vertical = style.writing_mode.is_vertical();
+    let own = own.map(|&(w, h)| if vertical { (h, w) } else { (w, h) });
+    let own = own.map(|(inline, block)| container::Container {
         inline,
-        block: if style.container_type == ContainerType::Size { h } else { 0.0 },
+        block: if style.container_type == ContainerType::Size { block } else { 0.0 },
         name: style.container_name.as_deref(),
         outer: cq,
     });
@@ -2879,6 +2899,19 @@ mod tests {
             "(height < 10px)", "style(--a: b)",
         ] {
             assert!(!holds(q), "{q}");
+        }
+    }
+
+    #[test]
+    fn a_vertical_container_has_its_height_for_inline_size() {
+        let doc = parse("<div><p>x</p></div>");
+        let sizes = container_sizes(&[(find(&doc, "div"), (200.0, 100.0))]);
+        for (q, holds) in [("inline-size > 120px", false), ("block-size > 120px", true)] {
+            let css = "div{container-type:size;writing-mode:vertical-lr}";
+            let css = format!("{css} p{{ @container ({q}) {{ color:red }} }}");
+            let vp = Viewport::from_width(800.0);
+            let t = style_tree_containers(&doc, &[parse_stylesheet(&css)], vp, &sizes);
+            assert_eq!(t.computed(find(&doc, "p")).color == red(), holds, "{q}");
         }
     }
 

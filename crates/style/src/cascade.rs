@@ -23,7 +23,7 @@ use crate::rule_index::{AncestorMemo, RuleIndex, RuleMatch};
 /// path for pages without `@container`.
 #[derive(Clone, Copy)]
 pub(crate) struct ContainerEnv<'a> {
-    pub blocks: &'a [(Origin, &'a ContainerBlock)],
+    pub blocks: &'a [(Origin, u32, &'a ContainerBlock)],
     pub at: Option<&'a crate::container::Container<'a>>,
 }
 
@@ -1096,7 +1096,7 @@ fn apply_rules(
     // their declarations. Appended after source-order rules (and inline), so a
     // matching container rule wins ties — the intended effect. Skipped entirely
     // when there are no blocks (byte-identical path).
-    for (origin, cb) in containers.blocks {
+    for (origin, rank, cb) in containers.blocks {
         if !crate::container::applies(cb, containers.at, ctx.viewport) {
             continue;
         }
@@ -1113,7 +1113,7 @@ fn apply_rules(
                 matched.push(MatchedDecl {
                     origin: *origin,
                     inline: false,
-                    layer: crate::UNLAYERED,
+                    layer: *rank,
                     specificity: spec,
                     source_order,
                     declaration: decl,

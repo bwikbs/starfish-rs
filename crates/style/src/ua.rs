@@ -170,7 +170,7 @@ option:disabled, optgroup:disabled, fieldset:disabled {
 /// would turn the cascade cache off.
 const QUIRKS_CSS: &str = r#"
 form { margin-bottom: 1em }
-table { font-weight: initial; font-style: initial; font-variant: initial; font-size: initial;
+table { text-indent: initial; font-weight: initial; font-style: initial; font-variant: initial; font-size: initial;
         line-height: initial; white-space: initial; text-align: initial }
 "#;
 
