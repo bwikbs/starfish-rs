@@ -8,6 +8,7 @@
 // page reads them.
 
 use boa_engine::builtins::promise::{OperationType, Promise};
+use boa_engine::context::intrinsics::Intrinsics;
 use boa_engine::context::HostHooks;
 use boa_engine::job::JobCallback;
 use boa_engine::object::ObjectInitializer;
@@ -33,6 +34,11 @@ thread_local! {
 }
 
 impl HostHooks for Hooks {
+    fn create_global_object(&self, intrinsics: &Intrinsics) -> JsObject {
+        let proto = intrinsics.constructors().object().prototype();
+        JsObject::from_proto_and_data(proto, crate::frames::Window::default())
+    }
+
     fn ensure_can_compile_strings(
         &self,
         _realm: Realm,
