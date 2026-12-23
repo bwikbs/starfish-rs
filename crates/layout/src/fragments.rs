@@ -5,7 +5,7 @@
 use std::collections::{HashMap, HashSet};
 
 use starfish_dom::{Document, NodeId, NodeKind};
-use starfish_style::{Display, Position, PseudoElement, StyledTree, WhiteSpace};
+use starfish_style::{ComputedStyle, Display, Position, PseudoElement, StyledTree, WhiteSpace};
 
 use crate::boxtree::{BoxKind, BoxStyleRef, LayoutBox};
 use crate::dimensions::Rect;
@@ -61,6 +61,37 @@ impl TextCursor {
         while self.peek().is_some_and(|r| r.is_whitespace() && r != c) {
             self.step();
         }
+    }
+
+    /// E156-M5: the preserved spaces before the next fragment, and the tab it is
+    /// (`tab`): each node of them, the offset there and how many. `fresh`: it is the
+    /// first on its line. And whether the line before it broke at them.
+    fn spaces(&mut self, doc: &Document, fresh: bool, tab: bool) -> (Vec<(NodeId, u32, u32)>, bool) {
+        let mut out = Vec::new();
+        let mut wrapped = fresh && (self.at, self.pos) != (0, 0);
+        while fresh && self.peek() == Some('\n') {
+            wrapped = false;
+            self.step();
+        }
+        loop {
+            let from = self.unit;
+            while self.peek() == Some(' ') {
+                self.step();
+            }
+            if self.unit > from {
+                out.push((self.texts[self.at], from, self.unit - from));
+            }
+            if self.peek().is_some() || self.at + 1 >= self.texts.len() {
+                break;
+            }
+            self.at += 1;
+            self.load(doc);
+        }
+        if tab && self.peek() == Some('\t') {
+            out.push((self.texts[self.at], self.unit, 0));
+            self.step();
+        }
+        (out, wrapped)
     }
 
     /// Read the fragment `text`: its node and the UTF-16 offset there at each of
@@ -129,6 +160,8 @@ struct Found {
     last: Option<(NodeId, Rect)>,
     /// The fragment before on the line: its node, the offset it ends at, its box.
     before: Option<(NodeId, u32, Rect)>,
+    /// The last fragment of the line before.
+    ended: Option<Rect>,
     /// How far the caret is from the characters it was put at.
     caret: Option<u32>,
 }
@@ -181,7 +214,7 @@ impl Contents<'_> {
             }
         }
         if element || b.kind == BoxKind::LineBox {
-            out.before = None;
+            out.ended = out.before.take().map(|b| b.2);
         }
         if b.kind == BoxKind::LineBox {
             out.last = None;
@@ -230,14 +263,22 @@ impl Contents<'_> {
             style.white_space,
             WhiteSpace::Pre | WhiteSpace::PreWrap | WhiteSpace::BreakSpaces
         );
-        let cursor = out.cursors.entry(elem).or_insert_with(|| TextCursor::new(self.doc, elem));
-        let Some((node, bounds)) = cursor.read(self.doc, text, preserve) else { return };
-        let (first, last) = (bounds[0], bounds[bounds.len() - 1]);
         let (r, feats) = (b.dimensions.content, style.run_features(b.half));
+        let cursor = out.cursors.entry(elem).or_insert_with(|| TextCursor::new(self.doc, elem));
+        let tab = text.is_empty() && r.width > 0.0;
+        let spaces = if preserve { cursor.spaces(self.doc, out.before.is_none(), tab) } else { Default::default() };
+        let read = cursor.read(self.doc, text, preserve);
+        let spaced = !spaces.0.is_empty();
+        if spaced {
+            self.spaces(b, style, spaces, seen, out);
+        }
+        // (Spaces alone are a fragment without text, after them.)
+        let Some((node, bounds)) = read else { return };
+        let (first, last) = (bounds[0], bounds[bounds.len() - 1]);
         let width = |t: &str| self.measurer.measure(t, &font_query(style, &feats));
         // The space before it on the line, which is in no fragment: of the text before
         // when that ends in one.
-        if let Some((n, end, p)) = out.before.replace((node, last, r)) {
+        if let Some((n, end, p)) = out.before.replace((node, last, r)).filter(|_| !spaced) {
             let (left, gap) = (p.x + p.width, r.x - p.x - p.width);
             let rest = if n == node { first } else { self.length(n) };
             if gap > 0.0 && n == node {
@@ -257,6 +298,38 @@ impl Contents<'_> {
             width(text.char_indices().nth(chars).map_or(text, |(i, _)| &text[..i])).min(r.width)
         };
         self.part(node, (first, last), &x, r, seen, out);
+    }
+
+    /// E156-M5: the preserved spaces before the fragment `b`, or at the end of the line
+    /// before when it broke there (`wrapped`), and `b` if it is a tab.
+    fn spaces(
+        &self,
+        b: &LayoutBox,
+        style: &ComputedStyle,
+        (spaces, wrapped): (Vec<(NodeId, u32, u32)>, bool),
+        seen: &dyn Fn(Rect) -> Rect,
+        out: &mut Found,
+    ) {
+        let (r, feats) = (b.dimensions.content, style.run_features(b.half));
+        let space = self.measurer.measure(" ", &font_query(style, &feats));
+        let count = spaces.iter().map(|s| s.2).sum::<u32>() as f32;
+        let line = out.ended.filter(|_| wrapped);
+        let mut x = line.map_or(r.x - count * space, |l| l.x + l.width);
+        for (node, from, count) in spaces {
+            if count == 0 {
+                let at = |offset: u32| if offset > from { r.width } else { 0.0 };
+                self.part(node, (from, from + 1), &at, r, seen, out);
+                out.before = Some((node, from + 1, r));
+                continue;
+            }
+            let at = |offset: u32| offset.saturating_sub(from).min(count) as f32 * space;
+            let part = Rect { x, width: count as f32 * space, ..line.unwrap_or(r) };
+            self.part(node, (from, from + count), &at, part, seen, out);
+            if line.is_none() {
+                out.before = Some((node, from + count, part));
+            }
+            x += part.width;
+        }
     }
 
     fn length(&self, n: NodeId) -> u32 {
