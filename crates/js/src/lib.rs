@@ -983,8 +983,35 @@ fn client_of(doc: &Document, url: &Url) -> starfish_net::fetch::Client {
     starfish_net::fetch::Client::of(own.as_ref().unwrap_or(url), &csp, doc.in_secure())
 }
 
+/// E150-M8: the microtasks, and `report` for each that throws: the others run all the
+/// same.
+// shortcut: 10,000 errors at a time, the jobs behind those wait for the next time; end
+// the script when a page is found that throws without end.
+pub(crate) fn run_jobs(
+    ctx: &mut Context,
+    mut report: impl FnMut(&mut Context, &boa_engine::JsError),
+) {
+    for _ in 0..10_000 {
+        match ctx.run_jobs() {
+            Ok(()) => break,
+            Err(e) => report(ctx, &e),
+        }
+    }
+}
+
+/// What scripts and listeners threw at events of scripts and of the load, or gave to
+/// `reportError`, since the last call.
+fn take_thrown(ctx: &Context, errors: &mut Vec<ScriptError>) {
+    if let Some(state) = ctx.realm().host_defined().get::<dom::DomState>() {
+        // E150-M6: those of listeners are kept apart for `dispatch_from_host`.
+        let all = state.scripts.errors.take().into_iter().chain(state.event_errors.take());
+        errors.extend(all.map(|message| ScriptError { message, src: None }));
+    }
+}
+
 /// E108-M2: an exception nothing caught is an error unless the page handles it.
 fn thrown(ctx: &mut Context, e: &boa_engine::JsError, errors: &mut Vec<ScriptError>) {
+    take_thrown(ctx, errors); // E150-M8: what came before it
     let left = dom::report::exception(ctx, e);
     errors.extend(left.map(|message| ScriptError { message, src: None }));
 }
@@ -995,9 +1022,7 @@ fn thrown(ctx: &mut Context, e: &boa_engine::JsError, errors: &mut Vec<ScriptErr
 fn run_microtasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     // E108-M2: listeners for what was not caught make more of them.
     for _ in 0..10 {
-        if let Err(e) = ctx.run_jobs() {
-            thrown(ctx, &e, errors);
-        }
+        run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
         let left = dom::report::rejections(ctx);
         if left.is_empty() {
             break;
@@ -1013,18 +1038,9 @@ fn run_microtasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
                 thrown(ctx, &e, errors);
             }
         }
-        if let Err(e) = ctx.run_jobs() {
-            thrown(ctx, &e, errors);
-        }
+        run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
     }
-    if let Some(state) = ctx.realm().host_defined().get::<dom::DomState>() {
-        let thrown = state.scripts.errors.take();
-        errors.extend(
-            thrown
-                .into_iter()
-                .map(|message| ScriptError { message, src: None }),
-        );
-    }
+    take_thrown(ctx, errors);
     // E99-M3: and what scripts in the page's frames threw.
     let thrown = frames::take_errors(ctx).into_iter();
     errors.extend(thrown.map(|message| ScriptError { message, src: None }));
@@ -1057,9 +1073,7 @@ fn run_collected(
                 let ended = if src.code.is_some() { "load" } else { "error" };
                 dom::script::fire(ctx, src.id, ended);
             }
-            if let Err(e) = ctx.run_jobs() {
-                thrown(ctx, &e, errors);
-            }
+            run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
         }
         // E105-M3b: the parser waits for scripts `document.write()` made.
         if dom::write::wrote(ctx) {
@@ -5759,6 +5773,50 @@ el.remove();\
              document.getElementById('i').click();</script>",
         );
         assert_eq!(texts(&out.console), ["a,h,b,a,h2,b,a,b,a,b,attr true true false", "object", "load true"]);
+    }
+
+    /// E150-M6: a throw of a listener that no handler takes is an error of the page,
+    /// also when a script or the load fires the event.
+    #[test]
+    fn uncaught_errors_of_listeners_are_reported() {
+        let (_, out) = run(
+            "<body onload='noFunction()'><p id=p></p><script>\
+             const p = document.getElementById('p'), t = (s) => () => { throw new Error(s) };\
+             p.addEventListener('x', t('listener')); p.dispatchEvent(new Event('x'));\
+             setTimeout(() => p.dispatchEvent(new Event('x')));\
+             document.addEventListener('DOMContentLoaded', t('dcl')); reportError(new Error('own'));\
+             new MutationObserver(t('observer')).observe(p, { attributes: true }); p.title = 1;\
+             const a = new AbortController(); a.signal.onabort = t('abort'); a.abort();\
+             </script>",
+        );
+        let said = out.errors.iter().map(|e| e.message.split(" (").next().unwrap());
+        let said: Vec<&str> = said.collect();
+        let want = "Error: listener|Error: own|Error: abort|Error: observer|Error: dcl\
+                    |ReferenceError: noFunction is not defined|Error: listener";
+        assert_eq!(said.join("|"), want);
+        let (_, out) = run(
+            "<p id=p></p><script>onerror = () => true; const p = document.getElementById('p');\
+             p.onclick = () => { throw 1 }; p.click()</script>",
+        );
+        assert!(out.errors.is_empty(), "taken by the handler: {:?}", out.errors);
+    }
+
+    /// E150-M8: a microtask that throws does not take the others away, and errors are
+    /// told in their order.
+    #[test]
+    fn microtasks_run_after_one_that_throws() {
+        let (_, out) = run(
+            "<p id=p></p><script>const p = document.getElementById('p');\
+             const say = (s) => () => console.log(s);\
+             p.onclick = () => { throw 'listener' }; p.click();\
+             new MutationObserver(say('observer')).observe(p, { attributes: true });\
+             queueMicrotask(() => { queueMicrotask(say('late')); throw 'one' });\
+             queueMicrotask(() => { throw 'two' }); Promise.resolve().then(say('then'));\
+             p.title = 1; throw 'script'</script>",
+        );
+        assert_eq!(texts(&out.console), ["then", "observer", "late"]);
+        let said = out.errors.iter().map(|e| e.message.lines().next().unwrap());
+        assert_eq!(said.collect::<Vec<_>>(), ["\"listener\"", "\"script\"", "\"one\"", "\"two\""]);
     }
 
     /// E108-M2: what nothing caught goes to `onerror` and `unhandledrejection`

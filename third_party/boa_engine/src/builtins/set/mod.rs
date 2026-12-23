@@ -443,7 +443,7 @@ impl Set {
         // 4. Let entries be S.[[SetData]].
         // 5. Let numEntries be the number of elements in entries.
         // 6. Let index be 0.
-        let mut index = 0;
+        let mut index = obj.borrow().data().first_index(); // starfish
 
         // 7. Repeat, while index < numEntries,
         while index < obj.borrow().data().full_len() {
@@ -494,7 +494,7 @@ impl Set {
             })?;
         let _lock = SetLock::new(&set);
 
-        let mut index = 0;
+        let mut index = set.borrow().data().first_index(); // starfish
         loop {
             let v = {
                 let set = set.borrow();
@@ -504,6 +504,7 @@ impl Set {
                     if let Some(k) = set.get_index(index) {
                         k.clone()
                     } else {
+                        index += 1; // starfish: or this never ends.
                         continue;
                     }
                 } else {
@@ -609,7 +610,7 @@ impl Set {
             // a. Let thisSize be the number of elements in O.[[SetData]].
             let mut this_size = this.borrow().data().full_len();
             // b. Let index be 0.
-            let mut index = 0;
+            let mut index = this.borrow().data().first_index(); // starfish
             // c. Repeat, while index < thisSize,
             while index < this_size {
                 // i. Let e be O.[[SetData]][index].
@@ -695,7 +696,7 @@ impl Set {
         // 5. Let thisSize be the number of elements in O.[[SetData]].
         let mut this_size = this.borrow().data().full_len();
         // 6. Let index be 0.
-        let mut index = 0;
+        let mut index = this.borrow().data().first_index(); // starfish
 
         // 7. Repeat, while index < thisSize,
         while index < this_size {
@@ -941,7 +942,7 @@ impl Set {
             // a. Let thisSize be the number of elements in O.[[SetData]].
             let mut this_size = this.borrow().data().full_len();
             // b. Let index be 0.
-            let mut index = 0;
+            let mut index = this.borrow().data().first_index(); // starfish
             // c. Repeat, while index < thisSize,
             while index < this_size {
                 // i. Let e be O.[[SetData]][index].
@@ -1036,13 +1037,14 @@ impl Set {
 
         // 4. Let resultSetData be a copy of O.[[SetData]].
         let mut result_set = this.borrow().data().clone();
+        result_set.lock(); // starfish: the loops below go by index.
 
         // 5. If SetDataSize(O.[[SetData]]) ≤ otherRec.[[Size]], then
         if result_set.len() <= other_rec.size {
             // a. Let thisSize be the number of elements in O.[[SetData]].
-            let this_size = this.borrow().data().full_len();
+            let this_size = result_set.full_len(); // starfish: of the copy
             // b. Let index be 0.
-            let mut index = 0;
+            let mut index = result_set.first_index(); // starfish
 
             //  c. Repeat, while index < thisSize,
             while index < this_size {
@@ -1088,6 +1090,7 @@ impl Set {
                 result_set.delete(&next);
             }
         }
+        result_set.unlock();
 
         // 7. Let result be OrdinaryObjectCreate(%Set.prototype%, « [[SetData]] »).
         // 8. Set result.[[SetData]] to resultSetData.
