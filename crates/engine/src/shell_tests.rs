@@ -704,6 +704,27 @@ fn focus_from_the_pointer_is_not_focus_visible() {
 
 #[cfg(feature = "js")] // E104-M5
 #[test]
+fn a_press_beside_a_modal_dialog_leaves_the_popover_around_it() {
+    let at = |gone: &str| {
+        let html = format!(
+            "{MARK}<p>beside</p><div id='p' popover style='top: 100px'>popover<dialog id='d'>dialog</dialog></div>\
+             <script>p.showPopover(); d.showModal(); {gone}\
+             p.ontoggle = (e) => {{ if (e.newState === 'closed') hit(); }};</script>"
+        );
+        let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+        idle(&mut shell);
+        click(&mut shell, (15.0, 60.0)); // (inert: it has no box to look for)
+        idle(&mut shell);
+        idle(&mut shell).contains(&RED)
+    };
+    assert!(!at(""));
+    // One that is not open any more has no backdrop.
+    assert!(at("d.close();"));
+    assert!(at("d.removeAttribute('open');"));
+}
+
+#[cfg(feature = "js")] // E104-M5
+#[test]
 fn a_label_click_fires_change_at_its_control() {
     let html = format!(
         "{MARK}<label><input type='checkbox' id='c'> <span id='s'>label text</span></label>\

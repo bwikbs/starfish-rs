@@ -780,6 +780,12 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         self.state.focus = to;
     }
 
+    /// The focus a script gave, as `move_focus` has it in the document.
+    fn script_focus(&mut self, to: Option<NodeId>) {
+        self.state.by_pointer &= self.state.focus.is_some() || to.is_none();
+        self.state.focus = to;
+    }
+
     /// Move the focus as a script's `element.focus()` does.
     pub fn focus(&mut self, node: Option<NodeId>) {
         self.state.focus = node;
@@ -1345,7 +1351,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 HostRequest::Focused(f) => {
                     // E108-M6: painted again, so a click finds the caret's box.
                     mutated |= self.state.focus != f;
-                    self.state.focus = f;
+                    self.script_focus(f);
                     self.applied.focus = f;
                     if let Some(r) = f.and_then(|n| box_of(&self.info.hit, n)) {
                         self.scroll = scroll_into_view(self.scroll, r.y, r.height, h);
@@ -1355,7 +1361,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 HostRequest::Focus(f) => {
                     // No ring: it is not keyboard focus (E114-M4: but for
                     // an arrow key's radio).
-                    self.state.focus = f;
+                    self.script_focus(f);
                     if arrow_used {
                         self.ring = f;
                     }

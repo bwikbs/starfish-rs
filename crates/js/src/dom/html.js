@@ -1273,7 +1273,7 @@
     let at = pathOf.call(ev)[0];
     if (!(at instanceof g.Node)) at = null;
     // A press beside a modal dialog is one on its backdrop.
-    const d = OPENED.filter((d) => d[MODAL]).pop();
+    const d = OPENED.filter((d) => d[MODAL] && connected(d) && hasAttribute.call(d, 'open')).pop();
     if (d) { let p = at; while (p && p !== d) p = around(p); if (!p) at = d; }
     if (!at) return null;
     const all = shown();
