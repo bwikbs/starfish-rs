@@ -611,6 +611,11 @@ fn is_start_edge(atomic: &LayoutBox) -> bool {
 /// E108-M7: how far over the end of a line counts as rounding.
 const FITS: f32 = 1.0 / 64.0;
 
+/// E151-M1: the same in a box `room` wide, where rounding grows with the numbers.
+pub(crate) fn slack(room: f32) -> f32 {
+    FITS.max(room.abs() * 1e-6)
+}
+
 /// E108-M7: after which of `items` a line may break (CSS Text §5): at a space,
 /// around an atomic inline and between CJK characters, whatever inline boxes
 /// start or end there; their edges stay with what is in them.
@@ -655,7 +660,7 @@ fn break_opportunities(
                 _ => LineBreak::Normal,
             };
             let strict = line_break == LineBreak::Strict;
-            !keep_all && cjk_break(p, c, line_break)
+            cjk_break(p, c, line_break) && !(keep_all && letters(p, c))
                 // E140-M5: as within a word.
                 || p == '\u{ad}'
                 || word_break(ta.chars().rev().nth(1), p, c)
@@ -984,8 +989,8 @@ fn collect_segment(
     }
 }
 
-/// E88-M2: split `word` at its CJK break opportunities. Only `word-break:
-/// normal` splits: `keep-all` keeps CJK runs whole (breaks at spaces only) and
+/// E88-M2: split `word` at its CJK break opportunities: `keep-all` keeps CJK
+/// letters together and
 /// `break-all` is split char by char by the breaker. Non-CJK words stay whole.
 // shortcut: `text-align: justify` stretches only spaces, not the gaps between
 // these units; add inter-character gaps when justified CJK text is needed.
@@ -998,7 +1003,8 @@ fn cjk_units(word: String, word_break: WordBreak, line_break: LineBreak) -> Vec<
     let anywhere = line_break == LineBreak::Anywhere;
     let attached =
         |c: char| matches!(c, '\u{300}'..='\u{36F}' | '\u{200D}' | '\u{FE00}'..='\u{FE0F}');
-    let split_cjk = matches!(word_break, WordBreak::Normal | WordBreak::BreakWord);
+    let keep_all = word_break == WordBreak::KeepAll;
+    let split_cjk = keep_all || matches!(word_break, WordBreak::Normal | WordBreak::BreakWord);
     let breakable = |c: char| is_cjk(c) || loose && matches!(c, '‥' | '…');
     if !(anywhere || split_cjk && word.chars().any(breakable)) {
         return vec![word];
@@ -1007,7 +1013,11 @@ fn cjk_units(word: String, word_break: WordBreak, line_break: LineBreak) -> Vec<
     let mut start = 0;
     let mut prev: Option<char> = None;
     for (i, ch) in word.char_indices() {
-        let split = if anywhere { !attached(ch) } else { prev.is_some_and(|p| cjk_break(p, ch, line_break)) };
+        let split = match prev {
+            _ if anywhere => !attached(ch),
+            Some(p) => cjk_break(p, ch, line_break) && !(keep_all && letters(p, ch)),
+            None => false,
+        };
         if prev.is_some() && split {
             units.push(word[start..i].to_string());
             start = i;
@@ -1016,6 +1026,12 @@ fn cjk_units(word: String, word_break: WordBreak, line_break: LineBreak) -> Vec<
     }
     units.push(word[start..].to_string());
     units
+}
+
+/// E151-M11: `word-break: keep-all` keeps letters together, not what is around
+/// punctuation and U+3000 (CSS Text 3 §5.2).
+fn letters(p: char, c: char) -> bool {
+    p.is_alphanumeric() && c.is_alphanumeric()
 }
 
 /// E88-M2: a line may break between `p` and `c` — two CJK characters, or a CJK
@@ -2297,6 +2313,7 @@ pub(crate) fn layout_inline(
     // Provisional band height for float queries (§3.4): the container's used
     // line-height. Lines below a float return to full width.
     let aligner = Aligner::new(b.style.node(), &container_style, doc, styled, m);
+    let list_item = b.kind == BoxKind::BlockContainer && container_style.list_item;
     let band_h = aligner.root.line_height;
     // The width of a space of the run `r`.
     let space_of = |r: &BoxStyleRef| {
@@ -2470,7 +2487,7 @@ pub(crate) fn layout_inline(
             let (height, baseline, deco_ys) = if vertical {
                 (aligner.vertical_line(&items), 0.0, Vec::new())
             } else {
-                aligner.line(&mut items, atomics, &decos)
+                aligner.line(&mut items, atomics, &decos, forced_end, list_item)
             };
             lines.push(Line {
                 items,
@@ -2698,6 +2715,9 @@ pub(crate) fn layout_inline(
                         }
                         let (to, text, width) = best;
                         let x = if cur.is_empty() { line_start } else { cursor_x } + space_w;
+                        if sp_before > 0 && !cur.is_empty() {
+                            aligner.space_before(&item);
+                        }
                         if !text.is_empty() {
                             cur.push(PlacedItem::Word {
                                 text,
@@ -2780,7 +2800,6 @@ pub(crate) fn layout_inline(
                 // breaks eagerly to fill the remaining space. (E118-M2: so does
                 // `anywhere` only for min-content, css-text-3 §5.5.)
                 let eager = word_break == WordBreak::BreakAll;
-                let full_line = line_avail;
                 let word_w = m.measure(word, &q);
                 // E118-M4: preserved spaces a line starts with take room.
                 let lead = cur.is_empty() && !wrapped && space_w > 0.0 && style.white_space == WhiteSpace::PreWrap;
@@ -2797,7 +2816,7 @@ pub(crate) fn layout_inline(
                     word_w > remaining
                 } else {
                     // break-word: only when the word alone exceeds a full line.
-                    word_w > full_line + FITS
+                    word_w > line_avail + FITS
                 };
                 if need_split {
                     let chars: Vec<char> = word.chars().collect();
@@ -2854,7 +2873,7 @@ pub(crate) fn layout_inline(
                         } else {
                             cursor_x - line_start + if first_piece { space_w } else { 0.0 }
                         };
-                        let budget = (full_line + FITS - leading).max(0.0);
+                        let budget = (line_avail + FITS - leading).max(0.0);
                         // Largest char prefix that fits `budget`; at least 1 char.
                         let mut take = 0usize;
                         let mut piece = String::new();
@@ -2884,6 +2903,9 @@ pub(crate) fn layout_inline(
                         while eager && glued(take) {
                             piece.push(chars[idx + take]);
                             take += 1;
+                        }
+                        if first_piece && sp_before > 0 && !cur.is_empty() {
+                            aligner.space_before(&item);
                         }
                         let piece_w = m.measure(&piece, &q);
                         let sp = if first_piece { space_w } else { 0.0 };
@@ -2989,6 +3011,9 @@ pub(crate) fn layout_inline(
         };
         cursor_x = x + width;
         ends_soft = false;
+        if sp_before > 0 && !cur.is_empty() {
+            aligner.space_before(&item);
+        }
 
         match item {
             CollectedItem::Word {
@@ -4019,9 +4044,10 @@ struct InlinePos {
     font_size: f32,
     line_height: f32,
     /// What it and the inline boxes around it take, per subtree (top, bottom).
-    // shortcut: also in quirks mode, where a box without text takes nothing;
-    // check for text when a page without a doctype needs it.
+    /// E151-M15: `quirks`: what it takes alone, and that only where it has text of its
+    /// own on the line (the line height calculation quirk, Quirks Mode §3.4).
     extents: Vec<(AlignSubtree, f32, f32)>,
+    quirks: bool,
 }
 
 /// E89-M6, E108-M7: the vertical alignment of one inline formatting context
@@ -4035,6 +4061,8 @@ struct Aligner<'a> {
     root: Rc<InlinePos>,
     /// The inline boxes met so far, by node (pseudo-elements share theirs).
     known: RefCell<HashMap<NodeId, Vec<(BoxStyleRef, Rc<InlinePos>)>>>,
+    /// E151-M15: the runs the spaces between the items of the current line are from.
+    spaces: RefCell<Vec<BoxStyleRef>>,
 }
 
 fn include(extents: &mut Vec<(AlignSubtree, f32, f32)>, subtree: &AlignSubtree, top: f32, bottom: f32) {
@@ -4058,8 +4086,10 @@ impl<'a> Aligner<'a> {
         styled: &'a StyledTree,
         m: &'a dyn TextMeasurer,
     ) -> Self {
-        let root = Rc::new(Self::inline_box(None, None, style, m));
-        Aligner { container, style, doc, styled, m, root, known: RefCell::default() }
+        let quirks = doc.mode() != starfish_dom::DocumentMode::NoQuirks;
+        let root = Rc::new(InlinePos { quirks, ..Self::inline_box(None, None, style, m) });
+        let spaces = RefCell::default();
+        Aligner { container, style, doc, styled, m, root, known: RefCell::default(), spaces }
     }
 
     /// The inline box styled `style`: `r` in `parent`, or the root.
@@ -4077,7 +4107,9 @@ impl<'a> Aligner<'a> {
             Some((p, r)) => Self::align(p, r, style, line_height, above, below),
             None => (AlignSubtree::Root, 0.0),
         };
-        let mut extents = parent.map_or(Vec::new(), |p| p.extents.clone());
+        let quirks = parent.is_some_and(|p| p.quirks);
+        let around = parent.filter(|_| !quirks);
+        let mut extents = around.map_or(Vec::new(), |p| p.extents.clone());
         include(&mut extents, &subtree, baseline - above, baseline + below);
         InlinePos {
             subtree,
@@ -4088,6 +4120,7 @@ impl<'a> Aligner<'a> {
             font_size: style.font_size,
             line_height,
             extents,
+            quirks,
         }
     }
 
@@ -4113,6 +4146,20 @@ impl<'a> Aligner<'a> {
             VerticalAlign::Length(len) => p.baseline - resolve_or_zero(len, line_height),
         };
         (p.subtree.clone(), base)
+    }
+
+    /// E151-M15: a space is before `item`, which goes on the line after others: text
+    /// of the box it is from.
+    fn space_before(&self, item: &CollectedItem) {
+        let from = match item {
+            CollectedItem::Word { spaces_before: 0, .. } => None,
+            CollectedItem::Word { style_ref, space_from, .. } => {
+                Some(space_from.as_ref().unwrap_or(style_ref))
+            }
+            CollectedItem::Atomic { space_before, .. } => space_before.as_ref(),
+            _ => None,
+        };
+        self.spaces.borrow_mut().extend(from.filter(|_| self.root.quirks).cloned());
     }
 
     /// The inline box of `r`, an element in this context or a pseudo-element.
@@ -4180,10 +4227,18 @@ impl<'a> Aligner<'a> {
         items: &mut [PlacedItem],
         atomics: &[LayoutBox],
         decos: &[BoxStyleRef],
+        breaks: bool, // it ends with a `<br>`, which is text
+        list_item: bool, // these have a strut in quirks mode, too
     ) -> (f32, f32, Vec<f32>) {
         let mut extents = Vec::new();
         let out_of_flow = |i: &PlacedItem| matches!(i, PlacedItem::Atomic { atom, .. } if atomics[*atom].oof_on_line);
-        if items.is_empty() || !items.iter().all(out_of_flow) {
+        // shortcut: with text on the line the `<br>` counts as in the box of that.
+        let breaks = breaks && !items.iter().any(|i| matches!(i, PlacedItem::Word { .. }));
+        let strut = match self.root.quirks {
+            true => breaks || list_item,
+            false => !items.iter().all(out_of_flow),
+        };
+        if items.is_empty() || strut {
             extents.clone_from(&self.root.extents);
         }
         // Where each item is in its subtree; `None`: not aligned.
@@ -4194,6 +4249,9 @@ impl<'a> Aligner<'a> {
                 last = Some(p);
             }
         };
+        for space in self.spaces.take() {
+            join(self.pos(&space), &mut extents);
+        }
         let mut local: Vec<Option<(AlignSubtree, f32)>> = Vec::with_capacity(items.len());
         for item in items.iter() {
             local.push(match item {
@@ -4228,7 +4286,9 @@ impl<'a> Aligner<'a> {
                         let lh = used_line_height(style, &style_line_metrics(style, self.m));
                         let above = atomic_baseline_from_top(sub, style, self.doc, self.styled, self.m);
                         let (subtree, base) = Self::align(&p, &sub.style, style, lh, above, height - above);
-                        join(p, &mut extents);
+                        if !p.quirks {
+                            join(p, &mut extents);
+                        }
                         include(&mut extents, &subtree, base - above, base - above + height);
                         Some((subtree, base - above))
                     }
@@ -4281,7 +4341,7 @@ fn lookup_style<'a>(
     .unwrap_or(fallback)
 }
 
-fn font_query<'a>(
+pub(crate) fn font_query<'a>(
     style: &'a ComputedStyle,
     features: &'a [([u8; 4], u32)],
 ) -> FontQuery<'a> {
@@ -4366,12 +4426,18 @@ fn atomic_baseline_from_top(
     // E131-M2: an anonymous inline-table has its parent's style; its first.
     let last = matches!(style.display, Display::InlineBlock | Display::Inline | Display::Block)
         && sub.part != Some(Display::InlineTable);
+    // E151-M8: a button has that of its text whatever its `overflow`, without any
+    // (an icon) the bottom of its content.
+    let button = doc.tag_name(sub.style.node()) == Some("button");
+    let button = button && sub.kind == BoxKind::InlineBlock;
     let found = match sub.kind {
         BoxKind::FormControl => control_baseline(sub, style, doc, m),
-        BoxKind::InlineBlock if last && !style.overflow.visible() => None,
+        BoxKind::InlineBlock if last && !style.overflow.visible() && !button => None,
         BoxKind::InlineBlock => line_baseline(sub, last, doc, styled, m),
         _ => None,
     };
+    let content = sub.dimensions.content;
+    let found = found.or(button.then_some(content.y + content.height));
     found.map_or(mb.height, |y| y - mb.y)
 }
 

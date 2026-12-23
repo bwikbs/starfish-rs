@@ -10,6 +10,7 @@ mod cascade;
 mod computed;
 mod container;
 mod counters;
+mod custom; // E151-M6
 mod gradient; // E108-M9
 mod grammar; // E113-M1
 mod grid;
@@ -101,7 +102,7 @@ type ScopedActive<'a> = HashMap<NodeId, ActiveSheets<'a>>;
 
 /// Layer rank for rules outside any `@layer` (E24-M2): unlayered styles beat
 /// every layered style (for normal declarations), so they get the largest rank.
-/// Layered rules rank by their layer's position in the sheet's `layer_order`
+/// Layered rules rank by their layer's position in the order of all layers
 /// (later-declared = larger = wins among normal declarations).
 pub(crate) const UNLAYERED: u32 = u32::MAX;
 
@@ -402,7 +403,7 @@ impl StyledTree {
             PseudoElement::FirstLine => self.first_line_of.get(&id),
             // E33-M3: `::slotted` is not a generated-content pseudo.
             // E101-M2: nor is `::selection`.
-            PseudoElement::Slotted(..) | PseudoElement::Selection => None,
+            PseudoElement::Slotted(..) | PseudoElement::Selection | PseudoElement::Unshown => None,
         };
         boxed.map(|b| &**b)
     }
@@ -622,22 +623,20 @@ fn style_tree_impl(
     // sheet is pre-flattened to its viewport-active rules (top-level rules with
     // matching @media blocks interleaved at their source_index) ONCE here, so
     // every per-element cascade and the match cache see the same rule sequence.
-    let mut active: Vec<(Origin, Vec<(&Rule, u32)>)> =
-        vec![(Origin::UserAgent, active_rules(&ua, vp))];
-    for s in author_sheets {
-        active.push((Origin::Author, active_rules(s, vp)));
-    }
+    let active = active_sheets(&ua, author_sheets, vp);
 
     // E25-M1: gather every `@container` block (UA + author) in precedence order.
     // Empty on pages without `@container`, so the per-element loop stays on the
     // byte-identical path. Only consulted when `sizes` is `Some` (second pass).
-    let mut container_blocks: Vec<(Origin, &ContainerBlock)> = Vec::new();
+    let mut container_blocks: Vec<(Origin, u32, &ContainerBlock)> = Vec::new();
     for cb in &ua.container_blocks {
-        container_blocks.push((Origin::UserAgent, cb));
+        container_blocks.push((Origin::UserAgent, UNLAYERED, cb));
     }
-    for s in author_sheets {
-        for cb in &s.container_blocks {
-            container_blocks.push((Origin::Author, cb));
+    let layers = layer_names(author_sheets, vp);
+    for s in author_sheets.iter().filter(|s| applies(s, vp)) {
+        for cb in s.container_blocks.iter().filter(|b| gates_match(&b.gates, vp)) {
+            let rank = layer_rank(&layers, cb.layer.as_ref().or(s.layer.as_ref()));
+            container_blocks.push((Origin::Author, rank, cb));
         }
     }
 
@@ -649,7 +648,7 @@ fn style_tree_impl(
     for sb in &ua.scope_blocks {
         scope_blocks.push((Origin::UserAgent, sb));
     }
-    for s in author_sheets {
+    for s in author_sheets.iter().filter(|s| applies(s, vp)) {
         for sb in &s.scope_blocks {
             scope_blocks.push((Origin::Author, sb));
         }
@@ -669,7 +668,10 @@ fn style_tree_impl(
             let sr = doc.shadow_root(host)?;
             let sheets: Vec<Stylesheet> = gather_shadow_styles(doc, sr)
                 .into_iter()
-                .map(|css| starfish_css::parse_stylesheet(&css))
+                .map(|(css, media)| {
+                    let media = media.map(starfish_css::parse_media_query);
+                    Stylesheet { media, ..starfish_css::parse_stylesheet(&css) }
+                })
                 .collect();
             Some((sr, sheets))
         })
@@ -680,10 +682,7 @@ fn style_tree_impl(
     let mut scoped_active: ScopedActive = HashMap::new();
     let mut scoped_caches: HashMap<NodeId, CascadeCache> = HashMap::new();
     for (sr, sheets) in &shadow_owned {
-        let mut sa: ActiveSheets = vec![(Origin::UserAgent, active_rules(&ua, vp))];
-        for s in sheets {
-            sa.push((Origin::Author, active_rules(s, vp)));
-        }
+        let sa = active_sheets(&ua, sheets, vp);
         scoped_caches.insert(*sr, CascadeCache::new(&sa, Vec::new()));
         scoped_active.insert(*sr, sa);
     }
@@ -719,8 +718,6 @@ fn style_tree_impl(
             &mut counters,
             &container_blocks,
             &scope_blocks, // E62-M1
-            0.0,
-            0.0,
             None,
             sizes,
             &counter_styles,
@@ -776,10 +773,7 @@ pub fn restyle_interaction(
     {
         return None;
     }
-    let mut active: ActiveSheets = vec![(Origin::UserAgent, active_rules(&ua, vp))];
-    for s in author_sheets {
-        active.push((Origin::Author, active_rules(s, vp)));
-    }
+    let active = active_sheets(&ua, author_sheets, vp);
     let (mut reach, mut used) = (Vec::new(), 0);
     for (_, rules) in &active {
         for (rule, _) in rules {
@@ -1207,14 +1201,14 @@ fn root_parent_style(doc: &Document, author_sheets: &[Stylesheet], vp: Viewport)
     // E30-M2: seed the root's custom properties with every @property's
     // initial-value, so an unresolved `var(--registered)` falls back to it
     // (inherited down the tree). A real `--x` declaration overrides it.
-    let mut registered: HashMap<String, Vec<starfish_css::Component>> = HashMap::new();
+    let mut registered = HashMap::new();
     for s in author_sheets {
         for pr in &s.property_rules {
-            registered.insert(pr.name.clone(), pr.initial.clone());
+            registered.insert(pr.name.clone(), (pr.inherits, pr.initial.clone()));
         }
     }
     if !registered.is_empty() {
-        parent_initial.custom_props = std::rc::Rc::new(registered);
+        parent_initial.custom_props = std::rc::Rc::new(custom::CustomProps::initial(registered));
     }
     parent_initial
 }
@@ -1280,6 +1274,33 @@ fn counter_style_map(author_sheets: &[Stylesheet]) -> HashMap<String, CounterSty
     counter_styles
 }
 
+/// The active rules of the UA sheet and of `sheets`. E151-M16: a layer of the same
+/// name in two sheets is one, in the order of all of them.
+fn active_sheets<'a>(
+    ua: &'a Stylesheet,
+    sheets: &'a [Stylesheet],
+    vp: Viewport,
+) -> ActiveSheets<'a> {
+    let layers = layer_names(sheets, vp);
+    let author = sheets.iter().map(|s| (Origin::Author, active_rules(s, vp, &layers)));
+    std::iter::once((Origin::UserAgent, active_rules(ua, vp, &[]))).chain(author).collect()
+}
+
+/// E151-M16: the layers of `sheets` in order: not those in a condition that does not
+/// hold.
+fn layer_names(sheets: &[Stylesheet], vp: Viewport) -> Vec<String> {
+    let mut layers = Vec::new();
+    for s in sheets.iter().filter(|s| applies(s, vp)) {
+        s.order_layers(&mut layers, |gates| gates_match(gates, vp));
+    }
+    layers
+}
+
+fn layer_rank(layers: &[String], name: Option<&String>) -> u32 {
+    let at = name.and_then(|name| layers.iter().position(|n| n == name));
+    at.map_or(UNLAYERED, |at| at as u32)
+}
+
 /// Flatten one stylesheet to its viewport-active rules in TRUE source order,
 /// each paired with its layer rank (E24-M2; `UNLAYERED` outside `@layer`): a
 /// k-way merge of the top-level `rules` with the captured `@media`/`@supports`/
@@ -1288,12 +1309,20 @@ fn counter_style_map(author_sheets: &[Stylesheet]) -> HashMap<String, CounterSty
 /// ordered by `at_ordinal`. Non-matching media/supports blocks are excluded.
 /// With no captured blocks this yields the top-level rules in identical order
 /// (byte-identical regression path).
-fn active_rules(sheet: &Stylesheet, vp: Viewport) -> Vec<(&Rule, u32)> {
+fn active_rules<'a>(
+    sheet: &'a Stylesheet,
+    vp: Viewport,
+    layers: &[String],
+) -> Vec<(&'a Rule, u32)> {
+    if !applies(sheet, vp) {
+        return Vec::new();
+    }
+    let own = layer_rank(layers, sheet.layer.as_ref());
     if sheet.media_blocks.is_empty()
         && sheet.supports_blocks.is_empty()
         && sheet.layer_blocks.is_empty()
     {
-        return sheet.rules.iter().map(|r| (r, UNLAYERED)).collect();
+        return sheet.rules.iter().map(|r| (r, own)).collect();
     }
     let mb = &sheet.media_blocks;
     let sb = &sheet.supports_blocks;
@@ -1322,33 +1351,35 @@ fn active_rules(sheet: &Stylesheet, vp: Viewport) -> Vec<(&Rule, u32)> {
                 let b = &mb[mi];
                 mi += 1;
                 if media::media_matches(&b.query, vp) && gates_match(&b.gates, vp) {
-                    out.extend(b.rules.iter().map(|r| (r, UNLAYERED)));
+                    out.extend(b.rules.iter().map(|r| (r, own)));
                 }
             } else if s.map(|b| b.at_ordinal) == Some(min) {
                 let b = &sb[si];
                 si += 1;
                 if supports::supports_matches(&b.condition, vp) && gates_match(&b.gates, vp) {
-                    out.extend(b.rules.iter().map(|r| (r, UNLAYERED)));
+                    out.extend(b.rules.iter().map(|r| (r, own)));
                 }
             } else {
                 let b = &lb[li];
                 li += 1;
-                // Blocks register their name in layer_order, so position()
-                // always finds it; UNLAYERED is a defensive fallback.
-                let rank = sheet
-                    .layer_order
-                    .iter()
-                    .position(|n| *n == b.name)
-                    .map(|p| p as u32)
-                    .unwrap_or(UNLAYERED);
+                if !gates_match(&b.gates, vp) {
+                    continue; // E151-M16
+                }
+                let rank = layer_rank(layers, Some(&b.name));
                 out.extend(b.rules.iter().map(|r| (r, rank)));
             }
         }
         if idx < sheet.rules.len() {
-            out.push((&sheet.rules[idx], UNLAYERED));
+            out.push((&sheet.rules[idx], own));
         }
     }
     out
+}
+
+/// E151-M5: whether the `media` of the sheet's element matches, and the conditions it
+/// is imported under.
+fn applies(sheet: &Stylesheet, vp: Viewport) -> bool {
+    sheet.media.as_ref().is_none_or(|q| media::media_matches(q, vp)) && gates_match(&sheet.gates, vp)
 }
 
 /// E121-M2: whether the conditions of the blocks a block is in all hold.
@@ -1361,8 +1392,9 @@ fn gates_match(gates: &[starfish_css::Gate], vp: Viewport) -> bool {
 
 /// E33-M3: gather the CSS text of every `<style>` element within `sr`'s shadow
 /// subtree, in document order. Plain-children DFS: nested shadow roots are not
-/// in the child chain, so they (correctly) form separate scopes.
-fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<String> {
+/// in the child chain, so they (correctly) form separate scopes. E151-M5: with its
+/// `media`.
+fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<(String, Option<&str>)> {
     let mut out = Vec::new();
     let mut stack = doc.children(sr);
     stack.reverse(); // process in document order
@@ -1375,16 +1407,18 @@ fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<String> {
                 }
             }
             // E108-M3: the rules the CSSOM made of it.
-            match doc.cssom().rewritten.get(&n) {
-                Some((source, css)) if *source == text => out.push(css.clone()),
-                _ => out.push(text),
-            }
+            let text = match doc.cssom().rewritten.get(&n) {
+                Some((source, css)) if *source == text => css.clone(),
+                _ => text,
+            };
+            out.push((text, doc.get_attribute(n, "media")));
         }
         let mut kids = doc.children(n);
         kids.reverse();
         stack.extend(kids);
     }
-    out.extend(doc.cssom().adopted.get(&sr).into_iter().flatten().cloned()); // E108-M3
+    let adopted = doc.cssom().adopted.get(&sr).into_iter().flatten(); // E108-M3
+    out.extend(adopted.map(|css| (css.clone(), None)));
     out
 }
 
@@ -1528,12 +1562,10 @@ fn style_node(
     counters: &mut counters::CounterState,
     // E25-M1 container-query threading: all blocks, the nearest query
     // container's size/name, and the measured-size map (Some on the 2nd pass).
-    container_blocks: &[(Origin, &ContainerBlock)],
+    container_blocks: &[(Origin, u32, &ContainerBlock)],
     // E62-M1: all `@scope` blocks (UA + author); empty on the byte-identical path.
     scope_blocks: &[(Origin, &starfish_css::ScopeBlock)],
-    cq_inline: f32,
-    cq_block: f32,
-    cq_name: Option<&str>,
+    cq: Option<&container::Container>,
     sizes: Option<&HashMap<NodeId, (f32, f32)>>,
     // E42-M3: the document's registered `@counter-style` map.
     counter_styles: &HashMap<String, CounterStyleData>,
@@ -1544,7 +1576,7 @@ fn style_node(
     }
 
     // cq* units resolve against the nearest query container (0 on the 1st pass).
-    let vp_eff = vp.with_container(cq_inline, cq_block);
+    let vp_eff = cq.map_or(vp, |c| vp.with_container(c.inline, c.block));
     let ctx = EmContext {
         parent_font_size: parent_style.font_size,
         root_font_size: *root_font_size,
@@ -1555,9 +1587,7 @@ fn style_node(
     let cenv = if sizes.is_some() && !container_blocks.is_empty() {
         ContainerEnv {
             blocks: container_blocks,
-            inline: cq_inline,
-            block: cq_block,
-            name: cq_name,
+            at: cq,
         }
     } else {
         ContainerEnv::none()
@@ -1641,7 +1671,10 @@ fn style_node(
                 PseudoElement::FirstLetter => tree.first_letter.insert(node, entry),
                 PseudoElement::FirstLine => tree.first_line.insert(node, entry),
                 // E101-M2: `Selection` is not cascaded.
-                PseudoElement::After | PseudoElement::Slotted(..) | PseudoElement::Selection => {
+                PseudoElement::After
+                | PseudoElement::Slotted(..)
+                | PseudoElement::Selection
+                | PseudoElement::Unshown => {
                     unreachable!("::after resolved after the subtree; only B/M/P/F iterated")
                 }
             };
@@ -1653,21 +1686,19 @@ fn style_node(
     // containers; `inline-size` containers leave the block axis unqueryable).
     // Otherwise descendants inherit the current nearest container.
     let mut counted = counters.touched; // E103-M2
-    let (child_inline, child_block, child_name) = if style.container_type != ContainerType::Normal {
-        match sizes.and_then(|m| m.get(&node)) {
-            Some(&(w, h)) => {
-                let block = if style.container_type == ContainerType::Size {
-                    h
-                } else {
-                    0.0
-                };
-                (w, block, style.container_name.as_deref())
-            }
-            None => (cq_inline, cq_block, cq_name),
-        }
-    } else {
-        (cq_inline, cq_block, cq_name)
-    };
+    let own = sizes.filter(|_| style.container_type != ContainerType::Normal);
+    let own = own.and_then(|m| m.get(&node));
+    // shortcut: `width` and `cqw` are those of the inline axis, also in vertical text;
+    // tell them apart if a page asks a vertical container for its width.
+    let vertical = style.writing_mode.is_vertical();
+    let own = own.map(|&(w, h)| if vertical { (h, w) } else { (w, h) });
+    let own = own.map(|(inline, block)| container::Container {
+        inline,
+        block: if style.container_type == ContainerType::Size { block } else { 0.0 },
+        name: style.container_name.as_deref(),
+        outer: cq,
+    });
+    let within = own.as_ref().or(cq);
 
     // E33-M2: composed-tree walk. A shadow host recurses into its shadow tree
     // and a `<slot>` expands to its assigned light children (or fallback content
@@ -1689,9 +1720,7 @@ fn style_node(
             counters,
             container_blocks,
             scope_blocks, // E62-M1
-            child_inline,
-            child_block,
-            child_name,
+            within,
             sizes,
             counter_styles,
         );
@@ -2398,9 +2427,14 @@ mod tests {
 
     #[test]
     fn env_resolves_to_fallback() {
-        // No device chrome → env() uses its fallback length.
-        let (doc, t) = style("<p>x</p>", "p { width: env(safe-area-inset-top, 10px) }");
+        // A name nobody defines → env() uses its fallback length.
+        let (doc, t) = style("<p>x</p>", "p { width: env(x, 10px) }");
         assert_eq!(t.computed(find(&doc, "p")).width, Length::Px(10.0));
+        // E151-M9: an inset is 0, also inside of a function.
+        let css = "p { width: max(12px, env(safe-area-inset-left, 20px) - 2px); height: env(y) }";
+        let (doc, t) = style("<p>x</p>", css);
+        assert_eq!(t.computed(find(&doc, "p")).width, Length::Px(12.0));
+        assert_eq!(t.computed(find(&doc, "p")).height, Length::Auto);
         // No fallback → 0.
         let (doc2, t2) = style("<p>x</p>", "p { width: env(safe-area-inset-left) }");
         assert_eq!(t2.computed(find(&doc2, "p")).width, Length::Px(0.0));
@@ -2412,7 +2446,7 @@ mod tests {
         // multi-value shorthand (top/bottom from fallback, left/right from 0).
         let (doc, t) = style(
             "<p>x</p>",
-            "p { padding: env(safe-area-inset-top, 20px) env(x, 40px) }",
+            "p { padding: env(y, 20px) env(x, 40px) }",
         );
         let s = t.computed(find(&doc, "p"));
         assert_eq!(s.padding_top, Length::Px(20.0));
@@ -2680,6 +2714,18 @@ mod tests {
                    p { color: var(--c) }";
         let (d, t) = style("<p>x</p>", css);
         assert_eq!(t.computed(find(&d, "p")).color, red());
+        // E151-M6: without an initial value the fallback of `var()` counts, and
+        // `inherits: false` starts anew in a child.
+        let css = "@property --a { syntax: \"*\"; inherits: false }\
+                   div { --a: blue; --b: red } p, div { color: var(--a, var(--b, lime)) }";
+        let (d, t) = style("<div><p>x</p></div>", css);
+        assert_eq!(t.computed(find(&d, "p")).color, red());
+        assert_eq!(t.computed(find(&d, "div")).color, Rgba { r: 0, g: 0, b: 255, a: 255 });
+        // (An empty one is a value.)
+        let css = "@property --e { syntax: \"*\"; inherits: false; initial-value: ; }\
+                   p { --f: var(--e) red; color: var(--f, blue) }";
+        let (d, t) = style("<p>x</p>", css);
+        assert_eq!(t.computed(find(&d, "p")).color, red());
         // A real --c declaration overrides the initial.
         let css2 = "@property --c { syntax: \"<color>\"; inherits: false; initial-value: red } \
                     p { --c: blue; color: var(--c) }";
@@ -2821,6 +2867,52 @@ mod tests {
             &sizes,
         );
         assert_eq!(t.computed(find(&doc, "p")).color, black());
+    }
+
+    /// E151-M21: ranges, `em`, `calc()`, `not`, and a container further up by its name.
+    #[test]
+    fn container_conditions_are_those_of_media() {
+        let html = "<div class=page><div class=card><p>x</p></div></div>";
+        let doc = parse(html);
+        let sizes = container_sizes(&[
+            (find_class(&doc, "page"), (900.0, 100.0)),
+            (find_class(&doc, "card"), (400.0, 100.0)),
+        ]);
+        let holds = |condition: &str| {
+            let css = format!(
+                ".page{{container:main-page/inline-size}} .card{{container-type:inline-size}}\
+                 @container {condition} {{ p{{color:red}} }}"
+            );
+            let vp = Viewport::from_width(1200.0);
+            let t = style_tree_containers(&doc, &[parse_stylesheet(&css)], vp, &sizes);
+            t.computed(find(&doc, "p")).color == red()
+        };
+        for q in [
+            "(width >= 25rem)", "(300px < inline-size <= 400px)", "main-page (min-width: 56.25em)",
+            "(min-width: calc(20em + 10px)) and (max-width: 500px)", "not (width > 400px)",
+            "main-page",
+        ] {
+            assert!(holds(q), "{q}");
+        }
+        for q in [
+            "(width > 25rem)", "main-page (width > 900px)", "other (width > 1px)",
+            "(height < 10px)", "style(--a: b)",
+        ] {
+            assert!(!holds(q), "{q}");
+        }
+    }
+
+    #[test]
+    fn a_vertical_container_has_its_height_for_inline_size() {
+        let doc = parse("<div><p>x</p></div>");
+        let sizes = container_sizes(&[(find(&doc, "div"), (200.0, 100.0))]);
+        for (q, holds) in [("inline-size > 120px", false), ("block-size > 120px", true)] {
+            let css = "div{container-type:size;writing-mode:vertical-lr}";
+            let css = format!("{css} p{{ @container ({q}) {{ color:red }} }}");
+            let vp = Viewport::from_width(800.0);
+            let t = style_tree_containers(&doc, &[parse_stylesheet(&css)], vp, &sizes);
+            assert_eq!(t.computed(find(&doc, "p")).color == red(), holds, "{q}");
+        }
     }
 
     #[test]
@@ -5999,7 +6091,7 @@ mod tests {
         );
         assert_eq!(
             t.computed(find(&doc, "div")).grid_template_columns,
-            vec![FitContent(60.0), Fr(1.0)]
+            vec![FitContent(MinMaxSize::Px(60.0)), Fr(1.0)]
         );
     }
 
@@ -8774,6 +8866,27 @@ mod tests {
     }
 
     // --- E24-M2: @layer ---
+
+    /// E151-M16: `@media` in a layer applies (Tailwind's `md:`), a layer has one place
+    /// among those of all sheets, and what a layer has itself wins over layers in it.
+    #[test]
+    fn layers_hold_conditions_and_span_sheets() {
+        let color = |sheets: &[&str]| {
+            let doc = parse("<p>x</p>");
+            let sheets: Vec<_> = sheets.iter().map(|s| starfish_css::parse_stylesheet(s)).collect();
+            let t = style_tree_vp(&doc, &sheets, Viewport::from_width(800.0));
+            t.computed(find(&doc, "p")).color
+        };
+        let blue = Rgba { r: 0, g: 0, b: 255, a: 255 };
+        let css = "@layer u { p{color:blue} @media (width >= 700px) { p{color:red} }\
+                   @media print { p{color:blue} } }";
+        assert_eq!(color(&[css]), red());
+        let (b, a) = ("@layer b { p{color:red} }", "@layer a { p{color:blue} }");
+        assert_eq!(color(&[&format!("@media screen {{ @layer a, b; {b} {a} }}")]), red());
+        assert_eq!(color(&["@layer a, b;", b, a]), red());
+        assert_eq!(color(&["@layer a { p{color:red} @layer b { p{color:blue} } }"]), red());
+        assert_eq!(color(&["@layer a { p{color:red} } @layer { p{color:blue} }"]), blue);
+    }
 
     #[test]
     fn layer_order_beats_source_order() {

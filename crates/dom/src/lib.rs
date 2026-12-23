@@ -2038,6 +2038,18 @@ impl Document {
         out
     }
 
+    /// Whether the text of `id` is read as it is written, without `&lt;`. A
+    /// `<noscript>` holds elements where scripts do not run.
+    fn holds_raw_text(&self, id: NodeId) -> bool {
+        matches!(
+            self.tag_name(id),
+            Some(
+                "script" | "style" | "xmp" | "iframe" | "noembed" | "noframes" | "plaintext"
+                    | "noscript"
+            )
+        )
+    }
+
     /// Recursive serializer. `depth` bounds recursion so pathologically deep
     /// node nesting truncates the subtree instead of overflowing the stack
     /// (see [`MAX_DOM_DEPTH`]).
@@ -2066,6 +2078,10 @@ impl Document {
                 out.push_str("</");
                 out.push_str(&e.name);
                 out.push('>');
+            }
+            // E151-M13: (HTML §13.3).
+            NodeKind::Text(t) if self.parent(id).is_some_and(|p| self.holds_raw_text(p)) => {
+                out.push_str(t)
             }
             NodeKind::Text(t) => escape_text(t, out),
             NodeKind::Comment(c) => {

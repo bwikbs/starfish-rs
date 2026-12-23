@@ -274,6 +274,7 @@ fn track(t: &TrackSize) -> String {
         TrackSize::Fr(n) => num(*n) + "fr",
         TrackSize::Auto => "auto".into(),
         TrackSize::MinMax(a, b) => format!("minmax({}, {})", min_max(a), min_max(b)),
+        TrackSize::FitContent(m) => format!("fit-content({})", min_max(m)), // E151-M4
         other => keyword(other).unwrap_or_else(|| "auto".into()),
     }
 }

@@ -2,6 +2,8 @@
 //! its box, or for each line an inline element is on, as scrolled and
 //! transformed. And the matrices of `transform`.
 
+use std::collections::HashSet;
+
 use starfish_dom::{Document, NodeId};
 use starfish_style::{ComputedStyle, Display, Float, Position, StyledTree, TransformFn};
 
@@ -180,12 +182,19 @@ impl Rects<'_> {
             // E142-M3: a box can go on in the next column.
             let columns = !b.column_rules.is_empty();
             for c in &b.children {
-                let block = c.kind == BoxKind::BlockContainer && matches!(c.style, BoxStyleRef::Node(_));
+                // (E151-M3: also an image that is a block, in a link.)
+                let block = (c.kind == BoxKind::BlockContainer || c.replaced_block)
+                    && matches!(c.style, BoxStyleRef::Node(_));
                 if inline && block && self.is_in(c, id) && c.style.node() != id {
-                    // A block in an inline element. E146-M4: one out of the flow is
-                    // not part of it, nor are the lines in that.
+                    // A block in an inline element: an image has the width of the line.
+                    // E146-M4: one out of the flow is not part of it, nor are the lines
+                    // in that.
                     if !is_out_of_flow(&style_of(self.styled, c)) {
-                        out.push((c.dimensions.border_box(), None));
+                        let (mut r, line) = (c.dimensions.border_box(), b.dimensions.content);
+                        if c.replaced_block {
+                            (r.x, r.width) = (line.x, line.width);
+                        }
+                        out.push((r, None));
                     }
                 } else if up.may_hold(c)
                     && self.walk(c, (id, up), inline, (&mut *out, &mut *position))
@@ -232,6 +241,36 @@ impl Rects<'_> {
             }
         }
         element && out.len() > from
+    }
+
+    /// E151-M3: the part on `line` of each inline element of `ids`.
+    pub(crate) fn on_line(&self, line: &LayoutBox, ids: &HashSet<NodeId>) -> Vec<(NodeId, Rect)> {
+        let mut found: Vec<NodeId> = Vec::new();
+        let mut stack: Vec<&LayoutBox> = line.children.iter().rev().collect();
+        while let Some(b) = stack.pop() {
+            if b.kind == BoxKind::InlineBox {
+                stack.extend(b.children.iter().rev());
+            }
+            let own = b.style.node();
+            let up = std::iter::successors(Some(own), |&n| self.doc.parent(n));
+            let display = |n: NodeId| self.styled.get(n).map(|s| s.display);
+            let inline = |n: &NodeId| display(*n) == Some(Display::Inline);
+            // (An atomic inline is a box of its own.)
+            let from = !matches!(b.kind, BoxKind::TextRun | BoxKind::InlineBox);
+            let up = up.skip(from as usize).take_while(inline).filter(|n| ids.contains(n));
+            for n in up {
+                if !found.contains(&n) {
+                    found.push(n);
+                }
+            }
+        }
+        let mut out = Vec::new();
+        for n in found {
+            let mut rects = Vec::new();
+            self.line(line, (n, &Line::any()), &mut rects);
+            out.extend(rects.into_iter().map(|r| (n, r.0)));
+        }
+        out
     }
 
     /// Whether `b` is of the element `id` or something in it.

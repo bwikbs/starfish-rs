@@ -26,7 +26,9 @@ use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
 use crate::grid::content_offsets;
-use crate::inline::{drop_percent, first_baseline, replaced_ratio, replaced_size, translate_box};
+use crate::inline::{
+    drop_percent, first_baseline, replaced_ratio, replaced_size, slack, translate_box,
+};
 use crate::intrinsic::{content_widths, ContentWidths};
 use crate::measure::{ImageSource, TextMeasurer};
 
@@ -73,7 +75,7 @@ impl Cx<'_> {
         let compute = || {
             let mut probe = LayoutBox { auto_height: true, ..child.fresh() };
             self.layout(&mut probe, None, None);
-            probe.dimensions.content.height
+            probe.dimensions.content.height + probe.legend_extra()
         };
         self.cache.measure(key, compute)
     }
@@ -84,7 +86,7 @@ impl Cx<'_> {
         let compute = || {
             let mut probe = LayoutBox { auto_height: true, ..child.fresh() };
             self.layout(&mut probe, Some(w), None);
-            probe.dimensions.content.height
+            probe.dimensions.content.height + probe.legend_extra()
         };
         self.cache.measure(key, compute)
     }
@@ -256,7 +258,7 @@ pub(crate) fn layout_flex(
                     continue;
                 }
                 cx.layout(child, Some(it.used), None);
-                cache.measure(key, || child.dimensions.content.height);
+                cache.measure(key, || child.dimensions.content.height + child.legend_extra());
             }
             child.dimensions.content.width = it.used;
             it.cross = child.dimensions.margin_box().height;
@@ -288,7 +290,8 @@ pub(crate) fn layout_flex(
         let each = (cross_size - lines_cross).max(0.0) / lines.len() as f32;
         lines.iter_mut().for_each(|l| l.cross += each);
     } else {
-        (lead, between) = offsets(self_style.align_content, cross_size - lines_cross, lines.len());
+        let free = cross_size - lines_cross;
+        (lead, between) = content_offsets(self_style.align_content, free, lines.len());
     }
 
     // --- Stretch the items to their lines (§9.4 step 11). ---
@@ -324,7 +327,7 @@ pub(crate) fn layout_flex(
         let free = main_size - gaps(line) - used;
         let autos: u8 = items.iter().map(|it| u8::from(it.auto_main.0) + u8::from(it.auto_main.1)).sum();
         let (start, spread) = match autos {
-            0 => offsets(self_style.justify_content, free, items.len()),
+            0 => content_offsets(self_style.justify_content, free, items.len()),
             _ => (0.0, 0.0),
         };
         let mut at = start;
@@ -574,7 +577,12 @@ fn flex_item<'a>(
         l => main_len(l).unwrap_or_else(|| content(child, ContentSize::Max)),
     };
     let min = min_size.unwrap_or_else(|| {
-        if s.overflow.scrolls() {
+        // E151-M8: an `<svg>` has `overflow: hidden` by the UA sheet of browsers, for
+        // which ours has `clip`: an icon shrinks. (Its container is as wide as it for
+        // all that.)
+        let icon = child.kind == BoxKind::Svg && !s.overflow.visible();
+        let icon = icon && !cx.cache.at_min.get();
+        if s.overflow.scrolls() || icon {
             return 0.0;
         }
         content(child, ContentSize::Min).min(size.unwrap_or(f32::INFINITY)).min(max)
@@ -651,7 +659,7 @@ fn collect_lines(
     let (mut start, mut used) = (0, 0.0);
     for (i, it) in items.iter().enumerate() {
         let size = outer(it);
-        if i > start && used + size > room + EPSILON {
+        if i > start && used + size > room + slack(room) {
             lines.push(line(start..i));
             (start, used) = (i, 0.0);
         }
@@ -720,7 +728,14 @@ fn layout_in_column(child: &mut LayoutBox, it: &mut FlexItem, line: Option<f32>,
     let s = &it.style;
     let margins = resolve_or_zero(&s.margin_left, cx.cbw) + resolve_or_zero(&s.margin_right, cx.cbw);
     let pb = it.cross_edges - margins;
-    let clamp = |w: f32| clamp_size(w, &s.min_width, &s.max_width, cx.cbw, s.box_sizing, pb);
+    // E151-M17: (as `content_sizes` does for blocks).
+    let wide = cx.cache.at_max.get() && cx.cbw > crate::intrinsic::MAX_PROBE / 2.0;
+    let wide = wide && child.kind == BoxKind::BlockContainer;
+    let max = match s.max_width {
+        Length::Px(_) if wide => &Length::Auto,
+        _ => &s.max_width,
+    };
+    let clamp = |w: f32| clamp_size(w, &s.min_width, max, cx.cbw, s.box_sizing, pb);
     let width = match line {
         Some(w) => Some(clamp((w - it.cross_edges).max(0.0))),
         None if matches!(s.width, Length::Auto) && !child.replaced_block => {
@@ -742,16 +757,6 @@ fn layout_in_column(child: &mut LayoutBox, it: &mut FlexItem, line: Option<f32>,
     cx.layout(child, width, height);
     child.dimensions.content.height = crate::table::at_least_rows(child, &it.style, it.used);
     it.cross = child.dimensions.margin_box().width;
-}
-
-/// `justify-content` / `align-content` → (leading offset, extra spacing between
-/// items) for `free` space, which may be negative.
-fn offsets(dist: JustifyContent, free: f32, n: usize) -> (f32, f32) {
-    match dist {
-        JustifyContent::FlexEnd => (free, 0.0),
-        JustifyContent::Center => (free / 2.0, 0.0),
-        _ => content_offsets(dist, free.max(0.0), n),
-    }
 }
 
 /// What each of an item's margins gets of the `free` space `autos` share.

@@ -24,7 +24,10 @@ fn parse_selector_list(sel: &str) -> Option<Vec<Selector>> {
 /// instead of trusting an empty result.
 pub(crate) fn selectors_or_throw(sel: &str) -> JsResult<Vec<Selector>> {
     match parse_selector_list(sel) {
-        Some(list) if !has_non_css_pseudo(sel) => Ok(list),
+        // E151-M10: (no element is a pseudo-element.)
+        Some(list) if !has_non_css_pseudo(sel) => {
+            Ok(list.into_iter().filter(|s| s.pseudo_element().is_none()).collect())
+        }
         _ => Err(JsNativeError::syntax()
             .with_message(format!("'{sel}' is not a valid selector"))
             .into()),

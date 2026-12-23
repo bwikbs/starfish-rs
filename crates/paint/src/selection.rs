@@ -22,7 +22,7 @@ use std::rc::Rc;
 
 use starfish_css::Stylesheet;
 use starfish_dom::{DocSelection, Document, NodeId, NodeKind, Position};
-use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Rect};
+use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Rect, TextCursor};
 use starfish_style::{BlendMode, ComputedStyle, Display, PseudoElement, Rgba, StyledTree, WhiteSpace};
 
 use crate::display::{self, PaintCmd};
@@ -74,98 +74,10 @@ impl Frag {
     }
 }
 
-/// Where the fragments of one element's text are in its Text children.
-struct Cursor {
-    texts: Vec<NodeId>,
-    /// The current node (an index into `texts`), its characters, and the next
-    /// unread one: its index, its UTF-16 offset, the non-whitespace left.
-    at: usize,
-    chars: Vec<char>,
-    pos: usize,
-    unit: u32,
-    left: usize,
-}
-
-impl Cursor {
-    fn new(doc: &Document, elem: NodeId) -> Cursor {
-        let is_text = |n: &NodeId| matches!(doc.kind(*n), NodeKind::Text(_));
-        let texts = doc.children(elem).into_iter().filter(is_text).collect();
-        let mut cursor = Cursor { texts, at: 0, chars: Vec::new(), pos: 0, unit: 0, left: 0 };
-        cursor.load(doc);
-        cursor
-    }
-
-    fn load(&mut self, doc: &Document) {
-        self.chars = match self.texts.get(self.at).map(|&n| doc.kind(n)) {
-            Some(NodeKind::Text(t)) => t.chars().collect(),
-            _ => Vec::new(),
-        };
-        (self.pos, self.unit) = (0, 0);
-        self.left = self.chars.iter().filter(|c| !c.is_whitespace()).count();
-    }
-
-    fn step(&mut self) {
-        let c = self.chars[self.pos];
-        self.unit += c.len_utf16() as u32;
-        self.pos += 1;
-        self.left -= usize::from(!c.is_whitespace());
-    }
-
-    fn peek(&self) -> Option<char> {
-        self.chars.get(self.pos).copied()
-    }
-
-    /// Skip the source whitespace layout dropped before `c` (collapsed at a
-    /// line edge, or a preserved newline that broke the line).
-    fn skip(&mut self, c: char) {
-        while self.peek().is_some_and(|r| r.is_whitespace() && r != c) {
-            self.step();
-        }
-    }
-
-    /// Read the fragment `text`: its node and character boundaries (see
-    /// `Frag::bounds`). `preserve`: `white-space` keeps spaces as they are.
-    // shortcut: a whitespace-only fragment is read from the current node
-    // while it has characters left, though it may show the next node's
-    // leading space; harmless but for the highlight of that one space.
-    fn read(&mut self, doc: &Document, text: &str, preserve: bool) -> Option<(NodeId, Vec<u32>)> {
-        let collapsed = |c: char| c.is_whitespace() && !preserve;
-        let need = text.chars().filter(|c| !c.is_whitespace()).count();
-        // The node holding it: the first with that much text left.
-        while self.left < need || self.pos == self.chars.len() {
-            self.at += 1;
-            if self.at >= self.texts.len() {
-                return None;
-            }
-            self.load(doc);
-        }
-        let first = text.chars().next()?;
-        if !collapsed(first) {
-            self.skip(first);
-        }
-        let mut bounds = vec![self.unit];
-        for c in text.chars() {
-            if collapsed(c) {
-                // One space stands for the whole run.
-                while self.peek().is_some_and(char::is_whitespace) {
-                    self.step();
-                }
-            } else {
-                self.skip(c);
-                if self.pos < self.chars.len() {
-                    self.step();
-                }
-            }
-            bounds.push(self.unit);
-        }
-        Some((self.texts[self.at], bounds))
-    }
-}
-
 /// The selectable text fragments of a layout, in tree order.
 pub(crate) fn frags(root: &LayoutBox, styled: &StyledTree, doc: &Document) -> Vec<Frag> {
     let mut out = Vec::new();
-    let mut cursors: HashMap<NodeId, Cursor> = HashMap::new();
+    let mut cursors: HashMap<NodeId, TextCursor> = HashMap::new();
     // Per element (and E115-M5 on its first line or not): its style, `None`
     // when its text is not selectable.
     let mut styles: HashMap<(NodeId, bool), Option<Rc<ComputedStyle>>> = HashMap::new();
@@ -206,7 +118,7 @@ pub(crate) fn frags(root: &LayoutBox, styled: &StyledTree, doc: &Document) -> Ve
             style.white_space,
             WhiteSpace::Pre | WhiteSpace::PreWrap | WhiteSpace::BreakSpaces
         );
-        let cursor = cursors.entry(*elem).or_insert_with(|| Cursor::new(doc, *elem));
+        let cursor = cursors.entry(*elem).or_insert_with(|| TextCursor::new(doc, *elem));
         let Some((node, bounds)) = cursor.read(doc, text, preserve) else {
             return true;
         };

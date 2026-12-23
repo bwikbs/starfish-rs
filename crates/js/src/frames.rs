@@ -1255,6 +1255,7 @@ fn fetch(
     parent: &Realm,
     url: Url,
     post: Option<(String, Vec<u8>)>,
+    parse: fn(&str) -> Document,
     errors: &mut Vec<ScriptError>,
 ) -> Loaded {
     // The embedding documents, nearest first.
@@ -1320,7 +1321,7 @@ fn fetch(
     let mut doc = if xml {
         starfish_html::parse_xml(&text)
     } else {
-        starfish_html::parse(&text)
+        parse(&text)
     };
     doc.set_encoding(encoding);
     match url.scheme() {
@@ -1376,11 +1377,21 @@ fn load_frame(
         return run_url(ctx, parent, element, url, asker, errors); // E143-M6
     }
     let url = url.filter(|u| u.scheme() != "about");
+    // E151-M13: where a sandbox lets no script run, `<noscript>` holds elements.
+    let sandboxed = host(parent, |_, ds| {
+        let doc = ds.doc.borrow();
+        let sandbox = sandbox_policies(doc.csp(), doc.get_attribute(element, "sandbox"));
+        Csp::of(Some(&(String::new(), sandbox))).sandboxed("allow-scripts")
+    });
+    let parse = match sandboxed {
+        Some(true) => starfish_html::parse_without_scripts,
+        _ => starfish_html::parse,
+    };
     let loaded = match (url, srcdoc) {
-        (Some(url), _) => Some(fetch(ctx, parent, url, post, errors)),
+        (Some(url), _) => Some(fetch(ctx, parent, url, post, parse, errors)),
         (None, Some(srcdoc)) => {
             let url = Url::parse("about:srcdoc").expect("a valid URL");
-            Some((starfish_html::parse(&srcdoc), url, None))
+            Some((parse(&srcdoc), url, None))
         }
         // No navigation: the initial `about:blank` document stays.
         (None, None) if initial => None,

@@ -60,6 +60,9 @@ pub enum PseudoElement {
     /// E101-M2: `::selection` — the highlight of selected text. Not cascaded
     /// per element: the painter reads its rules (`selection_colors`).
     Selection,
+    /// E151-M10: `::backdrop` and others that are valid but have no box here: a
+    /// selector with one matches nothing, those beside it in the list do.
+    Unshown,
 }
 
 /// A compound selector: all simple selectors applying to the same element,

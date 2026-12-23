@@ -24,33 +24,29 @@ struct Candidate {
     width: Option<u32>,
 }
 
-/// Parse a `srcset` attribute into candidates. Comma-separated; each entry is
-/// `<url> [descriptor]` (the first run of whitespace splits the url from the
-/// descriptor). `Nx` → density (f32 > 0), `Nw` → width (u32 > 0); a missing or
-/// unrecognized descriptor means 1x (None, None). Malformed entries (empty url,
-/// non-positive/invalid descriptor) are skipped. (Data URLs containing commas
-/// are not handled — rare; the caller falls back to `src`.)
+/// Parse a `srcset` attribute into candidates (HTML §4.8.4.3.10). A missing or
+/// unrecognized descriptor means 1x (None, None). E151-M20: a comma in a URL is a
+/// part of it: one ends at white space, or at a comma that ends it.
 fn parse_srcset(s: &str) -> Vec<Candidate> {
     let mut out = Vec::new();
-    for entry in s.split(',') {
-        let entry = entry.trim();
-        if entry.is_empty() {
-            continue;
+    let mut rest = s;
+    loop {
+        rest = rest.trim_start_matches(|c: char| c.is_ascii_whitespace() || c == ',');
+        let end = rest.find(|c: char| c.is_ascii_whitespace()).unwrap_or(rest.len());
+        let (url, after) = rest.split_at(end);
+        if url.is_empty() {
+            return out;
         }
-        let mut it = entry.split_whitespace();
-        let Some(url) = it.next() else { continue };
-        let desc = it.next();
-        let (density, width) = match desc {
-            None => (None, None),
-            Some(d) => parse_descriptor(d),
+        let bare = url.trim_end_matches(',');
+        let (desc, next) = match bare.len() < url.len() {
+            true => ("", after),
+            false => after.split_once(',').unwrap_or((after, "")),
         };
-        out.push(Candidate {
-            url: url.to_string(),
-            density,
-            width,
-        });
+        let desc = desc.split_whitespace().next();
+        let (density, width) = desc.map_or((None, None), parse_descriptor);
+        out.push(Candidate { url: bare.to_string(), density, width });
+        rest = next;
     }
-    out
 }
 
 /// Parse a single `srcset` descriptor: `Nx` → density, `Nw` → width. An
@@ -72,49 +68,35 @@ fn parse_descriptor(d: &str) -> (Option<f32>, Option<u32>) {
     (None, None)
 }
 
-/// Resolve the effective image width from a `sizes` attribute against `vp`.
-/// `sizes` is comma-separated; each entry is `(<media-condition>) <length>` or
-/// a bare `<length>` default. The FIRST entry whose media-condition matches
-/// (a bare entry always matches) yields its length resolved to px. `None` if no
-/// entry matches or `sizes` is absent/unparsable.
+/// Resolve the effective image width from a `sizes` attribute against `vp`: the first
+/// entry `[<media-condition>] <length>` whose condition matches gives its length in
+/// px. `None` if there is none.
+/// E151-M20: the length can be a `calc()`, the condition have an `and`.
 fn sizes_width(sizes: &str, vp: Viewport) -> Option<f32> {
-    for entry in sizes.split(',') {
-        let entry = entry.trim();
-        if entry.is_empty() {
-            continue;
-        }
-        // `(media) length` — split the parenthesized condition from the length.
-        if let Some(rest) = entry.strip_prefix('(') {
-            if let Some(close) = rest.find(')') {
-                let cond = &rest[..close];
-                let len = rest[close + 1..].trim();
-                if media_matches(&parse_media_query(&format!("({cond})")), vp) {
-                    return length_px(len, vp);
-                }
-                continue;
+    let mut depth = 0;
+    let comma = |c: char| {
+        depth += i32::from(c == '(') - i32::from(c == ')');
+        depth <= 0 && c == ','
+    };
+    for entry in sizes.split(comma).map(str::trim) {
+        // The last value: back to a space outside of parentheses.
+        let mut depth = 0;
+        let space = |c: char| {
+            depth += i32::from(c == ')') - i32::from(c == '(');
+            depth <= 0 && c.is_ascii_whitespace()
+        };
+        let (condition, length) = entry.rsplit_once(space).unwrap_or(("", entry));
+        let length = match length.strip_suffix('%') {
+            Some(n) => n.parse::<f32>().ok().map(|v| v / 100.0 * vp.width),
+            None => starfish_css::media_px("calc", length, Some(vp.width)),
+        };
+        if condition.trim().is_empty() || media_matches(&parse_media_query(condition), vp) {
+            if let Some(px) = length.filter(|v| *v >= 0.0) {
+                return Some(px);
             }
-            // Unbalanced parens → skip this entry.
-            continue;
         }
-        // Bare length default → always matches.
-        return length_px(entry, vp);
     }
     None
-}
-
-/// Minimal length parser for `sizes` values: `Npx` → N; `Nvw` → N/100 * vp.width;
-/// `N%` → N/100 * vp.width. Anything else → None. (`sizes` lengths are simple.)
-fn length_px(s: &str, vp: Viewport) -> Option<f32> {
-    let s = s.trim();
-    if let Some(n) = s.strip_suffix("px") {
-        n.trim().parse::<f32>().ok()
-    } else if let Some(n) = s.strip_suffix("vw") {
-        n.trim().parse::<f32>().ok().map(|v| v / 100.0 * vp.width)
-    } else if let Some(n) = s.strip_suffix('%') {
-        n.trim().parse::<f32>().ok().map(|v| v / 100.0 * vp.width)
-    } else {
-        None
-    }
 }
 
 /// Pick the best candidate url for `vp` + `dpr`, or `None` if `cands` is empty.
@@ -257,6 +239,32 @@ mod tests {
 
     fn vp(w: f32) -> Viewport {
         Viewport::from_width(w)
+    }
+
+    /// E151-M20
+    #[test]
+    fn commas_in_urls_and_math_in_sizes() {
+        let urls = |s: &str| {
+            let list = parse_srcset(s).into_iter().map(|c| (c.url, c.density, c.width));
+            list.collect::<Vec<_>>()
+        };
+        let one = |u: &str, d, w| (u.to_string(), d, w);
+        let want = [
+            one("/w_4,h_3/a.jpg", None, Some(400)),
+            one("b.jpg", None, None),
+            one("c.jpg", Some(2.0), None),
+        ];
+        assert_eq!(urls("/w_4,h_3/a.jpg 400w, b.jpg, c.jpg 2x"), want);
+        let data = "data:image/gif;base64,R0lG==";
+        assert_eq!(urls(data), [one(data, None, None)]);
+        assert_eq!(urls(" , "), []);
+        let vp = Viewport::from_width(1000.0);
+        let width = |s: &str| sizes_width(s, vp);
+        assert_eq!(width("(max-width: 600px) 100vw, calc((100vw - 40px) / 3)"), Some(320.0));
+        assert_eq!(width("(min-width: 600px) and (max-width: 1200px) 30rem, 10px"), Some(480.0));
+        assert_eq!(width("(min-width: 600px) min(50vw, 300px), 10px"), Some(300.0));
+        let each = ["50%", "auto, 20em", "nonsense"].map(width);
+        assert_eq!(each, [Some(500.0), Some(320.0), None]);
     }
 
     #[test]

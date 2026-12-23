@@ -14,6 +14,7 @@ mod e103_tests; // E103-M3
 mod flex;
 mod float;
 mod form;
+mod fragments; // E151-M3
 mod grid;
 mod inline;
 mod margins;
@@ -41,6 +42,7 @@ use starfish_style::Viewport;
 pub use boxtree::{takes_emphasis_mark, transform_node_text, transform_text}; // E105-M5
 pub use boxtree::{parse_view_box, BoxKind, BoxStyleRef, LayoutBox, ViewBox};
 pub use dimensions::{Dimensions, EdgeSizes, Rect};
+pub use fragments::{Contents, TextCursor}; // E151-M3
 pub use form::{
     collect_select_options, form_entries, form_request, FormRequest, // E143-M3
     control_label, file_input_label, form_control_kind, input_display,
@@ -1625,6 +1627,11 @@ mod tests {
             .iter()
             .flatten()
             .all(|f| ["안녕하세요", "반갑습니다", "세계"].contains(&f.0.as_str())));
+        // E151-M11: and after U+3000 and closing punctuation.
+        let css = "body{margin:0} p{margin:0;font-size:10px;word-break:keep-all}";
+        let lines = cjk_lines("審判　国会側が、証人「申請」する", css, 40.0, &m);
+        let texts: Vec<String> = lines.iter().map(|l| line_text(l)).collect();
+        assert_eq!(texts, ["審判　", "国会側が、", "証人", "「申請」", "する"]);
         // `normal` breaks Korean between syllables: line 1 fills to 80px.
         let lines = cjk_lines(s, "body{margin:0} p{margin:0;font-size:10px}", 80.0, &m);
         assert_eq!(line_text(&lines[0]), "안녕하세요반갑");
@@ -8142,6 +8149,205 @@ mod tests {
             let html: String = (0..200).map(link).collect();
             let css = format!("a{{display:inline-block;letter-spacing:.2px;{wrap}}}");
             assert_eq!(text_lines(&html, &css).len(), 200, "{wrap}");
+        }
+    }
+
+    /// E151-M1: thirds and columns of the whole width fit in it whatever it rounds to.
+    #[test]
+    fn parts_of_a_whole_fit_in_it() {
+        let items = "<i></i><i></i><i></i>";
+        let tops = |html: &str, css: &str| {
+            let css = format!("body{{margin:0}} i{{display:block;height:9px}} {css}");
+            let (doc, t) = build(html, &css);
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            let mut rows = std::collections::HashSet::new();
+            root.walk(&mut |b| {
+                if b.style(&t).is_some_and(|s| s.height == starfish_style::Length::Px(9.0)) {
+                    rows.insert(b.dimensions.content.y.to_bits());
+                }
+            });
+            rows.len()
+        };
+        let widths = (0..150).map(|i| 100.0 + i as f32 * 1.37);
+        let html: String =
+            widths.map(|w| format!("<div style='width:{w}px'>{items}</div>")).collect();
+        for (gap, each) in [
+            (10, "calc((100% - 20px) / 3)"),
+            (10, "minmax(calc((100% - 20px) / 3), 1fr)"),
+            (0, "calc(100% / 3)"),
+        ] {
+            let columns = format!("grid-template-columns:repeat(auto-fill,{each})");
+            let css = format!("div{{display:grid;gap:{gap}px;{columns}}}");
+            assert_eq!(tops(&html, &css), 150, "{each}");
+        }
+        for i in 0..150 {
+            let w = 9.0 + i as f32 * 0.137;
+            assert_eq!(crate::multicol::resolve_columns(3.0 * w, 0.0, None, Some(w)).0, 3);
+        }
+        let wide = format!("<div style='width:300001.37px'>{items}{items}<i></i></div>");
+        for css in ["i{float:left}", "div{display:flex;flex-wrap:wrap}"] {
+            assert_eq!(tops(&wide, &format!("i{{width:calc(100% / 7)}} {css}")), 1, "{css}");
+        }
+    }
+
+    /// E151-M1: the pieces of a long word have the room of the lines they are on.
+    #[test]
+    fn a_long_word_fills_each_line() {
+        let pieces = |css: &str, before: &str| {
+            let html = format!("<div>{before}<b>aaaaaaaaaaaaaaaaaaaa</b></div>");
+            let css = format!(
+                "body{{margin:0}} u{{float:left;width:30px;height:10px}}\
+                 div{{width:50px;font-size:10px;line-height:20px;{css}}}"
+            );
+            let (doc, t) = build(&html, &css);
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            let mut out = Vec::new();
+            root.walk(&mut |b| {
+                if b.kind == BoxKind::TextRun {
+                    out.push(b.text().unwrap().len());
+                }
+            });
+            out
+        };
+        for wrap in ["overflow-wrap:break-word;", "word-break:break-all;"] {
+            assert_eq!(pieces(&format!("{wrap}text-indent:30px"), ""), [4, 10, 6], "{wrap}");
+            assert_eq!(pieces(&format!("{wrap}text-indent:-30px"), ""), [16, 4], "{wrap}");
+            assert_eq!(pieces(wrap, "<u></u>"), [4, 10, 6], "{wrap}");
+        }
+    }
+
+    /// The width a float `#a` is shrunk to (a character is 5px).
+    fn shrunk(html: &str, css: &str) -> f32 {
+        let css = format!("div{{width:300000px;font-size:10px}} #a{{float:left}} {css}");
+        let (doc, t) = build(&format!("<div>{html}</div>"), &css);
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        box_for(&root, find_id(&doc, "a")).unwrap().dimensions.content.width
+    }
+
+    /// E151-M1: margins and paddings past the width of the probe.
+    #[test]
+    fn a_shrunk_box_far_off_holds_its_line() {
+        for css in ["", "a{margin-left:100000px}", "a{padding-left:150000px}"] {
+            assert_eq!(shrunk("<a id=a>ab cd</a>", css), 25.0, "{css}");
+        }
+    }
+
+    /// E151-M7: the first line with its `text-indent`.
+    #[test]
+    fn a_shrunk_box_holds_its_indent() {
+        for (indent, width) in [("20px", 45.0), ("-10px", 15.0), ("-99px", 0.0), ("10%", 25.0)] {
+            let css = format!("a{{text-indent:{indent}}}");
+            assert_eq!(shrunk("<a id=a>ab cd</a>", &css), width, "{indent}");
+        }
+    }
+
+    /// E151-M17: a block in it with its `min-width` and `max-width`.
+    #[test]
+    fn a_shrunk_box_holds_the_limits_of_a_block() {
+        for (css, width) in [
+            ("", 50.0),
+            ("b{min-width:90px}", 100.0),
+            ("b{min-width:90px;box-sizing:border-box}", 90.0),
+            ("b{max-width:30px}", 40.0),
+            ("b{max-width:30px;display:inline-block}", 40.0),
+            ("b{max-width:30px} p{display:flex;flex-direction:column;align-items:center}", 40.0),
+        ] {
+            let css = format!("b{{display:block;padding:5px}} {css}");
+            assert_eq!(shrunk("<p id=a><b>ab cd ef</b></p>", &css), width, "{css}");
+        }
+    }
+
+    /// E151-M2: an item that starts with `<details>` has its number beside the
+    /// triangle; a number of the `<summary>` is that of the item.
+    #[test]
+    fn an_item_that_starts_with_details_has_a_number() {
+        let markers = |css: &str| {
+            let html = "<ol><li><details><summary>a</summary></details>\
+                        <li><details><summary>b</summary></details></ol>";
+            let (doc, t) = build(html, css);
+            let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+            let mut found = Vec::new();
+            root.walk(&mut |b| {
+                if b.kind == BoxKind::Marker {
+                    found.extend(b.text().map(str::to_string));
+                }
+            });
+            found
+        };
+        assert_eq!(markers(""), ["1.", "\u{25B6} ", "2.", "\u{25B6} "]);
+        let numbers = markers("summary{list-style:decimal inside}");
+        assert_eq!(numbers, ["1.", "1.\u{a0}", "2.", "2.\u{a0}"]);
+        // A block without a line before it does not take the marker.
+        let html = "<ul><li><div id=a><i></i><div></div></div><p id=b>x</p>\
+                    <li id=c><div></div></ul>";
+        let css = "p{margin:0;line-height:20px} div{line-height:20px}";
+        assert_eq!(heights(html, css, ["a", "b", "c"]), [0.0, 20.0, 20.0]);
+    }
+
+    /// The heights of the elements `ids`.
+    fn heights<const N: usize>(html: &str, css: &str, ids: [&str; N]) -> [f32; N] {
+        let (doc, t) = build(html, css);
+        let root = layout(&doc, &t, 400.0, &DefaultMeasurer, &NoImages);
+        let of = |id| box_for(&root, find_id(&doc, id)).unwrap().dimensions.border_box();
+        ids.map(|id| of(id).height)
+    }
+
+    /// E151-M8: a button with an icon alone stands on the line with its content's
+    /// bottom, and an `<svg>` in a flex box shrinks.
+    #[test]
+    fn icons_in_buttons_and_flex_boxes() {
+        let html = "<div id=d><button id=b><i></i></button></div>";
+        let css = "div{font-size:10px;line-height:10px} button{border:0;padding:8px}\
+                   i{display:block;height:32px} p{display:flex;width:12px} svg{overflow:clip}";
+        assert_eq!(heights(html, css, ["d", "b"]), [48.0, 48.0]);
+        let (doc, t) = build("<p><svg id=s width=16 height=16></svg></p>", css);
+        let root = layout(&doc, &t, 400.0, &DefaultMeasurer, &NoImages);
+        let svg = box_for(&root, find_id(&doc, "s")).unwrap();
+        assert_eq!(svg.dimensions.content.width, 12.0);
+        let html = "<b id=a><span><svg width=16 height=16></svg></span></b>";
+        assert_eq!(shrunk(html, "span{display:flex} #a{width:min-content}"), 16.0);
+    }
+
+    /// E151-M14: a clearfix (`display: table`) is below floats that fill the row.
+    #[test]
+    fn a_table_that_clears_is_below_full_width_floats() {
+        let html = "<div id=a><i></i><b></b><u></u></div>";
+        let css = "div{width:150px} i,b{float:left} i{width:100px;height:200px}\
+                   b{width:50px;height:100px} u{display:table;clear:both}";
+        assert_eq!(heights(html, css, ["a"]), [200.0]);
+    }
+
+    /// E151-M15: without a doctype, boxes with no text of their own on a line take no
+    /// room there: small text or an image alone is as high as it is.
+    #[test]
+    fn lines_without_a_doctype_hold_what_is_on_them() {
+        let canvas = "<canvas width=9 height=9></canvas>";
+        let html = format!(
+            "<div id=a><b><small>x</small></b></div><div id=b>{canvas}</div>\
+             <div id=c>x<br><small>x</small></div><div id=d><br></div><div id=e>{canvas}<br></div>\
+             <div id=f>{canvas} {canvas}</div><div id=g>{canvas}<a> {canvas}</a></div>\
+             <ul><li id=h>{canvas}</ul><div id=i>{canvas} </div>"
+        );
+        let css = "body{font-size:20px;line-height:30px} small{font-size:10px} b{font-weight:400}\
+                   a{line-height:50px}";
+        let ids = ["a", "b", "c", "d", "e"];
+        assert_eq!(heights(&html, css, ids), [30.0, 9.0, 60.0, 30.0, 30.0]);
+        // A space between them is text, of the box it is in; a list item has a strut.
+        assert_eq!(heights(&html, css, ["f", "g", "h", "i"]), [30.0, 50.0, 30.0, 9.0]);
+        let standard = heights(&format!("<!DOCTYPE html>{html}"), css, ids);
+        assert!(standard[0] > 30.0 && standard[1] > 29.0 && standard[2] > 60.0, "{standard:?}");
+    }
+
+    /// E151-M18: a fieldset in a grid or flex container is as high as its legend and
+    /// content, and so is the container.
+    #[test]
+    fn a_fieldset_in_a_container_has_room_for_its_legend() {
+        let html = "<div id=a><fieldset id=f><legend>x</legend><p>y</p></fieldset></div>";
+        for css in ["display:grid", "display:flex", "display:flex;flex-direction:column"] {
+            let css = format!(
+                "div{{{css};line-height:20px}} fieldset,legend,p{{margin:0;padding:0;border:0}}"
+            );
+            assert_eq!(heights(html, &css, ["a", "f"]), [40.0, 40.0], "{css}");
         }
     }
 

@@ -91,7 +91,7 @@ const ALL: &[&str] = &[
 fn is_length(t: &str) -> bool {
     let t = t.to_ascii_lowercase();
     t.starts_with(|c: char| c.is_ascii_digit() || matches!(c, '.' | '-' | '+'))
-        || ["calc(", "min(", "max(", "clamp(", "var("].iter().any(|f| t.starts_with(f))
+        || ["calc(", "min(", "max(", "clamp(", "var(", "env("].iter().any(|f| t.starts_with(f))
 }
 
 fn is_color(t: &str) -> bool {
