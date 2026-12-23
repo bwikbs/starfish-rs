@@ -2865,7 +2865,7 @@ fn emit_text_control(
     // shortcut: a fixed highlight under the text (no `::selection`, the text
     // keeps its colour); use the pseudo style E101-M2 computes when wanted.
     for rect in selected {
-        let color = Rgba { r: 0xB4, g: 0xD5, b: 0xFE, a: 255 };
+        let color = crate::selection::highlight(style);
         out.push(PaintCmd::FillRect { rect, color, radius: [0.0; 4].into(), blend: BlendMode::Normal });
     }
     for (tx, ty, text) in runs {
@@ -5581,6 +5581,17 @@ pub(crate) fn svg_style_prop(style: Option<&str>, name: &str) -> Option<String> 
 /// E137-M1: the value `id` itself has for the SVG property `name`: of the
 /// cascade, else of its presentation attribute.
 fn svg_prop(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> Option<String> {
+    let value = svg_value(doc, styled, id, name)?;
+    // E149-M5: a system colour is that of the scheme.
+    let color = matches!(name, "fill" | "stroke") && styled.get(id).is_some_and(|s| s.dark);
+    let dark = || starfish_css::dark_system_color(&value.trim().to_ascii_lowercase());
+    Some(match color.then(dark).flatten() {
+        Some(c) => starfish_css::serialize_rgba(c),
+        None => value,
+    })
+}
+
+fn svg_value(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> Option<String> {
     if let Some(s) = styled.get(id) {
         if let Some(SvgValue::Text(v)) = s.svg_property(name) {
             return Some(v.clone());
@@ -9612,6 +9623,20 @@ mod tests {
         assert!(matches!(svg_shapes(&cmds)[..], [PaintCmd::SvgShape {
             fill: Some(SvgPaint::Color(f)), stroke: None, ..
         }] if *f == blue()), "{cmds:?}");
+    }
+
+    /// E149-M5: system colours in presentation attributes, on a shape and from its group.
+    #[test]
+    fn svg_attributes_follow_the_scheme() {
+        let page = "<html><body><svg width='50' height='40'><g stroke='CanvasText'>\
+             <rect width='9' height='9' fill='Canvas'/></g></svg></body></html>";
+        for (scheme, canvas, text) in [("light", 255, 0), ("dark", 18, 255)] {
+            let cmds = list(page, &format!(":root {{ color-scheme: {scheme} }}"));
+            let grey = |v| Rgba { r: v, g: v, b: v, a: 255 };
+            assert!(matches!(svg_shapes(&cmds)[..], [PaintCmd::SvgShape {
+                fill: Some(SvgPaint::Color(f)), stroke: Some(SvgPaint::Color(s)), ..
+            }] if (*f, *s) == (grey(canvas), grey(text))), "{scheme} {cmds:?}");
+        }
     }
 
     /// E137-M2: `<textPath>`: its `path`, a shape, the other side, several.
