@@ -18,6 +18,8 @@ pub use parser::{parse_media_query, register_layer};
 pub use parser::{absolute_urls, font_format_supported, font_tech_supported}; // E152-M1
 pub use parser::{font_descriptor, font_face, font_faces}; // E152-M3
 pub mod selector;
+mod tidy;
+pub use tidy::tidy_specified; // E156-M6
 pub mod tokenizer;
 
 pub use model::{

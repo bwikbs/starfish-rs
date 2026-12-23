@@ -1,7 +1,7 @@
 [
   {
     "kind": "testdriver",
-    "ms": 168,
+    "ms": 262,
     "outcome": "fail",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 178,
+    "ms": 284,
     "outcome": "fail",
     "subtests": [
       {
@@ -37,7 +37,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1415,
+    "ms": 1570,
     "outcome": "timeout",
     "subtests": [
       {
@@ -50,7 +50,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 193,
+    "ms": 213,
     "outcome": "pass",
     "subtests": [
       {
@@ -63,7 +63,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 158,
+    "ms": 233,
     "outcome": "pass",
     "subtests": [
       {
@@ -76,7 +76,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 158,
+    "ms": 287,
     "outcome": "pass",
     "subtests": [
       {
@@ -89,7 +89,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 172,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -102,7 +102,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 177,
+    "ms": 213,
     "outcome": "pass",
     "subtests": [
       {
@@ -115,7 +115,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 157,
+    "ms": 219,
     "outcome": "pass",
     "subtests": [
       {
@@ -128,7 +128,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 152,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {
@@ -141,7 +141,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 203,
+    "ms": 389,
     "outcome": "pass",
     "subtests": [
       {
@@ -154,7 +154,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 238,
+    "ms": 348,
     "outcome": "pass",
     "subtests": [
       {
@@ -232,7 +232,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 426,
+    "ms": 681,
     "outcome": "fail",
     "subtests": [
       {
@@ -390,7 +390,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 213,
+    "ms": 359,
     "outcome": "pass",
     "subtests": [
       {
@@ -418,7 +418,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 162,
+    "ms": 308,
     "outcome": "pass",
     "subtests": [
       {
@@ -436,7 +436,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 699,
+    "ms": 991,
     "outcome": "pass",
     "subtests": [
       {
@@ -579,7 +579,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 198,
+    "ms": 340,
     "outcome": "pass",
     "subtests": [
       {
@@ -592,7 +592,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 192,
+    "ms": 306,
     "outcome": "error",
     "subtests": [
       {
@@ -640,7 +640,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 157,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -653,7 +653,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 278,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -666,7 +666,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 278,
+    "ms": 261,
     "outcome": "fail",
     "subtests": [
       {
@@ -684,7 +684,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 259,
+    "ms": 208,
     "outcome": "fail",
     "subtests": [
       {
@@ -697,7 +697,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 177,
+    "ms": 274,
     "outcome": "fail",
     "subtests": [
       {
@@ -710,7 +710,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 824,
+    "ms": 1024,
     "outcome": "timeout",
     "subtests": [
       {
@@ -918,7 +918,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 475,
+    "ms": 691,
     "outcome": "pass",
     "subtests": [
       {
@@ -956,7 +956,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 152,
+    "ms": 203,
     "outcome": "pass",
     "subtests": [
       {
@@ -969,7 +969,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 162,
+    "ms": 203,
     "outcome": "pass",
     "subtests": [
       {
@@ -982,7 +982,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 213,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [
       {
@@ -1365,7 +1365,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 172,
+    "ms": 248,
     "outcome": "pass",
     "subtests": [
       {
@@ -1378,7 +1378,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 182,
+    "ms": 319,
     "outcome": "pass",
     "subtests": [
       {
@@ -1416,7 +1416,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1422,
+    "ms": 1603,
     "outcome": "timeout",
     "subtests": [
       {
@@ -1459,14 +1459,14 @@
   },
   {
     "kind": "testdriver",
-    "ms": 319,
+    "ms": 481,
     "outcome": "error",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/inert-focus-in-frames.html"
   },
   {
     "kind": "testdriver",
-    "ms": 177,
+    "ms": 304,
     "outcome": "pass",
     "subtests": [
       {
@@ -1479,7 +1479,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 258,
+    "ms": 248,
     "outcome": "pass",
     "subtests": [
       {
@@ -1492,7 +1492,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 192,
+    "ms": 303,
     "outcome": "pass",
     "subtests": [
       {
@@ -1505,7 +1505,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 208,
+    "ms": 234,
     "outcome": "pass",
     "subtests": [
       {
@@ -1588,7 +1588,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 187,
+    "ms": 285,
     "outcome": "fail",
     "subtests": [
       {
@@ -1606,7 +1606,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 197,
+    "ms": 318,
     "outcome": "pass",
     "subtests": [
       {
@@ -1619,7 +1619,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 172,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -1632,7 +1632,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 248,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -1655,7 +1655,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 253,
+    "ms": 297,
     "outcome": "pass",
     "subtests": [
       {
@@ -1668,7 +1668,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 177,
+    "ms": 223,
     "outcome": "pass",
     "subtests": [
       {
@@ -1681,7 +1681,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 172,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [
       {
@@ -1694,7 +1694,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 187,
+    "ms": 223,
     "outcome": "pass",
     "subtests": [
       {
@@ -1707,7 +1707,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 167,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -1720,7 +1720,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 202,
+    "ms": 234,
     "outcome": "pass",
     "subtests": [
       {
@@ -1733,7 +1733,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 759,
+    "ms": 831,
     "outcome": "fail",
     "subtests": [
       {
@@ -1747,9 +1747,9 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"Error: element click intercepted error\"",
+        "message": null,
         "name": "Clicking an SVG <a> link doesn't open <details>",
-        "pass": false
+        "pass": true
       },
       {
         "message": "promise_test: Unhandled rejection with value: object \"Error: element click intercepted error\"",
@@ -1911,14 +1911,14 @@
   },
   {
     "kind": "testdriver",
-    "ms": 20008,
+    "ms": 20010,
     "outcome": "timeout",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html"
   },
   {
     "kind": "testdriver",
-    "ms": 1473,
+    "ms": 1504,
     "outcome": "timeout",
     "subtests": [
       {

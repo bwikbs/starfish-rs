@@ -585,6 +585,7 @@ pub(crate) fn hits(
     frame: NodeId,
     (content, sp): (Rect, Space),
     hit: &mut Vec<(Rect, NodeId)>,
+    svgs: &mut Vec<(usize, Rect, NodeId)>,
     scrollers: &mut Vec<(Rect, NodeId)>,
 ) {
     let mut children = page.children.borrow_mut();
@@ -599,12 +600,25 @@ pub(crate) fn hits(
         scrollers.extend(sp.rect(content).map(|r| (r, frame)));
     }
     let mut handles = page.handles.borrow_mut();
+    for &(before, r, n) in &child.info.svgs {
+        let kept = child.info.hit[..before].iter().filter(|h| inner.rect(h.0).is_some()).count();
+        let id = handles.id(frame, n);
+        svgs.extend(inner.rect(r).map(|r| (hit.len() + kept, r, id)));
+    }
     let mut named = |list: &[(Rect, NodeId)], out: &mut Vec<(Rect, NodeId)>| {
         let placed = list.iter().filter_map(|&(r, n)| Some((inner.rect(r)?, n)));
         out.extend(placed.map(|(r, n)| (r, handles.id(frame, n))));
     };
     named(&child.info.hit, hit);
     named(&child.info.scrollers, scrollers);
+}
+
+/// E156-M3: the point `at` of `page` on the page of the frame `node` is in.
+pub(crate) fn page_point(page: &Page<'_>, node: NodeId, at: (f32, f32)) -> (f32, f32) {
+    let frame = node_of(page, node).map(|n| n.0);
+    let children = page.children.borrow();
+    let space = frame.and_then(|f| children.get(&f)?.space());
+    space.and_then(|s| s.back(at)).unwrap_or(at)
 }
 
 /// After the hit walk: the frames' links, and the caret of the frame that

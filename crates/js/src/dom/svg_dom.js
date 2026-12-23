@@ -1043,6 +1043,26 @@
     return new g.DOMPoint(p[0], p[1]);
   }
   methods(g.SVGGeometryElement.prototype, { getTotalLength, getPointAtLength });
+  // E156-M3: a shape is in the window where its box is, as an area of a CSS box.
+  const boundsOf = Object.getOwnPropertyDescriptor(g.Element.prototype, 'getBoundingClientRect').value;
+  const rectsOf = Object.getOwnPropertyDescriptor(g.Element.prototype, 'getClientRects').value;
+  const isShape = (e) => e.localName !== 'svg' || !!(e.parentElement && e.parentElement.closest('svg'));
+  function getBoundingClientRect() {
+    if (!isShape(this)) return boundsOf.call(this);
+    const b = this.isConnected && bboxOf(this);
+    return new g.DOMRect(...(b ? mapBox(ctm(this, true), b) : []));
+  }
+  function getClientRects() {
+    const list = rectsOf.call(this);
+    if (isShape(this) && this.isConnected && bboxOf(this)) list[0] = this.getBoundingClientRect();
+    return list;
+  }
+  methods(g.SVGGraphicsElement.prototype, { getBoundingClientRect, getClientRects });
+  // shortcut: no `getStartPositionOfChar()` and the like; add them when a page asks.
+  methods(g.SVGTextContentElement.prototype, {
+    getNumberOfChars() { return this.textContent.length; },
+    getComputedTextLength() { return (bboxOf(this) || [0, 0, 0, 0])[2]; },
+  });
 
   // --- E117-M4: animation elements ---
   const A = g.SVGAnimationElement;

@@ -35,6 +35,7 @@ mod selection; // E101-M2
 mod shape;
 mod smil; // E100-M3
 mod svg_filter; // E100-M1
+mod svg_hit; // E156-M3
 mod svg_path;
 mod textsel; // E101-M3
 mod sane; // E152-M2
@@ -693,6 +694,9 @@ pub struct PageInfo {
     /// ancestors) with its element, in paint order — the LAST entry
     /// containing a point is the topmost box under it (E77-M1, E82-M3).
     pub hit: Vec<(Rect, NodeId)>,
+    /// E156-M3: where the shapes of an `<svg>` are, and how many of `hit` are painted
+    /// before them: one that is hit ([`Page::shape_at`]) is over those.
+    pub svgs: Vec<(usize, Rect, NodeId)>,
     /// Scroll containers (`overflow: auto|scroll` boxes whose content
     /// overflows): page-space padding box + element, innermost last (E82).
     pub scrollers: Vec<(Rect, NodeId)>,
@@ -783,7 +787,9 @@ impl Space {
 struct HitWalk<'a> {
     styled: &'a StyledTree,
     doc: &'a Document,
+    fonts: &'a FontDb,
     hit: Vec<(Rect, NodeId)>,
+    svgs: Vec<(usize, Rect, NodeId)>,
     scrollers: Vec<(Rect, NodeId)>,
     /// Scrollable range (max scrollLeft, max scrollTop) per scroller.
     max: HashMap<NodeId, (f32, f32)>,
@@ -799,9 +805,14 @@ struct HitWalk<'a> {
 }
 
 /// E99-M5: (the `<iframe>` element, its content box and the space it is
-/// painted in, the hit list, the scrollers).
-type FrameHits<'a> =
-    &'a dyn Fn(NodeId, (Rect, Space), &mut Vec<(Rect, NodeId)>, &mut Vec<(Rect, NodeId)>);
+/// painted in, the hit list, the SVGs, the scrollers).
+type FrameHits<'a> = &'a dyn Fn(
+    NodeId,
+    (Rect, Space),
+    &mut Vec<(Rect, NodeId)>,
+    &mut Vec<(usize, Rect, NodeId)>,
+    &mut Vec<(Rect, NodeId)>,
+);
 
 impl<'b> order::Visit<'b> for HitWalk<'_> {
     fn open(&mut self, b: &'b LayoutBox, m: Option<Map>) {
@@ -836,7 +847,30 @@ impl<'b> order::Visit<'b> for HitWalk<'_> {
             self.hit.push((r, node));
             // E99-M5: then what the frame in an `<iframe>` box shows.
             if let (Some(frame), BoxKind::Embed) = (self.frames, b.kind()) {
-                frame(node, (b.dimensions.content, sp), &mut self.hit, &mut self.scrollers);
+                frame(node, (b.dimensions.content, sp), &mut self.hit, &mut self.svgs, &mut self.scrollers);
+            }
+        }
+        // E156-M3: its shapes are hit also where it is not.
+        if b.kind() == BoxKind::Svg && !self.doc.is_inert(node) {
+            const FAR: f32 = 100_000.0;
+            let c = b.dimensions.content;
+            let out = Rect { x: c.x - FAR, y: c.y - FAR, width: 2.0 * FAR, height: 2.0 * FAR };
+            let area = if b.overflow(self.styled).visible() { out } else { c };
+            self.svgs.extend(sp.rect(area).map(|r| (self.hit.len(), r, node)));
+        }
+        // E156-M2: the space between the parts of an inline element.
+        if b.kind() == BoxKind::LineBox {
+            let measurer = &font::FontMeasurer(self.fonts);
+            let area = starfish_layout::Dimensions::border_box;
+            let rects = starfish_layout::Rects { doc: self.doc, styled: self.styled, measurer, area, seen: false };
+            for (n, r) in rects.inlines(b) {
+                let style = self.styled.get(n);
+                let taken = style.is_some_and(|s| {
+                    s.pointer_events != PointerEvents::None && s.visibility == starfish_style::Visibility::Visible
+                });
+                if taken && !b.ellipsis_hidden && !self.doc.is_inert(n) {
+                    self.hit.extend(sp.rect(r).map(|r| (r, n)));
+                }
             }
         }
         // Element boxes only: line / anonymous boxes borrow their container's style.
@@ -853,6 +887,11 @@ impl<'b> order::Visit<'b> for HitWalk<'_> {
             }
         }
     }
+}
+
+#[cfg(feature = "js")]
+fn fonts_of(measurer: &dyn starfish_layout::TextMeasurer) -> Option<&FontDb> {
+    measurer.as_any()?.downcast_ref()
 }
 
 /// Tree pre-order of `root`'s subtree (`root` included).
@@ -1512,6 +1551,17 @@ impl<'a> Page<'a> {
             intervals: smil::intervals,
             events: smil::events,
         });
+        #[cfg(feature = "js")] // E156-M2: and what is over what
+        starfish_js::set_painting(starfish_js::Painting {
+            order: order::of,
+            shapes_at: |doc, styled, measurer, svg, content, at| match fonts_of(measurer) {
+                Some(fonts) => svg_hit::shapes_at(doc, styled, fonts, svg, content, at),
+                None => Vec::new(),
+            },
+            text_box: |doc, styled, measurer, id| {
+                display::svg_text_extent(doc, styled, fonts_of(measurer)?, id)
+            },
+        });
         #[cfg(feature = "js")] // E117-M4: and the geometry of shapes
         starfish_js::set_svg_geometry(starfish_js::SvgGeometry {
             bbox: smil::shape_bbox,
@@ -1932,6 +1982,39 @@ impl<'a> Page<'a> {
         let down = |&n: &NodeId| doc.first_child(n).filter(|&c| holds(c));
         let node = std::iter::successors(Some(over), down).last()?;
         Some(Position { node, offset: 0 })
+    }
+
+    /// E156-M3: the innermost node both are in, on one page; the document when a modal
+    /// dialog has all else inert.
+    pub fn common(&self, a: NodeId, b: NodeId) -> Option<NodeId> {
+        let (of_a, of_b) = (frames::node_of(self, a), frames::node_of(self, b));
+        if of_a.map(|n| n.0) != of_b.map(|n| n.0) {
+            return None;
+        }
+        if let Some((_, b)) = of_b {
+            return frames::peek_node(self, a, |p, a| p.common(a, b))?;
+        }
+        let up = |n| std::iter::successors(Some(n), |&n| self.doc.composed_parent(n));
+        let over: Vec<NodeId> = up(b).collect();
+        up(a).find(|n| over.contains(n))
+    }
+
+    /// E156-M4: whether a press on `node` leaves the selection as it is: on a control
+    /// that is no text, a picture, and what may not be selected.
+    pub fn keeps_selection(&self, node: NodeId) -> bool {
+        if let Some(found) = frames::peek(self, node, |p, n| p.keeps_selection(n)) {
+            return found;
+        }
+        let doc = &self.doc;
+        if starfish_dom::editing::editing_host(doc, node).is_some() {
+            return false;
+        }
+        let mut up = std::iter::successors(Some(node), |&n| doc.parent(n));
+        up.any(|n| match doc.tag_name(n) {
+            Some("button" | "select" | "img" | "canvas" | "video") => true,
+            Some("input") => self.text_control(n).is_none(),
+            _ => false,
+        }) || self.frame.borrow().as_ref().is_some_and(|f| !selection::selectable(&f.styled, doc, node))
     }
 
     /// E101-M1: where a caret at `position` is painted: a thin page-space
@@ -2559,6 +2642,11 @@ impl<'a> Page<'a> {
         match self.doc.tag_name(n) {
             Some("a" | "area") => has("href"),
             Some("button" | "input" | "select" | "textarea") => !has("disabled"),
+            // E156-M4: the summary of its details.
+            Some("summary") if !has("tabindex") => self.doc.parent(n).is_some_and(|d| {
+                let first = self.doc.children(d).into_iter().find(|&c| self.doc.tag_name(c) == Some("summary"));
+                self.doc.tag_name(d) == Some("details") && first == Some(n)
+            }),
             // E101-M4: an editing host takes the focus (and so the keys).
             Some(_) => {
                 has("tabindex") || starfish_dom::editing::editing_host(&self.doc, n) == Some(n)
@@ -3255,6 +3343,7 @@ impl<'a> Page<'a> {
                 || frames_animated, // E99-M2
             anchors: Vec::new(),
             hit: Vec::new(),
+            svgs: Vec::new(),
             scrollers: Vec::new(),
             caret: None,
         };
@@ -3270,7 +3359,7 @@ impl<'a> Page<'a> {
             let was = kept.info.take().expect("a paint-only frame has one");
             (info.links, info.anchors) = (was.links, was.anchors);
             info.askers = was.askers;
-            (info.hit, info.scrollers) = (was.hit, was.scrollers);
+            (info.hit, info.svgs, info.scrollers) = (was.hit, was.svgs, was.scrollers);
             let mut control = self.caret_box.take();
             if let Some((n, cb, sp, style)) = &mut control {
                 if let Some(now) = styled.get(*n) {
@@ -3289,12 +3378,12 @@ impl<'a> Page<'a> {
             hit.push((Rect { x: f32::MIN / 4.0, y: f32::MIN / 4.0, width: f32::MAX / 2.0, height: f32::MAX / 2.0 }, n));
         }
         // E99-M5: the frames' boxes go into the lists where they are painted.
-        let frame_hits = |n, at, hit: &mut Vec<_>, scrollers: &mut Vec<_>| {
-            frames::hits(self, n, at, hit, scrollers)
+        let frame_hits = |n, at, hit: &mut Vec<_>, svgs: &mut Vec<_>, scrollers: &mut Vec<_>| {
+            frames::hits(self, n, at, hit, svgs, scrollers)
         };
         let frames = framed.then_some(&frame_hits as FrameHits<'_>);
         let mut walk =
-            HitWalk { styled: &styled, doc, hit, scrollers, max, focus, control: None, frames, sp: Space::default(), outer: Vec::new() };
+            HitWalk { styled: &styled, doc, fonts, hit, svgs: Vec::new(), scrollers, max, focus, control: None, frames, sp: Space::default(), outer: Vec::new() };
         order::walk(&root, &styled, doc, &mut walk);
         let control = focus.zip(walk.control).and_then(|(n, (cb, sp))| {
             Some((n, cb, sp, styled.get(n)?.clone()))
@@ -3306,7 +3395,7 @@ impl<'a> Page<'a> {
         // The shell scrolls the page itself: the root is not a scroller.
         walk.scrollers.retain(|s| s.1 != root.style.node());
         walk.max.remove(&root.style.node());
-        (info.hit, info.scrollers) = (walk.hit, walk.scrollers);
+        (info.hit, info.svgs, info.scrollers) = (walk.hit, walk.svgs, walk.scrollers);
         self.scroll_max.replace(walk.max);
         collect_anchors(&root, doc, &mut Default::default(), &mut info.anchors);
         collect_links(&root, &styled, doc, base, &mut info.links);

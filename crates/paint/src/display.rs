@@ -3896,7 +3896,7 @@ pub(crate) fn emit_svg_at(
 /// Flatten the `<svg>` element `svg_id` of `doc` into `out` (E9-M1 §5.3), not
 /// clipped to `dest`: where in `out` it starts.
 #[allow(clippy::too_many_arguments)]
-fn paint_svg(
+pub(crate) fn paint_svg(
     doc: &Document,
     styled: &StyledTree,
     fonts: &FontDb,
@@ -3929,10 +3929,13 @@ fn clip_svg(out: &mut Vec<PaintCmd>, from: usize, rect: Rect, m: [f32; 6]) {
         && b.x + b.width <= to.x + to.width + e
         && b.y + b.height <= to.y + to.height + e;
     if !within {
-        let geom = SvgGeom::Rect { x: rect.x, y: rect.y, w: rect.width, h: rect.height, rx: 0.0, ry: 0.0 };
-        out.insert(from, PaintCmd::PushSvgClip { geoms: vec![(geom, m, SvgFillRule::NonZero)] });
+        out.insert(from, PaintCmd::PushSvgClip { geoms: vec![(rect_geom(rect), m, SvgFillRule::NonZero)] });
         out.push(PaintCmd::PopClip);
     }
+}
+
+fn rect_geom(r: Rect) -> SvgGeom {
+    SvgGeom::Rect { x: r.x, y: r.y, w: r.width, h: r.height, rx: 0.0, ry: 0.0 }
 }
 
 /// E108-M9: the children of the `<svg>` or `<symbol>` `id` in the viewport `rect`
@@ -3959,10 +3962,18 @@ fn walk_svg_viewport(
     let t = [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty];
     let child_ctx = ctx.inherit(doc, styled, id);
     let from = out.len();
-    for c in doc.children(id) {
-        walk_svg(doc, styled, fonts, images, c, t, &child_ctx, grads, depth, out);
-    }
-    if svg_overflow(doc, id).as_deref() != Some("visible") {
+    let clips = svg_overflow(doc, id).as_deref() != Some("visible");
+    let walk = || {
+        for c in doc.children(id) {
+            walk_svg(doc, styled, fonts, images, c, t, &child_ctx, grads, depth, out);
+        }
+    };
+    crate::svg_hit::within(walk, |a| {
+        if clips {
+            a.clip(&[(rect_geom(rect), eff, SvgFillRule::NonZero)]);
+        }
+    });
+    if clips {
         clip_svg(out, from, rect, eff);
     }
 }
@@ -4152,7 +4163,7 @@ fn walk_svg(
             svg_cmds_bounds(&cmds)
         };
         let shape = build_geom(doc, styled, id).map(|g| geom_bbox(&g));
-        let b = shape.or_else(bounds).unwrap_or_default();
+        let b = shape.or_else(|| crate::svg_hit::aside(bounds)).unwrap_or_default();
         ctx.boxes.borrow_mut().insert((id, size), b);
         b
     });
@@ -4161,7 +4172,8 @@ fn walk_svg(
     // themselves are defs (handled in the render-nothing arm) and are never their
     // own bracket targets. Filter wraps the mask layer (filter applies first, then
     // the mask multiplies — matching the CSS layer order).
-    if tag != "mask" && tag != "filter" && tag != "clipPath" {
+    // (E156-M3: what is hit is not what a mask or a filter makes of it.)
+    if tag != "mask" && tag != "filter" && tag != "clipPath" && !crate::svg_hit::collecting() {
         // E100-M2: the referenced `<filter>`; a lone blur keeps the E55-M3
         // blur layer, any other graph paints the element into `inner` first
         // (its bounding box places the filter region).
@@ -4345,6 +4357,10 @@ fn walk_svg_clipped(
     // `clipPath` itself is excluded so its own children are never clip targets.
     if tag != "clipPath" {
         if let Some(geoms) = svg_clip_geoms(doc, styled, id, eff) {
+            if crate::svg_hit::collecting() {
+                let walk = || walk_svg_unclipped(doc, styled, fonts, images, id, tag, eff, ctx, grads, depth, out);
+                return crate::svg_hit::within(walk, |a| a.clip(&geoms));
+            }
             out.push(PaintCmd::PushSvgClip { geoms });
             walk_svg_unclipped(doc, styled, fonts, images, id, tag, eff, ctx, grads, depth, out);
             out.push(PaintCmd::PopClip);
@@ -4394,7 +4410,21 @@ fn walk_svg_unclipped(
                 walk_svg(doc, styled, fonts, images, c, eff, &child_ctx, grads, depth, out);
             }
         }
-        "use" => walk_svg_use(doc, styled, fonts, images, id, eff, ctx, grads, depth, out), // E38-M1
+        "use" => {
+            let walk = || walk_svg_use(doc, styled, fonts, images, id, eff, ctx, grads, depth, out); // E38-M1
+            crate::svg_hit::within(walk, |a| a.of(id));
+        }
+        "image" | "text" if crate::svg_hit::collecting() => {
+            let size = |name| attr_f(doc, styled, id, name);
+            let image = || Rect { x: size("x"), y: size("y"), width: size("width"), height: size("height") };
+            let rect = if tag == "image" { Some(image()) } else { svg_text_box(doc, styled, fonts, id, ctx) };
+            // SVG 2 §16.5.1: all of a cell of text is hit when any of it would be.
+            let any = crate::svg_hit::takes(styled, id, (true, false));
+            let rule = (any.0 || any.1).then_some(SvgFillRule::NonZero);
+            if let Some(r) = rect {
+                crate::svg_hit::add(id, &rect_geom(r), eff, (rule, None));
+            }
+        }
         // E55-M1: <image href x y width height> blits a decoded raster (or an
         // already-parsed SVG file) into the local (x,y,w,h) rect, bracketed by the
         // element's effective SVG transform.
@@ -4410,8 +4440,11 @@ fn walk_svg_unclipped(
         "defs" | "symbol" | "pattern" | "clipPath" | "marker" | "mask" | "filter"
         | "linearGradient" | "radialGradient" | "stop" | "title" | "desc"
         | "metadata" => {}
-        "text" => emit_svg_text(doc, styled, fonts, id, eff, ctx, grads, out),
+        "text" => emit_svg_text(doc, styled, fonts, id, eff, ctx, grads, false, out),
         _ => {
+            if crate::svg_hit::collecting() {
+                return svg_shape_area(doc, styled, id, eff, ctx, grads);
+            }
             // E38-M2: a shape filled by a <pattern> tiles the pattern's children
             // across (clipped to) the shape's bbox; otherwise the normal path.
             let from = out.len();
@@ -4496,10 +4529,12 @@ fn walk_svg_use(
         all.open.push(target);
         let mut cmds = Vec::new();
         let node = doc.tag_name(target).filter(|t| !matches!(*t, "symbol" | "svg")).map(|_| target);
-        for n in node.map_or_else(|| doc.children(target), |n| vec![n]) {
-            // (+ 8: a long chain of these ends soon.)
-            walk_svg(doc, styled, fonts, images, n, inst_t, &all, grads, depth + 8, &mut cmds);
-        }
+        crate::svg_hit::aside(|| {
+            for n in node.map_or_else(|| doc.children(target), |n| vec![n]) {
+                // (+ 8: a long chain of these ends soon.)
+                walk_svg(doc, styled, fonts, images, n, inst_t, &all, grads, depth + 8, &mut cmds);
+            }
+        });
         let back = to_transform(use_t).invert();
         let bounds = svg_cmds_bounds(&cmds).zip(back);
         bounds.map_or(Rect::default(), |(b, t)| {
@@ -5109,6 +5144,68 @@ fn build_shape(
         stroke_style: p.stroke_style,
         bbox,
     })
+}
+
+/// E156-M3: where the shape `id` is hit.
+// shortcut: a `<pattern>` counts as no paint but for `fill` and `all`; have
+// `parse_svg_paint` say that there is one when a page clicks on such a shape.
+fn svg_shape_area(
+    doc: &Document,
+    styled: &StyledTree,
+    id: NodeId,
+    eff: [f32; 6],
+    ctx: &SvgCtx,
+    grads: &GradientRegistry,
+) {
+    let Some(geom) = build_geom(doc, styled, id) else { return };
+    let p = resolve_paints(doc, styled, id, eff, ctx, grads);
+    let line = matches!(geom, SvgGeom::Line { .. });
+    let (fill, stroke) = crate::svg_hit::takes(styled, id, (p.fill.is_some(), p.stroke.is_some()));
+    let stroked = || (crate::raster::svg_stroke(p.stroke_width, p.cap, p.join, &p.stroke_style), p.stroke_style.non_scaling);
+    let parts = ((fill && !line).then_some(p.fill_rule), (stroke && p.stroke_width > 0.0).then(stroked));
+    crate::svg_hit::add(id, &geom, eff, parts);
+}
+
+/// E156-M3: the box around the text of a `<text>`, or of an element in one, in its
+/// user space.
+// shortcut: along a `<textPath>` about where the glyphs are, unturned.
+fn svg_text_box(doc: &Document, styled: &StyledTree, fonts: &FontDb, id: NodeId, ctx: &SvgCtx) -> Option<Rect> {
+    let mut cmds = Vec::new();
+    // (Drawn or not.)
+    let ctx = SvgCtx { fill: None, ..ctx.clone() };
+    emit_svg_text(doc, styled, fonts, id, UNIT, &ctx, &GradientRegistry::default(), true, &mut cmds);
+    let runs = cmds.iter().filter_map(|c| match c {
+        PaintCmd::GlyphRun { origin, text, font_size, weight, style, family, ascent, .. } => {
+            let q = FontQuery {
+                family,
+                style: *style,
+                weight: *weight,
+                size: *font_size,
+                letter_spacing: 0.0,
+                word_spacing: 0.0,
+                features: &[],
+                kerning: FontKerning::Auto,
+                variations: &[],
+            };
+            let height = ascent + fonts.line_metrics(&q).descent;
+            Some(Rect { x: origin.0, y: origin.1, width: fonts.advance_width(text, &q), height })
+        }
+        _ => None,
+    });
+    runs.reduce(around)
+}
+
+/// E156-M3: [`svg_text_box`] for `getBBox`, and the length of its text.
+#[cfg(feature = "js")]
+pub(crate) fn svg_text_extent(doc: &Document, styled: &StyledTree, fonts: &FontDb, id: NodeId) -> Option<Rect> {
+    let ctx = doc.parent(id).map_or_else(SvgCtx::root, |p| SvgCtx::of(doc, styled, p));
+    svg_text_box(doc, styled, fonts, id, &ctx)
+}
+
+fn around(a: Rect, b: Rect) -> Rect {
+    let (x, y) = (a.x.min(b.x), a.y.min(b.y));
+    let (right, bottom) = ((a.x + a.width).max(b.x + b.width), (a.y + a.height).max(b.y + b.height));
+    Rect { x, y, width: right - x, height: bottom - y }
 }
 
 /// E55-M2: a marker placement on a shape: a user-space vertex and the angle an
@@ -5871,6 +5968,7 @@ fn emit_svg_text(
     eff: [f32; 6],
     ctx: &SvgCtx,
     grads: &GradientRegistry,
+    measure: bool, // E156-M3: whatever its paint is
     out: &mut Vec<PaintCmd>,
 ) {
     let font = svg_font(doc, styled, id, ctx, None);
@@ -5884,9 +5982,10 @@ fn emit_svg_text(
     let color = match parse_svg_paint(fill_v.as_deref(), Some(BLACK), current, grads) {
         Some(SvgPaint::Color(c)) => c,
         Some(SvgPaint::Gradient(g)) => g.stops.first().map(|s| s.color).unwrap_or(BLACK),
+        None if measure => BLACK,
         None => return, // fill:none → no glyphs
     };
-    if color.a == 0 {
+    if color.a == 0 && !measure {
         return;
     }
 

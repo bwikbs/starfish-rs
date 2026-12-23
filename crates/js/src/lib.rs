@@ -48,7 +48,7 @@ mod worker {
 #[cfg(feature = "canvas")] // E104-M5
 pub use dom::canvas::{set_canvas_rasterizer, CanvasRasterizer}; // E100-M5
 pub use dom::clipboard::{Clipboard, MemoryClipboard}; // E101-M3
-pub use dom::geometry::set_text_measurer; // E105-M3c
+pub use dom::geometry::{set_painting, set_text_measurer, Painting}; // E105-M3c, E156-M2
 pub use dom::resource::{set_image_sizer, ImageSizer}; // E108-M1
 pub use dom::{set_sheet_collector, SheetCollector}; // E108-M3
 pub use dom::{set_smil_sampler, SmilSampler}; // E117-M3

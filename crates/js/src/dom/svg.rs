@@ -274,7 +274,14 @@ fn with_geometry<R>(
 
 /// `bbox(element)`: `[x, y, width, height]`, or null.
 fn bbox(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    match with_geometry(args, ctx, |g, doc, id| (g.bbox)(doc, id))? {
+    let mut found = with_geometry(args, ctx, |g, doc, id| (g.bbox)(doc, id))?;
+    if found.is_none() {
+        let el = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+        let text = matches!(el.shared.borrow().tag_name(el.id), Some("text" | "tspan" | "textPath"));
+        let b = if text { super::geometry::svg_text_box(ctx, el.id)? } else { None };
+        found = b.map(|b| [b.x, b.y, b.width, b.height].map(f64::from));
+    }
+    match found {
         Some(b) => {
             Ok(boa_engine::object::builtins::JsArray::from_iter(b.map(JsValue::from), ctx).into())
         }

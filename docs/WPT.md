@@ -40,6 +40,23 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 156 — where the pointer is (2026-12-24, release, `--jobs 6`, three lists at a time)
+
+The 14 testdriver lists and 79 testharness lists of CSS, DOM, SVG, selection and events. Nothing that
+passed before fails now; 8,224 reftests that passed look the same.
+
+| List | Kind | Tests | Subtests |
+|---|---|---|---|
+| `css_css-flexbox` | testharness | 87 → 88 / 88 | 230 → 231 |
+| `css_css-sizing` | testharness | 26 → 26 / 30 | 101 → 105 |
+| `css_css21_dev_basic` | testharness | 35 → 37 / 37 | 43 → 49 |
+| `css_cssom-view` | testharness | 35 → 38 / 41 | 285 → 291 |
+| `css_scrolling` | testdriver | 5 → 6 / 89 | 16 → 17 |
+| `html_interactive-elements` | testdriver | 34 → 34 / 49 | 272 → 273 |
+| `pointerevents` | testdriver | 34 → 37 / 229 | 197 → 201 |
+| `selection` | testdriver | 12 → 13 / 26 | 102 → 103 |
+| `uievents` | testdriver | 25 → 27 / 52 | 114 → 116 |
+
 ## Epic 139–155 — every list (2026-12-23, release, `--jobs 6`, three lists at a time)
 
 All that came after Epic 144 (`docs/ROADMAP-epic139.md`, `-epic143.md`, `-epic145.md` to

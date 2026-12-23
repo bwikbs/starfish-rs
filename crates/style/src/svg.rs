@@ -207,7 +207,7 @@ impl ComputedStyle {
 
 /// The presentation attributes of the SVG element `el` as declarations: those
 /// with a `var()` (the painter takes the others from the document) and, E137-M5,
-/// `color` and `display`.
+/// `color`, `display`, `visibility`, `pointer-events` and `cursor`.
 // shortcut: a number a `var()` gives (`r="var(--r)"`, `--r: 48`) is no length,
 // as in browsers but for a document in quirks mode.
 pub(crate) fn attributes(doc: &Document, el: NodeId) -> Vec<(&str, Option<String>)> {
@@ -224,7 +224,8 @@ pub(crate) fn attributes(doc: &Document, el: NodeId) -> Vec<(&str, Option<String
     // Raw text spliced into CSS: refuse what could end the declaration.
     let safe = |v: &str| !v.contains([';', '{', '}', '!']);
     let takes = |a: &&Attr| match a.name.as_str() {
-        "color" | "display" => safe(&a.value),
+        // (E156-M3: the others say what the pointer finds.)
+        "color" | "display" | "visibility" | "pointer-events" | "cursor" => safe(&a.value),
         n => a.value.contains("var(") && safe(&a.value) && takes(n),
     };
     let attrs = e.attrs.iter().filter(takes);

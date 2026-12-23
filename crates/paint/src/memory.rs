@@ -30,6 +30,7 @@ fn list(cmds: &[PaintCmd]) -> usize {
 /// The hit, scroller, link and anchor lists of a frame.
 fn lists(info: &PageInfo) -> usize {
     (info.hit.capacity() + info.scrollers.capacity()) * size_of::<(Rect, NodeId)>()
+        + info.svgs.capacity() * size_of::<(usize, Rect, NodeId)>()
         + info.links.capacity() * size_of::<(Rect, Url)>()
         + info.links.iter().map(|l| l.1.as_str().len()).sum::<usize>()
         + info.anchors.capacity() * size_of::<(String, f32)>()

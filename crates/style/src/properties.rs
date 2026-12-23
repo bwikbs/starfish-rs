@@ -1477,15 +1477,21 @@ pub(crate) fn apply_declaration(
                 style.caret_color = Some(c);
             }
         }
-        // E51-M3: pointer-events — `none` makes the element non-targetable;
-        // `auto` (and any other keyword) folds to `Auto`. Parse-and-store only.
         "pointer-events" => {
-            if let Some(Component::Keyword(k)) = comps.iter().find(|c| matches!(c, Component::Keyword(_)))
-            {
-                style.pointer_events = if k.eq_ignore_ascii_case("none") {
-                    PointerEvents::None
-                } else {
-                    PointerEvents::Auto
+            if let [Component::Keyword(k)] = comps {
+                style.pointer_events = match k.to_ascii_lowercase().as_str() {
+                    "auto" => PointerEvents::Auto,
+                    "none" => PointerEvents::None,
+                    "bounding-box" => PointerEvents::BoundingBox,
+                    "visiblepainted" => PointerEvents::Visiblepainted,
+                    "visiblefill" => PointerEvents::Visiblefill,
+                    "visiblestroke" => PointerEvents::Visiblestroke,
+                    "visible" => PointerEvents::Visible,
+                    "painted" => PointerEvents::Painted,
+                    "fill" => PointerEvents::Fill,
+                    "stroke" => PointerEvents::Stroke,
+                    "all" => PointerEvents::All,
+                    _ => return false,
                 };
             }
         }

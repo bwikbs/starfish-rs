@@ -123,6 +123,24 @@ pub(crate) fn walk<'a, V: Visit<'a>>(
     Walk { styled, doc, v, clips, known, entered }.context(root, None);
 }
 
+/// E156-M2: the boxes in `root` in the order they are painted in.
+#[cfg(feature = "js")]
+pub(crate) fn of(root: &LayoutBox, styled: &StyledTree, doc: &Document) -> Vec<*const LayoutBox> {
+    struct Painted(Vec<*const LayoutBox>);
+    impl<'a> Visit<'a> for Painted {
+        fn open(&mut self, _: &'a LayoutBox, _: Option<Map>) {}
+        fn close(&mut self) {}
+        fn enter(&mut self, _: &'a LayoutBox) {}
+        fn leave(&mut self) {}
+        fn paint(&mut self, b: &'a LayoutBox) {
+            self.0.push(b);
+        }
+    }
+    let mut out = Painted(Vec::new());
+    walk(root, styled, doc, &mut out);
+    out.0
+}
+
 /// E148-M2: a box of its own element, which an anonymous box around it is not.
 fn is_element(b: &LayoutBox) -> bool {
     !matches!(b.style, BoxStyleRef::Anonymous(_))

@@ -71,7 +71,7 @@ pub(crate) fn install(ctx: &mut Context) {
 fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = ctx.eval(Source::from_bytes(SHIM))?;
     let shim = shim.as_callable().ok_or_else(|| type_err("view shim is not a function"))?;
-    let natives: [(&str, NativeFn); 19] = [
+    let natives: [(&str, NativeFn); 20] = [
         ("size", size),
         ("offset", offset),
         ("scrollWindow", scroll_window),
@@ -80,6 +80,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("box", box_of),
         ("boxes", boxes_of),
         ("rangeBoxes", range_boxes), // E151-M3
+        ("pointIn", point_in), // E156-M1
         ("elementsAt", elements_at),
         ("matches", matches),
         ("watch", watch),
@@ -309,6 +310,14 @@ fn range_boxes(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<Js
     let rects = geometry::range_boxes(ctx, (points.1, points.2))?;
     let rects: Vec<_> = rects.into_iter().map(|r| rect_array(r, ctx)).collect();
     Ok(JsArray::from_iter(rects, ctx).into())
+}
+
+/// `pointIn(element, x, y)`: that point of the window in the element, or null (E156-M1).
+fn point_in(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let id = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?.id;
+    let at = geometry::offset_in(ctx, id, (num(args, 1), num(args, 2)))?;
+    let Some(at) = at.filter(|p| p.0.is_finite() && p.1.is_finite()) else { return Ok(JsValue::null()) };
+    Ok(JsArray::from_iter([at.0, at.1].map(JsValue::from), ctx).into())
 }
 
 /// `elementsAt(x, y)`: the elements at a point of the window, the topmost

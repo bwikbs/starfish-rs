@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Epic 156: where the pointer is</title>
+<style>
+  body { font: 16px/1.5 sans-serif; margin: 16px; width: 640px }
+  svg { border: 1px solid silver; display: block }
+  circle { fill: teal } circle:hover { fill: crimson }
+  .veil { fill: gold; opacity: .4; pointer-events: none }
+</style>
+<h1>Where the pointer is</h1>
+<svg id="chart" width="400" height="160" viewBox="0 0 200 80">
+  <circle id="small" cx="40" cy="40" r="15" />
+  <circle id="big" cx="110" cy="40" r="30" />
+  <rect class="veil" x="100" y="10" width="80" height="60" />
+  <text id="label" x="150" y="45" font-size="10">label</text>
+</svg>
+<p id="out"></p>
+<p id="now">Move the pointer over the picture.</p>
+<script>
+  const at = (e) => { const b = e.getBoundingClientRect(); return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2).id; };
+  out.textContent = [small, big].map((c) => `${at(c)}: ${Math.round(c.getBoundingClientRect().width)}px`).join(', ')
+    + `, text ${label.getComputedTextLength() > 0 ? 'has' : 'has no'} length`;
+  chart.onmousemove = (e) => { now.textContent = `${e.target.id || e.target.localName} at ${e.offsetX}, ${e.offsetY}`; };
+</script>
+</html>

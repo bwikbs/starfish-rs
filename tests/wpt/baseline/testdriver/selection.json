@@ -1,7 +1,7 @@
 [
   {
     "kind": "testdriver",
-    "ms": 224,
+    "ms": 243,
     "outcome": "fail",
     "subtests": [
       {
@@ -19,7 +19,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 184,
+    "ms": 233,
     "outcome": "pass",
     "subtests": [
       {
@@ -32,7 +32,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 173,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -45,7 +45,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 184,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -58,20 +58,20 @@
   },
   {
     "kind": "testdriver",
-    "ms": 173,
-    "outcome": "fail",
+    "ms": 273,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_true: Dragging a canvas shouldn't generate a non-collapsed selection expected true got false",
+        "message": null,
         "name": "Dragging on a text-selectable canvas should not select it",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/selection/canvas-drag.html"
   },
   {
     "kind": "testdriver",
-    "ms": 162,
+    "ms": 305,
     "outcome": "fail",
     "subtests": [
       {
@@ -134,7 +134,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 192,
+    "ms": 242,
     "outcome": "fail",
     "subtests": [
       {
@@ -217,7 +217,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 192,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -240,7 +240,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 182,
+    "ms": 220,
     "outcome": "pass",
     "subtests": [
       {
@@ -253,7 +253,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 157,
+    "ms": 256,
     "outcome": "pass",
     "subtests": [
       {
@@ -266,7 +266,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 172,
+    "ms": 264,
     "outcome": "fail",
     "subtests": [
       {
@@ -289,7 +289,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 213,
+    "ms": 264,
     "outcome": "fail",
     "subtests": [
       {
@@ -302,7 +302,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 618,
+    "ms": 699,
     "outcome": "pass",
     "subtests": [
       {
@@ -325,7 +325,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 451,
+    "ms": 546,
     "outcome": "fail",
     "subtests": [
       {
@@ -343,7 +343,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 309,
+    "ms": 400,
     "outcome": "fail",
     "subtests": [
       {
@@ -356,7 +356,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 177,
+    "ms": 248,
     "outcome": "fail",
     "subtests": [
       {
@@ -384,7 +384,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 162,
+    "ms": 299,
     "outcome": "fail",
     "subtests": [
       {
@@ -422,7 +422,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 233,
+    "ms": 298,
     "outcome": "fail",
     "subtests": [
       {
@@ -580,7 +580,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 309,
+    "ms": 365,
     "outcome": "fail",
     "subtests": [
       {
@@ -738,7 +738,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 228,
+    "ms": 237,
     "outcome": "pass",
     "subtests": [
       {
@@ -751,7 +751,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1454,
+    "ms": 1520,
     "outcome": "timeout",
     "subtests": [
       {
@@ -769,7 +769,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 172,
+    "ms": 270,
     "outcome": "fail",
     "subtests": [
       {
@@ -782,7 +782,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 167,
+    "ms": 223,
     "outcome": "pass",
     "subtests": [
       {
@@ -805,7 +805,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 177,
+    "ms": 248,
     "outcome": "pass",
     "subtests": [
       {
@@ -828,7 +828,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 243,
+    "ms": 272,
     "outcome": "pass",
     "subtests": [
       {
@@ -851,7 +851,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 491,
+    "ms": 572,
     "outcome": "pass",
     "subtests": [
       {
