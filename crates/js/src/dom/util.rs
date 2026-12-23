@@ -362,11 +362,16 @@ fn controller_abort(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
     event::set_target(&ev, signal_val.clone(), ctx); // E107-M4
     let _ = ev.set(js_string!("__sf_current"), signal_val.clone(), false, ctx);
     for cb in snapshot {
-        let _ = cb.call(&signal_val, &[ev.clone().into()], ctx);
+        // E150-M6: a throw is reported, as at any other event.
+        if let Err(e) = cb.call(&signal_val, &[ev.clone().into()], ctx) {
+            event::record_throw(&e, ctx);
+        }
     }
     // E98-M5: then the `onabort` handler property.
     if let Some(f) = signal.get(js_string!("onabort"), ctx)?.as_callable() {
-        let _ = f.call(&signal_val, &[ev.into()], ctx);
+        if let Err(e) = f.call(&signal_val, &[ev.into()], ctx) {
+            event::record_throw(&e, ctx);
+        }
     }
     Ok(JsValue::undefined())
 }

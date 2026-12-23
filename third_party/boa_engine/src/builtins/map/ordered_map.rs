@@ -34,11 +34,16 @@ impl Equivalent<MapKey> for JsValue {
 }
 
 /// A structure wrapping `indexmap::IndexMap`.
-#[derive(Clone, Finalize, JsData)]
+#[derive(Finalize, JsData)]
 pub struct OrderedMap<V> {
     map: IndexMap<MapKey, Option<V>>,
     lock: u32,
     empty_count: usize,
+    // starfish: see `first_index`.
+    first: usize,
+    // starfish: how many entries were cleared away while an iterator may have been past
+    // them: the index of the first one that is still there.
+    offset: usize,
 }
 
 unsafe impl<V: Trace> Trace for OrderedMap<V> {
@@ -72,6 +77,8 @@ impl<V> OrderedMap<V> {
             map: IndexMap::new(),
             lock: 0,
             empty_count: 0,
+            first: 0,
+            offset: 0,
         }
     }
 
@@ -82,6 +89,8 @@ impl<V> OrderedMap<V> {
             map: IndexMap::with_capacity(capacity),
             lock: 0,
             empty_count: 0,
+            first: 0,
+            offset: 0,
         }
     }
 
@@ -90,7 +99,7 @@ impl<V> OrderedMap<V> {
     /// Computes in **O(1)** time.
     #[must_use]
     pub fn full_len(&self) -> usize {
-        self.map.len()
+        self.offset + self.map.len()
     }
 
     /// Gets the number of key-value pairs in the map, not including empty values.
@@ -126,20 +135,17 @@ impl<V> OrderedMap<V> {
     /// Remove the key-value pair equivalent to `key` and return
     /// its value.
     ///
-    /// Like `Vec::remove`, the pair is removed by shifting all of the
-    /// elements that follow it, preserving their relative order.
-    /// **This perturbs the index of all of those elements!**
-    ///
     /// Return `None` if `key` is not in map.
     ///
-    /// Computes in **O(n)** time (average).
+    /// Computes in **O(1)** time (amortized average).
     pub fn remove(&mut self, key: &JsValue) -> Option<V> {
-        if self.lock == 0 {
-            self.map.shift_remove(key).flatten()
-        } else if self.map.contains_key(key) {
+        // starfish: an empty entry in its place, see `emptied`.
+        if self.map.contains_key(key) {
             self.map.insert(MapKey::Empty(self.empty_count), None);
             self.empty_count += 1;
-            self.map.swap_remove(key).flatten()
+            let value = self.map.swap_remove(key).flatten();
+            self.emptied();
+            value
         } else {
             None
         }
@@ -148,9 +154,14 @@ impl<V> OrderedMap<V> {
     /// Removes all elements from the map and resets the counter of
     /// empty entries.
     pub fn clear(&mut self) {
+        // starfish: an iterator that is past some entries sees what is added from now on.
+        if self.lock > 0 {
+            self.offset += self.map.len();
+        }
         self.map.clear();
         self.map.shrink_to_fit();
         self.empty_count = 0;
+        self.first = 0;
     }
 
     /// Return a reference to the value stored for `key`, if it is present,
@@ -168,6 +179,7 @@ impl<V> OrderedMap<V> {
     /// Computes in O(1) time.
     #[must_use]
     pub fn get_index(&self, index: usize) -> Option<(&JsValue, &V)> {
+        let index = index.checked_sub(self.offset)?;
         if let (MapKey::Key(key), Some(value)) = self.map.get_index(index)? {
             Some((key, value))
         } else {
@@ -194,6 +206,31 @@ impl<V> OrderedMap<V> {
         self.map.contains_key(key)
     }
 
+    /// starfish: the index of the first entry that is not empty, or `full_len`.
+    pub(crate) fn first_index(&self) -> usize {
+        self.offset + self.first
+    }
+
+    /// starfish: an entry was made empty. All are moved up only when as many are empty
+    /// as not (and no iterator looks at the indexes), or each removal would take a time
+    /// that grows with the size.
+    fn emptied(&mut self) {
+        while matches!(self.map.get_index(self.first), Some((MapKey::Empty(_), _))) {
+            self.first += 1;
+        }
+        self.compact();
+    }
+
+    fn compact(&mut self) {
+        /// So few do not matter.
+        const FEW: usize = 32;
+        if self.lock == 0 && self.empty_count > FEW.max(self.len()) {
+            self.map.retain(|k, _| matches!(k, MapKey::Key(_)));
+            self.empty_count = 0;
+            self.first = 0;
+        }
+    }
+
     /// Increases the lock counter.
     ///
     /// This allows objects to be removed from the map during iteration without affecting the indexes until the iteration has completed.
@@ -201,13 +238,13 @@ impl<V> OrderedMap<V> {
         self.lock += 1;
     }
 
-    /// Decreases the lock counter and, if 0, removes all empty entries.
+    /// Decreases the lock counter and, if 0, may remove the empty entries.
     pub(crate) fn unlock(&mut self) {
         self.lock -= 1;
         if self.lock == 0 {
-            self.map.retain(|k, _| matches!(k, MapKey::Key(_)));
-            self.empty_count = 0;
+            self.offset = 0;
         }
+        self.compact(); // starfish
     }
 }
 

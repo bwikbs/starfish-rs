@@ -49,7 +49,9 @@
       return true;
     },
     supports(t) {
-      const known = { rel: ['stylesheet', 'icon', 'noopener', 'noreferrer', 'opener'] }[this[ATTR]];
+      const known = {
+        rel: ['stylesheet', 'icon', 'modulepreload', 'noopener', 'noreferrer', 'opener'],
+      }[this[ATTR]];
       if (!known || this[ATTR] === 'class') throw new TypeError('This DOMTokenList has no supported tokens.');
       return known.includes(String(t).toLowerCase());
     },
@@ -225,6 +227,17 @@
   // `async` is on for a script made by `createElement` until it is set.
   // shortcut: such a script answers `false`; it loads the same either way.
   accessor(g.HTMLScriptElement.prototype, 'async', ...kinds.bool('async'));
+  // E147-M3
+  define(g.HTMLScriptElement, 'supports', {
+    value: function supports(type) {
+      if (!arguments.length) {
+        throw new TypeError("Failed to execute 'supports' on 'HTMLScriptElement': 1 argument "
+          + 'required, but only 0 present.');
+      }
+      return ['classic', 'module', 'importmap'].includes(String(type));
+    },
+    writable: true, enumerable: true, configurable: true,
+  });
   // From the page's corner, without transforms.
   const fromPage = (el, side) => {
     let v = el['offset' + side];
@@ -293,37 +306,76 @@
   // --- Live collections (DOM §4.2.10) ---
   const index = (k) =>
     (typeof k === 'string' && String(k >>> 0) === k && k !== '4294967295' ? k >>> 0 : -1);
-  const nameOf = (list, k) => (k === '' ? null : list.find((e) => e.id === k || getAttribute.call(e, 'name') === k) || null);
-  const lists = new WeakMap();
-  const items = (c) => lists.get(c)();
-  methods(g.HTMLCollection.prototype, {
-    item(i) { return items(this)[i >>> 0] || null; },
-    namedItem(k) { return nameOf(items(this), String(k)); },
-  });
-  accessor(g.HTMLCollection.prototype, 'length', function () { return items(this).length; });
-  define(g.HTMLCollection.prototype, Symbol.iterator, { value: function () { return items(this)[Symbol.iterator](); }, writable: true, configurable: true });
-  // `list()` gives the elements now.
-  const collection = (list, iface) => {
-    const byName = !/NodeList$/.test(iface); // E143-M1: a NodeList has no names
-    const get = (t, k) => {
-      const i = index(k);
-      if (i >= 0) return list()[i];
-      return byName && typeof k === 'string' && !(k in t) ? nameOf(list(), k)
-        || undefined : undefined;
-    };
-    const c = new Proxy(Object.create(g[iface || 'HTMLCollection'].prototype), {
-      get(t, k, r) { const e = get(t, k); return e === undefined ? Reflect.get(t, k, r) : e; },
-      has(t, k) { return get(t, k) !== undefined || k in t; },
-      ownKeys(t) { return [...list().keys()].map(String).concat(Reflect.ownKeys(t)); },
-      getOwnPropertyDescriptor(t, k) {
-        const e = get(t, k);
-        return e === undefined ? Reflect.getOwnPropertyDescriptor(t, k) : { value: e, enumerable: index(k) >= 0, configurable: true, writable: false };
-      },
-      set(t, k, v, r) { return index(k) < 0 && Reflect.set(t, k, v, r); },
-    });
-    lists.set(c, list);
+  // E146-M8: a list is a proxy the engine makes (`live.rs`), whose handler this is.
+  // `SETTERS`: by target, what an index is set with, if it can be.
+  const SETTERS = new WeakMap(), { items } = native;
+  const named = (t, k) => (typeof k === 'string' ? native.namedItem(t, k) : undefined);
+  native.lists({
+    get: native.listGet,
+    has: native.listHas,
+    ownKeys(t) {
+      const all = items(t), keys = new Set(all.keys());
+      const out = new Set([...keys].map(String));
+      for (const e of all) {
+        for (const k of [e.id, getAttribute.call(e, 'name')]) {
+          if (k && named(t, k) === e) out.add(k);
+        }
+      }
+      for (const k of Reflect.ownKeys(t)) out.add(k);
+      return [...out];
+    },
+    getOwnPropertyDescriptor(t, k) {
+      const i = index(k), own = i < 0 ? Reflect.getOwnPropertyDescriptor(t, k) : undefined;
+      if (own) return own;
+      const value = i >= 0 ? items(t)[i] : k in t ? undefined : named(t, k);
+      const writable = SETTERS.has(t) && i >= 0;
+      return value && { value, enumerable: i >= 0, configurable: true, writable };
+    },
+    set(t, k, v, r) {
+      if (index(k) < 0) return Reflect.set(t, k, v, r);
+      const set = SETTERS.get(t);
+      if (set) set(index(k), v);
+      return !!set;
+    },
+    defineProperty(t, k, d) {
+      if (index(k) >= 0) {
+        const set = SETTERS.get(t);
+        if (set && 'value' in d) set(index(k), d.value);
+        return !!set && 'value' in d;
+      }
+      return (k in t || !named(t, k)) && Reflect.defineProperty(t, k, d);
+    },
+    deleteProperty(t, k) {
+      if (index(k) >= 0) return index(k) >= native.listLength(t);
+      return (k in t || !named(t, k)) && Reflect.deleteProperty(t, k);
+    },
+    preventExtensions() { return false; },
+  }, Reflect.get);
+  // A live list of what `list()` gives: the same array while it is the same.
+  // `set(i, v)`: its indexed setter; `byName(k)`: see `list` in `live.rs`.
+  const collection = (list, iface, set, byName) => {
+    const c = native.list(list, iface || 'HTMLCollection', byName);
+    if (set) SETTERS.set(native.listTarget(c), set);
     return c;
   };
+  const need = (args, v) => {
+    if (!args.length) throw new TypeError('1 argument required, but only 0 present.');
+    return v;
+  };
+  methods(g.HTMLCollection.prototype, {
+    item(i) { return need(arguments, native.item(this, i)); },
+    namedItem(k) { return need(arguments, native.namedItem(this, String(k)) || null); },
+  });
+  const ARRAY = g.Array.prototype;
+  for (const P of [g.HTMLCollection.prototype, g.NodeList.prototype]) {
+    accessor(P, 'length', function () { return native.listLength(this); });
+    define(P, Symbol.iterator, { value: ARRAY.values, writable: true, configurable: true });
+  }
+  // E143-M1: NodeList (DOM §4.2.10.1).
+  const { entries, keys, values, forEach } = ARRAY;
+  methods(g.NodeList.prototype, {
+    item: g.HTMLCollection.prototype.item, entries, keys, values, forEach,
+  });
   // Window named properties (HTML §7.2.2.3): an unresolved global names the
   // elements with that id, or the `embed`, `form`, `img` and `object`s of that
   // name, below `window`'s own properties. (Frames: `frames.js`.)
@@ -347,17 +399,6 @@
     defineProperty() { return false; },
     deleteProperty(t, k) { return Reflect.has(t, k) || namedObject(k) === undefined; },
   }));
-  // E143-M1: NodeList (DOM §4.2.10.1).
-  methods(g.NodeList.prototype, {
-    item(i) { return items(this)[i >>> 0] || null; },
-    entries() { return items(this).entries(); },
-    keys() { return items(this).keys(); },
-    values() { return items(this).values(); },
-    forEach(f, self) { items(this).forEach((e, i) => f.call(self, e, i, this)); },
-  });
-  accessor(g.NodeList.prototype, 'length', function () { return items(this).length; });
-  define(g.NodeList.prototype, Symbol.iterator,
-    { value: g.NodeList.prototype.values, writable: true, configurable: true });
   // `read()`, run again only when the document of `root` has changed since.
   // E146-M2: `version`: a number that changes when what it reads may.
   const cached = (root, read, version = () => native.version(root)) => {
@@ -374,13 +415,17 @@
     accessor(g[iface].prototype, name, function () {
       // E146-M4: read again only when the document has changed.
       if (!this[own]) {
-        define(this, own, { value: collection(cached(this, () => list(this)), kind) });
+        // (A name may stand for several controls of a form.)
+        const byName = kind === 'HTMLFormControlsCollection'
+          ? (k) => controls(this, () => items(this[own]), k) : undefined;
+        const value = collection(cached(this, () => list(this)), kind, undefined, byName);
+        define(this, own, { value });
       }
       return this[own];
     });
   };
   const { kids } = native; // E146-M4
-  const within = (e, sel) => [...e.querySelectorAll(sel)];
+  const within = (e, sel) => items(e.querySelectorAll(sel));
   // --- Web Storage (HTML §12.2), E124-M1 ---
   {
     const KEY = Symbol.for('starfish.storage');
@@ -904,7 +949,7 @@
   });
   methods(g.HTMLSelectElement.prototype, {
     item(i) { return this.options[i >>> 0] || null; },
-    namedItem(k) { return nameOf([...this.options], String(k)); },
+    namedItem(k) { return this.options.namedItem(k); },
     add(e, before) {
       const at = typeof before === 'number' ? this.options[before] : before;
       (at ? at.parentNode : this).insertBefore(e, at || null);
@@ -944,7 +989,8 @@
     });
   };
   single('caption', 'caption', (t, e) => t.insertBefore(e, t.firstChild));
-  single('tHead', 'thead', (t, e) => t.insertBefore(e, [...t.children].find((c) => !['caption', 'colgroup'].includes(c.localName) && c !== e) || null));
+  single('tHead', 'thead', (t, e) => t.insertBefore(e, items(t.children).find(
+    (c) => !['caption', 'colgroup'].includes(c.localName) && c !== e) || null));
   single('tFoot', 'tfoot', (t, e) => t.appendChild(e));
   const range = () => new g.DOMException('The index is out of range.', 'IndexSizeError');
   const insertAt = (list, i, parent, tag) => {
@@ -1130,7 +1176,7 @@
   // shortcut: a link followed this way opens no new window and no
   // `download`; route those through the embedder when a page needs them.
   const parentOf = (e) => e.parentNode && e.parentNode.nodeType === 11 && e.parentNode.host ? e.parentNode.host : e.parentNode;
-  const summaryOf = (d) => [...d.children].find((c) => c.localName === 'summary');
+  const summaryOf = (d) => items(d.children).find((c) => c.localName === 'summary');
   const CHOICE = /^(checkbox|radio)$/, SUBMIT = /^(submit|image)$/;
   const activates = (e) => {
     if (!(e instanceof g.HTMLElement)) return false;
@@ -1384,9 +1430,8 @@
   define(g.HTMLFormElement.prototype, Symbol.iterator,
     { value: function () { return items(this.elements)[Symbol.iterator](); }, writable: true,
       configurable: true });
-  const elementsNamed = g.HTMLFormControlsCollection.prototype;
-  methods(elementsNamed,
-    { namedItem(k) { return controls(this, () => items(this), String(k)) || null; } });
+  methods(g.HTMLFormControlsCollection.prototype,
+    { namedItem(k) { return need(arguments, native.namedItem(this, String(k)) || null); } });
   below('HTMLSelectElement', (s, k) => (index(k) >= 0 ? s.options[k] : undefined),
     (s, k, v) => index(k) >= 0 && ((s.options[k] = v), true));
   define(g.HTMLSelectElement.prototype, Symbol.iterator, {
@@ -1473,11 +1518,29 @@
 
   // --- Iteration of the Rust-side pair lists ---
   const Params = g.URLSearchParams.prototype;
-  const pairs = (p) => { const out = []; p.forEach((v, k) => out.push([k, v])); return out; };
+  // E147-M7: an iterator goes over the pairs as they are when it comes to them.
+  const Pairs = Object.setPrototypeOf({
+    next() {
+      const pair = this[PAIRS] && native.param(this[PAIRS], this[AT]++);
+      if (!pair) return this[PAIRS] = null, { value: undefined, done: true };
+      return { value: this[PICK] === undefined ? pair : pair[this[PICK]], done: false };
+    },
+  }, Object.getPrototypeOf(Object.getPrototypeOf([].values())));
+  define(Pairs, Symbol.toStringTag, { value: 'URLSearchParams Iterator', configurable: true });
+  const PAIRS = Symbol('pairs'), AT = Symbol('at'), PICK = Symbol('pick');
+  const over = (params, pick) => {
+    native.param(params, 0); // throws for anything else
+    return Object.create(Pairs, {
+      [PAIRS]: { value: params, writable: true },
+      [AT]: { value: 0, writable: true },
+      [PICK]: { value: pick },
+    });
+  };
   methods(Params, {
-    entries() { return pairs(this).values(); },
-    keys() { return pairs(this).map((p) => p[0]).values(); },
-    values() { return pairs(this).map((p) => p[1]).values(); },
+    entries() { return over(this); },
+    keys() { return over(this, 0); },
+    values() { return over(this, 1); },
   });
   define(Params, Symbol.iterator, { value: Params.entries, writable: true, configurable: true });
+  return { collection, cached, index }; // for `options.js`
 })

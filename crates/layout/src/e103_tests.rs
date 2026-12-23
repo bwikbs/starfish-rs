@@ -364,8 +364,9 @@ fn a_first_letter_and_a_ruby_are_built_whole() {
     // (E146-M7: and a list, whose later items count those put in before them.)
     let html = "<body><div class=fl><p>one</p></div>\
         <div>x <ruby>b<rt>r</rt>c<rt>s</rt></ruby></div>\
-        <ol><li>1</li><section><div><li>2</li></div></section><li>3</li></ol>";
-    for (tag, new) in [("p", "span"), ("rt", "div"), ("section", "li")] {
+        <ol><li>1</li><section><div><li>2</li></div></section><li>3</li></ol>\
+        <main style='list-style-type: decimal'><nav><b>x</b></nav><li>2</li></main>";
+    for (tag, new) in [("p", "span"), ("rt", "div"), ("section", "li"), ("nav", "li")] {
         let mut doc = parse(html);
         let styled = style_tree(&doc, &sheets);
         let root_el = root_element(&doc).unwrap();

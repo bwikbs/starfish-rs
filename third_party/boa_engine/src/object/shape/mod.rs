@@ -14,7 +14,7 @@ use std::fmt::Debug;
 
 use boa_gc::{Finalize, Trace};
 
-use crate::property::PropertyKey;
+use crate::{JsValue, property::PropertyKey};
 
 use self::{
     shared_shape::{TransitionKey, WeakSharedShape},
@@ -148,16 +148,32 @@ impl Shape {
     /// Remove a property property from the [`Shape`] returning the new transitioned [`Shape`].
     ///
     /// NOTE: This assumes that there already is a property with the given key!
-    pub(crate) fn remove_property_transition(&self, key: &PropertyKey) -> Self {
+    // starfish: and its value from `storage`, for `UniqueShape::remove_property`.
+    pub(crate) fn remove_property_transition(
+        &self,
+        key: &PropertyKey,
+        slot: Slot,
+        storage: &mut Vec<JsValue>,
+    ) -> Self {
+        /// starfish: with more properties, going back through the transitions and forth
+        /// again for each `delete` is slow: the object is used as a dictionary.
+        const DICTIONARY: u32 = 16;
         match &self.inner {
+            Inner::Shared(shape) if shape.property_count() > DICTIONARY => {
+                shape.to_unique().remove_property(key, storage).into()
+            }
             Inner::Shared(shape) => {
+                // shift all elements when removing.
+                let at = slot.index as usize;
+                storage.drain(at..at + slot.attributes.width() as usize);
+
                 let shape = shape.remove_property_transition(key);
                 if shape.transition_count() >= Self::TRANSITION_COUNT_MAX {
                     return shape.to_unique().into();
                 }
                 shape.into()
             }
-            Inner::Unique(shape) => shape.remove_property_transition(key).into(),
+            Inner::Unique(shape) => shape.remove_property(key, storage).into(),
         }
     }
 

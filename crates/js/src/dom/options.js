@@ -8,12 +8,10 @@
 // and the select's `length` setter, `add`, `remove`, `item`, `namedItem` and
 // indexed setter, `select.type`, and `option.index` / `text` / `label` /
 // `value` / `disabled` by the spec.
-// shortcut: a collection answers `length`, `item`, `namedItem` and its
-// iterator itself (html.js keeps its lists private), so
-// `HTMLCollection.prototype.item.call(select.options, 0)` throws; and a
-// `<select>` has no indexed getter / setter (`select[0]`: use `options`).
-// Share html.js's collection maker when a page needs either.
-(function (doc, native) {
+// shortcut: a `<select>` has no own properties for its options; its indexed getter
+// and setter are on the prototype (html.js).
+// E146-M8: the lists are made as html.js's (`shared`).
+(function (doc, native, shared) {
   'use strict';
   const g = globalThis;
   const S = g.HTMLSelectElement.prototype, O = g.HTMLOptionElement.prototype, C = g.HTMLOptionsCollection.prototype;
@@ -23,44 +21,8 @@
   const methods = (p, obj) => {
     for (const k of Object.keys(obj)) define(p, k, { value: obj[k], writable: true, enumerable: true, configurable: true });
   };
+  const { collection, cached } = shared;
   const opts = (s) => native.options(s);
-  const index = (k) => (typeof k === 'string' && /^(0|[1-9]\d*)$/.test(k) && k < 2 ** 32 - 1 ? Number(k) : -1);
-  const nameOf = (list, k) => (k === '' ? null : list.find((e) => e.id === k || e.getAttribute('name') === k) || null);
-
-  // A live collection of `list()`; `setAt(i, v)` / `setLength(n)`: its
-  // indexed and `length` setters, if it has them.
-  const collection = (proto, list, setAt, setLength) => {
-    const own = {
-      item(i) { return list()[i >>> 0] || null; },
-      namedItem(k) { return nameOf(list(), String(k)); },
-      [Symbol.iterator]() { return list()[Symbol.iterator](); },
-    };
-    const get = (t, k) => {
-      const i = index(k);
-      if (i >= 0) return list()[i];
-      return typeof k === 'string' && !(k in t) ? nameOf(list(), k) || undefined : undefined;
-    };
-    return new Proxy(Object.create(proto), {
-      get(t, k, r) {
-        if (k === 'length') return list().length;
-        if (Object.prototype.hasOwnProperty.call(own, k)) return own[k];
-        const e = get(t, k);
-        return e === undefined ? Reflect.get(t, k, r) : e;
-      },
-      has(t, k) { return get(t, k) !== undefined || k in t; },
-      ownKeys(t) { return [...list().keys()].map(String).concat(Reflect.ownKeys(t)); },
-      getOwnPropertyDescriptor(t, k) {
-        const e = get(t, k);
-        return e === undefined ? Reflect.getOwnPropertyDescriptor(t, k) : { value: e, enumerable: index(k) >= 0, configurable: true, writable: !!setAt };
-      },
-      set(t, k, v, r) {
-        if (setLength && k === 'length') { setLength(v); return true; }
-        if (index(k) >= 0) { if (!setAt) return false; setAt(index(k), v); return true; }
-        return Reflect.set(t, k, v, r);
-      },
-    });
-  };
-
   const blank = (s) => s.ownerDocument.createElementNS(XHTML, 'option');
   const setLength = (s, v) => {
     const n = v >>> 0, list = opts(s);
@@ -116,13 +78,14 @@
   const optionsOf = once(), selectedOf = once(), owner = new WeakMap();
   prop(S, 'options', function () {
     return optionsOf(this, () => {
-      const c = collection(C, () => opts(this), (i, v) => setAt(this, i, v), (n) => setLength(this, n));
+      const c = collection(cached(this, () => opts(this)), 'HTMLOptionsCollection',
+        (i, v) => setAt(this, i, v));
       owner.set(c, this);
       return c;
     });
   });
   prop(S, 'selectedOptions', function () {
-    return selectedOf(this, () => collection(g.HTMLCollection.prototype, () => native.selectedOptions(this)));
+    return selectedOf(this, () => collection(cached(this, () => native.selectedOptions(this))));
   });
   prop(S, 'length', function () { return opts(this).length; }, function (n) { setLength(this, n); });
   prop(S, 'type', function () { return this.hasAttribute('multiple') ? 'select-multiple' : 'select-one'; });
@@ -131,13 +94,15 @@
     function (v) { v = String(v); native.selectOnly(this, opts(this).find((o) => o.value === v) || null); });
   methods(S, {
     item(i) { return opts(this)[i >>> 0] || null; },
-    namedItem(k) { return nameOf(opts(this), String(k)); },
+    namedItem(k) { return this.options.namedItem(k); },
     add(e, before) { add(this, e, before); },
     remove(i) {
       if (arguments.length === 0) return g.Element.prototype.remove.call(this);
       removeAt(this, i);
     },
   });
+  const length = Object.getOwnPropertyDescriptor(g.HTMLCollection.prototype, 'length').get;
+  prop(C, 'length', length, function (n) { setLength(owner.get(this), n); });
   prop(C, 'selectedIndex', function () { return selectedIndex(owner.get(this)); }, function (i) { setSelectedIndex(owner.get(this), i); });
   methods(C, {
     add(e, before) { add(owner.get(this), e, before); },

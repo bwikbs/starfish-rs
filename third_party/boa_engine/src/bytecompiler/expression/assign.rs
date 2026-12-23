@@ -138,7 +138,9 @@ impl ByteCompiler<'_> {
                     let binding = compiler
                         .lexical_scope
                         .get_identifier_reference(name.clone());
-                    let is_lexical = binding.is_lexical();
+                    // starfish: also for `a ||= b`: the locator stayed on its stack when
+                    // `b` was not needed, and `c = a ||= b` wrote to `a`.
+                    let is_lexical = binding.is_lexical() || short_circuit;
                     let index = compiler.get_binding(&binding);
 
                     if is_lexical {

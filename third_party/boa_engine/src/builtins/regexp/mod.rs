@@ -26,7 +26,8 @@ use boa_gc::{Finalize, Trace};
 use boa_macros::{js_str, utf16};
 use boa_parser::lexer::regex::RegExpFlags;
 use regress::{Flags, Range, Regex};
-use std::str::FromStr;
+use rustc_hash::FxHashMap;
+use std::{cell::RefCell, rc::Rc, str::FromStr};
 
 use super::{BuiltInBuilder, BuiltInConstructor, IntrinsicObject};
 
@@ -41,10 +42,61 @@ mod tests;
 #[boa_gc(unsafe_empty_trace)]
 pub struct RegExp {
     /// Regex matcher.
-    matcher: Regex,
+    // starfish: shared with other evaluations of the same literal, see `MATCHERS`.
+    matcher: Rc<Regex>,
+    // starfish: of a sticky one, see `sticky_matcher`.
+    sticky_matcher: Option<Rc<Regex>>,
     flags: RegExpFlags,
     original_source: JsString,
     original_flags: JsString,
+}
+
+type Matchers = (Rc<Regex>, Option<Rc<Regex>>);
+
+thread_local! {
+    /// starfish: what was compiled, by source and flags: a literal in a function is
+    /// compiled each time it is evaluated.
+    static MATCHERS: RefCell<FxHashMap<(JsString, JsString), Matchers>> = RefCell::default();
+
+    /// starfish: the last long Latin1 input as the UTF-16 the matcher wants. A loop of
+    /// `exec`, and `replace` and `split`, look at one string again and again.
+    static LAST_INPUT: RefCell<Option<(JsString, Rc<[u16]>)>> = const { RefCell::new(None) };
+}
+
+/// starfish: `input` as UTF-16.
+fn widen(input: &JsString, text: &[u8]) -> Rc<[u16]> {
+    /// Below this the conversion does not matter.
+    const MIN: usize = 128;
+    let wide = || text.iter().copied().map(u16::from).collect::<Rc<[u16]>>();
+    if text.len() < MIN {
+        return wide();
+    }
+    LAST_INPUT.with_borrow_mut(|last| {
+        if let Some((string, wide)) = last
+            && let JsStrVariant::Latin1(old) = string.as_str().variant()
+            // The same memory, which `string` keeps from being used for another one.
+            && std::ptr::eq(old, text)
+        {
+            return wide.clone();
+        }
+        let wide = wide();
+        *last = Some((input.clone(), wide.clone()));
+        wide
+    })
+}
+
+/// starfish: a matcher that tries `pattern` at the start index alone, since `regress`
+/// has no sticky flag and would search the rest of the input for nothing: where the
+/// pattern does not match there, one more group takes the next character.
+fn sticky_matcher(pattern: &[u32], flags: RegExpFlags) -> Option<Regex> {
+    // `\1` may mean something else when there is a group more.
+    let digit = |c: u32| (u32::from('1')..=u32::from('9')).contains(&c);
+    if pattern.windows(2).any(|w| w[0] == u32::from('\\') && digit(w[1])) {
+        return None;
+    }
+    let units = |s: &'static str| s.chars().map(u32::from);
+    let all = units("(?:").chain(pattern.iter().copied()).chain(units(")|([^])"));
+    Regex::from_unicode(all, Flags::from(flags)).ok()
 }
 
 impl RegExp {
@@ -355,33 +407,41 @@ impl RegExp {
         let full_unicode =
             flags.contains(RegExpFlags::UNICODE) || flags.contains(RegExpFlags::UNICODE_SETS);
 
-        let matcher = if full_unicode {
-            // Unicode mode (u/v flag) OR pattern has named groups:
-            // compile as full Unicode codepoints.
-            Regex::from_unicode(p.code_points().map(CodePoint::as_u32), Flags::from(flags))
+        // starfish: once for a source and flags.
+        /// Then the cache starts anew.
+        const MAX_MATCHERS: usize = 1000;
+        let key = (p.clone(), f.clone());
+        let known = MATCHERS.with_borrow(|known| known.get(&key).cloned());
+        let (matcher, sticky_matcher) = if let Some(known) = known {
+            known
+        } else {
+            let units: Vec<u32> = if full_unicode {
+                // Unicode mode (u/v flag) OR pattern has named groups:
+                // compile as full Unicode codepoints.
+                p.code_points().map(CodePoint::as_u32).collect()
+            } else {
+                // Non-Unicode mode with no named groups:
+                // compile as raw UTF-16 code units so that surrogate pairs
+                // (e.g. 𠮷 = [0xD842, 0xDFB7]) are matched correctly by find_from_ucs2.
+                p.iter().map(u32::from).collect()
+            };
+            let matcher = Regex::from_unicode(units.iter().copied(), Flags::from(flags))
                 .map_err(|error| {
                     JsNativeError::syntax()
                         .with_message(format!("failed to create matcher: {}", error.text))
-                })?
-        } else {
-            // Non-Unicode mode with no named groups:
-            // compile as raw UTF-16 code units so that surrogate pairs
-            // (e.g. 𠮷 = [0xD842, 0xDFB7]) are matched correctly by find_from_ucs2.
-            let utf16_units = p.code_points().flat_map(|cp| {
-                let mut buf = [0u16; 2];
-                match cp {
-                    CodePoint::Unicode(c) => c
-                        .encode_utf16(&mut buf)
-                        .iter()
-                        .map(|&u| u32::from(u))
-                        .collect::<Vec<_>>(),
-                    CodePoint::UnpairedSurrogate(s) => vec![u32::from(s)],
+                })?;
+            let sticky = flags.contains(RegExpFlags::STICKY);
+            let sticky = sticky.then(|| sticky_matcher(&units, flags)).flatten();
+            let new = (Rc::new(matcher), sticky.map(Rc::new));
+            MATCHERS.with_borrow_mut(|known| {
+                if known.len() == MAX_MATCHERS {
+                    known.clear();
                 }
+                // Not a slice, which would keep the whole script.
+                let own = |s: &JsString| JsString::from(s.as_str());
+                known.insert((own(&p), own(&f)), new.clone());
             });
-            Regex::from_unicode(utf16_units, Flags::from(flags)).map_err(|error| {
-                JsNativeError::syntax()
-                    .with_message(format!("failed to create matcher: {}", error.text))
-            })?
+            new
         };
 
         // 15. Assert: parseResult is a Pattern Parse Node.
@@ -395,6 +455,7 @@ impl RegExp {
         // 21. Set obj.[[RegExpMatcher]] to CompilePattern of parseResult with argument rer.
         Ok(RegExp {
             matcher,
+            sticky_matcher,
             flags,
             original_source: p,
             original_flags: f,
@@ -1131,7 +1192,7 @@ impl RegExp {
         }
 
         // 8. Let matcher be R.[[RegExpMatcher]].
-        let matcher = &rx.matcher;
+        let matcher = rx.sticky_matcher.as_ref().unwrap_or(&rx.matcher);
 
         // 9. If flags contains "u" or flags contains "v", let fullUnicode be true; else let fullUnicode be false.
         let full_unicode = flags.contains(b'u') || flags.contains(b'v');
@@ -1158,9 +1219,9 @@ impl RegExp {
         // 13.b. Let inputIndex be the index into input of the character that was obtained from element lastIndex of S.
         // 13.c. Let r be matcher(input, inputIndex).
         let r: Option<regress::Match> = match (full_unicode, input.as_str().variant()) {
-            (true | false, JsStrVariant::Latin1(_)) => {
+            (true | false, JsStrVariant::Latin1(text)) => {
                 // TODO: Currently regress does not support latin1 encoding.
-                let input = input.to_vec();
+                let input = widen(input, text);
 
                 // NOTE: We can use the faster ucs2 variant since there will never be two byte unicode.
                 matcher.find_from_ucs2(&input, last_index as usize).next()
@@ -1172,6 +1233,12 @@ impl RegExp {
                 matcher.find_from_ucs2(input, last_index as usize).next()
             }
         };
+
+        // starfish: the last group of a sticky matcher says that there is no match.
+        let r = r.and_then(|mut r| {
+            let failed = rx.sticky_matcher.is_some() && r.captures.pop().flatten().is_some();
+            (!failed).then_some(r)
+        });
 
         let Some(match_value) = r else {
             // d. If r is failure, then
@@ -1237,20 +1304,26 @@ impl RegExp {
         // 23. Perform ! CreateDataPropertyOrThrow(A, "input", S).
         a.create_data_property_or_throw(js_string!("input"), input.clone(), context)?;
 
-        // 24. Let match be the Match Record { [[StartIndex]]: lastIndex, [[EndIndex]]: e }.
-        // Immediately convert it to an array according to 22.2.7.7 GetMatchIndexPair(S, match)
-        // 1. Assert: match.[[StartIndex]] ≤ match.[[EndIndex]] ≤ the length of S.
-        // 2. Return CreateArrayFromList(« 𝔽(match.[[StartIndex]]), 𝔽(match.[[EndIndex]]) »).
-        let match_record = Array::create_array_from_list(
-            [match_value.start().into(), match_value.end().into()],
-            context,
-        );
+        // starfish: 24 to 27, the `indices`, only for the flag `d`.
+        let indices = if has_indices {
+            // 24. Let match be the Match Record { [[StartIndex]]: lastIndex, [[EndIndex]]: e }.
+            // Immediately convert it to an array according to 22.2.7.7 GetMatchIndexPair(S, match)
+            // 1. Assert: match.[[StartIndex]] ≤ match.[[EndIndex]] ≤ the length of S.
+            // 2. Return CreateArrayFromList(« 𝔽(match.[[StartIndex]]), 𝔽(match.[[EndIndex]]) »).
+            let match_record = Array::create_array_from_list(
+                [match_value.start().into(), match_value.end().into()],
+                context,
+            );
 
-        // 25. Let indices be a new empty List.
-        let indices = Array::array_create(n + 1, None, context)?;
+            // 25. Let indices be a new empty List.
+            let indices = Array::array_create(n + 1, None, context)?;
 
-        // 27. Append match to indices.
-        indices.create_data_property_or_throw(0, match_record, context)?;
+            // 27. Append match to indices.
+            indices.create_data_property_or_throw(0, match_record, context)?;
+            Some(indices)
+        } else {
+            None
+        };
 
         // 28. Let matchedSubstr be GetMatchString(S, match).
         let matched_substr = input.get_expect((last_index as usize)..(e));
@@ -1324,7 +1397,9 @@ impl RegExp {
 
         // 22.2.7.8 MakeMatchIndicesIndexPairArray ( S, indices, groupNames, hasGroups )
         // 8. Perform ! CreateDataPropertyOrThrow(A, "groups", groups).
-        indices.create_data_property_or_throw(js_string!("groups"), group_names, context)?;
+        if let Some(indices) = &indices {
+            indices.create_data_property_or_throw(js_string!("groups"), group_names, context)?;
+        }
 
         // 32. Perform ! CreateDataPropertyOrThrow(A, "groups", groups).
         a.create_data_property_or_throw(js_string!("groups"), groups, context)?;
@@ -1345,7 +1420,7 @@ impl RegExp {
             a.create_data_property_or_throw(i, captured_value.clone(), context)?;
 
             // 22.2.7.8 MakeMatchIndicesIndexPairArray ( S, indices, groupNames, hasGroups )
-            if has_indices {
+            if let Some(indices) = &indices {
                 // b. If matchIndices is not undefined, then
                 // i. Let matchIndexPair be GetMatchIndexPair(S, matchIndices).
                 // c. Else,
@@ -1363,7 +1438,7 @@ impl RegExp {
         // 34. If hasIndices is true, then
         // a. Let indicesArray be MakeMatchIndicesIndexPairArray(S, indices, groupNames, hasGroups).
         // b. Perform ! CreateDataPropertyOrThrow(A, "indices", indicesArray).
-        if has_indices {
+        if let Some(indices) = indices {
             a.create_data_property_or_throw(js_string!("indices"), indices, context)?;
         }
 
@@ -1626,7 +1701,7 @@ impl RegExp {
         // 9. If global is true, then
         let full_unicode = if global {
             // a. If flags contains "u", let fullUnicode be true. Otherwise, let fullUnicode be false.
-            let full_unicode = flags.contains(b'u');
+            let full_unicode = flags.contains(b'u') || flags.contains(b'v'); // starfish: `v`
 
             // b. Perform ? Set(rx, "lastIndex", +0𝔽, true).
             rx.set(js_string!("lastIndex"), 0, true, context)?;
@@ -1692,7 +1767,8 @@ impl RegExp {
         // 17. Return the string-concatenation of accumulatedResult and the substring of S from nextSourcePosition.
 
         // 13. Let accumulatedResult be the empty String.
-        let mut accumulated_result = vec![];
+        // starfish: by segments, or ASCII text came out as UTF-16.
+        let mut accumulated_result = CommonJsStringBuilder::new();
 
         // 14. Let nextSourcePosition be 0.
         let mut next_source_position = 0;
@@ -1798,8 +1874,8 @@ impl RegExp {
                 //    In such cases, the corresponding substitution is ignored.
 
                 // ii. Set accumulatedResult to the string-concatenation of accumulatedResult, the substring of S from nextSourcePosition to position, and replacement.
-                accumulated_result.extend(s.get_expect(next_source_position..position).iter());
-                accumulated_result.extend(replacement.iter());
+                accumulated_result.push(s.as_str().get_expect(next_source_position..position));
+                accumulated_result.push(replacement);
 
                 // iii. Set nextSourcePosition to position + matchLength.
                 next_source_position = position + match_length;
@@ -1808,15 +1884,12 @@ impl RegExp {
 
         // 16. If nextSourcePosition ≥ lengthS, return accumulatedResult.
         if next_source_position >= length_s {
-            return Ok(js_string!(&accumulated_result[..]).into());
+            return Ok(accumulated_result.build().into());
         }
 
         // 17. Return the string-concatenation of accumulatedResult and the substring of S from nextSourcePosition.
-        Ok(js_string!(
-            &JsString::from(&accumulated_result[..]),
-            &s.get_expect(next_source_position..)
-        )
-        .into())
+        accumulated_result.push(s.as_str().get_expect(next_source_position..));
+        Ok(accumulated_result.build().into())
     }
 
     /// `RegExp.prototype[ @@search ]( string )`
@@ -1906,7 +1979,7 @@ impl RegExp {
 
         // 6. If flags contains "u", let unicodeMatching be true.
         // 7. Else, let unicodeMatching be false.
-        let unicode = flags.contains(b'u');
+        let unicode = flags.contains(b'u') || flags.contains(b'v'); // starfish: `v`
 
         // 8. If flags contains "y", let newFlags be flags.
         // 9. Else, let newFlags be the string-concatenation of flags and "y".

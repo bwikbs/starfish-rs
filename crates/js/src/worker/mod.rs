@@ -22,7 +22,7 @@ use crate::tasks::{self, Task, TaskSource};
 use crate::{ConsoleLevel, ConsoleMessage};
 
 pub(crate) mod clone; // E99-M4: also `dom/message.rs`
-mod scope;
+pub(crate) mod scope;
 
 use clone::Cloned;
 
@@ -120,12 +120,14 @@ fn id_arg(args: &[JsValue], ctx: &mut Context) -> JsResult<u32> {
     Ok(v.to_number(ctx)? as u32)
 }
 
-/// `spawn(url, name, type)`: resolve and check the URL, start the thread,
+/// `spawn(url, name, type, credentials)`: resolve and check the URL, start the thread,
 /// register its task source; the worker's id.
 fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let input = str_arg(args, 0, ctx)?;
     let name = str_arg(args, 1, ctx)?;
     let module = str_arg(args, 2, ctx)? == "module";
+    let credentials = str_arg(args, 3, ctx)?;
+    let module = module.then(|| starfish_net::fetch::Credentials::of(&credentials)); // E147-M5
     let base = match ctx.realm().host_defined().get::<DomState>() {
         Some(state) => state.document_base(),
         None => return Err(type_err("no document")),
@@ -431,6 +433,28 @@ mod e102_tests {
             "{console:?}"
         );
         assert!(!console.contains(&"quiet error".to_string()), "{console:?}");
+    }
+
+    /// E150-M8: each error of a worker reaches the page, with its place, and the jobs
+    /// behind one that throws run.
+    #[test]
+    fn all_errors_of_a_worker_are_told() {
+        let page = r#"<script>
+            const w = new Worker('w.js');
+            w.onerror = (e) => console.log(e.message + '|' + e.lineno);
+            w.onmessage = (e) => console.log(e.data);
+        </script>"#;
+        let worker = "const t = new EventTarget(), fail = () => { throw new Error('a') };\
+             t.addEventListener('x', fail); t.dispatchEvent(new Event('x'));\n\
+             queueMicrotask(() => { throw Error('b') });\n\
+             queueMicrotask(() => { throw Error('c') }); \
+             Promise.resolve().then(() => postMessage('on'));\n\
+             throw Error('d');";
+        let mut console = render("errors", &[("index.html", page), ("w.js", worker)]);
+        console.sort();
+        let want = "Uncaught Error: a|1, Uncaught Error: b|2, Uncaught Error: c|3, \
+                    Uncaught Error: d|4, on";
+        assert_eq!(console.join(", "), want);
     }
 
     #[test]

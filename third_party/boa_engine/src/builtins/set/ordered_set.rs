@@ -6,11 +6,28 @@ use indexmap::IndexSet;
 use std::fmt::Debug;
 
 /// A type wrapping `indexmap::IndexSet`
-#[derive(Default, Clone, Finalize, JsData)]
+#[derive(Default, Finalize, JsData)]
 pub struct OrderedSet {
     inner: IndexSet<MapKey>,
     lock: u32,
     empty_count: usize,
+    // starfish: see `first_index`.
+    first: usize,
+    // starfish: as that of `OrderedMap`.
+    offset: usize,
+}
+
+// starfish: nobody iterates over the copy.
+impl Clone for OrderedSet {
+    fn clone(&self) -> Self {
+        Self {
+            inner: self.inner.clone(),
+            lock: 0,
+            empty_count: self.empty_count,
+            first: self.first,
+            offset: 0,
+        }
+    }
 }
 
 unsafe impl Trace for OrderedSet {
@@ -43,6 +60,8 @@ impl OrderedSet {
             inner: IndexSet::with_capacity(capacity),
             lock: 0,
             empty_count: 0,
+            first: 0,
+            offset: 0,
         }
     }
 
@@ -51,7 +70,7 @@ impl OrderedSet {
     /// Computes in **O(1)** time.
     #[must_use]
     pub fn full_len(&self) -> usize {
-        self.inner.len()
+        self.offset + self.inner.len()
     }
 
     /// Return the number of elements in the set.
@@ -67,7 +86,7 @@ impl OrderedSet {
     /// Computes in **O(1)** time.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.inner.len() == 0
+        self.len() == 0
     }
 
     /// Insert a value pair in the set.
@@ -87,14 +106,15 @@ impl OrderedSet {
     ///
     /// Return `false` if `value` is not in set.
     ///
-    /// Computes in **O(n)** time (average).
+    /// Computes in **O(1)** time (amortized average).
     pub fn delete(&mut self, value: &JsValue) -> bool {
-        if self.lock == 0 {
-            self.inner.shift_remove(value)
-        } else if self.inner.contains(value) {
+        // starfish: an empty entry in its place, see `emptied`.
+        if self.inner.contains(value) {
             self.inner.insert(MapKey::Empty(self.empty_count));
             self.empty_count += 1;
-            self.inner.swap_remove(value)
+            self.inner.swap_remove(value);
+            self.emptied();
+            true
         } else {
             false
         }
@@ -103,9 +123,14 @@ impl OrderedSet {
     /// Removes all elements in the set, while preserving its capacity.
     #[inline]
     pub fn clear(&mut self) {
+        // starfish: an iterator that is past some values sees what is added from now on.
+        if self.lock > 0 {
+            self.offset += self.inner.len();
+        }
         self.inner.clear();
         self.inner.shrink_to_fit();
         self.empty_count = 0;
+        self.first = 0;
     }
 
     /// Checks if a given value is present in the set
@@ -123,7 +148,7 @@ impl OrderedSet {
     /// Computes in O(1) time.
     #[must_use]
     pub fn get_index(&self, index: usize) -> Option<&JsValue> {
-        if let MapKey::Key(value) = self.inner.get_index(index)? {
+        if let MapKey::Key(value) = self.inner.get_index(index.checked_sub(self.offset)?)? {
             Some(value)
         } else {
             None
@@ -141,6 +166,31 @@ impl OrderedSet {
         })
     }
 
+    /// starfish: the index of the first entry that is not empty, or `full_len`.
+    pub(crate) fn first_index(&self) -> usize {
+        self.offset + self.first
+    }
+
+    /// starfish: an entry was made empty. All are moved up only when as many are empty
+    /// as not (and no iterator looks at the indexes), or each removal would take a time
+    /// that grows with the size.
+    fn emptied(&mut self) {
+        while matches!(self.inner.get_index(self.first), Some(MapKey::Empty(_))) {
+            self.first += 1;
+        }
+        self.compact();
+    }
+
+    fn compact(&mut self) {
+        /// So few do not matter.
+        const FEW: usize = 32;
+        if self.lock == 0 && self.empty_count > FEW.max(self.len()) {
+            self.inner.retain(|k| matches!(k, MapKey::Key(_)));
+            self.empty_count = 0;
+            self.first = 0;
+        }
+    }
+
     /// Increases the lock counter and returns a lock object that will decrement the counter when dropped.
     ///
     /// This allows objects to be removed from the set during iteration without affecting the indexes until the iteration has completed.
@@ -148,13 +198,13 @@ impl OrderedSet {
         self.lock += 1;
     }
 
-    /// Decreases the lock counter and, if 0, removes all empty entries.
+    /// Decreases the lock counter and, if 0, may remove the empty entries.
     pub(crate) fn unlock(&mut self) {
         self.lock -= 1;
         if self.lock == 0 {
-            self.inner.retain(|k| matches!(k, MapKey::Key(_)));
-            self.empty_count = 0;
+            self.offset = 0;
         }
+        self.compact(); // starfish
     }
 }
 

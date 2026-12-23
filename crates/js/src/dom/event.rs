@@ -736,6 +736,10 @@ pub(crate) fn fire_at_window(ty: &str, props: &[(&str, JsValue)], ctx: &mut Cont
 
 /// Remember a caught listener / inline-handler throw for the host dispatch.
 pub(crate) fn record_throw(e: &boa_engine::JsError, ctx: &mut Context) {
+    #[cfg(feature = "workers")]
+    if crate::worker::scope::report_throw(ctx, e) {
+        return;
+    }
     let Some(message) = super::report::exception(ctx, e) else { return }; // E108-M2
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
         state.event_errors.borrow_mut().push(message);

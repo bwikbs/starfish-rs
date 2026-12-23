@@ -485,7 +485,7 @@ impl Map {
 
         // 4. Let entries be the List that is M.[[MapData]].
         // 5. For each Record { [[Key]], [[Value]] } e of entries, do
-        let mut index = 0;
+        let mut index = map.borrow().data().first_index(); // starfish
         loop {
             let arguments = {
                 let map = map.borrow();
@@ -534,7 +534,7 @@ impl Map {
 
         let _lock = MapLock::new(&map);
 
-        let mut index = 0;
+        let mut index = map.borrow().data().first_index(); // starfish
         loop {
             let (k, v) = {
                 let map = map.borrow();
@@ -544,6 +544,7 @@ impl Map {
                 }
 
                 let Some((k, v)) = map.get_index(index) else {
+                    index += 1; // starfish: or this never ends.
                     continue;
                 };
 

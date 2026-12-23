@@ -27,9 +27,8 @@ impl ResourceLoader for DataLoader {
         if url.scheme() != "data" {
             return Err(LoadError::UnsupportedScheme(url.scheme().to_string()));
         }
-        // For a `data:` URL `url.path()` returns the raw "header,payload"
-        // substring WITHOUT percent-decoding (verified, see design §1.3).
-        let after = url.path();
+        // The raw "header,payload", not percent-decoded. E147-M2: a `?` is a part of it.
+        let after = &url[url::Position::BeforePath..url::Position::AfterQuery];
         let (header, payload) = after
             .split_once(',')
             .ok_or_else(|| LoadError::BadDataUrl(url.clone()))?;
@@ -144,6 +143,8 @@ mod tests {
         let res = fetch("data:text/css,p%7Bcolor%3Ared%7D").unwrap();
         assert_eq!(res.bytes, b"p{color:red}");
         assert_eq!(res.content_type.as_deref(), Some("text/css"));
+        let res = fetch("data:text/javascript,import \"http://h/?a#b").unwrap(); // E147-M2
+        assert_eq!(res.bytes, b"import \"http://h/?a");
     }
 
     #[test]

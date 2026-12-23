@@ -258,7 +258,10 @@ impl SuperCallDerived {
         let super_constructor = active_function
             .__get_prototype_of__(&mut InternalMethodPropertyContext::new(context))
             .js_expect("function object must have prototype")?
-            .js_expect("function object must have prototype")?;
+            // starfish: a page may set it to `null`.
+            .ok_or_else(|| {
+                JsNativeError::typ().with_message("super constructor object must be constructor")
+            })?;
 
         if !super_constructor.is_constructor() {
             return Err(JsNativeError::typ()

@@ -2,6 +2,8 @@
 //! `LayoutBox`, whitespace collapsing, and the anonymous-block rule.
 
 use std::borrow::Cow;
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 use starfish_dom::{Document, NodeKind};
 use starfish_style::{
@@ -1431,9 +1433,38 @@ fn is_list(doc: &Document, id: NodeId) -> bool {
     matches!(doc.tag_name(id), Some("ol" | "ul" | "menu"))
 }
 
-/// The number of list item `li` in its list: the counter `list-item`, which
-/// every item changes by 1 (HTML §4.4.5: `start` and `reversed` of an `<ol>`,
-/// `value` of an `<li>`; CSS Lists 3 §4.6).
+/// The numbers of the items of a list, and the last one.
+type Numbers = (HashMap<NodeId, i32>, i32);
+
+thread_local! {
+    /// E146-M9: by list, those a build of boxes has asked for: `None` between two.
+    static NUMBERS: RefCell<Option<HashMap<NodeId, Numbers>>> = const { RefCell::new(None) };
+}
+
+#[cfg(test)]
+thread_local! {
+    /// How many lists were numbered.
+    pub(crate) static NUMBERED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Keeps the numbers of the lists while it lives: neither the document nor the styles
+/// change then.
+struct KeepNumbers;
+
+impl KeepNumbers {
+    fn new() -> KeepNumbers {
+        NUMBERS.set(Some(HashMap::new()));
+        KeepNumbers
+    }
+}
+
+impl Drop for KeepNumbers {
+    fn drop(&mut self) {
+        NUMBERS.set(None);
+    }
+}
+
+/// The number of list item `li` in its list ([`numbers_of`]).
 // shortcut: only the markers know that counter, `content: counter(list-item)` does
 // not; and an item inside another one (a `<summary>`) does not count for those after.
 fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
@@ -1442,6 +1473,22 @@ fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
     let Some(parent) = list.or_else(|| doc.parent(li)) else {
         return 1;
     };
+    let of = |(numbers, last): &Numbers| *numbers.get(&li).unwrap_or(last);
+    let known = NUMBERS.with_borrow(|kept| Some(of(kept.as_ref()?.get(&parent)?)));
+    known.unwrap_or_else(|| {
+        let numbers = numbers_of(doc, styled, parent);
+        let n = of(&numbers);
+        NUMBERS.with_borrow_mut(|kept| kept.as_mut().map(|k| k.insert(parent, numbers)));
+        n
+    })
+}
+
+/// The numbers of the items of `parent`: the counter `list-item`, which every item
+/// changes by 1 (HTML §4.4.5: `start` and `reversed` of an `<ol>`, `value` of an
+/// `<li>`; CSS Lists 3 §4.6).
+fn numbers_of(doc: &Document, styled: &StyledTree, parent: NodeId) -> Numbers {
+    #[cfg(test)]
+    NUMBERED.set(NUMBERED.get() + 1);
     let number = |n, name| doc.get_attribute(n, name).and_then(|v| v.trim().parse::<i32>().ok());
     let ol = doc.tag_name(parent) == Some("ol");
     let reversed = ol && doc.get_attribute(parent, "reversed").is_some();
@@ -1482,13 +1529,12 @@ fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
     let start = start.map(|v| v.saturating_sub(if reversed { -1 } else { 1 }));
     let reset = styled.get(parent).and_then(|s| own(&s.counter_reset));
     let mut n = reset.or(start).unwrap_or_else(|| if reversed { from_end() } else { 0 });
+    let mut numbers = HashMap::with_capacity(items.len());
     for &c in &items {
         n = value(c).unwrap_or_else(|| n.saturating_add(step(c)));
-        if c == li {
-            break;
-        }
+        numbers.insert(c, n);
     }
-    n
+    (numbers, n)
 }
 
 /// Generate child boxes for an element, applying whitespace dropping between
@@ -1832,6 +1878,7 @@ pub(crate) fn build_box_tree(
     vp: Viewport,
     images: &dyn crate::ImageSource, // E53-M1
 ) -> LayoutBox {
+    let _numbers = KeepNumbers::new(); // E146-M9
     // E117-M4: an SVG document's `<svg>` is a block-level replaced box in
     // the initial containing block.
     if doc.tag_name(root_element) == Some("svg") {
@@ -1875,6 +1922,7 @@ pub(crate) fn patch_box_tree(
     images: &dyn crate::ImageSource,
 ) -> Option<(std::collections::HashSet<NodeId>, std::collections::HashSet<NodeId>)> {
     use std::collections::HashSet;
+    let _numbers = KeepNumbers::new(); // E146-M9
     // shortcut: a document with shadow trees is built whole (a shadow root
     // has no parent link to climb); follow the hosts when a page needs it.
     if !doc.shadow_hosts().is_empty() || damage.nodes.contains(&doc.root()) {
@@ -1922,8 +1970,12 @@ pub(crate) fn patch_box_tree(
                 if (!new || listed && seen[0].contains(&cur)) && found.is_some() {
                     break;
                 }
-                let list = !listed && is_list(doc, cur);
+                let mut list = !listed && is_list(doc, cur);
                 listed |= list || is_list_item(styled, cur);
+                // (Items in no list are those of their parent.)
+                list |= !listed
+                    && std::iter::successors(doc.first_child(cur), |&c| doc.next_sibling(c))
+                        .any(|c| is_list_item(styled, c));
                 // E146-M3: nor is a block below that the place of a first letter or
                 // a ruby's rows, which are made of all that is in them.
                 let letter = styled.pseudo(cur, PseudoElement::FirstLetter).is_some();

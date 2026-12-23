@@ -488,8 +488,8 @@ pub struct Document {
     /// E144-M11: see [`Document::take_renamed`]: the nodes it knows are below the
     /// number.
     renamed: (u32, Option<Vec<(NodeId, bool)>>),
-    /// E146-M2: see [`Document::keep_child_list`].
-    kept_lists: std::collections::HashSet<NodeId>,
+    /// E146-M2: see [`Document::number_child_list`].
+    kept_lists: std::collections::HashMap<NodeId, u64>,
     /// E146-M2: see [`Document::list_version`].
     list_versions: [u64; 2],
     /// E146-M5: see `count_siblings`: the `mutation_version` and, by parent, end,
@@ -647,15 +647,15 @@ impl Document {
         self.list_versions[0] += 1;
     }
 
-    /// E146-M2: something outside holds the child list of `n` from now on, until it
-    /// changes. Whether nothing did.
-    pub fn keep_child_list(&mut self, n: NodeId) -> bool {
-        self.kept_lists.insert(n)
+    /// E146-M2: a number for the child list of `n` as it is now. It has the same one
+    /// ([`Document::child_list_number`]) until it changes.
+    pub fn number_child_list(&mut self, n: NodeId) -> u64 {
+        *self.kept_lists.entry(n).or_insert_with(list_number)
     }
 
-    /// E146-M2: the child list of `n` is what it was at [`Document::keep_child_list`].
-    pub fn is_child_list_kept(&self, n: NodeId) -> bool {
-        self.kept_lists.contains(&n)
+    /// E146-M2: the number of the child list of `n`, if it has one.
+    pub fn child_list_number(&self, n: NodeId) -> Option<u64> {
+        self.kept_lists.get(&n).copied()
     }
 
     /// E109-M2: keep a [`Change`] for each mutation from now on (or stop).

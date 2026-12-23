@@ -23,17 +23,23 @@
       super();
       let type = 'classic';
       let name = '';
+      let credentials = 'same-origin';
       if (options !== undefined && options !== null) {
         if (typeof options !== 'object' && typeof options !== 'function') {
           throw new TypeError("Failed to construct 'Worker': The provided value is not of type 'WorkerOptions'.");
         }
         if (options.type !== undefined) type = String(options.type);
         if (options.name !== undefined) name = String(options.name);
+        if (options.credentials !== undefined) credentials = String(options.credentials);
       }
       if (type !== 'classic' && type !== 'module') {
         throw new TypeError(`Failed to construct 'Worker': '${type}' is not a valid WorkerType.`);
       }
-      const id = native.spawn(String(url), name, type);
+      if (!['omit', 'same-origin', 'include'].includes(credentials)) {
+        throw new TypeError("Failed to construct 'Worker': '" + credentials
+          + "' is not a valid RequestCredentials.");
+      }
+      const id = native.spawn(String(url), name, type, credentials);
       ids.set(this, id);
       handlers.set(this, {});
       running.set(id, this);

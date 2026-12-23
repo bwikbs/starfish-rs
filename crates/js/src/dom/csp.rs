@@ -98,7 +98,7 @@ pub(crate) fn allows_request(
     asked: &Url,
     (to, redirected): (&Url, bool),
 ) -> bool {
-    let ok = policies(ctx).allows_hop(directive, to, None, redirected);
+    let ok = policies(ctx).allows_script(directive, (to, redirected), None, false);
     if !ok {
         violation(ctx, None, directive, asked.as_str());
     }
@@ -148,6 +148,7 @@ pub(crate) fn load(
         nonce: nonce.as_deref(),
         crossorigin: crossorigin.as_deref(),
         integrity: integrity.as_deref(),
+        parser: el.is_none_or(|el| !super::script::by_script(ctx, el)), // E147-M7
         ..Load::plain(&client, &csp, directive, url)
     };
     let res = starfish_net::fetch::load(loader, &ask);
