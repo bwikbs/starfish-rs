@@ -5558,7 +5558,7 @@ mod tests {
     #[test]
     fn ch_and_ex_are_of_the_font() {
         let html = "<style>p{width:10ch;height:10ex}#m{font-family:monospace}#b{font-weight:bold}\
-            #c{width:calc(5ch + 5ch)}</style><p id=a><p id=m><p id=b><p id=c><div style='font-size:2ch'>x</div>";
+            #c{width:calc(5ch + 5ch)}p{font-family:DejaVu Sans}</style><p id=a><p id=m><p id=b><p id=c><div style='font-size:2ch'>x</div>";
         let base = Url::parse("about:blank").unwrap();
         let page = Page::load(html, &base, 800.0, &LocalLoader, Default::default());
         let styled = page.styles(800.0, 0.0).0;
@@ -5584,7 +5584,7 @@ mod tests {
     // --- E6-M2: @font-face end-to-end (vendored-only, deterministic) ---
 
     /// One vendored TTF served as the @font-face file: Liberation Serif, whose
-    /// metrics differ from the default DejaVu Sans, so a face change is visible.
+    /// metrics differ from those of `sans-serif`, so a face change is visible.
     const WEBFONT_TTF: &[u8] = include_bytes!("../assets/LiberationSerif-Regular.ttf");
     const WEBFONT_BOLD_TTF: &[u8] = include_bytes!("../assets/LiberationSerif-Bold.ttf");
 
