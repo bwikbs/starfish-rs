@@ -1985,6 +1985,11 @@ const FC_BTN_BG: Rgba = Rgba {
     b: 0xed,
     a: 255,
 };
+/// E152-M5: the colour of an arrow in a field: that of its text in a dark scheme.
+fn mark_color(style: &ComputedStyle) -> Rgba {
+    if style.dark { style.color } else { FC_MARK }
+}
+
 /// The check mark / radio dot / dropdown-arrow color (#333333).
 const FC_MARK: Rgba = Rgba {
     r: 0x33,
@@ -2542,7 +2547,7 @@ fn emit_select(
     ];
     emit_shape(
         SvgGeom::Path(crate::svg_path::points_to_ops(&pts, true)),
-        Some(FC_MARK),
+        Some(mark_color(style)),
         None,
         0.0,
         out,
@@ -2753,7 +2758,7 @@ fn emit_text_control(
         // E116-M3: `textfield` takes a search field's chrome away too.
         let textfield = style.appearance_textfield && flavor == TextFlavor::Search;
         if !used_appearance_none(style, &kind, doc, id) && !textfield {
-            emit_input_chrome(b, style.font_size, flavor, out);
+            emit_input_chrome(b, style, flavor, out);
         }
     }
 
@@ -2996,11 +3001,17 @@ fn emit_file_input(
 /// The arrow slot is `font_size` wide on the right; the field's value text is
 /// painted afterwards over the full content box (it clips to `cb`), matching the
 /// existing text-input layout.
-fn emit_input_chrome(b: &LayoutBox, font_size: f32, flavor: TextFlavor, out: &mut Vec<PaintCmd>) {
+fn emit_input_chrome(
+    b: &LayoutBox,
+    style: &ComputedStyle,
+    flavor: TextFlavor,
+    out: &mut Vec<PaintCmd>,
+) {
     if flavor == TextFlavor::Plain {
         return;
     }
     let cb = b.dimensions().content;
+    let (font_size, mark) = (style.font_size, mark_color(style));
     let slot_w = font_size.min(cb.width);
     let acx = cb.x + cb.width - slot_w / 2.0;
     match flavor {
@@ -3025,14 +3036,14 @@ fn emit_input_chrome(b: &LayoutBox, font_size: f32, flavor: TextFlavor, out: &mu
             ];
             emit_shape(
                 SvgGeom::Path(crate::svg_path::points_to_ops(&up, true)),
-                Some(FC_MARK),
+                Some(mark),
                 None,
                 0.0,
                 out,
             );
             emit_shape(
                 SvgGeom::Path(crate::svg_path::points_to_ops(&down, true)),
-                Some(FC_MARK),
+                Some(mark),
                 None,
                 0.0,
                 out,
@@ -3048,7 +3059,7 @@ fn emit_input_chrome(b: &LayoutBox, font_size: f32, flavor: TextFlavor, out: &mu
             ];
             emit_shape(
                 SvgGeom::Path(crate::svg_path::points_to_ops(&pts, true)),
-                Some(FC_MARK),
+                Some(mark),
                 None,
                 0.0,
                 out,
@@ -12017,6 +12028,26 @@ mod tests {
             has_filled_path(&cmds),
             "expected an arrow triangle Path: {cmds:?}"
         );
+    }
+
+    /// E152-M5: an arrow is seen in a dark field.
+    #[test]
+    fn arrows_in_a_dark_scheme() {
+        let fills = |scheme: &str| {
+            let html = "<select><option>A</select><input type=number value=1>";
+            let cmds = list(html, &format!(":root {{ color-scheme: {scheme} }}"));
+            let of = |c: &PaintCmd| match c {
+                PaintCmd::SvgShape { geom: SvgGeom::Path(_), fill: Some(p), .. } => {
+                    Some(format!("{p:?}"))
+                }
+                _ => None,
+            };
+            cmds.iter().filter_map(of).collect::<Vec<_>>()
+        };
+        let (light, dark) = (fills("light"), fills("dark"));
+        assert_eq!((light.len(), dark.len()), (3, 3));
+        assert!(light.iter().all(|f| f.contains("r: 51")), "{light:?}");
+        assert!(dark.iter().all(|f| f.contains("r: 255")), "{dark:?}");
     }
 
     #[test]

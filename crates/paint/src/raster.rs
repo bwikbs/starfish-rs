@@ -1023,17 +1023,30 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
         }
         PaintCmd::GradientPart { rect, crop, size, image } => {
             let all = Rect { x: 0.0, y: 0.0, width: size.0, height: size.1 };
+            let (sx, sy) = (rect.width / crop.width, rect.height / crop.height);
             let conic = match image {
-                BgImage::Conic(g) => crate::gradient::conic(g, &all, [0, 0, size.0.ceil() as i32, size.1.ceil() as i32]),
+                BgImage::Conic(g) => {
+                    let whole = [0, 0, size.0.ceil() as i32, size.1.ceil() as i32];
+                    // E152-M5: of a large one what is seen of it.
+                    let window = [0, 0, pixmap.width() as i32, pixmap.height() as i32];
+                    let seen = px_meet(rect_px(rect), window);
+                    let x = |at: i32| (at as f32 - rect.x) / sx + crop.x;
+                    let y = |at: i32| (at as f32 - rect.y) / sy + crop.y;
+                    let part = px_grow(px_of(x(seen[0]), y(seen[1]), x(seen[2]), y(seen[3])), 1);
+                    let fits = |p: &Px| !px_empty(seen) && px_area(*p) <= MAX_TILE;
+                    let area = [whole, px_meet(part, whole)].into_iter().find(fits);
+                    area.and_then(|a| Some((crate::gradient::conic(g, &all, a)?, a)))
+                }
                 _ => None,
             };
             let shader = match image {
                 BgImage::Gradient(g) => crate::gradient::linear(g, &all),
                 BgImage::Radial(g) => crate::gradient::radial(g, &all),
-                _ => conic.as_ref().map(|p| pixmap_shader(p, (0.0, 0.0), SpreadMode::Pad)),
+                _ => conic.as_ref().map(|(p, a)| {
+                    pixmap_shader(p, (a[0] as f32, a[1] as f32), SpreadMode::Pad)
+                }),
             };
             if let Some(mut shader) = shader {
-                let (sx, sy) = (rect.width / crop.width, rect.height / crop.height);
                 shader.transform(Transform::from_row(sx, 0.0, 0.0, sy, rect.x - crop.x * sx, rect.y - crop.y * sy));
                 fill_shader(pixmap, rect, &[0.0; 4].into(), shader, BlendMode::Normal);
             }
@@ -1271,10 +1284,57 @@ fn pixmap_shader(pixmap: &Pixmap, (x, y): (f32, f32), spread: SpreadMode) -> Sha
     tiny_skia::Pattern::new(pixmap.as_ref(), spread, FilterQuality::Nearest, 1.0, at)
 }
 
+/// E152-M5: the most pixels made of an image to draw it from.
+const MAX_TILE: i64 = 1 << 25;
+
+fn px_area([l, t, r, b]: Px) -> i64 {
+    i64::from(r - l) * i64::from(b - t)
+}
+
+/// E152-M5: `draw_tiles` with tiles that would take too much memory: only what is
+/// `seen` of each.
+fn draw_large_tiles(
+    pixmap: &mut Pixmap,
+    cmd: &PaintCmd,
+    seen: Px,
+    fonts: &FontDb,
+    images: &ImageStore,
+) -> Px {
+    let PaintCmd::Tiles { rect, radius, tile, repeat, image, blend } = cmd else { return PX_EMPTY };
+    let seen = [seen[0] as f32, seen[1] as f32, seen[2] as f32, seen[3] as f32];
+    // Where the tiles start that reach into `from..to`.
+    let starts = |at: f32, size: f32, from: f32, to: f32, again: bool| -> Vec<f32> {
+        let first = if again { ((from - at) / size).floor() } else { 0.0 };
+        // (One axis of it may be short, with many tiles.)
+        let all = (0..).map(|i| at + (first + i as f32) * size).take_while(|&v| v < to);
+        all.take(if again { usize::MAX } else { 1 }).collect()
+    };
+    let mut drawn = PX_EMPTY;
+    for y in starts(tile.y, tile.height, seen[1], seen[3], repeat.1) {
+        for &x in &starts(tile.x, tile.width, seen[0], seen[2], repeat.0) {
+            let (l, t) = (x.max(seen[0]), y.max(seen[1]));
+            let (r, b) = ((x + tile.width).min(seen[2]), (y + tile.height).min(seen[3]));
+            if r <= l || b <= t {
+                continue;
+            }
+            let mut image = image.clone();
+            crate::shift::shift_all(std::slice::from_mut(&mut image), (x - l, y - t));
+            let part = Rect { x: l, y: t, width: r - l, height: b - t };
+            let (rect, radius, repeat) = (*rect, *radius, (false, false));
+            let part = PaintCmd::Tiles { rect, radius, tile: part, repeat, image, blend: *blend };
+            drawn = px_union(drawn, draw_tiles(pixmap, &part, fonts, images));
+        }
+    }
+    drawn
+}
+
 /// E108-M9: `PaintCmd::Tiles`.
 fn draw_tiles(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &ImageStore) -> Px {
     let PaintCmd::Tiles { rect, radius, tile, repeat, image, blend } = cmd else { return PX_EMPTY };
     let seen = px_meet(rect_px(rect), [0, 0, pixmap.width() as i32, pixmap.height() as i32]);
+    if !px_empty(seen) && f64::from(tile.width) * f64::from(tile.height) > MAX_TILE as f64 {
+        return draw_large_tiles(pixmap, cmd, seen, fonts, images);
+    }
     let size = |v: f32| v.round().max(1.0) as u32; // a scale can leave parts of pixels
     let Some(mut one) = Pixmap::new(size(tile.width), size(tile.height)).filter(|_| !px_empty(seen)) else {
         return PX_EMPTY;
