@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Epic 154: what sites ask for</title>
+<style>
+  body { font: 16px/1.5 sans-serif; margin: 16px; width: 640px }
+  button { font: inherit }
+  [popover] { border: 2px solid teal; border-radius: 8px; padding: 12px }
+  button:has(+ :popover-open) { background: teal; color: white }
+  form:invalid { border-left: 4px solid crimson; padding-left: 8px }
+  form:valid { border-left: 4px solid seagreen; padding-left: 8px }
+  ol { list-style: none; counter-reset: line; padding: 0 }
+  ol li::before { counter-increment: line; content: counter(line) " "; color: gray }
+  ol li:nth-child(odd of .on) { font-weight: bold }
+</style>
+<h1>What sites ask for</h1>
+<p><button popovertarget="p">Show and hide</button>
+<div popover id="p">A click outside or Escape closes it.</div>
+<button commandfor="d" command="show-modal">A dialog</button>
+<dialog id="d"><p>No script opened it.</p><button commandfor="d" command="close">Close</button></dialog>
+<form><label><input type="checkbox" required> The bar turns green</label></form>
+<ol><li class="on">one<li>two<li class="on">three<li class="on">four</ol>
+<ul id="intl"></ul>
+<script>
+  const when = new Date(Date.UTC(2026, 11, 23, 9, 30));
+  for (const l of ['en', 'ko', 'ja', 'de']) {
+    const li = document.createElement('li');
+    const date = new Intl.DateTimeFormat(l, { dateStyle: 'full', timeZone: 'UTC' }).format(when);
+    const sum = new Intl.NumberFormat(l, { style: 'currency', currency: 'KRW' }).format(1234567);
+    li.textContent = l + ': ' + date + ', ' + sum;
+    document.getElementById('intl').append(li);
+  }
+</script>
+</html>
