@@ -16,6 +16,22 @@ use crate::font::GlyphBitmap;
 /// chord may be off: `fontdue`'s default `FontSettings::scale`.
 const FLATTEN_PX: f32 = 40.0;
 const FLATTEN_ERROR: f32 = 3.0;
+/// E152-M1: above this size (px per em) the chords would be seen: they are closer to the
+/// curve by as much as the pixels are smaller then.
+const SMOOTH_PX: f32 = 64.0;
+
+/// E152-M2: the most lines an outline is made into; the largest mask of a glyph, and
+/// the most pixels its lines go through. (4096px high text is far below.) A font of a
+/// page may be made to need any amount.
+const MAX_LINES: usize = 1 << 20;
+const MAX_PIXELS: usize = 1 << 26;
+const MAX_STEPS: usize = 1 << 28;
+
+/// Whether a mask of this size, of an outline of `lines` lines, may be made.
+pub(crate) fn reasonable(width: usize, height: usize, lines: usize) -> bool {
+    width.saturating_mul(height) <= MAX_PIXELS
+        && width.saturating_add(height).saturating_mul(lines) <= MAX_STEPS
+}
 
 /// `v` less its whole part; unlike `f32::fract`, `-0.0` stays `-0.0`, which
 /// `rasterize` (as `fontdue`) tells from `0.0`.
@@ -79,7 +95,7 @@ impl Outline {
     /// Flatten `curve` (its point at `t`) from the current point to `end`.
     fn flatten(&mut self, end: Point, curve: impl Fn(f32) -> Point) {
         let mut stack = vec![(self.at, 0.0, end, 1.0)];
-        while let Some((a, at, c, ct)) = stack.pop() {
+        while let Some((a, at, c, ct)) = stack.pop().filter(|_| self.lines.len() < MAX_LINES) {
             let bt = (at + ct) * 0.5;
             let b = curve(bt);
             // Twice the area of the triangle a-b-c.
@@ -261,7 +277,7 @@ pub(crate) fn rasterize(face: &Face, id: u16, px: f32) -> GlyphBitmap {
         start: Point::default(),
         at: Point::default(),
         area: 0.0,
-        max_area: FLATTEN_ERROR * 2.0 * (upem / FLATTEN_PX),
+        max_area: FLATTEN_ERROR * 2.0 * (upem / FLATTEN_PX) * (SMOOTH_PX / px).min(1.0).powi(2),
     };
     face.outline_glyph(GlyphId(id), &mut outline);
     outline.place();
@@ -273,6 +289,10 @@ pub(crate) fn rasterize(face: &Face, id: u16, px: f32) -> GlyphBitmap {
     let ox = up(fract(xmin));
     let oy = up(fract(1.0 - fract(h) - fract(ymin)));
     let (width, height) = ((w + ox).ceil() as usize, (h + oy).ceil() as usize);
+    let advance = scale * face.glyph_hor_advance(GlyphId(id)).unwrap_or(0) as f32;
+    if !reasonable(width, height, outline.lines.len()) {
+        return GlyphBitmap { advance, ..empty };
+    }
     let mut acc = Accumulator {
         width: width as f32,
         cells: vec![0.0; (width * height + 3).next_multiple_of(4)],
@@ -289,7 +309,7 @@ pub(crate) fn rasterize(face: &Face, id: u16, px: f32) -> GlyphBitmap {
         left: xmin.floor() as i32,
         // The bottom row sits at floor(ymin) above the baseline.
         top: ymin.floor() as i32 + height as i32,
-        advance: scale * face.glyph_hor_advance(GlyphId(id)).unwrap_or(0) as f32,
+        advance,
         coverage: acc.coverage(width * height),
     }
 }

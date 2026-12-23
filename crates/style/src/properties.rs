@@ -32,7 +32,7 @@ use crate::computed::{
 };
 // E149-M2
 use crate::computed::{FONT_SLANT, FONT_STRETCH, NO_OBLIQUE, NO_OPTICAL_SIZE};
-use crate::computed::{NO_SMALL_CAPS, SIZE_ADJUST};
+use crate::computed::{NO_BOLD, NO_SMALL_CAPS, SIZE_ADJUST};
 use crate::counters::{parse_counter_args, parse_counters_args, CounterState, QuoteOp};
 use crate::Viewport;
 
@@ -426,6 +426,8 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     clip-path:circle(7px);outline-width:7px;outline-style:solid;outline-offset:7px;\
     border-image-outset:7px;border-image-width:7px;border-image-repeat:round;border-image-source:url(x);\
     text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;\
+    font-variation-settings:'wght' 7;font-feature-settings:'liga' 0;font-stretch:50%;\
+    font-optical-sizing:none;font-synthesis:none;\
     text-spacing-trim:space-all;font-variant-east-asian:ruby;clip:rect(1px,2px,3px,4px);\
     overflow-clip-margin:7px;break-before:column;break-after:column;break-inside:avoid;\
     orphans:7;widows:7;\
@@ -912,8 +914,10 @@ pub(crate) fn apply_declaration(
                 _ => {}
             }
         }
-        "font-synthesis-style" | "font-synthesis-small-caps" | "font-optical-sizing" => {
+        "font-synthesis-style" | "font-synthesis-weight" | "font-synthesis-small-caps"
+        | "font-optical-sizing" => {
             let tag = match decl.name.as_str() {
+                "font-synthesis-weight" => NO_BOLD,
                 "font-synthesis-style" => NO_OBLIQUE,
                 "font-synthesis-small-caps" => NO_SMALL_CAPS,
                 _ => NO_OPTICAL_SIZE,
@@ -927,7 +931,8 @@ pub(crate) fn apply_declaration(
         "font-synthesis" => {
             let known = ["none", "weight", "style", "small-caps", "position"];
             if !comps.is_empty() && comps.iter().all(|c| known.iter().any(|k| is_kw(c, k))) {
-                for (tag, word) in [(NO_OBLIQUE, "style"), (NO_SMALL_CAPS, "small-caps")] {
+                let caps = (NO_SMALL_CAPS, "small-caps");
+                for (tag, word) in [(NO_OBLIQUE, "style"), (NO_BOLD, "weight"), caps] {
                     let off = !comps.iter().any(|c| is_kw(c, word));
                     style.set_font_extra(tag, off.then_some(1.0));
                 }
@@ -2424,7 +2429,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "font-size" => c!(font_size, font_size_absolute),
         "font" => {
             // E149-M2: it does not reset `font-synthesis`.
-            let keep = [NO_OBLIQUE, NO_SMALL_CAPS].map(|tag| (tag, dst.font_extra(tag)));
+            let keep = [NO_OBLIQUE, NO_BOLD, NO_SMALL_CAPS].map(|tag| (tag, dst.font_extra(tag)));
             c!(
             font_size,
             font_size_absolute,
@@ -2451,7 +2456,8 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "font-optical-sizing" => copy_extra(dst, src, &[NO_OPTICAL_SIZE]),
         "font-synthesis-style" => copy_extra(dst, src, &[NO_OBLIQUE]),
         "font-synthesis-small-caps" => copy_extra(dst, src, &[NO_SMALL_CAPS]),
-        "font-synthesis" => copy_extra(dst, src, &[NO_OBLIQUE, NO_SMALL_CAPS]),
+        "font-synthesis-weight" => copy_extra(dst, src, &[NO_BOLD]),
+        "font-synthesis" => copy_extra(dst, src, &[NO_OBLIQUE, NO_BOLD, NO_SMALL_CAPS]),
         "line-height" => c!(line_height),
         "text-align" => c!(text_align),
         "text-indent" => c!(text_indent),

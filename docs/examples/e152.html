@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>Epic 152: web fonts as sites serve them</title>
+<style>
+  body { font: 16px/1.5 sans-serif; margin: 16px; width: 640px }
+  code { color: teal }
+  .big { font-size: 34px; line-height: 1.3 }
+
+  /* Letters of Liberation Serif, as WOFF2. */
+  @font-face {
+    font-family: Letters;
+    src: url(letters.xyz) format("xyz"),
+         url(../../crates/paint/tests/fixtures/LiberationSerif-letters.woff2) format("woff2");
+  }
+  /* Only its small letters: the others come from the next family. */
+  @font-face {
+    font-family: Small;
+    src: url(../../crates/paint/tests/fixtures/LiberationSerif-letters.woff2);
+    unicode-range: U+61-7A;
+  }
+  /* Never asked for: no text needs it. */
+  @font-face { font-family: Slice; src: url(nowhere.woff2); unicode-range: U+AC00-D7A3 }
+</style>
+
+<p>A WOFF2 file, after a <code>format()</code> nobody knows:</p>
+<div class="big" style="font-family: Letters, monospace">The quick brown fox</div>
+<p>No bold face, so the letters are made bold; then not, by <code>font-synthesis-weight</code>:</p>
+<div class="big" style="font-family: Letters, monospace; font-weight: bold">The quick brown fox
+  <span style="font-synthesis-weight: none">jumps</span></div>
+<p>By <code>unicode-range</code> only the small letters:</p>
+<div class="big" style="font-family: Small, Slice, monospace">The Quick Brown Fox</div>
+
+<p>What <code>document.fonts</code> says:</p>
+<ul id="log"></ul>
+<script>
+  const log = (text) => document.getElementById('log')
+    .appendChild(document.createElement('li')).textContent = text;
+  const file = '../../crates/paint/tests/fixtures/LiberationSerif-letters.woff2';
+  const face = new FontFace('Scripted', `url(${file})`, { weight: '100 900' });
+  document.fonts.add(face);
+  log(`before: ${face.status}`);
+  face.load().then(() => document.fonts.ready).then(() => {
+    log(`after load(): ${face.status}`);
+    for (const f of document.fonts) log(`${f.family}: ${f.status}, ${f.unicodeRange}`);
+  });
+</script>
+</html>

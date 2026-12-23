@@ -353,12 +353,13 @@ fn from_snapshot<'a>(page: &Page<'a>, snap: &starfish_js::FrameSnapshot) -> Page
     let (doc, frames) = (snap.doc.clone(), snap.frames.clone());
     let loader = page.loader.clone();
     let prefs = MediaPrefs { height: None, ..page.prefs }; // `ChildFrame::new` sets it
+    let fonts = snap.fonts.clone().and_then(|f| f.into_any()?.downcast().ok()); // E152-M3
     Page {
         // E99-M5: default actions write to the frame's realm document.
         remote: snap.live.clone(),
         framed_as: snap.asker.clone(), // E143-M9
         seen: doc.mutation_version(),
-        ..Page::from_document(doc.clone(), doc, None, chain, base, frames, loader, prefs)
+        ..Page::from_document(doc.clone(), doc, fonts, chain, base, frames, loader, prefs)
     }
 }
 
@@ -1297,6 +1298,7 @@ mod e99_tests {
             frames,
             asker: None,
             live: None,
+            fonts: None,
         }
     }
 

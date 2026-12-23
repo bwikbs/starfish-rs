@@ -160,10 +160,12 @@ fn color(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     Ok(JsArray::from_iter(v, ctx).into())
 }
 
-/// `measure(text, font)`: `[width, ascent, descent]` in px.
+/// `measure(text, font, stretch)`: `[width, ascent, descent]` in px.
 fn measure(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let (text, font) = (text(args, 0, ctx)?, text(args, 1, ctx)?);
     let font = parse_canvas_font(&font).ok_or_else(|| type_err("not a font"))?;
+    let stretch = starfish_css::font_stretch_keyword(&self::text(args, 2, ctx)?).unwrap_or(100.0);
+    let stretch = [(starfish_layout::FONT_STRETCH, stretch)];
     let q = FontQuery {
         family: &font.family,
         style: if font.italic { FontStyle::Italic } else { FontStyle::Normal },
@@ -173,12 +175,24 @@ fn measure(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
         word_spacing: 0.0,
         features: &[],
         kerning: FontKerning::Auto,
-        variations: &[],
+        variations: if stretch[0].1 == 100.0 { &[] } else { &stretch },
     };
     // A worker has no document: the default measurer.
-    let m = ctx.realm().host_defined().get::<super::DomState>().map(|s| s.measurer.borrow().clone());
+    let host = ctx.realm().host_defined();
+    let state = host.get::<super::DomState>();
+    if let Some(s) = &state {
+        s.use_font_faces(&s.sheets()); // E152-M3
+    }
+    let m = state.as_ref().map(|s| s.measurer.borrow().clone());
     let m = m.unwrap_or_else(super::geometry::text_measurer);
-    let line = m.line_metrics(&q);
+    let line = loop {
+        let (line, _) = (m.line_metrics(&q), m.measure(&text, &q));
+        // E152-M3: with the fonts it needs.
+        if !state.as_ref().is_some_and(|s| s.load_fonts()) {
+            break line;
+        }
+    };
+    drop(host);
     let all = [m.measure(&text, &q), line.ascent, line.descent].map(JsValue::from);
     Ok(JsArray::from_iter(all, ctx).into())
 }
@@ -298,6 +312,10 @@ fn op(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
                 }
             }
             CanvasOp::SetLineDash(dash)
+        }
+        "fontStretch" => {
+            let stretch = starfish_css::font_stretch_keyword(&text(a, 0, ctx)?);
+            CanvasOp::SetFontStretch(stretch.unwrap_or(100.0))
         }
         "font" => {
             let Some(p) = parse_canvas_font(&text(a, 0, ctx)?) else {
@@ -551,9 +569,11 @@ fn pattern_transform(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
 /// that bitmap from then on, so each of them is drawn once.
 fn bitmap(h: &NodeHandle, ctx: &mut Context) -> Arc<CanvasPixels> {
     let realm = crate::frames::realm_with(ctx, &h.shared).unwrap_or(ctx.realm().clone());
-    let state = realm.host_defined().get::<super::DomState>().map(|s| s.measurer.borrow().clone());
-    let fonts = state.unwrap_or_else(super::geometry::text_measurer);
-    let mut doc = h.shared.borrow_mut();
+    let host = realm.host_defined();
+    let state = host.get::<super::DomState>();
+    let fonts = state.as_ref().map(|s| s.measurer.borrow().clone());
+    let fonts = fonts.unwrap_or_else(super::geometry::text_measurer);
+    let doc = h.shared.borrow();
     let dim = |k: &str, d: u32| {
         doc.get_attribute(h.id, k)
             .and_then(|s| s.trim().parse::<f64>().ok())
@@ -568,10 +588,16 @@ fn bitmap(h: &NodeHandle, ctx: &mut Context) -> Arc<CanvasPixels> {
         }
     }
     let draw = RASTERIZER.with(Cell::get);
-    match draw.and_then(|f| f(ops, size, &*fonts)) {
+    let mut drawn = draw.and_then(|f| f(ops, size, &*fonts));
+    // E152-M3: again with the fonts its text needs.
+    while state.as_ref().is_some_and(|s| s.load_fonts()) {
+        drawn = draw.and_then(|f| f(ops, size, &*fonts));
+    }
+    drop(doc);
+    match drawn {
         Some(p) => {
             let p = Arc::new(p);
-            doc.canvas_settle(h.id, p.clone());
+            h.shared.borrow_mut().canvas_settle(h.id, p.clone());
             p
         }
         None => Arc::new(CanvasPixels { width: 0, height: 0, data: Vec::new() }),

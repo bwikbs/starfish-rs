@@ -53,13 +53,13 @@ pub use form::{
 pub use inline::{marker_symbol, used_line_height};
 pub use measure::{
     extra_spacing, set_font_units, DefaultMeasurer, FontQuery, ImageSource, LineMetrics, NaturalSize, NoImages,
-    TextMeasurer,
+    font_of, want_fonts, FaceState, TextMeasurer, WebFace, WebFonts,
 };
 pub use responsive::{image_file, image_key, resolve_img_src, DEVICE_PIXEL_RATIO};
 pub use starfish_dom::{Document as DomDocument, NodeId};
 pub use starfish_style::{ComputedStyle, FontKerning, FontStyle, FontWeight};
 // E149
-pub use starfish_style::{FONT_SLANT, FONT_STRETCH, NO_OBLIQUE, NO_OPTICAL_SIZE};
+pub use starfish_style::{FONT_SLANT, FONT_STRETCH, NO_BOLD, NO_OBLIQUE, NO_OPTICAL_SIZE};
 pub use starfish_style::{SIZE_ADJUST, SMALL_CAPS};
 
 use block::{layout_absolutes, layout_block};
