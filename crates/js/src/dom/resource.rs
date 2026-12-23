@@ -274,7 +274,24 @@ fn run_next(ctx: &mut Context) -> bool {
     let Some((image, url)) = current.flatten() else {
         return true; // another URL was set, or the element left
     };
-    let directive = if image { "img-src" } else { "style-src" };
+    // E152-M3: what is preloaded falls under what it is loaded for, and is there then.
+    let preloads = with(ctx, |s| {
+        let doc = s.doc.borrow();
+        let rel = doc.get_attribute(id, "rel").unwrap_or_default().to_ascii_lowercase();
+        let word = |w| rel.split_ascii_whitespace().any(|r| r == w);
+        let kind = doc.get_attribute(id, "as").unwrap_or_default().to_ascii_lowercase();
+        match kind.as_str() {
+            _ if image || word("stylesheet") => None,
+            _ if word("modulepreload") => Some("script-src"),
+            "font" => Some("font-src"),
+            "script" => Some("script-src"),
+            "image" => Some("img-src"),
+            "fetch" => Some("connect-src"),
+            _ => None,
+        }
+    });
+    let own = if image { "img-src" } else { "style-src" };
+    let directive = preloads.flatten().unwrap_or(own);
     // E145-M3: by its `crossorigin` and `integrity`, on every redirect. A sheet
     // needs its type with `nosniff`.
     let element = with(ctx, |s| {

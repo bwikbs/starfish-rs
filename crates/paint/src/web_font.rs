@@ -331,7 +331,9 @@ impl WebFonts for FontDb {
 mod tests {
     use std::cell::RefCell;
 
-    use starfish_net::{LoadError, NetRequest, NetResponse, Resource, ResourceLoader, Url};
+    use starfish_net::{
+        CachingLoader, LoadError, NetRequest, NetResponse, Resource, ResourceLoader, Url,
+    };
     use starfish_style::MediaPrefs;
 
     use crate::woff::tests::LETTERS;
@@ -372,7 +374,8 @@ mod tests {
     /// The page, what was asked for since, and how wide "Hamburg" is in each family.
     fn page<'a>(html: &str, net: &'a Net) -> Page<'a> {
         let url = Url::parse("http://page.test/").unwrap();
-        let page = Page::load(html, &url, 400.0, net, MediaPrefs::default());
+        let loader = CachingLoader::new(net);
+        let page = Page::load(html, &url, 400.0, loader, MediaPrefs::default());
         page.render(400.0, 0.0);
         page
     }
@@ -408,9 +411,15 @@ mod tests {
         let far = ["closed", "open"].map(|n| format!("http://b.test/{n}.woff2 {from}"));
         let own = ["own /404", "own /a.woff2", "own /b.woff2", "own /f/s.woff2"].map(String::from);
         assert_eq!(asked, [&far[..], &own].concat());
-        // The same file is one font.
-        let bytes = page.fonts.web.borrow().sources().len();
-        assert_eq!(bytes, 1);
+        // The same file is one font, also on another page.
+        let font = |page: &Page| {
+            let web = page.fonts.web.borrow();
+            let all: Vec<_> = web.sources().iter().map(|b| b.as_ptr()).collect();
+            all
+        };
+        let again = self::page(html, &net);
+        assert_eq!(font(&page).len(), 1);
+        assert_eq!(font(&page), font(&again));
     }
 
     /// What a script puts in, or needs, is there for what it measures and what is drawn.
@@ -445,6 +454,21 @@ mod tests {
         assert_eq!(*net.0.borrow(), ["own /late.woff2"]);
         let shown = starfish_layout::WebFonts::faces(&*page.fonts);
         assert_eq!(shown.iter().map(|f| f.shown).collect::<Vec<_>>(), [true, false, false]);
+    }
+
+    /// A preloaded font is not asked for again.
+    #[cfg(feature = "js")]
+    #[test]
+    fn preloaded_fonts_are_used() {
+        let net = Net::default();
+        let html = "<meta http-equiv=content-security-policy content=\"style-src 'unsafe-inline'\">\
+            <link rel=preload as=font crossorigin href=http://b.test/open.woff2 \
+              onload='document.title = 1'>\
+            <style>@font-face { font-family: a; src: url(http://b.test/open.woff2) }</style>\
+            <p style='font-family: a'>x";
+        let page = page(html, &net);
+        assert_eq!(crate::document_title(page.document()).as_deref(), Some("1"));
+        assert_eq!((loaded(&page).len(), net.0.borrow().len()), (1, 1));
     }
 
     /// A frame has the fonts of its own document, a sheet a script changes counts.
