@@ -52,6 +52,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(f(cmp), js_string!("cmp"), 4)
         .function(f(text), js_string!("text"), 0)
         .function(f(in_doc), js_string!("inDoc"), 1)
+        .function(super::on_arg(index), js_string!("index"), 1)
         .build();
     shim.call(&JsValue::undefined(), &[native.into(), document.clone().into()], ctx)?;
     Ok(())
@@ -213,6 +214,14 @@ fn text(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
         with_state(ctx, |s| text_between(&s.doc.borrow(), start, end))
     });
     Ok(JsString::from(text.unwrap_or_default()).into())
+}
+
+/// `index(node)`: how many siblings are before it.
+fn index(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = super::node::arg_node(args, 0)?;
+    let doc = h.shared.borrow();
+    let before = std::iter::successors(doc.prev_sibling(h.id), |&n| doc.prev_sibling(n));
+    Ok((before.count() as u32).into())
 }
 
 /// `inDoc(node)`: whether `node` is in this realm's document.

@@ -11,6 +11,7 @@ use boa_engine::builtins::promise::{OperationType, Promise};
 use boa_engine::context::intrinsics::Intrinsics;
 use boa_engine::context::HostHooks;
 use boa_engine::job::JobCallback;
+use boa_engine::object::builtins::JsFunction;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::realm::Realm;
@@ -57,6 +58,10 @@ impl HostHooks for Hooks {
             .into())
     }
 
+    fn make_job_callback(&self, callback: JsFunction, ctx: &mut Context) -> JobCallback {
+        super::message::job_callback(callback, ctx)
+    }
+
     fn call_job_callback(
         &self,
         job: &JobCallback,
@@ -64,7 +69,7 @@ impl HostHooks for Hooks {
         args: &[JsValue],
         ctx: &mut Context,
     ) -> JsResult<JsValue> {
-        let result = job.callback().call(this, args, ctx);
+        let result = super::message::call_job(job, this, args, ctx);
         super::report::callback_threw(result.as_ref().err(), ctx);
         result
     }
@@ -98,7 +103,7 @@ pub(crate) fn allows_request(
     asked: &Url,
     (to, redirected): (&Url, bool),
 ) -> bool {
-    let ok = policies(ctx).allows_hop(directive, to, None, redirected);
+    let ok = policies(ctx).allows_script(directive, (to, redirected), None, false);
     if !ok {
         violation(ctx, None, directive, asked.as_str());
     }
@@ -148,6 +153,7 @@ pub(crate) fn load(
         nonce: nonce.as_deref(),
         crossorigin: crossorigin.as_deref(),
         integrity: integrity.as_deref(),
+        parser: el.is_none_or(|el| !super::script::by_script(ctx, el)), // E147-M7
         ..Load::plain(&client, &csp, directive, url)
     };
     let res = starfish_net::fetch::load(loader, &ask);

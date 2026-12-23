@@ -208,8 +208,9 @@ pub(crate) fn track(promise: JsObject, operation: OperationType, ctx: &Context) 
 }
 
 /// After the microtasks: tell the window of the promises that are still without a
-/// handler, and of those that have one by now. Returns what is left to say.
-pub(crate) fn rejections(ctx: &mut Context) -> Vec<String> {
+/// handler, and of those that have one by now. Returns what is left to say (`None`:
+/// there was none).
+pub(crate) fn rejections(ctx: &mut Context) -> Option<Vec<String>> {
     /// How many the page knows of are kept, to say that they got a handler.
     const KEPT: usize = 100;
     let due = state(ctx, |s| {
@@ -221,8 +222,9 @@ pub(crate) fn rejections(ctx: &mut Context) -> Vec<String> {
         list.drain(..old);
         due
     });
+    let due = due.filter(|due| !due.is_empty())?;
     let mut left = Vec::new();
-    for r in due.unwrap_or_default() {
+    for r in due {
         let Ok(promise) = JsPromise::from_object(r.promise.clone()) else { continue };
         let PromiseState::Rejected(reason) = promise.state() else { continue };
         let ty = if r.handled { "rejectionhandled" } else { "unhandledrejection" };
@@ -235,5 +237,5 @@ pub(crate) fn rejections(ctx: &mut Context) -> Vec<String> {
             left.push(format!("Uncaught (in promise) {}", JsError::from_opaque(reason)));
         }
     }
-    left
+    Some(left)
 }

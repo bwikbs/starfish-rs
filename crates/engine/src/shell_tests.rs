@@ -2243,6 +2243,21 @@ mod e143_m9_tests {
             "onclick = () => { queueMicrotask(() => { GO }) }",
             "onclick = async () => { await 0; GO }",
             "queueMicrotask(top.location.assign.bind(top.location, 'http://site.test/two.html'))",
+            "new ResizeObserver(() => Promise.resolve().then(() => { GO })).observe(document.body)",
+            "new IntersectionObserver(async () => { await 0; GO }).observe(document.body)",
+            "onerror = () => { Promise.resolve().then(() => { GO }) }; \
+             setTimeout(() => queueMicrotask(() => { throw 1 }))",
+            "onunhandledrejection = async () => { await 0; GO }; Promise.reject(1)",
+            "const c = new MessageChannel(); c.port1.onmessage = async () => { await 0; GO }; \
+             c.port2.postMessage(1)",
+            "document.fonts.ready.then(() => { GO })",
+            "new MutationObserver(() => { GO }).observe(document.body, { attributes: true }); \
+             document.body.title = 'x'",
+            "import('./two.html').finally(() => { GO })",
+            "top.setTimeout(() => { GO })",
+            "top.queueMicrotask(() => { GO })",
+            "top.Promise.resolve().then(async () => { await 0; GO })",
+            "top.addEventListener('q', () => { GO }); top.dispatchEvent(new Event('q'))",
         ] {
             let html = format!("<p style='BOX'>x</p><script>{}</script>", way.replace("GO", GO));
             let moved = |more: &str| {

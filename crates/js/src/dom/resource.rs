@@ -274,6 +274,18 @@ fn run_next(ctx: &mut Context) -> bool {
     let Some((image, url)) = current.flatten() else {
         return true; // another URL was set, or the element left
     };
+    // E147-M5: a module goes into the module map.
+    let modules = with(ctx, |s| {
+        let pending = s.resources.pending.borrow();
+        let queued = [id].into_iter().chain(pending.iter().map(|(id, _)| *id));
+        let doc = s.doc.borrow();
+        queued.filter(|&id| crate::collect::preloads_module(&doc, id)).collect::<Vec<_>>()
+    });
+    if let Some(all) = modules.filter(|all| all.first() == Some(&id)) {
+        let ok = super::module::preload(ctx, &all)[0]; // the others are there then, too
+        super::script::fire(ctx, id, if ok { "load" } else { "error" });
+        return true;
+    }
     // E152-M3: what is preloaded falls under what it is loaded for, and is there then.
     let preloads = with(ctx, |s| {
         let doc = s.doc.borrow();
@@ -282,7 +294,6 @@ fn run_next(ctx: &mut Context) -> bool {
         let kind = doc.get_attribute(id, "as").unwrap_or_default().to_ascii_lowercase();
         match kind.as_str() {
             _ if image || word("stylesheet") => None,
-            _ if word("modulepreload") => Some("script-src"),
             "font" => Some("font-src"),
             "script" => Some("script-src"),
             "image" => Some("img-src"),

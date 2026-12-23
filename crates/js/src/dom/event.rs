@@ -40,11 +40,14 @@ pub(crate) struct Listener {
     pub passive: bool,
     #[unsafe_ignore_trace]
     pub removed: Rc<Cell<bool>>,
+    /// E145-M10: the window whose script added it.
+    pub by: Option<JsObject>,
 }
 
 impl Listener {
     pub fn handler() -> Listener {
-        Listener { cb: None, capture: false, once: false, passive: false, removed: Default::default() }
+        let removed = Default::default();
+        Listener { cb: None, capture: false, once: false, passive: false, removed, by: None }
     }
 }
 
@@ -167,6 +170,7 @@ pub(crate) fn add_event_listener(
             return Ok(JsValue::undefined());
         }
     }
+    let by = crate::frames::registrant(ctx);
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
         let mut map = state.listeners.borrow_mut();
         let v = map.entry((key, ty.clone())).or_default();
@@ -179,6 +183,7 @@ pub(crate) fn add_event_listener(
             once,
             passive,
             removed: Rc::new(Cell::new(false)),
+            by,
         });
     }
     super::animation::note_listener(ctx, &ty); // E139-M9
@@ -607,6 +612,7 @@ fn invoke(
             set_hidden(event, "threw", true, ctx); // E106-M2: IndexedDB aborts
             record_throw(&e, ctx);
         }
+        crate::after_callback(ctx);
     }
 }
 
@@ -670,6 +676,7 @@ fn run_listeners(
             if let Err(e) = super::handler::run(index, node, ty, event, current, ctx) {
                 record_throw(&e, ctx);
             }
+            crate::after_callback(ctx);
             if flag(event, "imm", ctx) {
                 break;
             }
@@ -681,17 +688,15 @@ fn run_listeners(
         if l.passive {
             set_hidden(event, "passive", true, ctx);
         }
-        let result = if cb.is_callable() {
-            cb.call(current, &[event.clone().into()], ctx)
-        } else {
-            match cb.get(js_string!("handleEvent"), ctx) {
-                Ok(f) => match f.as_callable() {
-                    Some(f) => f.call(&cb.clone().into(), &[event.clone().into()], ctx),
-                    None => Err(super::type_err("listener has no handleEvent method")),
-                },
-                Err(e) => Err(e),
+        let result = crate::frames::run_as(l.by.as_ref(), ctx, |ctx| {
+            if cb.is_callable() {
+                return cb.call(current, &[event.clone().into()], ctx);
             }
-        };
+            match cb.get(js_string!("handleEvent"), ctx)?.as_callable() {
+                Some(f) => f.call(&cb.clone().into(), &[event.clone().into()], ctx),
+                None => Err(super::type_err("listener has no handleEvent method")),
+            }
+        });
         if l.passive {
             set_hidden(event, "passive", false, ctx);
         }
@@ -699,6 +704,7 @@ fn run_listeners(
             set_hidden(event, "threw", true, ctx); // E106-M2: IndexedDB aborts
             record_throw(&e, ctx);
         }
+        crate::after_callback(ctx);
         if flag(event, "imm", ctx) {
             break;
         }

@@ -92,6 +92,17 @@ pub enum Credentials {
     Include,
 }
 
+impl Credentials {
+    /// By the name scripts use.
+    pub fn of(name: &str) -> Credentials {
+        match name {
+            "omit" => Credentials::Omit,
+            "include" => Credentials::Include,
+            _ => Credentials::SameOrigin,
+        }
+    }
+}
+
 /// What a script asks for, as it said it: nothing in it is trusted.
 #[derive(Debug, Clone)]
 pub struct FetchRequest {
@@ -122,6 +133,9 @@ pub struct FetchResponse {
     pub body: Option<Vec<u8>>,
     pub url: String,
     pub redirected: bool,
+    /// E147-M8: the referrer policy it sets, for what a module imports; it is not told
+    /// to the page.
+    pub policy: Option<String>,
 }
 
 /// Whether CSP lets the request go to this URL, which a redirect gave when `true`.
@@ -350,7 +364,7 @@ fn referrer(client: &Client, req: &FetchRequest, to: &Url) -> Option<String> {
 }
 
 /// The last referrer policy a `Referrer-Policy` header names.
-fn header_policy(headers: &[(String, String)]) -> Option<String> {
+pub fn header_policy(headers: &[(String, String)]) -> Option<String> {
     let known = |p: &&str| {
         matches!(
             *p,
@@ -607,6 +621,7 @@ fn hidden(kind: &'static str) -> FetchResponse {
         body: None,
         url: String::new(),
         redirected: false,
+        policy: None,
     }
 }
 
@@ -620,6 +635,7 @@ fn filter(flow: &Flow, req: &FetchRequest, res: NetResponse) -> Result<FetchResp
         return Ok(hidden("opaque"));
     }
     let NetResponse { status, status_text, mut headers, body, .. } = res;
+    let policy = header_policy(&headers);
     let is = |n: &str, list: &[&str]| list.iter().any(|l| n.eq_ignore_ascii_case(l));
     if flow.cross {
         let safe = [
@@ -640,6 +656,7 @@ fn filter(flow: &Flow, req: &FetchRequest, res: NetResponse) -> Result<FetchResp
         body: Some(body),
         url: flow.url.to_string(),
         redirected: !flow.hops.is_empty(),
+        policy,
     })
 }
 
@@ -654,6 +671,8 @@ pub struct Load<'a> {
     pub nonce: Option<&'a str>,
     pub crossorigin: Option<&'a str>,
     pub integrity: Option<&'a str>,
+    /// E147-M7: of a script: the parser made it (`Csp::allows_script`).
+    pub parser: bool,
     /// Set when the policy did not let it go on.
     pub blocked: AtomicBool,
 }
@@ -665,7 +684,8 @@ impl Load<'_> {
         let mixed = self.directive != "img-src" && self.client.mixed(to);
         // HTML §4.8.11.11.3: a text track without `crossorigin` is of the own origin.
         let own = self.directive == "media-src" && self.crossorigin.is_none();
-        let allowed = self.csp.allows_hop(self.directive, to, self.nonce, redirected);
+        let hop = (to, redirected);
+        let allowed = self.csp.allows_script(self.directive, hop, self.nonce, self.parser);
         self.blocked.store(!allowed, Relaxed);
         allowed
             && !mixed
@@ -812,7 +832,8 @@ impl<'a> Load<'a> {
     pub fn plain(client: &'a Client, csp: &'a Csp, directive: &'a str, url: &'a Url) -> Load<'a> {
         let (nonce, crossorigin, integrity) = (None, None, None);
         let blocked = AtomicBool::new(false);
-        Load { client, csp, directive, url, nonce, crossorigin, integrity, blocked }
+        let parser = true;
+        Load { client, csp, directive, url, nonce, crossorigin, integrity, parser, blocked }
     }
 }
 
