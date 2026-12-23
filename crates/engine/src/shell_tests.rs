@@ -2436,6 +2436,17 @@ fn keys_reach_the_page() {
     assert_eq!(shell.scroll, 0.0);
 }
 
+/// E153-M3: a key held with Ctrl is told once, also when the platform gives its letter as text.
+#[cfg(feature = "js")]
+#[test]
+fn a_ctrl_key_is_told_once() {
+    let mut shell = logging("<script>addEventListener('keydown', (e) => log(e.key))</script>");
+    for text in ["", "a"] {
+        step(&mut shell, Input { keys: vec![Key::A], ctrl: true, text: text.into(), ..input() });
+    }
+    assert_eq!(logged(&mut shell), "- a a");
+}
+
 /// E153-M9: a form is submitted by its button and by Enter, at the form, when it is valid and
 /// with what the page's listener made of it; not by a click on a text field.
 #[cfg(feature = "js")]

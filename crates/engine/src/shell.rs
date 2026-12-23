@@ -1197,7 +1197,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         if input.ctrl && !alt {
             held.extend(input.text.chars().map(String::from));
             let letters = [(Key::A, "a"), (Key::C, "c"), (Key::X, "x"), (Key::V, "v")];
-            held.extend(letters.iter().filter(|(k, _)| pressed(*k)).map(|(_, name)| name.to_string()));
+            // (A platform may report the letter as text, too.)
+            let more = letters.iter().filter(|(k, name)| pressed(*k) && !input.text.eq_ignore_ascii_case(name));
+            held.extend(more.map(|(_, name)| name.to_string()));
         }
         let mut taken = false;
         for k in &held {
