@@ -99,6 +99,7 @@ the same file:
   that a `switch` skipped or that is assigned before it is there: a `ReferenceError`.
 - `Error.captureStackTrace` and `Error.isError` (E154-M4), which sites call without a look
   whether they are there.
+- `const { a: { b }, ...rest } = o` left `a` in `rest` (E157-M1).
 - `/a\/b/.source` had the `\` twice; `split` with `/x|/u` cut characters; `intersection` and
   `isDisjointFrom` with a set-like that empties the set.
 
