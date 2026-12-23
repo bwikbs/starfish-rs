@@ -213,6 +213,30 @@ mod tests {
         );
     }
 
+    /// E151-M12: the items of a list in an item are its own.
+    #[test]
+    fn items_of_a_list_in_an_item_stay_there() {
+        for (html, tags) in [
+            ("<dl><dt>a<dd><dl><dt>b<dd>c<dd>d</dl><dd>e</dl>", "dl(dt dd(dl(dt dd dd)) dd)"),
+            ("<dl><dd><div>a<dt>b</dl>", "dl(dd(div) dt)"),
+            ("<ul><li>a<menu><li>b<li>c</menu><li><section>d<li>e</section></ul>",
+             "ul(li(menu(li li)) li(section(li)))"),
+        ] {
+            let doc = parse(html);
+            fn names(doc: &Document, n: NodeId) -> String {
+                let kids = doc.children(n).into_iter().filter(|&c| doc.tag_name(c).is_some());
+                let kids: Vec<_> = kids.map(|c| names(doc, c)).collect();
+                let name = doc.tag_name(n).unwrap_or_default();
+                match kids.is_empty() {
+                    true => name.to_string(),
+                    false => format!("{name}({})", kids.join(" ")),
+                }
+            }
+            let body = doc.children(doc.children(doc.root())[0])[1];
+            assert_eq!(names(&doc, doc.children(body)[0]), tags);
+        }
+    }
+
     #[test]
     fn auto_close_option_across_inline() {
         // The second <option> closes the first even though a <b> is open

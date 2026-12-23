@@ -667,31 +667,22 @@ impl TreeBuilder {
         if CLOSES_P.contains(&name) && !quirks_table && self.p_in_scope() {
             self.close_element("p");
         }
-        // a new <li> closes the nearest open <li>, even across block elements
-        // (e.g. <li><div>a<li>b nests the second li under <ul>) — but NOT across
-        // a nested list: if a <ul>/<ol> was opened inside the current <li>, the
-        // new <li> belongs to that inner list, so leave the outer <li> open.
-        if name == "li" {
-            if let Some(li_idx) = self
-                .open
-                .iter()
-                .rposition(|&n| self.doc.tag_name(n) == Some("li"))
-            {
-                let nested_list = self.open[li_idx + 1..]
-                    .iter()
-                    .any(|&n| matches!(self.doc.tag_name(n), Some("ul") | Some("ol")));
-                if !nested_list {
-                    self.open.truncate(li_idx);
-                }
-            }
-        }
-        // a new <dt>/<dd> closes an open <dt> or <dd> anywhere on the stack.
-        if matches!(name, "dt" | "dd") {
-            if self.open_has("dt") {
-                self.close_element("dt");
-            } else if self.open_has("dd") {
-                self.close_element("dd");
-            }
+        // E151-M12: a new <li> closes the nearest open <li>, a <dt> or <dd> one of
+        // these, also across a <div> or <p> (e.g. <li><div>a<li>b nests the second li
+        // under <ul>), but not across another block: a nested list has its own.
+        let items: &[&str] = match name {
+            "li" => &["li"],
+            "dt" | "dd" => &["dt", "dd"],
+            _ => &[],
+        };
+        let stops = |t: &str| {
+            items.contains(&t) || SPECIAL.contains(&t) && !matches!(t, "address" | "div" | "p")
+        };
+        let open = self.open.iter().rposition(|&n| self.doc.tag_name(n).is_some_and(stops));
+        let tag = |i: usize| self.doc.tag_name(self.open[i]);
+        let is_item = |&i: &usize| tag(i).is_some_and(|t| items.contains(&t));
+        if let Some(i) = open.filter(|i| !items.is_empty() && is_item(i)) {
+            self.open.truncate(i);
         }
         if name == "option" && self.open_has("option") {
             self.close_element("option");
@@ -819,6 +810,17 @@ impl TreeBuilder {
         }
     }
 }
+
+/// The special elements of HTML §13.2.4.2 that hold others.
+#[rustfmt::skip]
+const SPECIAL: &[&str] = &[
+    "address", "applet", "article", "aside", "blockquote", "body", "button", "caption", "center",
+    "colgroup", "dd", "details", "dir", "div", "dl", "dt", "fieldset", "figcaption", "figure",
+    "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "html", "li",
+    "listing", "main", "marquee", "menu", "nav", "noscript", "object", "ol", "p", "pre", "search",
+    "section", "select", "summary", "table", "tbody", "td", "template", "tfoot", "th", "thead",
+    "tr", "ul", "xmp", "mi", "mo", "mn", "ms", "mtext", "foreignObject", "desc", "title",
+];
 
 /// E108-M4: `name` (lowercase, as every name in HTML source) with the capitals
 /// the element or attribute has in SVG (HTML §13.2.6.5).
