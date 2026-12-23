@@ -857,6 +857,10 @@ pub fn contents(doc: &Document, host: NodeId) -> (Position, Position) {
         return whole(doc, host);
     };
     let last = leaves.last().unwrap_or(first);
+    // Something that is no text is a block of the host's own: with that, all of it.
+    if [first, last].iter().any(|&n| doc.parent(n) == Some(host) && text(doc, n).is_none() && !tag_is(doc, n, "br")) {
+        return whole(doc, host);
+    }
     let at = |n: NodeId, end: bool| match (text(doc, n), doc.parent(n)) {
         (None, Some(p)) => pos(p, index_of(doc, n) + (end && !tag_is(doc, n, "br")) as usize),
         _ => pos(n, if end { units(doc, n).len() } else { 0 }),
@@ -1178,7 +1182,7 @@ mod e101_tests {
         caret(&mut doc, 0, 1);
         assert!(select_all(&mut doc, None));
         let sel = doc.selection().unwrap();
-        assert_eq!((sel.anchor, sel.focus), (pos(nth_text(&doc, 0), 0), pos(h, 2)));
+        assert_eq!((sel.anchor, sel.focus), (pos(h, 0), pos(h, 2)));
         doc.set_design_mode(true);
         assert!(editing_host(&doc, isle).is_some_and(|r| doc.tag_name(r) == Some("html")));
         doc.set_selection(None);

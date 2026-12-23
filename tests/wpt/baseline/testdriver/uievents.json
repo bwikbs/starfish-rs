@@ -1,7 +1,7 @@
 [
   {
     "kind": "testdriver",
-    "ms": 1459,
+    "ms": 1534,
     "outcome": "error",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 253,
+    "ms": 283,
     "outcome": "pass",
     "subtests": [
       {
@@ -40,7 +40,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1478,
+    "ms": 1447,
     "outcome": "error",
     "subtests": [
       {
@@ -53,7 +53,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1470,
+    "ms": 1483,
     "outcome": "error",
     "subtests": [
       {
@@ -66,7 +66,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 223,
+    "ms": 278,
     "outcome": "pass",
     "subtests": [
       {
@@ -79,7 +79,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 172,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -92,7 +92,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1386,
+    "ms": 1467,
     "outcome": "timeout",
     "subtests": [
       {
@@ -115,7 +115,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 167,
+    "ms": 198,
     "outcome": "pass",
     "subtests": [
       {
@@ -143,7 +143,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 152,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -166,7 +166,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 157,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -189,7 +189,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1417,
+    "ms": 1451,
     "outcome": "timeout",
     "subtests": [
       {
@@ -217,7 +217,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1429,
+    "ms": 1442,
     "outcome": "timeout",
     "subtests": [
       {
@@ -245,20 +245,20 @@
   },
   {
     "kind": "testdriver",
-    "ms": 162,
-    "outcome": "fail",
+    "ms": 157,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: mouseenter.composed attribute expected false but got true",
+        "message": null,
         "name": "MouseEvent attributes",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/uievents/mouse/attributes.html"
   },
   {
     "kind": "testdriver",
-    "ms": 1656,
+    "ms": 1651,
     "outcome": "timeout",
     "subtests": [
       {
@@ -276,7 +276,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 157,
+    "ms": 147,
     "outcome": "fail",
     "subtests": [
       {
@@ -294,7 +294,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 177,
+    "ms": 162,
     "outcome": "fail",
     "subtests": [
       {
@@ -307,16 +307,16 @@
   },
   {
     "kind": "testdriver",
-    "ms": 177,
+    "ms": 172,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_equals: expected \"mouseover@div#parent, mouseout@div#parent, mouseleave@div#parent, mouseleave@div#grandparent, mouseover@body, mousemove@body\" but got \"mouseout@div#child, mouseleave@div#child, mouseover@div#parent, mouseenter@div#parent, mouseout@div#parent, mouseleave@div#parent, mouseover@body, mouseenter@body, mousemove@body\"",
+        "message": "assert_equals: expected \"mouseover@div#parent, mouseout@div#parent, mouseleave@div#parent, mouseleave@div#grandparent, mouseover@body, mousemove@body\" but got \"mouseout@div#child, mouseleave@div#child, mouseover@div#parent, mouseenter@body, mouseenter@div#grandparent, mouseenter@div#parent, mouseout@div#parent, mouseleave@div#parent, mouseleave@div#grandparent, mouseover@body, mousemove@body\"",
         "name": "After removing the last over element, redundant mouseenter events should not be fired on the ancestors",
         "pass": false
       },
       {
-        "message": "assert_equals: expected \"mouseover@div#shadowHost, mouseout@div#shadowHost, mouseleave@div#shadowHost, mouseleave@div#containerOfShadowHost, mouseover@body, mousemove@body\" but got \"mouseout@div#divInShadow, mouseleave@div#divInShadow, mouseover@div#shadowHost, mouseenter@div#shadowHost, mouseout@div#shadowHost, mouseleave@div#shadowHost, mouseover@body, mouseenter@body, mousemove@body\"",
+        "message": "assert_equals: expected \"mouseover@div#shadowHost, mouseout@div#shadowHost, mouseleave@div#shadowHost, mouseleave@div#containerOfShadowHost, mouseover@body, mousemove@body\" but got \"mouseout@div#divInShadow, mouseleave@div#divInShadow, mouseover@div#shadowHost, mouseenter@body, mouseenter@div#containerOfShadowHost, mouseenter@div#shadowHost, mouseout@div#shadowHost, mouseleave@div#shadowHost, mouseleave@div#containerOfShadowHost, mouseover@body, mousemove@body\"",
         "name": "After removing the root element in the shadow under the cursor, mouseleave events should be targeted outside the shadow, but redundant mouseenter events should not be fired",
         "pass": false
       }
@@ -325,7 +325,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 213,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -363,7 +363,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 193,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -401,7 +401,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 197,
+    "ms": 218,
     "outcome": "fail",
     "subtests": [
       {
@@ -439,7 +439,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 197,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -477,46 +477,46 @@
   },
   {
     "kind": "testdriver",
-    "ms": 202,
+    "ms": 207,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseleave@map#map1, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mouseleave@img#img1]\"",
+        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseleave@map#map1, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@div#container, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mouseleave@img#img1, mouseleave@div#container]\"",
         "name": "mouse boundary events when simple over/out",
         "pass": false
       },
       {
-        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseleave@map#map1, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mouseleave@img#img1, mouseover@img#img2, mouseenter@img#img2, mousemove@img#img2, mouseout@img#img2, mouseleave@img#img2]\"",
+        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseleave@map#map1, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@div#container, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mouseleave@img#img1, mouseover@img#img2, mouseenter@img#img2, mousemove@img#img2, mouseout@img#img2, mouseleave@img#im",
         "name": "mouse boundary events when moved from an <area> to the same <area> shared by another <img>",
         "pass": false
       },
       {
-        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseleave@map#map1, mouseover@img#img1, mouseenter@img#img1, mouseout@img#img1, mouseleave@img#img1, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mouseleave@img#img1]\"",
+        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseleave@map#map1, mouseover@img#img1, mouseenter@img#img1, mouseout@img#img1, mouseleave@img#img1, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@div#container, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mouseleave@img#img1, mouseleave@div#container]\"",
         "name": "mouse boundary events when the <area> is resized",
         "pass": false
       },
       {
-        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseleave@map#map1, mouseover@img#img1, mouseenter@img#img1, mouseout@img#img1, mouseleave@img#img1, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mouseleave@img#img1]\"",
+        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseleave@map#map1, mouseover@img#img1, mouseenter@img#img1, mouseout@img#img1, mouseleave@img#img1, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@div#container, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mouseleave@img#img1, mouseleave@div#container]\"",
         "name": "mouse boundary events when both <area> and <img> are resized",
         "pass": false
       },
       {
-        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseleave@map#map1, mouseover@area#area2-1, mouseenter@map#map2, mouseenter@area#area2-1, mouseout@area#area2-1, mouseleave@area#area2-1, mouseleave@map#map2, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mouseleave@img#img1]\"",
+        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseleave@map#map1, mouseover@area#area2-1, mouseenter@map#map2, mouseenter@area#area2-1, mouseout@area#area2-1, mouseleave@area#area2-1, mouseleave@map#map2, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@div#container, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mou",
         "name": "mouse boundary events when usemap is modified",
         "pass": false
       },
       {
-        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseleave@map#map1, mouseover@area#area2-1, mouseenter@map#map2, mouseenter@area#area2-1, mouseout@area#area2-1, mouseleave@area#area2-1, mouseleave@map#map2, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mouseleave@img#img1]\"",
+        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseleave@map#map1, mouseover@area#area2-1, mouseenter@map#map2, mouseenter@area#area2-1, mouseout@area#area2-1, mouseleave@area#area2-1, mouseleave@map#map2, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@div#container, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mou",
         "name": "mouse boundary events when usemap is modified and <img> is resized",
         "pass": false
       },
       {
-        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseover@area#area1-2, mouseenter@area#area1-2, mouseout@area#area1-2, mouseleave@area#area1-2, mouseleave@map#map1, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mouseleave@img#img1]\"",
+        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseover@area#area1-2, mouseenter@area#area1-2, mouseout@area#area1-2, mouseleave@area#area1-2, mouseleave@map#map1, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@div#container, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mouseleave@img#img1, mouseleave@div#container",
         "name": "mouse boundary events when new <area> is available",
         "pass": false
       },
       {
-        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseover@area#area1-2, mouseenter@area#area1-2, mouseout@area#area1-2, mouseleave@area#area1-2, mouseleave@map#map1, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mouseleave@img#img1]\"",
+        "message": "assert_equals: expected \"[mouseover@area#area1-1, mouseenter@div#container, mouseenter@map#map1, mouseenter@area#area1-1, mousemove@area#area1-1, mouseout@area#area1-1, mouseleave@area#area1-1, mouseover@area#area1-2, mouseenter@area#area1-2, mouseout@area#area1-2, mouseleave@area#area1-2, mouseleave@map#map1, mouseleave@div#container]\" but got \"[mouseover@img#img1, mouseenter@div#container, mouseenter@img#img1, mousemove@img#img1, mouseout@img#img1, mouseleave@img#img1, mouseleave@div#container",
         "name": "mouse boundary events when new <area> is available and the <img> is resized",
         "pass": false
       }
@@ -525,7 +525,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1488,
+    "ms": 1473,
     "outcome": "error",
     "subtests": [
       {
@@ -538,8 +538,8 @@
   },
   {
     "kind": "testdriver",
-    "ms": 207,
-    "outcome": "fail",
+    "ms": 187,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -547,21 +547,21 @@
         "pass": true
       },
       {
-        "message": "assert_equals: Drag into inner element: Event mismatch expected \"mouseover@inner\" but got \"mouseleave@outer\"",
+        "message": null,
         "name": "Test dragging into inner div",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: Enter outer: Event mismatch expected \"mouseenter@outer\" but got \"mouseenter@inner\"",
+        "message": null,
         "name": "Test dragging out of inner div",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/uievents/mouse/mouseenter-mouseleave-on-drag.html"
   },
   {
     "kind": "testdriver",
-    "ms": 1443,
+    "ms": 1442,
     "outcome": "error",
     "subtests": [
       {
@@ -574,7 +574,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 172,
+    "ms": 162,
     "outcome": "fail",
     "subtests": [
       {
@@ -615,7 +615,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 167,
+    "ms": 157,
     "outcome": "fail",
     "subtests": [
       {
@@ -633,7 +633,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 567,
+    "ms": 562,
     "outcome": "pass",
     "subtests": [
       {
@@ -791,7 +791,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 521,
+    "ms": 522,
     "outcome": "timeout",
     "subtests": [
       {
@@ -949,7 +949,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 197,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -962,7 +962,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 192,
+    "ms": 182,
     "outcome": "pass",
     "subtests": [
       {
@@ -975,7 +975,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 182,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -988,7 +988,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 182,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -1014,7 +1014,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 162,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -1027,7 +1027,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 162,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -1040,7 +1040,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 228,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -1053,7 +1053,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 218,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -1066,33 +1066,33 @@
   },
   {
     "kind": "testdriver",
-    "ms": 213,
-    "outcome": "fail",
+    "ms": 192,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_true: expected true got false",
+        "message": null,
         "name": "Mousemove events across elements should fire in the correct order.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/uievents/order-of-events/mouse-events/mousemove-across.html"
   },
   {
     "kind": "testdriver",
-    "ms": 233,
-    "outcome": "fail",
+    "ms": 182,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_true: expected true got false",
+        "message": null,
         "name": "Mousemove events between elements should fire in the correct order.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/uievents/order-of-events/mouse-events/mousemove-between.html"
   },
   {
     "kind": "testdriver",
-    "ms": 233,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -1105,7 +1105,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 192,
+    "ms": 213,
     "outcome": "pass",
     "subtests": [
       {
@@ -1118,7 +1118,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 197,
+    "ms": 157,
     "outcome": "fail",
     "subtests": [
       {
@@ -1131,7 +1131,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 254,
+    "ms": 202,
     "outcome": "pass",
     "subtests": [
       {
@@ -1144,7 +1144,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 248,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -1167,7 +1167,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 248,
+    "ms": 167,
     "outcome": "fail",
     "subtests": [
       {
@@ -1190,7 +1190,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 202,
+    "ms": 188,
     "outcome": "pass",
     "subtests": [
       {
@@ -1213,7 +1213,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 187,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -1249,7 +1249,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 167,
+    "ms": 162,
     "outcome": "fail",
     "subtests": [
       {

@@ -37,7 +37,6 @@ takes as long as before; in an SVG of 5,000 circles 5 ms.
 ## Not done
 
 - Tab on the last control of a page goes to the first one; Chrome leaves the page.
-- "Select all" in an editing host is from the host to the host, not from text to text.
 - A line with nothing but its newline has no rectangle, and a wrapped line has one caret where
   Chrome has two.
 - `getSubStringLength()`, `getStartPositionOfChar()` and the like.

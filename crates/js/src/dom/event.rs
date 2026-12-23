@@ -897,6 +897,11 @@ fn dispatch_host_event(
             props.push((js_string!("charCode"), number.into())); // E153-M9
         }
     }
+    if ty == "click" {
+        // Of the mouse, or of no pointer (Pointer Events).
+        let mouse = init.strings.iter().any(|(k, _)| *k == "pointerType");
+        props.push((js_string!("pointerId"), (if mouse { 1 } else { -1 }).into()));
+    }
     // E157-M7: the window, and the other element of a move from one to the other.
     if interface.ends_with("Event") && !matches!(interface, "Event" | "InputEvent" | "SubmitEvent") {
         props.push((js_string!("view"), ctx.global_object().into()));

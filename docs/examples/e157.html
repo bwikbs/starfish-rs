@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Epic 157: what library apps ask for</title>
+<style>
+  body { font: 16px/1.5 sans-serif; margin: 16px; width: 640px }
+  div { padding: 8px; border: 1px solid silver } .in { background: gold }
+</style>
+<h1>What library apps ask for</h1>
+<ul><li>one</li><li class="on">two</li></ul>
+<p id="xpath"></p>
+<p id="xml"></p>
+<p id="text">a <b>bold <i>word</i></b> here</p>
+<div id="outer">outer <div id="inner">inner <button id="off">Switch me off</button></div></div>
+<div id="edit" contenteditable>Type here, or press Backspace.</div>
+<p id="now">Nothing yet.</p>
+<script>
+  xpath.textContent = 'XPath: ' + document.evaluate('string(//li[@class="on"])', document, null, XPathResult.STRING_TYPE).stringValue;
+  const bad = new DOMParser().parseFromString('<a><b></a>', 'text/xml');
+  xml.textContent = 'XML that is wrong: ' + !!bad.querySelector('parsererror');
+  const r = new Range();
+  r.setStart(text.firstChild, 0);
+  r.setEnd(text.querySelector('i').firstChild, 2);
+  text.after(r.cloneContents()); // "a bold wo", in its elements
+  const say = (...parts) => { now.textContent = parts.join(' '); };
+  for (const d of [outer, inner]) {
+    d.onmouseenter = (e) => { d.className = 'in'; say('into', d.id, 'from', e.relatedTarget?.localName); };
+    d.onmouseleave = () => { d.className = ''; };
+  }
+  off.onclick = () => { off.disabled = true; };
+  off.onblur = () => say('the button is', off.disabled ? 'off' : 'on', 'and the focus at', document.activeElement.localName);
+  edit.onbeforeinput = (e) => { const [t] = e.getTargetRanges(); say(e.inputType, t.startOffset, 'to', t.endOffset); };
+</script>
+</html>

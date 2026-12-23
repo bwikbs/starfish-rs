@@ -464,6 +464,12 @@ pub(crate) fn element_names(ctx: &Context, h: &NodeHandle) -> (String, Option<St
     let doc = h.shared.borrow();
     let name = doc.tag_name(h.id).unwrap_or_default().to_string();
     with_state(ctx, |state| {
+        // E157-M3: what scripts said is known by node id, of this realm's document alone.
+        // shortcut: of another's, what its document says; ask its realm when that matters.
+        if !std::rc::Rc::ptr_eq(&state.doc, &h.shared) {
+            let (p, l) = split_qname(&name, doc.has_own_namespace(h.id));
+            return (doc.namespace(h.id).to_string(), p.map(str::to_string), l.to_string());
+        }
         let ns = element_ns(state, &doc, h.id);
         let namespaced = state.element_ns.borrow().contains_key(&h.id.index()) || doc.has_own_namespace(h.id);
         let (p, l) = split_qname(&name, namespaced);
@@ -539,7 +545,8 @@ pub(crate) fn attrs_with_ns(ctx: &Context, h: &NodeHandle) -> Vec<(String, Strin
         names
             .iter()
             .map(|n| {
-                let ns = attr_namespace(state, &doc, h.id, n);
+                let own = std::rc::Rc::ptr_eq(&state.doc, &h.shared);
+                let ns = if own { attr_namespace(state, &doc, h.id, n) } else { String::new() };
                 let v = doc.get_attribute(h.id, n).unwrap_or_default().to_string();
                 (n.clone(), ns, v)
             })

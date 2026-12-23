@@ -416,6 +416,7 @@
   methods(g.Node.prototype, {
     lookupNamespaceURI(prefix) {
       prefix = prefix === null || prefix === undefined || prefix === '' ? null : String(prefix);
+      if (!up(this)) return null;
       return prefix === 'xml' ? XML : prefix === 'xmlns' ? XMLNS : namespaceOf(this, prefix);
     },
     isDefaultNamespace(ns) {
