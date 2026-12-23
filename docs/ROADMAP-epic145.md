@@ -16,6 +16,8 @@ Whatever a page does to its realm:
 - Each redirect is a request of its own for CORS, credentials, the referrer, the
   policy of the page and mixed content.
 - Its origin is the one it got when it was made: opaque when it is sandboxed.
+- Its window is read by its own origin only, for as long as anyone has it: also when
+  its frame was removed, moved or shows another document.
 
 ## Where it stands
 
@@ -90,6 +92,10 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
   objects are shared through the top window, which only windows of its origin reach. The
   policy of a worker covers `eval` in it (`dom::csp::Hooks`).
 
+- **M9**: a window knows its realm (`frames::Window`, the data of the global object),
+  so `cross`, which says what a script gets of a window, compares the origins the two
+  realms were made with and does not look for the window in the page.
+
 ## Milestones
 
 | # | What | Files | Check | Status |
@@ -101,6 +107,7 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
 | **E145-M5** | The URL of `pushState`. | `js/src/dom/navigation.rs` | `e145_netsec` | ✅ |
 | **E145-M6** | `import()` is refused. | `js/src/lib.rs`, `js/src/worker/scope.rs` | `import_is_refused` | ✅ |
 | **E145-M7** | Files, secure pages, loads ahead with CORS, refused images, forms in frames. | `net/src/{fetch,loader,router,sse}.rs`, `layout/src/responsive.rs`, `paint/src/lib.rs`, `js/src/frames.rs`, `js/src/dom/report.rs` | `e145_netsec` | ✅ |
+| **E145-M9** | Windows that left the page. | `js/src/frames.rs`, `js/src/dom/csp.rs` | `e145_netsec` | ✅ |
 | **E145-M8** | Integration. | | | |
 
 Tests: `crates/paint/tests/e145_netsec.rs` (pages that change the built-ins, over
