@@ -11,7 +11,7 @@ pub mod model;
 
 pub use color::{split_ws_top, ColorMix, parse_color, serialize_rgba, serialize_specified_color}; // E107-M6
 mod math;
-pub use math::{math_types, serialize_specified_math}; // E109-M3, E110-M5
+pub use math::{math_types, media_px, serialize_specified_math}; // E109-M3, E110-M5
 pub mod parser;
 pub use parser::parse_media_query;
 pub mod selector;
