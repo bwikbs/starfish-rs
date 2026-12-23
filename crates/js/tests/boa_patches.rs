@@ -695,6 +695,20 @@ fn errors_have_what_browsers_give_them() {
     assert_eq!(eval(code), "string false true TypeError true false");
 }
 
+/// E157-M1
+#[test]
+fn a_property_that_is_a_pattern_is_not_in_the_rest() {
+    let code = r"
+        const o = () => ({ a: { x: 1 }, b: [2], c: 3, d: { y: 4 }, e: 5 }), k = 'a', all = [];
+        { const { a: { x }, b: [q], ...r } = o(); all.push(x + q, r) }
+        { const { [k]: { x } = {}, ...r } = o(); all.push(x, r) }
+        { let r, v = {}; ({ a: { x: v.x }, d: {}, ...r } = o()); all.push(v, r) }
+        all.push((({ d: { y, ...s }, ...r }) => [s, r])(o()));
+        JSON.stringify(all)";
+    let want = r#"[3,{"c":3,"d":{"y":4},"e":5},1,{"b":[2],"c":3,"d":{"y":4},"e":5},{"x":1},{"b":[2],"c":3,"e":5},[{},{"a":{"x":1},"b":[2],"c":3,"e":5}]]"#;
+    assert_eq!(eval(code), want);
+}
+
 /// E145-M10: a realm nobody has any more is freed.
 #[test]
 fn realms_are_collected() {

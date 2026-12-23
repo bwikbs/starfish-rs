@@ -9,7 +9,7 @@ mod xml;
 
 pub use starfish_dom::{Document, NodeId};
 pub use tree_builder::{parse, parse_in_mode, parse_without_scripts};
-pub use xml::parse_xml;
+pub use xml::{parse_xml, try_parse_xml};
 
 #[cfg(test)]
 mod tests {

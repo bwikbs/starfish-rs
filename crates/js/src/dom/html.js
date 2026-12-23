@@ -1579,7 +1579,7 @@
     if (disabledControl(e) || CLICKING.has(e)) return;
     CLICKING.add(e);
     try {
-      fire(e, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: g }));
+      fire(e, new g.PointerEvent('click', { pointerId: -1, bubbles: true, cancelable: true, composed: true, view: g }));
     } finally { CLICKING.delete(e); }
   };
   methods(HTMLElement.prototype, { click() { click(this); } });

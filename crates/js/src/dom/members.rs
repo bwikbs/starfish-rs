@@ -240,7 +240,7 @@ fn need(args: &[JsValue], n: usize, what: &str) -> JsResult<()> {
 }
 
 /// A `DOMString?` namespace argument: `null` / `undefined` / `""` → `""`.
-fn ns_arg(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {
+pub(crate) fn ns_arg(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {
     match args.get(i) {
         Some(v) if !v.is_null_or_undefined() => Ok(v.to_string(ctx)?.to_std_string_escaped()),
         _ => Ok(String::new()),
@@ -252,7 +252,7 @@ fn with_state<R>(ctx: &Context, f: impl FnOnce(&DomState) -> R) -> Option<R> {
     host.get::<DomState>().map(f)
 }
 
-fn str_val(s: &str) -> JsValue {
+pub(crate) fn str_val(s: &str) -> JsValue {
     JsString::from(s).into()
 }
 
@@ -464,8 +464,14 @@ pub(crate) fn element_names(ctx: &Context, h: &NodeHandle) -> (String, Option<St
     let doc = h.shared.borrow();
     let name = doc.tag_name(h.id).unwrap_or_default().to_string();
     with_state(ctx, |state| {
+        // E157-M3: what scripts said is known by node id, of this realm's document alone.
+        // shortcut: of another's, what its document says; ask its realm when that matters.
+        if !std::rc::Rc::ptr_eq(&state.doc, &h.shared) {
+            let (p, l) = split_qname(&name, doc.has_own_namespace(h.id));
+            return (doc.namespace(h.id).to_string(), p.map(str::to_string), l.to_string());
+        }
         let ns = element_ns(state, &doc, h.id);
-        let namespaced = state.element_ns.borrow().contains_key(&h.id.index());
+        let namespaced = state.element_ns.borrow().contains_key(&h.id.index()) || doc.has_own_namespace(h.id);
         let (p, l) = split_qname(&name, namespaced);
         (ns, p.map(str::to_string), l.to_string())
     })
@@ -494,19 +500,53 @@ fn get_local_name(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult
     Ok(str_val(&l))
 }
 
+/// The namespace of the attribute `name` of `id` (`""` = null).
+pub(crate) fn attr_namespace(state: &DomState, doc: &Document, id: NodeId, name: &str) -> String {
+    let said = state.attr_ns.borrow();
+    if let Some(ns) = (!said.is_empty()).then(|| said.get(&(id.index(), name.into()))).flatten() {
+        return ns.clone();
+    }
+    let prefix = match name.split_once(':') {
+        Some((p, _)) => p,
+        None if name == "xmlns" => name,
+        None => return String::new(),
+    };
+    // E157-M3: as the parsers give them.
+    let xml = super::interfaces::xml_type(state, doc, id).is_some();
+    if !xml && element_ns(state, doc, id) == XHTML_NS {
+        return String::new();
+    }
+    match prefix {
+        "xml" => XML_NS.into(),
+        "xmlns" => XMLNS_NS.into(),
+        "xlink" if !xml => "http://www.w3.org/1999/xlink".into(),
+        _ if xml => {
+            let up = std::iter::successors(Some(id), |&n| doc.parent(n));
+            let said = up.filter_map(|n| doc.get_attribute(n, &format!("xmlns:{prefix}"))).next();
+            said.unwrap_or_default().into()
+        }
+        _ => String::new(),
+    }
+}
+
+/// E157-M3: `setAttribute(name)` made an attribute that is in no namespace, whatever its
+/// name looks like.
+pub(crate) fn note_attr_without_ns(ctx: &Context, id: NodeId, name: &str) {
+    if name.contains(':') || name == "xmlns" {
+        with_state(ctx, |s| s.attr_ns.borrow_mut().insert((id.index(), name.into()), String::new()));
+    }
+}
+
 /// The attribute names of `id` with their namespace (`""` = null).
 pub(crate) fn attrs_with_ns(ctx: &Context, h: &NodeHandle) -> Vec<(String, String, String)> {
     let doc = h.shared.borrow();
     let names = doc.attribute_names(h.id);
     with_state(ctx, |state| {
-        let table = state.attr_ns.borrow();
         names
             .iter()
             .map(|n| {
-                let ns = table
-                    .get(&(h.id.index(), n.clone()))
-                    .cloned()
-                    .unwrap_or_default();
+                let own = std::rc::Rc::ptr_eq(&state.doc, &h.shared);
+                let ns = if own { attr_namespace(state, &doc, h.id, n) } else { String::new() };
                 let v = doc.get_attribute(h.id, n).unwrap_or_default().to_string();
                 (n.clone(), ns, v)
             })
@@ -566,19 +606,34 @@ pub(crate) fn is_xml_name(s: &str) -> bool {
         })
 }
 
-/// DOM "validate and extract": `(prefix, localName)` or the exception name.
-fn validate_and_extract<'a>(
+/// E157-M3: DOM "valid attribute local name".
+pub(crate) fn is_attribute_name(s: &str) -> bool {
+    !s.is_empty() && !s.contains([' ', '\t', '\n', '\r', '\x0c', '\0', '/', '=', '>'])
+}
+
+/// E157-M3: DOM "valid element local name".
+pub(crate) fn is_element_name(s: &str) -> bool {
+    match s.chars().next() {
+        Some(c) if c.is_ascii_alphabetic() => !s.contains([' ', '\t', '\n', '\r', '\x0c', '\0', '/', '>']),
+        Some(c) if matches!(c, ':' | '_') || !c.is_ascii() => {
+            s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '.' | ':' | '_') || !c.is_ascii())
+        }
+        _ => false,
+    }
+}
+
+/// DOM "validate and extract": `(prefix, localName)` or the exception name. `valid`:
+/// what the local name has to be.
+pub(crate) fn validate_and_extract<'a>(
     ns: &str,
     qname: &'a str,
+    valid: fn(&str) -> bool,
 ) -> Result<(Option<&'a str>, &'a str), &'static str> {
-    if !is_xml_name(qname)
-        || qname.starts_with(':')
-        || qname.ends_with(':')
-        || qname.matches(':').count() > 1
-    {
+    let (prefix, local) = split_qname(qname, true);
+    let prefix_ok = |p: &str| !p.is_empty() && !p.contains([' ', '\t', '\n', '\r', '\x0c', '\0', '/', '>']);
+    if !prefix.is_none_or(prefix_ok) || !valid(local) {
         return Err("InvalidCharacterError");
     }
-    let (prefix, local) = split_qname(qname, true);
     if prefix.is_some() && ns.is_empty()
         || prefix == Some("xml") && ns != XML_NS
         || (qname == "xmlns" || prefix == Some("xmlns")) != (ns == XMLNS_NS)
@@ -594,7 +649,7 @@ fn set_attribute_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
     let ns = ns_arg(args, 0, ctx)?;
     let qname = arg_str(args, 1, ctx)?;
     let value = arg_str(args, 2, ctx)?;
-    validate_and_extract(&ns, &qname).map_err(|e| dom_err(ctx, e, "Invalid qualified name."))?;
+    validate_and_extract(&ns, &qname, is_attribute_name).map_err(|e| dom_err(ctx, e, "Invalid qualified name."))?;
     put_attribute(ctx, &h, ns, qname, value);
     Ok(JsValue::undefined())
 }
@@ -829,9 +884,9 @@ fn attribute_remove(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
 fn attribute_check(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let (ns, name) = (ns_arg(args, 0, ctx)?, arg_str(args, 1, ctx)?);
     let checked = if args.get(2).is_some_and(JsValue::to_boolean) {
-        is_xml_name(&name).then_some(()).ok_or("InvalidCharacterError")
+        is_attribute_name(&name).then_some(()).ok_or("InvalidCharacterError")
     } else {
-        validate_and_extract(&ns, &name).map(drop)
+        validate_and_extract(&ns, &name, is_attribute_name).map(drop)
     };
     checked.map_err(|e| dom_err(ctx, e, "Invalid attribute name."))?;
     Ok(JsValue::undefined())
@@ -960,7 +1015,7 @@ fn create_element_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsR
     let h = NodeHandle::from_this(this)?;
     let ns = ns_arg(args, 0, ctx)?;
     let qname = arg_str(args, 1, ctx)?;
-    validate_and_extract(&ns, &qname).map_err(|e| dom_err(ctx, e, "Invalid qualified name."))?;
+    validate_and_extract(&ns, &qname, is_element_name).map_err(|e| dom_err(ctx, e, "Invalid qualified name."))?;
     // E144-M2: a defined custom element runs its constructor.
     let is = super::document::is_option(args.get(2), ctx)?;
     if ns == XHTML_NS && h.id == h.shared.borrow().root() {
@@ -1825,14 +1880,14 @@ mod e107_tests {
 
     #[test]
     fn qualified_names_validate() {
-        assert_eq!(validate_and_extract("", "a"), Ok((None, "a")));
-        assert_eq!(validate_and_extract("urn:x", "p:a"), Ok((Some("p"), "a")));
-        assert_eq!(validate_and_extract("", "p:a"), Err("NamespaceError"));
+        assert_eq!(validate_and_extract("", "a", is_element_name), Ok((None, "a")));
+        assert_eq!(validate_and_extract("urn:x", "p:a", is_element_name), Ok((Some("p"), "a")));
+        assert_eq!(validate_and_extract("", "p:a", is_element_name), Err("NamespaceError"));
         assert_eq!(
-            validate_and_extract("urn:x", "xml:a"),
+            validate_and_extract("urn:x", "xml:a", is_element_name),
             Err("NamespaceError")
         );
-        assert_eq!(validate_and_extract("", "1a"), Err("InvalidCharacterError"));
-        assert!(is_xml_name("ä"));
+        assert_eq!(validate_and_extract("", "1a", is_element_name), Err("InvalidCharacterError"));
+        assert!(is_element_name("ä") && !is_element_name("a>") && is_attribute_name("@click.x"));
     }
 }

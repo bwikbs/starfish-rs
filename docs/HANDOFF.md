@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: #47. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–156 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: #48. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–157 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -256,7 +256,7 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 144: 커스텀 요소 반응·업그레이드, streams, `Attr` 노드, realm 사이 객체 차단. `custom-elements`
       6→20/24, `streams` 0→13/13, `websocket` 198→256/261.
     - #23: 큰 높이·깊은 중첩 다단의 멈춤, Boa `Symbol.for`의 스레드 경쟁(CI에서 가끔 실패하던 원인).
-  - Epic 139, 143, 145–156(각 `docs/ROADMAP-epicNN.md`에 구조·수치·남은 것; 전체 WPT는 `docs/WPT.md` "Epic 139–155"):
+  - Epic 139, 143, 145–157(각 `docs/ROADMAP-epicNN.md`에 구조·수치·남은 것; 전체 WPT는 `docs/WPT.md` "Epic 139–155"):
     - 139(#21): 애니메이션·전환과 그 시계. 143(#16): HTML 요소의 DOM 인터페이스와 폼.
     - 145(#29, #32, #35, #40): 페이지가 네트워크에 요청할 수 있는 것을 한 곳에서 판정, 창은 자기 출처만 읽음.
     - 146(#33, #37): 큰 페이지의 DOM 조작과 부분 레이아웃. 147(#39): ES 모듈·import map·모듈 워커.
@@ -268,6 +268,8 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 155(#45): 섀도 트리·슬롯 안의 증분 재스타일(`style/src/scoped.rs`)과 박스 트리 부분 갱신.
     - 156(#47): 라이브러리 앱 12개를 Chrome과 비교. 포인터 위치(`offsetX`), 히트 테스트(그리는 순서·SVG 도형,
       `paint/src/svg_hit.rs`), 누를 때의 선택·포커스, 보존된 공백의 사각형, 지정값 직렬화(`css/src/tidy.rs`).
+    - 157(#48): 라이브러리 앱 24개. XPath(`js/src/dom/xpath.rs`), XML 문서, `Range` 내용의 복제·추출,
+      `getTargetRanges()`, 포커스를 잃는 경우, 마우스·포커스 이벤트의 필드(`Page::pointer_moved`, `focus_moved`).
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

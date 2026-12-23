@@ -372,3 +372,17 @@ fn a_range_has_rects() {
     ];
     assert_eq!(log, want);
 }
+
+/// E157-M8: preserved spaces are where they are, around the elements between them.
+#[test]
+fn a_range_in_preserved_spaces() {
+    let (_, log) = start(
+        "<pre id=p style='margin:0;font-size:10px'>  <b>if</b> <i>(</i>x\n <b>y</b></pre>\
+         <script>const w = document.createTreeWalker(p, 4), out = []; let n;\
+         while (n = w.nextNode()) for (let i = 0; i < n.length; i++) {\
+           const r = new Range(); r.setStart(n, i); r.setEnd(n, i + 1);\
+           if (n.data[i] !== '\\n') out.push(r.getBoundingClientRect().x) }\
+         console.log(out.join())</script>",
+    );
+    assert_eq!(log, ["0,5,10,15,20,25,30,0,5"]);
+}

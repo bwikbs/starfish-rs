@@ -40,6 +40,23 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 157 — what library apps ask for (2026-12-24, release, `--jobs 6`, three lists at a time)
+
+The 14 testdriver lists and 79 testharness lists of CSS, DOM, SVG, selection and events, and a new one
+of XPath. Nothing that passed before fails now; 8,224 reftests that passed look the same.
+
+| List | Kind | Tests | Subtests |
+|---|---|---|---|
+| `dom_events` | testdriver | 53 → 54 / 98 | 75 → 76 |
+| `editing` | testdriver | 127 → 127 / 463 | 6,471 → 6,479 |
+| `pointerevents` | testdriver | 37 → 44 / 229 | 201 → 223 |
+| `selection` | testdriver | 13 → 14 / 26 | 103 → 104 |
+| `uievents` | testdriver | 27 → 31 / 52 | 116 → 121 |
+| `dom_basic` | testharness | 151 → 155 / 179 | 1,487 → 1,495 |
+| `domxpath` | testharness | 29 / 32 | 1,141 |
+| `html_iframe` | testharness | 60 → 61 / 102 | 436 → 437 |
+| `svg_animations` | testharness | 186 → 187 / 273 | 195 → 213 |
+
 ## Epic 156 — where the pointer is (2026-12-24, release, `--jobs 6`, three lists at a time)
 
 The 14 testdriver lists and 79 testharness lists of CSS, DOM, SVG, selection and events. Nothing that

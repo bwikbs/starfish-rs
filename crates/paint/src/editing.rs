@@ -52,19 +52,19 @@ impl<'a> Page<'a> {
         Some(changed)
     }
 
-    /// The arrow keys in an editing host: the caret (the document selection)
-    /// moves by a character. `None`: `node` is in no editing host.
-    // shortcut: Home / End do nothing here (a line needs the layout); use
-    // `Page::position_rect` when E101-M2's caret geometry is in.
-    pub(crate) fn move_host_caret(&mut self, node: NodeId, to: CaretMove) -> Option<bool> {
+    /// The Left and Right keys in an editing host: the caret (the end of the document
+    /// selection) moves by a character; `extend` leaves the other end where it is.
+    /// `None`: `node` is in no editing host.
+    // (Home, End, Up and Down are `html.js`'s.)
+    pub(crate) fn move_host_caret(&mut self, node: NodeId, to: CaretMove, extend: bool) -> Option<bool> {
         self.host_of(node)?;
         let forward = match to {
             CaretMove::Left => false,
             CaretMove::Right => true,
-            CaretMove::Home | CaretMove::End => return Some(false),
+            _ => return Some(false),
         };
         Some(self.mutate(|doc| {
-            editing::move_caret(doc, Some(node), forward);
+            editing::move_caret(doc, Some(node), forward, extend);
         }))
     }
 
@@ -166,6 +166,26 @@ mod e101_tests {
         assert!(page.insert_text(i, "w"));
         assert_eq!(page.doc.control_value(i), "wv"); // E114-M1
         assert_eq!(html(&page, h), "a");
+    }
+
+    /// E157-M4: what an edit is about to change, for as long as its event is on its way.
+    #[cfg(feature = "js")]
+    #[test]
+    fn a_beforeinput_tells_its_range() {
+        let (mut page, h) = live(
+            "<p>ab</p><p>cd</p><script>addEventListener('beforeinput', function (e) { window.last = e;\
+             var r = e.getTargetRanges()[0]; document.title = [r.startContainer.data, r.startOffset, r.endContainer.data, r.endOffset]; });\
+             addEventListener('input', function (e) { document.title += '/' + e.getTargetRanges().length + last.getTargetRanges().length })</script>",
+        );
+        let title = |p: &Page| crate::document_title(&p.doc).unwrap_or_default();
+        let two = page.doc.first_child(page.doc.children(h)[1]).unwrap();
+        let caret = Position { node: two, offset: 0 };
+        page.select(Some(DocSelection { anchor: caret, focus: caret }));
+        assert!(page.insert_text(h, "x"));
+        assert_eq!(title(&page), "cd,0,cd,0/00");
+        page.select(Some(DocSelection { anchor: caret, focus: caret }));
+        assert!(page.delete_backward(h));
+        assert_eq!(title(&page), "ab,2,xcd,0/00");
     }
 
     #[cfg(feature = "js")] // E104-M5

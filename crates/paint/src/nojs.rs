@@ -182,6 +182,14 @@ impl ScriptSession {
         match *self {}
     }
 
+    pub fn move_focus(&mut self, _: Option<NodeId>, _: Option<NodeId>) -> EventOutcome {
+        match *self {}
+    }
+
+    pub fn set_related(&mut self, _: Option<NodeId>) {
+        match *self {}
+    }
+
     pub fn set_modifiers(&mut self, _: [bool; 3]) {
         match *self {}
     }

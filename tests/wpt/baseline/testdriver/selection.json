@@ -1,7 +1,7 @@
 [
   {
     "kind": "testdriver",
-    "ms": 243,
+    "ms": 172,
     "outcome": "fail",
     "subtests": [
       {
@@ -19,7 +19,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 233,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -32,7 +32,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 279,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -45,7 +45,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 316,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -58,7 +58,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 273,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -71,7 +71,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 305,
+    "ms": 182,
     "outcome": "fail",
     "subtests": [
       {
@@ -134,7 +134,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 242,
+    "ms": 182,
     "outcome": "fail",
     "subtests": [
       {
@@ -217,7 +217,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 285,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -240,7 +240,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 220,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -253,7 +253,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 256,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -266,7 +266,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 264,
+    "ms": 187,
     "outcome": "fail",
     "subtests": [
       {
@@ -289,7 +289,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 264,
+    "ms": 167,
     "outcome": "fail",
     "subtests": [
       {
@@ -302,7 +302,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 699,
+    "ms": 603,
     "outcome": "pass",
     "subtests": [
       {
@@ -325,8 +325,8 @@
   },
   {
     "kind": "testdriver",
-    "ms": 546,
-    "outcome": "fail",
+    "ms": 450,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -334,16 +334,16 @@
         "pass": true
       },
       {
-        "message": "assert_equals: target.innerHTML should match expected \"<p>w<i id=\\\"caret\\\">l</i>d</p>\" but got \"<p>or<i id=\\\"caret\\\">l</i>d</p>\"",
+        "message": null,
         "name": "Selectionchange event is fired after removing the range",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/selection/fire-selectionchange-event-on-pressing-backspace.html"
   },
   {
     "kind": "testdriver",
-    "ms": 400,
+    "ms": 319,
     "outcome": "fail",
     "subtests": [
       {
@@ -356,7 +356,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 248,
+    "ms": 177,
     "outcome": "fail",
     "subtests": [
       {
@@ -384,7 +384,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 299,
+    "ms": 172,
     "outcome": "fail",
     "subtests": [
       {
@@ -422,7 +422,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 298,
+    "ms": 223,
     "outcome": "fail",
     "subtests": [
       {
@@ -580,7 +580,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 365,
+    "ms": 222,
     "outcome": "fail",
     "subtests": [
       {
@@ -738,7 +738,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 237,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -751,8 +751,8 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1520,
-    "outcome": "timeout",
+    "ms": 193,
+    "outcome": "fail",
     "subtests": [
       {
         "message": "assert_equals: button3 should be focused when pressing tab after button2 is removed expected Element node <button id=\"button3\">button3</button> but got Element node <button id=\"button1\">button1</button>",
@@ -760,7 +760,7 @@
         "pass": false
       },
       {
-        "message": "Test timed out",
+        "message": "assert_equals: button3 should be focused when pressing tab after button2 is disabled expected Element node <button id=\"button3\">button3</button> but got Element node <button id=\"button1\">button1</button>",
         "name": "Focused element is disabled",
         "pass": false
       }
@@ -769,7 +769,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 270,
+    "ms": 182,
     "outcome": "fail",
     "subtests": [
       {
@@ -782,7 +782,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 223,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -805,7 +805,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 248,
+    "ms": 197,
     "outcome": "pass",
     "subtests": [
       {
@@ -828,7 +828,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 272,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -851,7 +851,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 572,
+    "ms": 460,
     "outcome": "pass",
     "subtests": [
       {

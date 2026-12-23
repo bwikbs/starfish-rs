@@ -52,7 +52,7 @@ mod svg; // E117-M1
 pub use svg::{set_smil_sampler, SmilSampler}; // E117-M3
 pub use svg::{set_smil_timeline, set_svg_geometry, SmilTimeline, SvgGeometry}; // E117-M4
 pub(crate) mod navigation;
-mod node;
+pub(crate) mod node;
 pub(crate) mod observer;
 pub(crate) mod parser; // E52-M3
 mod editing; // E101-M4
@@ -77,6 +77,7 @@ pub(crate) mod write; // E105-M3b
 #[cfg(feature = "websocket")] // E104-M5
 pub(crate) mod websocket; // E102-M2
 pub(crate) mod xhr;
+mod xpath; // E157-M2
 
 pub(crate) type SharedDoc = Rc<RefCell<Document>>;
 
@@ -303,6 +304,10 @@ pub(crate) struct DomState {
     /// `NodeId.index()`; parsed elements infer theirs (`interfaces::element_ns`).
     #[unsafe_ignore_trace]
     pub element_ns: RefCell<HashMap<u32, String>>,
+    /// E157-M3: the documents of XML scripts made, by `NodeId.index()`: their type and
+    /// interface.
+    #[unsafe_ignore_trace]
+    pub xml_docs: RefCell<HashMap<u32, (String, &'static str)>>,
     /// `(element index, qualified name) → namespace` of attributes set by
     /// `setAttributeNS` with a non-null namespace.
     #[unsafe_ignore_trace]
@@ -633,6 +638,7 @@ pub(crate) fn install(
         resources: resource::Resources::default(),
         ifaces: boa_gc::GcRefCell::new(HashMap::new()), // E107-M4
         element_ns: RefCell::new(HashMap::new()),
+        xml_docs: RefCell::new(HashMap::new()),
         attr_ns: RefCell::new(HashMap::new()),
         next_target_key: std::cell::Cell::new(0x8000_0000),
         focus_value: RefCell::new(None), // E114-M4
@@ -656,6 +662,9 @@ pub(crate) fn install(
     }
     if let Err(e) = selection::install(ctx, &document) {
         debug_assert!(false, "selection shim failed: {e}"); // E101-M2
+    }
+    if let Err(e) = xpath::install(ctx) {
+        debug_assert!(false, "xpath shim failed: {e}"); // E157-M2
     }
     let shared = html::install(ctx, &document).unwrap_or_else(|e| {
         debug_assert!(false, "html shim failed: {e}"); // E108-M1

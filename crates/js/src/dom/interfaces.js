@@ -80,7 +80,8 @@
 
   const P = Node.prototype;
   const { createDocumentFragment, createTextNode } = P;
-  const Document = iface('Document', Node);
+  const Document = iface('Document', Node,
+    (nt) => protoOf(doc.implementation.createDocument(null, ''), nt), 0); // E157-M3
   iface('HTMLDocument', Document);
   iface('XMLDocument', Document);
   const DocumentFragment = iface('DocumentFragment', Node,
@@ -304,13 +305,25 @@
   for (const [k, from] of [['x', 'clientX'], ['y', 'clientY'], ['pageX', 'clientX'], ['pageY', 'clientY']]) {
     defineProperty(MouseEvent.prototype, k, { get() { return this['__sf_' + from]; }, enumerable: true, configurable: true });
   }
+  // E157-M7: that of one a script makes comes from its other fields (as Chrome).
+  const which = (C, made) => defineProperty(C.prototype, 'which', {
+    get() { return this.__sf_trusted ? this.__sf_which : made(this); }, enumerable: true, configurable: true,
+  });
+  which(MouseEvent, (o) => o.__sf_button + 1);
   const KeyboardEvent = eventIface('KeyboardEvent', UIEvent, [['key', ''], ['code', ''],
     ['location', 0], ...mods, ['repeat', false], ['isComposing', false], ['charCode', 0],
     ['keyCode', 0]], modifierState);
+  which(KeyboardEvent, (o) => o.__sf_which || o.__sf_keyCode);
   constants([KeyboardEvent, KeyboardEvent.prototype], { DOM_KEY_LOCATION_STANDARD: 0,
     DOM_KEY_LOCATION_LEFT: 1, DOM_KEY_LOCATION_RIGHT: 2, DOM_KEY_LOCATION_NUMPAD: 3 });
   eventIface('FocusEvent', UIEvent, [['relatedTarget', null]]);
-  eventIface('InputEvent', UIEvent, [['data', null], ['inputType', ''], ['isComposing', false], ['dataTransfer', null]]);
+  eventIface('InputEvent', UIEvent, [['data', null], ['inputType', ''], ['isComposing', false], ['dataTransfer', null]], {
+    // E157-M4: a list for as long as the event is on its way (Input Events).
+    getTargetRanges() {
+      const r = this.__sf_dispatch && this.__sf_targetRange;
+      return r ? [new g.StaticRange({ startContainer: r[0], startOffset: r[1], endContainer: r[2], endOffset: r[3] })] : [];
+    },
+  });
   eventIface('CompositionEvent', UIEvent, [['data', '']]);
   const WheelEvent = eventIface('WheelEvent', MouseEvent, [['deltaX', 0], ['deltaY', 0], ['deltaZ', 0], ['deltaMode', 0]]);
   constants([WheelEvent, WheelEvent.prototype], { DOM_DELTA_PIXEL: 0, DOM_DELTA_LINE: 1, DOM_DELTA_PAGE: 2 });

@@ -39,13 +39,29 @@ impl Class for DomParser {
 /// shown document's arena without a parent.
 fn parse_from_string(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let text = arg_str(args, 0, ctx)?;
-    let doc = match arg_str(args, 1, ctx)?.as_str() {
-        "text/xml" | "application/xml" | "application/xhtml+xml" | "image/svg+xml" => {
-            starfish_html::parse_xml(&text)
-        }
-        _ => starfish_html::parse(&text),
+    let ty = arg_str(args, 1, ctx)?;
+    let xml = match ty.as_str() {
+        "text/xml" | "application/xml" | "application/xhtml+xml" | "image/svg+xml" => true,
+        "text/html" => false,
+        _ => return Err(super::type_err("The type is not one that can be parsed.")),
+    };
+    // E157-M3: what is not well-formed gives a document that says so (HTML §8.5.1).
+    let doc = if xml {
+        starfish_html::try_parse_xml(&text).unwrap_or_else(|why| {
+            let mut doc = starfish_dom::Document::new();
+            let (el, why) = (doc.create_element_ns("parsererror"), doc.create_text(&format!("error: {why}")));
+            doc.set_namespace(el, "http://www.mozilla.org/newlayout/xml/parsererror.xml");
+            doc.append_child(el, why);
+            doc.append_child(doc.root(), el);
+            doc
+        })
+    } else {
+        starfish_html::parse(&text)
     };
     let id = super::document::detached_document(&doc, ctx)?;
+    if xml {
+        super::document::is_xml(ctx, id, ty, "Document");
+    }
     super::resource::parsed(ctx, id); // E143-M1
     Ok(wrap_node(id, ctx)?.into())
 }

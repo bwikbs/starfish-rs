@@ -607,7 +607,11 @@ fn is_ancestor_or_self(doc: &Document, maybe_ancestor: NodeId, node: NodeId) -> 
 fn element_tag_name(ctx: &Context, h: &NodeHandle) -> Option<String> {
     let name = h.shared.borrow().tag_name(h.id)?.to_string();
     let (ns, _, _) = super::members::element_names(ctx, h);
-    Some(if ns == super::interfaces::XHTML_NS {
+    let xml = || {
+        let host = ctx.realm().host_defined();
+        host.get::<super::DomState>().is_some_and(|s| super::interfaces::xml_type(s, &h.shared.borrow(), h.id).is_some())
+    };
+    Some(if ns == super::interfaces::XHTML_NS && !xml() {
         name.to_ascii_uppercase()
     } else {
         name
@@ -855,6 +859,16 @@ fn attr_name(h: &NodeHandle, args: &[JsValue], ctx: &mut Context) -> JsResult<St
     Ok(if html { name.to_ascii_lowercase() } else { name })
 }
 
+/// E157-M3: `attr_name`, checked, of an attribute that may be made.
+fn new_attr_name(h: &NodeHandle, args: &[JsValue], ctx: &mut Context) -> JsResult<String> {
+    let name = attr_name(h, args, ctx)?;
+    if !super::members::is_attribute_name(&name) {
+        let message = "The name is not a valid attribute name.";
+        return Err(super::interfaces::dom_err(ctx, "InvalidCharacterError", message));
+    }
+    Ok(name)
+}
+
 fn get_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let name = attr_name(&h, args, ctx)?;
@@ -867,12 +881,13 @@ fn get_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
 
 fn set_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let name = attr_name(&h, args, ctx)?;
+    let name = new_attr_name(&h, args, ctx)?;
     let value = arg_str(args, 1, ctx)?;
     // E57-M1: capture old value before mutating for attributeChangedCallback.
     let old = h.shared.borrow().get_attribute(h.id, &name).map(str::to_owned);
     h.shared.borrow_mut().set_attribute_raw(h.id, &name, &value);
     if old.is_none() {
+        super::members::note_attr_without_ns(ctx, h.id, &name); // E157-M3
         super::handler::attribute_added(&h, &name, ctx); // E108-M2
     }
     super::observer::record_attribute(ctx, h.id, &name);
@@ -912,7 +927,7 @@ fn get_attribute_names(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsR
 
 fn toggle_attribute(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let name = attr_name(&h, args, ctx)?;
+    let name = new_attr_name(&h, args, ctx)?;
     let force = args.get(1).map(|v| v.to_boolean());
     let changed;
     let add;
@@ -1434,6 +1449,18 @@ pub(crate) fn parse_fragment(html: &str, doc: &Document, context: NodeId) -> (Do
     (frag, roots)
 }
 
+/// E157-M3: `parse_fragment` for `innerHTML` and `outerHTML`: in an `<html>` it gives a
+/// head and a body.
+fn parse_inner(html: &str, doc: &Document, context: NodeId) -> (Document, Vec<NodeId>) {
+    if doc.tag_name(context) != Some("html") {
+        return parse_fragment(html, doc, context);
+    }
+    let frag = starfish_html::parse_in_mode(html, None, doc.mode(), scripting(doc));
+    let root = frag.children(frag.root()).into_iter().find(|&n| frag.tag_name(n).is_some());
+    let roots = root.map(|r| frag.children(r)).unwrap_or_default();
+    (frag, roots)
+}
+
 /// Whether scripts run in `doc`: a sandbox may let none.
 fn scripting(doc: &Document) -> bool {
     !starfish_net::csp::Csp::of(doc.csp()).sandboxed("allow-scripts")
@@ -1462,7 +1489,7 @@ fn get_outer_html(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResul
 fn set_inner_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let html = arg_str(args, 0, ctx)?;
-    let (frag, roots) = parse_fragment(&html, &h.shared.borrow(), h.id);
+    let (frag, roots) = parse_inner(&html, &h.shared.borrow(), h.id);
 
     let (target, removed, added) = {
         let mut doc = h.shared.borrow_mut();
@@ -1503,7 +1530,7 @@ fn set_outer_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
         let message = "The element has no parent element.";
         return Err(super::interfaces::dom_err(ctx, "NoModificationAllowedError", message));
     }
-    let (frag, roots) = parse_fragment(&html, &h.shared.borrow(), parent);
+    let (frag, roots) = parse_inner(&html, &h.shared.borrow(), parent);
     let added = {
         let mut doc = h.shared.borrow_mut();
         let next = doc.next_sibling(h.id);
@@ -2164,23 +2191,39 @@ fn blur(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
 /// E108-M5: HTML's "focus update steps": `blur` and `focusout` at the element
 /// that had the focus, then `focus` and `focusin` at `to`; the embedder is told
 /// afterwards.
-// shortcut: the events have no `relatedTarget`; set it when a page reads it.
 pub(crate) fn move_focus(ctx: &mut Context, shared: &SharedDoc, to: Option<NodeId>) {
     let old = shared.borrow().interaction().focus;
-    if old == to {
-        return;
+    if old != to && change_focus(ctx, shared, to, None) {
+        super::navigation::request(ctx, crate::HostRequest::Focused(to));
     }
+}
+
+/// [`move_focus`] without telling the embedder, who did it when it gives `errors`, for
+/// those of the listeners (E157-M7).
+/// Returns whether `to` has the focus then: a listener that moved it has the last word.
+pub(crate) fn change_focus(
+    ctx: &mut Context,
+    shared: &SharedDoc,
+    to: Option<NodeId>,
+    mut errors: Option<&mut Vec<String>>,
+) -> bool {
+    let by_user = errors.is_some();
+    let old = shared.borrow().interaction().focus;
     let set = |f| {
         let mut doc = shared.borrow_mut();
         let mut i = doc.interaction();
         i.focus = f;
         // A script moves the focus on: it shows as much as it did.
-        i.by_pointer &= old.is_some();
+        i.by_pointer &= old.is_some() || by_user;
         doc.set_interaction(i);
     };
-    let fire = |ctx: &mut Context, n: NodeId, ty: &str| {
-        let init = crate::EventInit { no_bubble: matches!(ty, "focus" | "blur"), ..Default::default() };
-        super::event::dispatch_from_host(n, ty, init, ctx);
+    let mut fire = |ctx: &mut Context, n: NodeId, ty: &str| {
+        let related = if to == Some(n) { old } else { to };
+        let init = crate::EventInit { related, ..Default::default() };
+        let thrown = super::event::dispatch_from_host(n, ty, init, ctx).1;
+        if let Some(errors) = &mut errors {
+            errors.extend(thrown);
+        }
     };
     set(None);
     if let Some(o) = old {
@@ -2189,16 +2232,16 @@ pub(crate) fn move_focus(ctx: &mut Context, shared: &SharedDoc, to: Option<NodeI
     }
     // E153-M3: a listener that moved the focus has the last word.
     if shared.borrow().interaction().focus.is_some() {
-        return;
+        return false;
     }
     if let Some(n) = to {
         set(Some(n));
-        super::selection::enter_host(ctx, n); // E153-M9
+        if !by_user {
+            super::selection::enter_host(ctx, n); // E153-M9
+        }
         fire(ctx, n, "focus");
         fire(ctx, n, "focusin");
-        if shared.borrow().interaction().focus != to {
-            return;
-        }
+        return shared.borrow().interaction().focus == to;
     }
-    super::navigation::request(ctx, crate::HostRequest::Focused(to));
+    true
 }

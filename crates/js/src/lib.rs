@@ -245,6 +245,9 @@ pub struct EventInit<'a> {
     /// E105-M4: the Ctrl, Shift and Alt keys held, for a mouse or key event.
     /// A session fills them in ([`ScriptSession::set_modifiers`]).
     pub modifiers: [bool; 3],
+    /// E157-M7: `relatedTarget`, in the document of the target; filled in as well
+    /// ([`ScriptSession::set_related`]).
+    pub related: Option<NodeId>,
 }
 
 /// A script context that outlives loading: page listeners stay registered, so
@@ -256,6 +259,7 @@ pub struct ScriptSession {
     /// E105-M2: what scripts sent through `Setup::bindings`.
     messages: inspect::Messages,
     modifiers: [bool; 3], // E105-M4
+    related: Option<NodeId>, // E157-M7
     /// The main button is down.
     pressed: bool,
     /// `pointerdown` was cancelled: no mouse events until `pointerup`.
@@ -340,6 +344,7 @@ impl ScriptSession {
                 late: Some(Box::new(Late { base, loader, sheets, viewport, realtime, origin })),
                 ctx: None,
                 modifiers: [false; 3],
+                related: None,
                 pressed: false,
                 pointer_only: false,
                 shared: Rc::new(RefCell::new(doc)),
@@ -459,6 +464,7 @@ impl ScriptSession {
             late: None,
             ctx: Some(ctx),
             modifiers: [false; 3],
+            related: None,
             pressed: false,
             pointer_only: false,
             shared,
@@ -528,6 +534,7 @@ impl ScriptSession {
         mut init: EventInit<'_>,
     ) -> EventOutcome {
         init.modifiers = self.modifiers;
+        init.related = self.related;
         let Some(ctx) = self.ctx.as_mut() else {
             return EventOutcome::default();
         };
@@ -552,6 +559,29 @@ impl ScriptSession {
             console: self.console.take(),
             errors,
         }
+    }
+
+    /// E157-M7: the user moved the focus from `old` to `new`: the events of it, with
+    /// nothing in focus at `blur`.
+    pub fn move_focus(&mut self, old: Option<NodeId>, new: Option<NodeId>) -> EventOutcome {
+        let count = self.shared.borrow().node_count();
+        let known = |n: Option<NodeId>| n.filter(|n| n.index() < count);
+        let Some(ctx) = self.ctx.as_mut() else {
+            return EventOutcome::default();
+        };
+        let seen = self.shared.borrow().interaction();
+        let before = starfish_dom::Interaction { focus: known(old), ..seen };
+        self.shared.borrow_mut().set_interaction(before);
+        let mut thrown = Vec::new();
+        dom::node::change_focus(ctx, &self.shared, known(new), Some(&mut thrown));
+        let error = |message| ScriptError { message, src: None };
+        let mut errors: Vec<ScriptError> = thrown.into_iter().map(error).collect();
+        run_microtasks(ctx, &mut errors);
+        dom::timer::reset_budget(ctx);
+        frames::reset_budget(ctx);
+        drain_timers(ctx, &mut errors);
+        self.note_frames();
+        EventOutcome { default_prevented: false, console: self.console.take(), errors }
     }
 
     /// Fire a mouse event with the standard coordinate/button fields.
@@ -594,6 +624,9 @@ impl ScriptSession {
             dom::view::set_pressed(ctx, self.pressed);
         }
         let buttons = buttons | u16::from(self.pressed);
+        // E157-M7: the button this is about, or that is down as the mouse moves.
+        let presses = matches!(event_type, "mousedown" | "mouseup" | "click" | "dblclick" | "auxclick" | "contextmenu");
+        let which = if presses { button + 1 } else { i16::from(self.pressed) };
         let numbers = [
             ("clientX", client.0),
             ("clientY", client.1),
@@ -605,13 +638,13 @@ impl ScriptSession {
             ("y", client.1),
             ("button", f64::from(button)),
             ("buttons", f64::from(buttons)),
+            ("which", f64::from(which)),
             ("detail", f64::from(detail)),
         ];
-        let init = EventInit {
-            numbers: &numbers,
-            no_bubble: matches!(event_type, "mouseenter" | "mouseleave"),
-            ..Default::default()
-        };
+        // Only a pointer event knows parts of a pixel (as Chrome).
+        let whole = numbers.map(|(k, v)| (k, v.floor()));
+        let click: &[_] = if event_type == "click" { &[("pointerType", "mouse")] } else { &[] };
+        let init = EventInit { strings: click, numbers: &whole, ..Default::default() };
         // E108-M5: a disabled form control gets no clicks (HTML §4.10.18.5).
         if matches!(event_type, "click" | "dblclick" | "auxclick") && path.is_empty() {
             let doc = self.document();
@@ -777,6 +810,11 @@ impl ScriptSession {
     /// E105-M4: the Ctrl, Shift and Alt keys are held, or not, from now on.
     pub fn set_modifiers(&mut self, held: [bool; 3]) {
         self.modifiers = held;
+    }
+
+    /// E157-M7: the events from now on are of a move from or to `other`.
+    pub fn set_related(&mut self, other: Option<NodeId>) {
+        self.related = other;
     }
 
     /// E105-M3c: measure text with `m` from now on (the page's fonts changed).
@@ -6261,8 +6299,8 @@ el.remove();\
         let (mut s, _) = session(
             "<a id=a>x</a><script>\
              document.getElementById('a').addEventListener('mousedown', function(e){ \
-             console.log(e.clientX === 12, e.clientY === 34.5, e.pageX === 12, e.pageY === 134.5,\
-               e.screenX === 12, e.y === 34.5, e.button === 0, e.buttons === 1, e.detail === 2,\
+             console.log(e.clientX === 12, e.clientY === 34, e.pageX === 12, e.pageY === 134,\
+               e.screenX === 12, e.y === 34, e.button === 0, e.buttons === 1, e.detail === 2,\
                typeof e.clientX, typeof e.button, e.type, e instanceof Event);\
              e.preventDefault(); });</script>",
         );

@@ -5,7 +5,7 @@
 //! holds only that id. State is two boundary points `(container NodeId, offset)`.
 //!
 //! MVP scope (node-boundary ranges): `offset` is a child index within an element
-//! container. `selectNodeContents(n)` → start `(n,0)` / end `(n, childCount)`;
+//! container. `selectNodeContents(n)` → start `(n,0)` / end `(n, its length)`;
 //! `selectNode(n)` → start/end in `n`'s parent bracketing `n`. The contents ops
 //! (`cloneContents`/`extractContents`/`deleteContents`) are implemented well for
 //! the common case where start and end share the SAME container at offsets
@@ -215,19 +215,6 @@ pub(crate) fn points_of(
 
 fn dom_shared(ctx: &mut Context) -> Option<SharedDoc> {
     ctx.realm().host_defined().get::<DomState>().map(|s| s.doc.clone())
-}
-
-/// The list of children that fall in `[start,end)` when both boundaries share
-/// `container` (an element). Returns the child `NodeId`s at indices `s..e`.
-fn children_in_range(shared: &SharedDoc, container: NodeId, s: u32, e: u32) -> Vec<NodeId> {
-    let doc = shared.borrow();
-    let kids = doc.children(container);
-    let lo = (s as usize).min(kids.len());
-    let hi = (e as usize).min(kids.len());
-    if lo >= hi {
-        return Vec::new();
-    }
-    kids[lo..hi].to_vec()
 }
 
 /// Nearest common ancestor of `a` and `b` (inclusive). Falls back to the
@@ -442,12 +429,12 @@ fn r_select_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
     Ok(JsValue::undefined())
 }
 
-/// `selectNodeContents(n)` → start `(n,0)` / end `(n, childCount)`.
+/// `selectNodeContents(n)` → start `(n,0)` / end `(n, its length)`.
 fn r_select_node_contents(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = range_id(this)?;
     let node = arg_node(ctx, args)?;
     let shared = dom_shared(ctx).ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
-    let count = shared.borrow().children(node.id).len() as u32;
+    let count = node_length(&shared.borrow(), node.id);
     update(ctx, id, Some((node.id.index(), 0)), Some((node.id.index(), count)));
     Ok(JsValue::undefined())
 }
@@ -469,67 +456,128 @@ fn r_collapse(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
 
 // --- contents -------------------------------------------------------------
 
-/// The child nodes the range covers. For the common same-container case this is
-/// the `[s,e)` child slice; for a cross-container range (best effort) it is the
-/// children of the common ancestor that lie between the two boundaries.
-fn ranged_children(shared: &SharedDoc, s: &RangeSnap) -> (NodeId, Vec<NodeId>) {
-    if s.start_container == s.end_container {
-        let c = NodeId::from_index(s.start_container);
-        return (c, children_in_range(shared, c, s.start_offset, s.end_offset));
-    }
-    // Cross-container: operate on the common ancestor's children that fully span
-    // the two boundary containers (best effort — MVP).
-    let start = NodeId::from_index(s.start_container);
-    let end = NodeId::from_index(s.end_container);
-    let ca = common_ancestor(shared, start, end);
-    let doc = shared.borrow();
-    let kids = doc.children(ca);
-    // Find the child of `ca` that contains (or is) `start`, and likewise `end`.
-    let idx_for = |target: NodeId| -> Option<usize> {
-        kids.iter().position(|&k| {
-            let mut cur = Some(target);
-            while let Some(n) = cur {
-                if n == k {
-                    return true;
-                }
-                cur = doc.parent(n);
+/// E157-M4: a fragment of what is in the range (DOM §5.5 "clone the contents" and, with
+/// `take`, "extract"): what is partly in it is cloned with the part.
+fn contents(ctx: &mut Context, shared: &SharedDoc, start: Point, end: Point, take: bool) -> JsResult<NodeId> {
+    let holder = shared.borrow_mut().create_document_fragment();
+    let mut todo = vec![(start, end, holder)];
+    while let Some((start, end, into)) = todo.pop() {
+        if start == end {
+            continue;
+        }
+        let common = common_ancestor(shared, start.0, end.0);
+        if start.0 == end.0 && chars(shared, common).is_some() {
+            part(ctx, shared, common, start.1, end.1, into, take);
+            continue;
+        }
+        let (first, inside, last) = {
+            let doc = shared.borrow();
+            // The child of `common` that `n` is in; none when it is `common`.
+            let child = |n: NodeId| std::iter::successors(Some(n), |&n| doc.parent(n)).find(|&n| doc.parent(n) == Some(common));
+            let child = |n: NodeId| (n != common).then(|| child(n)).flatten();
+            let (first, last) = (child(start.0), child(end.0));
+            let kids = doc.children(common);
+            let at = |n: NodeId| kids.iter().position(|&k| k == n);
+            let from = first.map_or(Some(start.1 as usize), |f| at(f).map(|i| i + 1)).unwrap_or(0);
+            let to = last.map_or(Some(end.1 as usize), at).unwrap_or(kids.len());
+            let inside = kids.get(from..to).unwrap_or_default().to_vec();
+            if inside.iter().any(|&n| matches!(doc.kind(n), NodeKind::Doctype(_))) {
+                drop(doc);
+                return Err(dom_err(ctx, "HierarchyRequestError", "There is a doctype in the range."));
             }
-            false
-        })
-    };
-    let lo = idx_for(start).unwrap_or(0);
-    let hi = idx_for(end).map(|h| h + 1).unwrap_or(kids.len());
-    let lo = lo.min(kids.len());
-    let hi = hi.min(kids.len());
-    if lo >= hi {
-        return (ca, Vec::new());
+            (first, inside, last)
+        };
+        let mut edge = |ctx: &mut Context, n: NodeId, from: Point, to: Point| {
+            if chars(shared, n).is_some() {
+                return part(ctx, shared, n, from.1, to.1, into, take);
+            }
+            let copy = copy(ctx, shared, n, false, into);
+            todo.push((from, to, copy));
+        };
+        if let Some(n) = first {
+            let len = node_length(&shared.borrow(), n);
+            edge(ctx, n, start, (n, len));
+        }
+        for n in inside {
+            if take {
+                let _ = shared.borrow_mut().remove_child(common, n);
+                super::observer::record_childlist(ctx, common, Vec::new(), vec![n]); // E109-M2
+                shared.borrow_mut().append_child(into, n);
+            } else {
+                copy(ctx, shared, n, true, into);
+            }
+        }
+        if let Some(n) = last {
+            edge(ctx, n, (n, 0), end);
+        }
     }
-    (ca, kids[lo..hi].to_vec())
+    Ok(holder)
 }
 
-/// Create a detached `DocumentFragment` (E108-M5: a real one) and deep-clone
-/// each ranged child into it (same document). Returns its `NodeId`. The
-/// original nodes are untouched.
-fn build_fragment(shared: &SharedDoc, nodes: &[NodeId]) -> NodeId {
-    let mut doc = shared.borrow_mut();
-    let holder = doc.create_document_fragment();
-    for &n in nodes {
-        let copy = doc.clone_node_deep(n);
-        doc.append_child(holder, copy);
+type Point = (NodeId, u32);
+
+/// The data of a Text, comment or processing instruction.
+fn chars(shared: &SharedDoc, n: NodeId) -> Option<Vec<u16>> {
+    match shared.borrow().kind(n) {
+        NodeKind::Text(t) | NodeKind::Comment(t) | NodeKind::ProcessingInstruction(_, t) => Some(t.encode_utf16().collect()),
+        _ => None,
     }
-    holder
+}
+
+/// A clone of `n`, the last child of `into`.
+fn copy(ctx: &mut Context, shared: &SharedDoc, n: NodeId, deep: bool, into: NodeId) -> NodeId {
+    let new = {
+        let mut doc = shared.borrow_mut();
+        let new = if deep { doc.clone_node_deep(n) } else { doc.clone_node_shallow(n) };
+        doc.append_child(into, new);
+        new
+    };
+    super::script::cloned(ctx, shared, n, new);
+    super::custom_elements::react_cloned(ctx, new, Some(n));
+    new
+}
+
+/// The code units `from..to` of the data of `n` in a clone in `into`; `take`: and no
+/// longer in `n`.
+fn part(ctx: &mut Context, shared: &SharedDoc, n: NodeId, from: u32, to: u32, into: NodeId, take: bool) {
+    let units = chars(shared, n).unwrap_or_default();
+    let to = (to as usize).min(units.len());
+    let from = (from as usize).min(to);
+    let new = copy(ctx, shared, n, false, into);
+    shared.borrow_mut().set_character_data(new, &String::from_utf16_lossy(&units[from..to]));
+    if take {
+        cut(ctx, shared, n, from as u32, to as u32);
+    }
+}
+
+/// Drop the code units `from..to` of `n`'s data.
+fn cut(ctx: &mut Context, shared: &SharedDoc, n: NodeId, from: u32, to: u32) {
+    let Some(mut units) = chars(shared, n) else { return };
+    let to = (to as usize).min(units.len());
+    units.drain((from as usize).min(to)..to);
+    let h = NodeHandle { shared: shared.clone(), id: n };
+    super::members::write_data(ctx, &h, &String::from_utf16_lossy(&units));
+}
+
+/// Where a range is once its contents are gone.
+fn emptied(shared: &SharedDoc, start: Point, end: Point) -> Point {
+    let doc = shared.borrow();
+    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
+    let holds_end = |n| up(end.0).any(|a| a == n);
+    match holds_end(start.0) {
+        true => start,
+        false => up(start.0)
+            .find(|&n| doc.parent(n).is_none_or(holds_end))
+            .and_then(|reference| node_index_in_parent(shared, reference))
+            .map_or(start, |(p, i)| (p, i + 1)),
+    }
 }
 
 fn r_clone_contents(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let id = range_id(this)?;
-    let Some(s) = snap(ctx, id) else {
+    let (Some((_, start, end)), Some(shared)) = (points_of(this, ctx), dom_shared(ctx)) else {
         return Ok(JsValue::null());
     };
-    let Some(shared) = dom_shared(ctx) else {
-        return Ok(JsValue::null());
-    };
-    let (_ca, nodes) = ranged_children(&shared, &s);
-    let holder = build_fragment(&shared, &nodes);
+    let holder = contents(ctx, &shared, start, end, false)?;
     Ok(wrap_node(holder, ctx)?.into())
 }
 
@@ -579,29 +627,12 @@ fn r_create_contextual_fragment(this: &JsValue, args: &[JsValue], ctx: &mut Cont
 }
 
 fn r_extract_contents(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let id = range_id(this)?;
-    let Some(s) = snap(ctx, id) else {
+    let (Some((id, start, end)), Some(shared)) = (points_of(this, ctx), dom_shared(ctx)) else {
         return Ok(JsValue::null());
     };
-    let Some(shared) = dom_shared(ctx) else {
-        return Ok(JsValue::null());
-    };
-    let (ca, nodes) = ranged_children(&shared, &s);
-    // E108-M5: the range collapses where the contents were.
-    let at = if s.start_container == ca.index() {
-        s.start_offset
-    } else {
-        nodes.first().and_then(|&n| node_index_in_parent(&shared, n)).map_or(s.start_offset, |(_, i)| i)
-    };
-    let holder = build_fragment(&shared, &nodes);
-    for &n in &nodes {
-        let gone = shared.borrow_mut().remove_child(ca, n).is_ok();
-        if gone {
-            super::observer::record_childlist(ctx, ca, Vec::new(), vec![n]); // E109-M2
-        }
-    }
-    let point = if s.start_container == ca.index() || !nodes.is_empty() { (ca.index(), at) } else { (s.start_container, s.start_offset) };
-    set_points(ctx, id, Some(point), Some(point));
+    let at = emptied(&shared, start, end);
+    let holder = contents(ctx, &shared, start, end, true)?;
+    update(ctx, id, Some((at.0.index(), at.1)), Some((at.0.index(), at.1)));
     Ok(wrap_node(holder, ctx)?.into())
 }
 
@@ -614,21 +645,8 @@ fn r_delete_contents(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRes
     if start == end {
         return Ok(JsValue::undefined());
     }
-    // Drop the code units `from..to` of `n`'s data.
-    let cut = |ctx: &mut Context, n: NodeId, from: u32, to: u32| {
-        let data = match shared.borrow().kind(n) {
-            NodeKind::Text(t) | NodeKind::Comment(t) | NodeKind::ProcessingInstruction(_, t) => t.clone(),
-            _ => return,
-        };
-        let mut units: Vec<u16> = data.encode_utf16().collect();
-        let to = (to as usize).min(units.len());
-        units.drain((from as usize).min(to)..to);
-        let h = NodeHandle { shared: shared.clone(), id: n };
-        super::members::write_data(ctx, &h, &String::from_utf16_lossy(&units));
-    };
-    // The nodes wholly inside the range whose parent is not, and the point
-    // the range collapses to.
-    let (remove, at) = {
+    // The nodes wholly inside the range whose parent is not.
+    let remove = {
         let doc = shared.borrow();
         let inside = |n: NodeId| {
             compare_points(&doc, (n, 0), start) == Some(Ordering::Greater)
@@ -641,22 +659,14 @@ fn r_delete_contents(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRes
                 false => stack.extend(doc.children(n).into_iter().rev()),
             }
         }
-        let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
-        let holds_end = |n| up(end.0).any(|a| a == n);
-        let at = match holds_end(start.0) {
-            true => start,
-            false => up(start.0)
-                .find(|&n| doc.parent(n).is_none_or(holds_end))
-                .and_then(|reference| node_index_in_parent(&shared, reference))
-                .map_or(start, |(p, i)| (p, i + 1)),
-        };
-        (remove, at)
+        remove
     };
+    let at = emptied(&shared, start, end);
     if start.0 == end.0 {
-        cut(ctx, start.0, start.1, end.1);
+        cut(ctx, &shared, start.0, start.1, end.1);
     } else {
-        cut(ctx, start.0, start.1, u32::MAX);
-        cut(ctx, end.0, 0, end.1);
+        cut(ctx, &shared, start.0, start.1, u32::MAX);
+        cut(ctx, &shared, end.0, 0, end.1);
     }
     for n in remove {
         let parent = shared.borrow().parent(n);
@@ -731,4 +741,43 @@ fn register(ctx: &mut Context) -> JsResult<u32> {
         end_offset: 0,
     });
     Ok(id)
+}
+
+#[cfg(test)]
+mod e157_tests {
+    /// Console output of `js` run in a small page (asserting no script errors).
+    fn one(js: &str) -> String {
+        let html = format!("<body><div id=e><p><span id=s><i>new</i></span></p><p>two</p></div><script>{js}</script>");
+        let mut doc = starfish_html::parse(&html);
+        let base = starfish_net::Url::parse("file:///x/index.html").unwrap();
+        let sheets = std::rc::Rc::new(Vec::new());
+        let out = crate::run_scripts(&mut doc, &base, &starfish_net::LocalLoader, sheets, 800.0);
+        assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
+        out.console.iter().map(|m| m.text.clone()).collect::<Vec<_>>().join("|")
+    }
+
+    #[test]
+    fn contents_hold_the_parts_that_are_in_the_range() {
+        assert_eq!(
+            one("const T = s.firstChild.firstChild, two = e.lastChild.firstChild, r = new Range();\
+                 const show = (f) => { const d = document.createElement('x'); d.append(r[f]()); return d.innerHTML };\
+                 r.setStart(s, 0); r.setEnd(T, 0); console.log(show('cloneContents'));\
+                 r.setStart(T, 1); r.setEnd(two, 1); console.log(show('cloneContents'));\
+                 r.setStart(e, 0); r.setEnd(two, 1); const p = e.firstChild, f = r.extractContents();\
+                 console.log(f.firstChild === p, f.lastChild.outerHTML, e.innerHTML, r.collapsed, r.startOffset);\
+                 r.selectNodeContents(two); console.log(r.endOffset)"),
+            "<i></i>|<p><span id=\"s\"><i>ew</i></span></p><p>t</p>|true <p>t</p> <p>wo</p> true 0|2"
+        );
+    }
+
+    #[test]
+    fn static_ranges() {
+        assert_eq!(
+            one("const r = new StaticRange({ startContainer: s, startOffset: 7, endContainer: s, endOffset: 7 });\
+                 console.log(r.startOffset, r.collapsed, r instanceof AbstractRange, new Range() instanceof AbstractRange);\
+                 try { new StaticRange({ startContainer: s }) } catch (e) { console.log(e.message) }\
+                 console.log(new InputEvent('beforeinput').getTargetRanges().length)"),
+            "7 true true true|The member 'startOffset' is required|0"
+        );
+    }
 }
