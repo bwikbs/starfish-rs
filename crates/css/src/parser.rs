@@ -3599,6 +3599,7 @@ pub fn font_descriptor(name: &str, value: &str) -> Option<String> {
         words.join(" ").to_ascii_lowercase()
     };
     let valid = match name {
+        "font-weight" | "font-stretch" | "font-style" if is(&["auto"]) => true,
         "font-weight" => span(&comps, |c| match c {
             Component::Number(n) => Some(*n).filter(|n| (1.0..=1000.0).contains(n)),
             c => word(c).filter(|k| k == "normal" || k == "bold").map(|_| 400.0),

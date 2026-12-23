@@ -160,10 +160,12 @@ fn color(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     Ok(JsArray::from_iter(v, ctx).into())
 }
 
-/// `measure(text, font)`: `[width, ascent, descent]` in px.
+/// `measure(text, font, stretch)`: `[width, ascent, descent]` in px.
 fn measure(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let (text, font) = (text(args, 0, ctx)?, text(args, 1, ctx)?);
     let font = parse_canvas_font(&font).ok_or_else(|| type_err("not a font"))?;
+    let stretch = starfish_css::font_stretch_keyword(&self::text(args, 2, ctx)?).unwrap_or(100.0);
+    let stretch = [(starfish_layout::FONT_STRETCH, stretch)];
     let q = FontQuery {
         family: &font.family,
         style: if font.italic { FontStyle::Italic } else { FontStyle::Normal },
@@ -173,7 +175,7 @@ fn measure(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
         word_spacing: 0.0,
         features: &[],
         kerning: FontKerning::Auto,
-        variations: &[],
+        variations: if stretch[0].1 == 100.0 { &[] } else { &stretch },
     };
     // A worker has no document: the default measurer.
     let host = ctx.realm().host_defined();
@@ -310,6 +312,10 @@ fn op(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
                 }
             }
             CanvasOp::SetLineDash(dash)
+        }
+        "fontStretch" => {
+            let stretch = starfish_css::font_stretch_keyword(&text(a, 0, ctx)?);
+            CanvasOp::SetFontStretch(stretch.unwrap_or(100.0))
         }
         "font" => {
             let Some(p) = parse_canvas_font(&text(a, 0, ctx)?) else {

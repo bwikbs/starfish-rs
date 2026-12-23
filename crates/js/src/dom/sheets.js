@@ -139,7 +139,7 @@
     get style() { return this._style || (this._style = wrapDecl(native.style(this))); },
     set style(v) { this.style.cssText = String(v); },
   });
-  const block = (r) => { const d = native.block(r._text); return d ? ' ' + d + ' ' : ' '; };
+  const block = (r) => { const d = native.block(r._text, r.type === 5); return d ? ' ' + d + ' ' : ' '; };
 
   class CSSStyleRule extends CSSRule {
     get type() { return 1; }

@@ -233,7 +233,7 @@ fn needed(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
     let doc = starfish_html::parse("<p>");
     let sheet = starfish_css::parse_stylesheet(&format!("p{{font:{font}}}"));
     let styled = starfish_style::style_tree_vp(&doc, &[sheet], Viewport::from_width(800.0));
-    let p = (0..doc.node_count()).map(|i| starfish_dom::NodeId::from_index(i as u32));
+    let p = (0..doc.node_count()).map(starfish_dom::NodeId::from_index);
     let p = p.filter(|&n| doc.tag_name(n) == Some("p")).find_map(|n| styled.get(n));
     let Some(s) = p else { return Ok(JsValue::null()) };
     let q = starfish_layout::font_of(s);

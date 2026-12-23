@@ -5211,6 +5211,20 @@ el.remove();\
         );
     }
 
+    /// E152-M3: a keyword only; the text is drawn and measured in that width.
+    #[cfg(feature = "canvas")]
+    #[test]
+    fn canvas_font_stretch_pushes_an_op() {
+        let (doc, out) = run("<canvas id='c'></canvas><script>\
+               var ctx = document.getElementById('c').getContext('2d');\
+               ctx.fontStretch = 'condensed'; ctx.fontStretch = '75%'; ctx.measureText('a');\
+               console.log(ctx.fontStretch);</script>");
+        assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
+        assert_eq!(out.console[0].text, "condensed");
+        let ops = doc.canvas_ops(find_id_by_tag(&doc, "canvas")).unwrap();
+        assert_eq!(ops, &[starfish_dom::CanvasOp::SetFontStretch(75.0)]);
+    }
+
     #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_fill_stroke_text_push_ops() {

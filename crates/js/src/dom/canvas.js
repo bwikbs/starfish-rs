@@ -367,6 +367,7 @@
     lineCap: 'butt', lineJoin: 'miter', miterLimit: 10, lineDashOffset: 0,
     font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic',
     direction: 'inherit', letterSpacing: '0px', wordSpacing: '0px', fontKerning: 'auto',
+    fontStretch: 'normal',
     globalCompositeOperation: 'source-over', imageSmoothingEnabled: true,
     imageSmoothingQuality: 'low', shadowColor: 'rgba(0, 0, 0, 0)', shadowBlur: 0,
     shadowOffsetX: 0, shadowOffsetY: 0, filter: 'none',
@@ -438,6 +439,8 @@
   // drawing; pass them to the text / image ops when a test draws with them.
   keyAttr('direction', ['ltr', 'rtl', 'inherit']);
   keyAttr('fontKerning', ['auto', 'normal', 'none']);
+  keyAttr('fontStretch', ['ultra-condensed', 'extra-condensed', 'condensed', 'semi-condensed', 'normal',
+    'semi-expanded', 'expanded', 'extra-expanded', 'ultra-expanded'], 'fontStretch'); // E152-M3
   keyAttr('imageSmoothingQuality', ['low', 'medium', 'high']);
   for (const k of ['letterSpacing', 'wordSpacing']) {
     attr(k, function (s, v) {
@@ -599,7 +602,7 @@
       // E105-M3c: with the page's fonts. White space is drawn as spaces.
       text = String(text).replace(/[\t\n\f\r]/g, ' ');
       const s = this.__sf.s;
-      const [width, ascent, descent] = n.measure(text, s.font);
+      const [width, ascent, descent] = n.measure(text, s.font, s.fontStretch);
       const left = s.textAlign === 'center' ? width / 2
         : s.textAlign === 'right' || s.textAlign === 'end' ? width : 0;
       return {

@@ -3115,6 +3115,7 @@ struct CanvasState {
     font_family: Vec<String>,
     font_weight: u16,
     font_italic: bool,
+    font_stretch: f32,
     text_align: CanvasTextAlign,
     text_baseline: CanvasTextBaseline,
     // --- E100-M5 ---
@@ -3152,6 +3153,7 @@ impl CanvasState {
             font_family: vec!["sans-serif".to_string()],
             font_weight: 400,
             font_italic: false,
+            font_stretch: 100.0,
             text_align: CanvasTextAlign::Start,
             text_baseline: CanvasTextBaseline::Alphabetic,
             composite: tiny_skia::BlendMode::SourceOver,
@@ -3314,6 +3316,7 @@ fn replay_canvas_into_backing(
                 st.font_weight = *weight;
                 st.font_italic = *italic;
             }
+            CanvasOp::SetFontStretch(percent) => st.font_stretch = *percent,
             CanvasOp::SetTextAlign(a) => st.text_align = *a,
             CanvasOp::SetTextBaseline(b) => st.text_baseline = *b,
             CanvasOp::FillText {
@@ -4162,6 +4165,7 @@ fn draw_canvas_text(
     if text.is_empty() {
         return;
     }
+    let stretch = [(starfish_layout::FONT_STRETCH, st.font_stretch)];
     let q = FontQuery {
         family: &st.font_family,
         style: if st.font_italic {
@@ -4175,7 +4179,8 @@ fn draw_canvas_text(
         word_spacing: 0.0,
         features: &[], // E46-M1: canvas text has no font-feature-settings
         kerning: FontKerning::Auto,
-        variations: &[], // E46-M3: canvas text has no font-variation-settings
+        // E46-M3: canvas text has no font-variation-settings
+        variations: if st.font_stretch == 100.0 { &[] } else { &stretch },
     };
     let glyphs = fonts.shape(text, &q);
     let advance: f32 = glyphs.iter().map(|g| g.x_advance).sum();
