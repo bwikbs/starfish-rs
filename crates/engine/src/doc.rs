@@ -145,6 +145,12 @@ impl Doc for PageDoc {
     fn activate(&mut self, node: NodeId) -> bool {
         self.page.activate(node)
     }
+    fn labeled(&self, node: NodeId) -> Option<NodeId> {
+        self.page.labeled(node)
+    }
+    fn shows(&self, node: NodeId) -> bool {
+        self.page.shows(node)
+    }
     fn body(&self) -> Option<NodeId> {
         let doc = self.page.document(); // E108-M5
         let html = doc.children(doc.root()).into_iter().find(|&c| doc.tag_name(c).is_some())?;
@@ -196,8 +202,17 @@ impl Doc for PageDoc {
     fn form_request(&self, node: NodeId) -> Option<Submission> {
         self.page.form_request(node)
     }
-    fn traverse(&mut self, url: &Url, id: Option<u32>) -> (bool, bool) {
-        self.page.traverse(url, id)
+    fn submits(&self, node: NodeId, enter: bool) -> bool {
+        self.page.submits(node, enter)
+    }
+    fn caret_place(&self, over: NodeId, at: Option<starfish_paint::Position>) -> Option<starfish_paint::Position> {
+        self.page.caret_place(over, at)
+    }
+    fn traverse(&mut self, url: &Url, id: Option<u32>, new: bool) -> (bool, bool) {
+        self.page.traverse(url, id, new)
+    }
+    fn takes_space(&self, node: NodeId) -> bool {
+        self.page.takes_space(node) // E153-M3
     }
     fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool) {
         self.page.dispatch_mouse(node, ty, client, scroll_y)

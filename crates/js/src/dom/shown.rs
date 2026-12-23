@@ -152,9 +152,23 @@ impl DomState {
         }
     }
 
+    /// E152-M4: the fonts are others now: every length may be another one.
+    pub(crate) fn fonts_changed(&self) {
+        self.shown.replace(None);
+        // The host has to paint the document again.
+        let mut doc = self.doc.borrow_mut();
+        let same = doc.interaction();
+        doc.set_interaction(same);
+    }
+
     /// The boxes of the document as it is now, with their styles.
     pub(crate) fn laid_out(&self) -> Ref<'_, Shown> {
         self.animate();
+        // E152-M3
+        if let Some(s) = self.shown.borrow().as_ref().filter(|s| s.root.is_none()) {
+            starfish_layout::want_fonts(&self.doc.borrow(), &s.styled, &**self.measurer.borrow());
+        }
+        self.load_fonts();
         if let Some(s) = self.shown.borrow_mut().as_mut() {
             if s.root.is_none() || s.stale.is_some() {
                 let (nodes, mut styles, was) = s.stale.take().unwrap_or_default();
@@ -177,6 +191,11 @@ impl DomState {
                 super::geometry::LAYOUT_REBUILDS.with(|c| c.set(c.get() + 1));
             }
         }
+        // E152-M3: again with the fonts its text needs, and then what these do not have.
+        if self.load_fonts() {
+            self.shown.replace(None);
+            return self.laid_out();
+        }
         // E108-M8
         let now = Some((self.doc.borrow().mutation_version(), self.view.scroll.get()));
         if let Some(s) = self.shown.borrow_mut().as_mut().filter(|s| s.pinned != now) {
@@ -195,6 +214,7 @@ impl DomState {
             return;
         }
         let sheets = self.sheets();
+        self.use_font_faces(&sheets); // E152-M3
         starfish_layout::set_font_units(self.measurer.borrow().clone()); // E108-M4
         let doc = self.doc.borrow();
         let mut shown = self.shown.borrow_mut();
@@ -215,5 +235,12 @@ impl DomState {
         }
         #[cfg(test)]
         super::computed::STYLE_TREE_REBUILDS.with(|c| c.set(c.get() + 1));
+        drop(shown);
+        drop(doc);
+        // E152-M3: `ch` is another length then.
+        if self.load_fonts() {
+            self.shown.replace(None);
+            self.restyle();
+        }
     }
 }

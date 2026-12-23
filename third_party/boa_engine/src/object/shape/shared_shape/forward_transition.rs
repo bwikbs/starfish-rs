@@ -3,7 +3,7 @@ use std::fmt::Debug;
 use boa_gc::{Finalize, Gc, GcRefCell, Trace, WeakGc};
 use rustc_hash::FxHashMap;
 
-use crate::object::JsPrototype;
+use crate::object::{JsObject, JsPrototype};
 
 use super::{Inner as SharedShapeInner, TransitionKey};
 
@@ -41,7 +41,16 @@ impl<T: Debug + Trace + Finalize> TransitionMap<T> {
 #[derive(Default, Debug, Trace, Finalize)]
 struct Inner {
     properties: Option<Box<TransitionMap<TransitionKey>>>,
-    prototypes: Option<Box<TransitionMap<JsPrototype>>>,
+    // starfish: by address. The root shape held each prototype, and with it the realm it
+    // is of, for ever. A shape that is alive holds its prototype, so no other object has
+    // the address of one that is found.
+    prototypes: Option<Box<TransitionMap<usize>>>,
+}
+
+/// The address of a prototype, 0 for `null`.
+fn address(prototype: &JsPrototype) -> usize {
+    let of = |p: &JsObject| std::ptr::from_ref(p.as_ref()).cast::<()>().addr();
+    prototype.as_ref().map_or(0, of)
 }
 
 /// Holds a forward reference to a previously created transition.
@@ -66,7 +75,7 @@ impl ForwardTransition {
     }
 
     /// Insert a prototype transition.
-    pub(super) fn insert_prototype(&self, key: JsPrototype, value: &Gc<SharedShapeInner>) {
+    pub(super) fn insert_prototype(&self, key: &JsPrototype, value: &Gc<SharedShapeInner>) {
         let mut this = self.inner.borrow_mut();
         let prototypes = this.prototypes.get_or_insert_with(Box::default);
 
@@ -74,7 +83,7 @@ impl ForwardTransition {
             prototypes.map.retain(|_, v| v.is_upgradable());
         }
 
-        prototypes.map.insert(key, WeakGc::new(value));
+        prototypes.map.insert(address(key), WeakGc::new(value));
     }
 
     /// Get a property transition, return [`None`] otherwise.
@@ -88,7 +97,7 @@ impl ForwardTransition {
     pub(super) fn get_prototype(&self, key: &JsPrototype) -> Option<WeakGc<SharedShapeInner>> {
         let this = self.inner.borrow();
         let transitions = this.prototypes.as_ref()?;
-        transitions.map.get(key).cloned()
+        transitions.map.get(&address(key)).cloned()
     }
 
     /// Prunes the [`WeakGc`]s that have been garbage collected.

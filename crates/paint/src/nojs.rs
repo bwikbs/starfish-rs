@@ -62,6 +62,7 @@ pub struct FrameSnapshot {
     pub frames: Vec<FrameSnapshot>,
     pub asker: Option<starfish_net::csp::Asker>,
     pub live: Option<Rc<RefCell<Document>>>,
+    pub fonts: Option<Rc<dyn starfish_layout::TextMeasurer>>,
 }
 
 #[derive(Debug, Default)]
@@ -193,7 +194,7 @@ impl ScriptSession {
         match *self {}
     }
 
-    pub fn traverse(&mut self, _url: &Url, _id: Option<u32>) -> EventOutcome {
+    pub fn traverse(&mut self, _url: &Url, _id: Option<u32>, _new: bool) -> EventOutcome {
         match *self {}
     }
 

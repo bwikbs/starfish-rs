@@ -75,6 +75,9 @@ fn data_clone_error(what: &str, ctx: &mut Context) -> JsError {
 }
 
 fn write_value(v: &JsValue, seen: &mut Vec<JsObject>, ctx: &mut Context) -> JsResult<Cloned> {
+    if boa_engine::ast::stack::is_low() {
+        return Err(boa_engine::JsNativeError::range().with_message("Maximum call stack size exceeded").into());
+    }
     if v.is_undefined() {
         return Ok(Cloned::Undefined);
     }

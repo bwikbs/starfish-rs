@@ -17,7 +17,7 @@ pub(in crate::parser) use self::{
         ClassDeclaration, FunctionDeclaration, HoistableDeclaration, class_decl::ClassTail,
     },
     import::ImportDeclaration,
-    lexical::{LexicalDeclaration, allowed_token_after_let},
+    lexical::{LexicalDeclaration, allowed_token_after_let, starts_binding_name},
 };
 use crate::{
     Error,
@@ -72,7 +72,8 @@ where
                 HoistableDeclaration::new(self.allow_yield, self.allow_await, false)
                     .parse(cursor, interner)
             }
-            TokenKind::Keyword((Keyword::Const | Keyword::Let | Keyword::Using, _)) => {
+            TokenKind::Keyword((Keyword::Const | Keyword::Let, _))
+            | TokenKind::IdentifierName((Sym::USING, _)) => {
                 LexicalDeclaration::new(true, self.allow_yield, self.allow_await, false)
                     .parse(cursor, interner)
                     .map(Into::into)
@@ -82,7 +83,7 @@ where
                 // Per spec, there must be [no LineTerminator here] between `await` and `using`
                 if let Some(next_tok) = cursor.peek_no_skip_line_term(1, interner)?
                     && next_tok.kind() != &TokenKind::LineTerminator
-                    && matches!(next_tok.kind(), TokenKind::Keyword((Keyword::Using, false)))
+                    && next_tok.kind().is_using()
                 {
                     return LexicalDeclaration::new(
                         true,

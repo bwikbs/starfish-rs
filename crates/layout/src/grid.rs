@@ -26,7 +26,7 @@ use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::flex::item_content_widths;
 use crate::float::FloatContext;
-use crate::inline::translate_box;
+use crate::inline::{slack, translate_box};
 use crate::intrinsic::ContentWidths;
 use crate::measure::{ImageSource, TextMeasurer};
 use crate::tracks::{size_tracks, Need, Room};
@@ -65,7 +65,6 @@ impl Tracks {
 
     /// Build line offsets, distributing `extra` content space per `dist` into a
     /// leading offset + between-track spacing (mirrors flex `justify_offsets`).
-    /// `extra <= 0` ⇒ plain start (identical to `build_offsets`).
     fn build_offsets_distributed(&mut self, dist: JustifyContent, extra: f32) {
         let n = self.sizes.len();
         self.offsets = Vec::with_capacity(n + 1);
@@ -73,7 +72,7 @@ impl Tracks {
             self.offsets.push(0.0);
             return;
         }
-        let (lead, between) = content_offsets(dist, extra.max(0.0), n);
+        let (lead, between) = content_offsets(dist, extra, n);
         let mut off = lead;
         self.offsets.push(off);
         for (i, sz) in self.sizes.iter().enumerate() {
@@ -106,8 +105,10 @@ impl Tracks {
 /// Content distribution → (leading offset, extra between-track gap). Shared math
 /// with flex's `justify_offsets`. `stretch`/`baseline` are not representable in
 /// `JustifyContent`; for grid M2 the `space-*` set + start/end/center suffice.
+/// E151-M19: a negative `extra` overflows at both sides or at the start.
 pub(crate) fn content_offsets(dist: JustifyContent, extra: f32, n: usize) -> (f32, f32) {
     let nf = n as f32;
+    let share = extra.max(0.0);
     match dist {
         JustifyContent::Normal | JustifyContent::FlexStart => (0.0, 0.0),
         JustifyContent::FlexEnd => (extra, 0.0),
@@ -116,17 +117,17 @@ pub(crate) fn content_offsets(dist: JustifyContent, extra: f32, n: usize) -> (f3
         JustifyContent::SafeCenter => (extra.max(0.0) / 2.0, 0.0),
         JustifyContent::SpaceBetween => {
             if n > 1 {
-                (0.0, extra / (nf - 1.0))
+                (0.0, share / (nf - 1.0))
             } else {
                 (0.0, 0.0)
             }
         }
         JustifyContent::SpaceAround => {
-            let b = extra / nf;
+            let b = share / nf;
             (b / 2.0, b)
         }
         JustifyContent::SpaceEvenly => {
-            let b = extra / (nf + 1.0);
+            let b = share / (nf + 1.0);
             (b, b)
         }
     }
@@ -301,7 +302,8 @@ impl Axis {
             let sum = |l: &[TrackSize]| l.iter().map(|t| fixed_size(*t, room) + gap).sum::<f32>();
             let (others, each) = (sum(list), sum(&r.tracks));
             (at, len) = (r.at, r.tracks.len());
-            count = if each > 0.0 { ((room - others + gap) / each).floor() as usize } else { 1 };
+            let left = room - others + gap + slack(room); // E151-M1
+            count = if each > 0.0 { (left / each).floor() as usize } else { 1 };
             count = count.clamp(1, (MAX_TRACKS as usize / len).max(1));
             let repeated = r.tracks.iter().copied().cycle().take(len * count);
             tracks.splice(at..at, repeated);
@@ -424,7 +426,8 @@ fn fixed_size(track: TrackSize, of: f32) -> f32 {
         _ => None,
     };
     match track {
-        TrackSize::Px(v) | TrackSize::FitContent(v) => v,
+        TrackSize::Px(v) => v,
+        TrackSize::FitContent(v) => px(v).unwrap_or(0.0),
         TrackSize::Percent(p) => p / 100.0 * of,
         TrackSize::Calc { px, percent } => (px + percent / 100.0 * of).max(0.0),
         TrackSize::MinMax(min, max) => {
@@ -709,7 +712,8 @@ pub(crate) fn layout_grid(
         let h = crate::block::ratio_height(self_style, d.content.width, pb_h, pb_v)?;
         Some(crate::block::clamp_height(h, self_style, b.cb_height, pb_v))
     };
-    let explicit_h = def_h.or_else(|| specified_content_height(b, self_style)).or_else(ratio_h);
+    let own_h = def_h.or_else(|| specified_content_height(b, self_style));
+    let explicit_h = own_h.or_else(ratio_h);
 
     // E31-M3: a subgrid adopts the tracks its grid gave it on an axis.
     let taken = |t: &mut Option<SubTracks>| t.take().filter(|t| !t.0.is_empty());
@@ -763,6 +767,11 @@ pub(crate) fn layout_grid(
 
     let total_rows_h = rows_tracks.sizes.iter().sum::<f32>()
         + rows_tracks.gap * (rows_tracks.count().saturating_sub(1) as f32);
+    // E151-M19: rows higher than an `aspect-ratio` makes the grid make it higher.
+    let grows = own_h.is_none() && self_style.min_height == Length::Auto && !scrolls(self_style);
+    if grows && explicit_h.is_some_and(|h| h < total_rows_h) {
+        rows_tracks.build_offsets();
+    }
     if explicit_h.is_none() && !matches!(self_style.row_gap, Length::Px(_) | Length::Auto) {
         // E141-M2: a percentage gap is of the height that comes out without it.
         let height = total_rows_h.max(least_h(b, self_style));
@@ -887,8 +896,8 @@ pub(crate) fn layout_grid(
         // Pin margins tight (auto → 0).
         item.dimensions.margin.left = rz(&s.margin_left);
         item.dimensions.margin.right = rz(&s.margin_right);
-        let (content_w, content_h) =
-            (item.dimensions.content.width, height.unwrap_or(item.dimensions.content.height));
+        let (content_w, own_h) = (item.dimensions.content.width, item.dimensions.content.height);
+        let content_h = height.unwrap_or(own_h + item.legend_extra());
         let content_h = crate::table::at_least_rows(item, s, content_h);
         item.dimensions.content.height = content_h;
 
@@ -1229,7 +1238,7 @@ fn measure_item_height(
         };
         let mut floats = FloatContext::default();
         layout_block(item, cb, styled, doc, m, images, &mut floats, cache);
-        item.dimensions.content.height
+        item.dimensions.content.height + item.legend_extra()
     };
     cache.measure(key, compute)
 }
@@ -1345,7 +1354,15 @@ fn size_rows(
     let dist = self_style.align_content;
     let stretch = dist == JustifyContent::Normal;
     let sizes = size_tracks(list, room, gap, &spans, &mut need, stretch);
-    let (Room::Definite(space) | Room::MaxContent(space)) = room else { unreachable!("rows have a room") };
+    let space = match room {
+        Room::Definite(space) => space,
+        // E151-M19: a grid with no height of its own is as high as they are.
+        Room::MaxContent(least) => {
+            let gaps = gap * sizes.len().saturating_sub(1) as f32;
+            least.max(sizes.iter().sum::<f32>() + gaps)
+        }
+        Room::MinContent => unreachable!("rows have a room"),
+    };
     distributed(sizes, gap, dist, space)
 }
 
@@ -1385,6 +1402,25 @@ pub(crate) mod e93_tests {
             b.children.iter().find_map(|c| walk(c, n))
         }
         walk(&root, node).unwrap().dimensions.content
+    }
+
+    /// E151-M19: columns wider than the grid stick out where they are aligned.
+    #[test]
+    fn columns_overflow_where_they_are_justified() {
+        let x = |justify: &str| {
+            let css = format!("margin-left:200px;width:10px;justify-content:{justify}");
+            let grid = "display:grid;grid-template-columns:50px 50px";
+            content(&format!("<div style='{grid};{css}'><p id=a></p></div>"), "a").x
+        };
+        let want = [155.0, 110.0, 200.0, 200.0, 200.0];
+        assert_eq!(["center", "end", "start", "space-between", "safe center"].map(x), want);
+        // Not above a grid that grows with its rows.
+        let css = "display:grid;align-content:center";
+        let html = format!("<div style='{css}'><p id=a style='margin:0;height:90px'></div>");
+        assert_eq!(content(&html, "a").y, 0.0);
+        let css = "display:grid;width:100px;aspect-ratio:4;align-content:center";
+        let html = format!("<div style='{css}'><p id=a style='margin:0;height:90px'></div>");
+        assert_eq!(content(&html, "a").y, 0.0);
     }
 
     /// E135-M2: auto-placed items take the cells in `order`.

@@ -101,14 +101,12 @@ fn ids_are_found_as_they_are_now() {
     );
 }
 
-/// E146-M2: the list of a long parent is one array while it is the same.
+/// E146-M2, M8: the lists are live, and the same objects.
 #[test]
 fn child_lists_follow_the_tree() {
     let js = "const d = document.querySelector('div');\
         for (let i = 0; i < 20; i++) d.append(i % 2 ? 'x' : document.createElement('b'));\
-        for (let i = 0; i < 3; i++) { d.childNodes; d.children.reverse(); }\
         const n = d.childNodes, c = d.children;\
-        try { 'use strict'; c.sort(); c.length = 0; } catch (e) { console.log(e.name); }\
         console.log(n === d.childNodes, c === d.children, n === c, n.length, c.length);\
         d.children[1].className = 'k'; console.log(c === d.children);\
         d.append(document.createElement('i')); console.log(d.childNodes.length, d.children.length);\
@@ -124,9 +122,72 @@ fn child_lists_follow_the_tree() {
     assert_eq!(
         run("<div></div>", js),
         [
-            "TypeError", "true true false 20 10", "true", "21 11", "10 b", "true 10", "0 null",
-            "2 0",
+            "true true false 20 10", "true", "21 11", "10 b", "true 10", "0 null", "2 0",
             "2 1 true", "1", "svg",
+        ]
+    );
+}
+
+/// E146-M8: what `children`, `childNodes`, `querySelectorAll()` and the others are
+/// (as Chrome 159 answers the same questions).
+#[test]
+fn lists_are_collections_and_not_arrays() {
+    let js = format!(
+        "'use strict'; {TRY} const r = document.querySelector('div'), c = r.children, \
+        k = r.childNodes, q = r.querySelectorAll('p'), f = document.forms[0], \
+        s = document.querySelector('select'), L = (e) => e && (e.id || e.localName);\
+        console.log([c, k, q, s.options].some(Array.isArray), [c, k, f.elements, f.elements.rr]\
+          .map((l) => Object.prototype.toString.call(l).slice(8, -1)).join());\
+        const u = document.createElement('u'); r.append(u);\
+        console.log(c.length, k.length, q.length, c[3] === u, c[4], c.item(9), 3 in c, 4 in c);\
+        u.remove(); console.log(c.length, k.length, Object.getOwnPropertyNames(c).join(), \
+          Object.keys(c).join());\
+        console.log(L(c.x), L(c.nm), L(c.namedItem('x')), k.x, 'x' in c, typeof k.namedItem);\
+        c.foo = 1; k.foo = 2; console.log(c.foo, k.foo, delete c.foo, c.foo);\
+        console.log(t(() => c[0] = 1), t(() => c.x = 1), t(() => c.length = 0), \
+          t(() => delete c[0]),\
+          t(() => Object.freeze(c)), t(() => Array.prototype.sort.call(c, () => 1)), \
+          t(() => HTMLCollection.prototype.item.call({{}}, 0)), t(() => c.item()));\
+        const d = document.createElement('div'), seen = [];\
+        d.innerHTML = '<a></a><b></b><i></i><u></u>';\
+        for (const e of d.children) {{ seen.push(L(e)); e.remove(); }}\
+        console.log(seen.join(), d.children.length, d.childNodes === d.childNodes);\
+        k.forEach(function (e, i, l) {{ seen.push(i + this.z + (l === k)); }}, {{ z: '-' }});\
+        console.log(seen.slice(2).join(), [...k.entries()].map((e) => e[0]).join(), [...q].length);\
+        const a = Array.isArray(c) ? c : Array.from(c); a.sort(() => -1); console.log(a.length);\
+        console.log(f.elements.rr.value, f.elements.rr.length, f.rr === f.elements.rr);\
+        s.options.length = 3; s.options[1] = new Option('new'); console.log(s.options.length, \
+          s.options[1].text, L(HTMLCollection.prototype.item.call(s.options, 0)));\
+        const at = s.selectedOptions; s.selectedIndex = -1; console.log(at.length);\
+        onload = () => {{ const o = document.querySelector('iframe').contentDocument; \
+          r.append('end'); o.body.append(r); \
+          console.log(r.children === c, c.length, L(c[1]), k.length);\
+          r.append(o.createElement('hr')); console.log(c.length, L(c[3]));\
+          document.querySelector('iframe').remove(); setTimeout(() => {{ r.firstChild.remove(); \
+            console.log(r.children === c, c.length, L(c[0]), k.length); }}, 9); }};"
+    );
+    let body = "<div><p>1</p><p id=x>2</p><p name=nm>3</p>t</div><form><input name=rr type=radio \
+        value=a><input name=rr type=radio value=b checked></form><select><option>1</select>\
+        <iframe></iframe>";
+    let error = "TypeError";
+    assert_eq!(
+        run(body, &js),
+        [
+            "false HTMLCollection,NodeList,HTMLFormControlsCollection,RadioNodeList",
+            "4 5 3 true undefined null true false",
+            "3 4 0,1,2,x,nm 0,1,2",
+            "x p x undefined true undefined",
+            "1 2 true undefined",
+            &[error; 8].join(" "),
+            "a,i 2 true",
+            "0-true,1-true,2-true,3-true 0,1,2,3 3",
+            "3",
+            "b 2 true",
+            "3 new option",
+            "0",
+            "true 3 x 5",
+            "4 hr",
+            "true 3 x 5",
         ]
     );
 }
@@ -215,6 +276,42 @@ fn an_event_has_its_state_and_token_lists_their_words() {
             "a c d",
             "3 69 1 1",
             "undefined undefined 1 true false",
+        ]
+    );
+}
+
+/// E153-M1: the names of a list are read once, no script sees what is behind a list, one in
+/// a circle of prototypes is an error, and one a page wrote to is kept.
+#[test]
+fn lists_know_their_names_and_keep_to_themselves() {
+    let js = "const T = (f) => { try { return f(); } catch (e) { return e.name; } };\
+        const d = document.querySelector('div'), c = d.children;\
+        const names = () => Object.getOwnPropertyNames(c).join();\
+        console.log(names(), 'q' in c, c.item2);\
+        c[1].id = 'q'; console.log(names(), c.q === c[1], c.b);\
+        c[0].remove(); console.log(names(), c.q === c[0]);\
+        const seen = []; for (const k in c) seen.push(k); console.log(seen.slice(0, 4).join());\
+        const p = new Proxy({}, { get(t, k) { seen.push(typeof k); } });\
+        seen.length = 0; console.log(T(() => HTMLCollection.prototype.item.call(p, 0)), seen.length,\
+          T(() => HTMLCollection.prototype.item.call(new Proxy(c, {}), 0)));\
+        Object.prototype.isExtensible = (t) => { seen.push(t); return true; };\
+        Object.isExtensible(c); delete Object.prototype.isExtensible; console.log(seen.length);\
+        const l = document.createElement('p').childNodes; Object.setPrototypeOf(l, l);\
+        console.log(T(() => l.foo), T(() => 'foo' in l), l.length);\
+        d.childNodes.mine = 1; for (let i = 0; i < 3000; i++) document.createElement('i').children;\
+        console.log(d.childNodes.mine, d.children === c);";
+    let body = "<div><b id=a name=b></b><b name=item2></b><b id=a></b></div>";
+    assert_eq!(
+        run(body, js),
+        [
+            "0,1,2,a,b,item2 false [object HTMLElement]",
+            "0,1,2,a,b,q,item2 true [object HTMLElement]",
+            "0,1,q,item2,a true",
+            "0,1,item,namedItem",
+            "TypeError 0 TypeError",
+            "0",
+            "RangeError RangeError 0",
+            "1 true",
         ]
     );
 }

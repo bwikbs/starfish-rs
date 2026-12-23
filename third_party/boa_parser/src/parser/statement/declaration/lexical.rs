@@ -78,7 +78,7 @@ where
         let tok = cursor.next(interner).or_abrupt()?;
 
         let lexical_declaration = match tok.kind() {
-            TokenKind::Keyword((Keyword::Const | Keyword::Let | Keyword::Using, true)) => {
+            TokenKind::Keyword((Keyword::Const | Keyword::Let, true)) => {
                 return Err(Error::general(
                     "Keyword must not contain escaped characters",
                     tok.span().start(),
@@ -100,7 +100,7 @@ where
                 self.loop_init,
             )
             .parse(cursor, interner)?,
-            TokenKind::Keyword((Keyword::Using, false)) => BindingList::new(
+            kind if kind.is_using() => BindingList::new(
                 self.allow_in,
                 self.allow_yield,
                 self.allow_await,
@@ -131,7 +131,7 @@ where
                 }
 
                 // Check if this is `await using`
-                if matches!(next_tok.kind(), TokenKind::Keyword((Keyword::Using, false))) {
+                if next_tok.kind().is_using() {
                     cursor.advance(interner); // consume 'using'
                     BindingList::new(
                         self.allow_in,
@@ -176,6 +176,18 @@ where
 
         Ok(lexical_declaration)
     }
+}
+
+/// starfish: may `kind` be the name after `using`?
+pub(crate) fn starts_binding_name(kind: &TokenKind) -> bool {
+    matches!(
+        kind,
+        TokenKind::IdentifierName(_)
+            | TokenKind::Keyword((
+                Keyword::Await | Keyword::Yield | Keyword::Let | Keyword::Async | Keyword::Of,
+                _
+            ))
+    )
 }
 
 /// Check if the given token is valid after the `let` keyword of a lexical declaration.

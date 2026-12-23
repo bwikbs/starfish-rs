@@ -527,7 +527,10 @@ impl Tab {
         match text(params, "type")? {
             "keyDown" | "rawKeyDown" => {
                 let typed = typed.trim_matches(|c: char| c.is_control());
-                self.view.key_with_text(key, if held & 2 != 0 { "" } else { typed });
+                // E153-M3: with Ctrl a letter is a key for the page.
+                let name = params["key"].as_str().unwrap_or_default();
+                let short = if key.is_none() && name.chars().count() == 1 { name } else { "" };
+                self.view.key_with_text(key, if held & 2 != 0 { short } else { typed });
             }
             "char" => self.view.type_text(typed.trim_matches(|c: char| c.is_control())),
             // The engine makes `keyup` itself, after `keydown`.

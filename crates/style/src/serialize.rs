@@ -274,6 +274,7 @@ fn track(t: &TrackSize) -> String {
         TrackSize::Fr(n) => num(*n) + "fr",
         TrackSize::Auto => "auto".into(),
         TrackSize::MinMax(a, b) => format!("minmax({}, {})", min_max(a), min_max(b)),
+        TrackSize::FitContent(m) => format!("fit-content({})", min_max(m)), // E151-M4
         other => keyword(other).unwrap_or_else(|| "auto".into()),
     }
 }
@@ -454,6 +455,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         },
         "font-optical-sizing" if c.font_extra(NO_OPTICAL_SIZE).is_some() => "none".into(),
         "font-synthesis-style" if c.font_extra(NO_OBLIQUE).is_some() => "none".into(),
+        "font-synthesis-weight" if c.font_extra(NO_BOLD).is_some() => "none".into(),
         "font-synthesis-small-caps" if c.font_extra(NO_SMALL_CAPS).is_some() => "none".into(),
         "font-kerning" => kw(&c.font_kerning)?,
         "font-variant-caps" => kw(&c.font_variant_caps)?,

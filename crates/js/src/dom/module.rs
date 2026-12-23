@@ -640,7 +640,7 @@ impl ModuleLoader for Loader {
         let realm = ctx.realm().clone();
         if let Some(result) = there {
             let job = move |ctx: &mut Context| {
-                settle(ctx, result, promise);
+                crate::frames::run_own(ctx, |ctx| settle(ctx, result, promise)); // E145-M10
                 Ok(JsValue::undefined())
             };
             ctx.enqueue_job(PromiseJob::with_realm(job, realm).into());

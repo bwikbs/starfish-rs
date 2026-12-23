@@ -122,6 +122,25 @@ mod e107_tests {
         );
     }
 
+    /// E152-M4: ranges are for the descriptors of an `@font-face` only, and stay in the
+    /// sheet when a script changes something else in it.
+    #[test]
+    fn font_face_rules_keep_their_ranges() {
+        let r = run(
+            "<div id=d></div><script>
+             const sheet = document.styleSheets[0], { style } = sheet.cssRules[0], o = [];
+             o.push(style.fontWeight); style.fontStretch = '75% 125%'; style.fontStyle = 'red';
+             sheet.insertRule('p { color: red }', 1); o.push(sheet.cssRules[0].cssText);
+             const s = document.getElementById('d').style; s.fontWeight = '100 900';
+             o.push(s.fontWeight + document.querySelector('style').sheet.cssRules.length);
+             console.log(o.join('|'))</script>",
+            "@font-face { font-family: V; src: url(v.woff2); font-weight: 100 900 }",
+        );
+        let text = "@font-face { font-family: V; src: url(v.woff2); font-weight: 100 900; \
+                    font-stretch: 75% 125%; }";
+        assert_eq!(r, format!("100 900|{text}|2"));
+    }
+
     #[test]
     fn css_text_round_trip_and_attribute_kept() {
         let r = run(

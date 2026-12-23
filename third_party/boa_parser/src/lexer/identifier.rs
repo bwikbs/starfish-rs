@@ -4,7 +4,7 @@ use crate::lexer::{
     Cursor, Error, StringLiteral, Token, TokenKind, Tokenizer, token::ContainsEscapeSequence,
 };
 use crate::source::ReadChar;
-use boa_ast::PositionGroup;
+use boa_ast::{Keyword, PositionGroup};
 use boa_interner::Interner;
 use icu_properties::props::{IdContinue, IdStart};
 use icu_properties::{CodePointSetData, CodePointSetDataBorrowed};
@@ -76,7 +76,10 @@ impl<R> Tokenizer<R> for Identifier {
             Self::take_identifier_name(cursor, start_pos, self.init)?;
 
         let token_kind = match identifier_name.parse() {
-            Ok(keyword) => TokenKind::Keyword((keyword, contains_escaped_chars)),
+            // starfish: `using` is a name but where a declaration starts, see `is_using`.
+            Ok(keyword) if keyword != Keyword::Using => {
+                TokenKind::Keyword((keyword, contains_escaped_chars))
+            }
             Err(_) if identifier_name == "true" => {
                 TokenKind::BooleanLiteral((true, ContainsEscapeSequence(contains_escaped_chars)))
             }
@@ -86,7 +89,7 @@ impl<R> Tokenizer<R> for Identifier {
             Err(_) if identifier_name == "null" => {
                 TokenKind::NullLiteral(ContainsEscapeSequence(contains_escaped_chars))
             }
-            Err(_) => TokenKind::IdentifierName((
+            Ok(_) | Err(_) => TokenKind::IdentifierName((
                 interner.get_or_intern(identifier_name.as_str()),
                 ContainsEscapeSequence(contains_escaped_chars),
             )),

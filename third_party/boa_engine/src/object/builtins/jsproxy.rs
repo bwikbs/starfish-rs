@@ -45,6 +45,12 @@ impl JsProxy {
                 .into())
         }
     }
+
+    /// starfish: its target, which no script is asked for; `None` when it is revoked.
+    #[must_use]
+    pub fn target(&self) -> Option<JsObject> {
+        self.inner.downcast_ref::<Proxy>()?.try_data().ok().map(|data| data.0)
+    }
 }
 
 impl From<JsProxy> for JsObject {

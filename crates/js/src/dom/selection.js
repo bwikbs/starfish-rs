@@ -3,9 +3,9 @@
 // `n` holds `get()` (`[anchorNode, anchorOffset, focusNode, focusOffset]` or
 // null), `set(aNode, aOffset, fNode, fOffset)`, `clear()`, `add(range)`,
 // `range()` (the associated Range or null), `cmp(nodeA, offsetA, nodeB,
-// offsetB)`, `text()` and `inDoc(node)`.
-// shortcut: no `modify()` and no `getComposedRanges()`; add them with caret
-// movement by word / line and shadow-tree selections.
+// offsetB)`, `text()`, `inDoc(node)` and `index(node)` (among its siblings).
+// `next(node, offset, forward)` is the point one character on.
+// shortcut: no `getComposedRanges()`; add it with shadow-tree selections.
 (function (n, document) {
   'use strict';
   const g = globalThis;
@@ -42,7 +42,7 @@
   // shortcut: ranges are not live, so only this range follows the splits and
   // insertions of `insertNode`; make them live when a site keeps ranges over
   // edits.
-  const index = (v) => Array.prototype.indexOf.call(v.parentNode.childNodes, v);
+  const index = (v) => n.index(v);
   const how = { START_TO_START: 0, START_TO_END: 1, END_TO_END: 2, END_TO_START: 3 };
   for (const [k, v] of Object.entries(how)) {
     defineProperty(Range, k, { value: v, enumerable: true });
@@ -166,6 +166,18 @@
     defineProperty(Range.prototype, k, { enumerable: true });
   }
 
+  // Where the caret at a point is; in an empty block, the block.
+  const caret = ([v, offset]) => {
+    const r = new Range();
+    r.setStart(v, offset);
+    const box = r.getBoundingClientRect();
+    if (box.height || v.nodeType === 3) return box;
+    const child = v.childNodes[offset], before = v.childNodes[offset - 1], of = child || before;
+    if (of && of.nodeType === 3) return caret([of, child ? 0 : of.length]);
+    return (of && of.nodeType === 1 ? of : v).getBoundingClientRect();
+  };
+  const sameLine = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2;
+
   class Selection {
     constructor() { throw new TypeError('Illegal constructor'); }
     getRangeAt(index) {
@@ -218,6 +230,44 @@
       if (!n.inDoc(anchorNode) || !n.inDoc(focusNode)) return;
       n.set(anchorNode, anchorOffset, focusNode, focusOffset);
     }
+    // E153-M9
+    // shortcut: only in an editing host, not by sentence or paragraph, and lines have no
+    // memory of the column; when a page moves the selection of its text so.
+    modify(alter, direction, granularity) {
+      const s = n.get();
+      [alter, direction, granularity] = [alter, direction, granularity].map((v) => String(v).toLowerCase());
+      if (!s || (alter !== 'move' && alter !== 'extend')) return;
+      const forward = direction === 'forward' || direction === 'right';
+      if (!forward && direction !== 'backward' && direction !== 'left') return;
+      let at = [s[2], s[3]];
+      const next = (p) => n.next(p[0], p[1], forward);
+      if (granularity === 'character') {
+        const r = n.range();
+        if (alter === 'move' && !collapsed(s)) at = forward ? [r.endContainer, r.endOffset] : [r.startContainer, r.startOffset];
+        else at = next(at) || at;
+      } else if (granularity === 'word') {
+        for (let p, inWord = false; (p = next(at)); at = p) {
+          const r = new Range();
+          r.setStart(...(forward ? at : p));
+          r.setEnd(...(forward ? p : at));
+          const word = /[\p{L}\p{N}_]/u.test(r.toString());
+          if (inWord && !word) break;
+          inWord = word;
+        }
+      } else if (granularity === 'documentboundary') {
+        for (let p; (p = next(at));) at = p;
+      } else if (granularity === 'lineboundary' || granularity === 'line') {
+        const from = caret(at);
+        let p = next(at);
+        for (; p && sameLine(from, caret(p)); p = next(p)) at = p;
+        if (granularity === 'line' && p) {
+          const line = caret(p), off = (q) => Math.abs(caret(q).left - from.left);
+          at = p;
+          while ((p = next(p)) && sameLine(line, caret(p)) && off(p) <= off(at)) at = p;
+        }
+      } else return;
+      n.set(...(alter === 'extend' ? s.slice(0, 2) : at), ...at);
+    }
     selectAllChildren(v) {
       if (node(v).nodeType === DOCTYPE) fail('InvalidNodeTypeError', 'The node is a doctype');
       if (n.inDoc(v)) n.set(v, 0, v, v.childNodes.length);
@@ -227,7 +277,7 @@
       if (!n.inDoc(node(v)) || !r) return false;
       // The boundary points before and after the node.
       const p = v.parentNode;
-      const i = p ? Array.prototype.indexOf.call(p.childNodes, v) : 0;
+      const i = index(v);
       const [a, b] = p ? [[p, i], [p, i + 1]] : [[v, 0], [v, length(v)]];
       const before = n.cmp(a[0], a[1], r.endContainer, r.endOffset);
       const after = n.cmp(b[0], b[1], r.startContainer, r.startOffset);

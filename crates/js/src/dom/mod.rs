@@ -35,6 +35,7 @@ pub(crate) mod encoding; // E98-M3
 pub(crate) mod event;
 pub(crate) mod eventsource; // E102-M3
 pub(crate) mod fetch;
+pub(crate) mod fonts; // E152-M4
 pub(crate) mod formdata; // E58-M2
 pub(crate) mod geometry;
 mod handler; // E108-M2
@@ -44,6 +45,7 @@ pub(crate) mod interfaces; // E107-M4
 pub(crate) mod message; // E99-M4
 pub(crate) mod media; // E143-M2
 mod members; // E107-M4
+pub(crate) mod live; // E146-M8
 mod options; // E114-M1
 mod svg; // E117-M1
 pub use svg::{set_smil_sampler, SmilSampler}; // E117-M3
@@ -121,6 +123,8 @@ pub(crate) struct DomState {
     /// E108-M5: what html.js runs when a `<details>` opens or closes (E143-M2:
     /// or media.js for a media element, a `<source>` or a `<track>`).
     pub toggle_hook: boa_gc::GcRefCell<Option<JsObject>>,
+    /// E153-M9: html.js's part of what the user does (`html::on_user`).
+    pub user_hook: boa_gc::GcRefCell<Option<JsObject>>,
     /// E108-M2: rejected promises, and whether an exception is being reported.
     pub rejections: boa_gc::GcRefCell<Vec<report::Rejection>>,
     #[unsafe_ignore_trace]
@@ -196,6 +200,9 @@ pub(crate) struct DomState {
     /// E105-M3c: what measures text in `laid_out`.
     #[unsafe_ignore_trace]
     pub measurer: RefCell<Rc<dyn starfish_layout::TextMeasurer>>,
+    /// E152-M3: which measurer has the `@font-face` rules of which sheets.
+    #[unsafe_ignore_trace]
+    pub font_rules: RefCell<Option<FontRules>>,
 
     // --- E19-M3: MutationObserver registry ---
     /// All live `MutationObserver`s. Each holds a traced callback `JsObject`, so
@@ -241,9 +248,9 @@ pub(crate) struct DomState {
     pub attr_maps: boa_gc::GcRefCell<(std::collections::HashSet<u32>, Option<JsObject>)>,
     #[unsafe_ignore_trace]
     pub named: RefCell<html::NameIndex>, // E144-M11
-    /// E146-M2: `(node, elements only)` -> how often its long child list was asked
-    /// for while it is the same, and the list given out since.
-    pub child_lists: boa_gc::GcRefCell<HashMap<(u32, bool), (u8, Option<JsObject>)>>,
+    /// E146-M8: the `childNodes` and `children` of the nodes, and how lists are made.
+    pub child_lists: boa_gc::GcRefCell<live::ChildLists>,
+    pub list_maker: boa_gc::GcRefCell<Option<live::Maker>>,
 
     // --- E52-M2: NodeIterator / TreeWalker registry ---
     /// All live `NodeIterator`/`TreeWalker`s. Each may hold a traced filter
@@ -331,6 +338,9 @@ pub(crate) fn loader_and_base(ctx: &mut Context) -> Option<(&'static dyn Resourc
     let loader: &'static dyn ResourceLoader = unsafe { &*ptr };
     Some((loader, state.document_base()))
 }
+
+/// See `DomState::font_rules`.
+type FontRules = (Rc<dyn starfish_layout::TextMeasurer>, Rc<Vec<starfish_css::Stylesheet>>);
 
 /// E108-M3: how the paint crate finds a document's author sheets.
 #[derive(Clone, Copy)]
@@ -558,6 +568,7 @@ pub(crate) fn install(
         window: Default::default(),
         event: Default::default(),
         toggle_hook: Default::default(), // E108-M5
+        user_hook: Default::default(),
         rejections: Default::default(),
         reporting: Default::default(),
         timers: boa_gc::GcRefCell::new(timer::TimerQueue::default()),
@@ -593,6 +604,7 @@ pub(crate) fn install(
         effects: Default::default(),
         viewport: std::cell::Cell::new(viewport),
         measurer: RefCell::new(geometry::text_measurer()), // E105-M3c
+        font_rules: Default::default(),
         observers: boa_gc::GcRefCell::new(observer::ObserverRegistry::default()),
         mutation_pending: std::cell::Cell::new(false),
         slots: Default::default(), // E112-M2
@@ -606,7 +618,8 @@ pub(crate) fn install(
         custom: Default::default(), // E33-M3
         attr_maps: Default::default(),
         named: Default::default(),
-        child_lists: Default::default(), // E146-M2
+        child_lists: Default::default(),
+        list_maker: Default::default(), // E146-M8
         walkers: boa_gc::GcRefCell::new(traversal::WalkerRegistry::default()), // E52-M2
         ranges: boa_gc::GcRefCell::new(range::RangeRegistry::default()), // E57-M3
         selection: Default::default(), // E101-M2
@@ -640,17 +653,18 @@ pub(crate) fn install(
     if let Err(e) = members::install_attrs(ctx, &document) {
         debug_assert!(false, "attrs shim failed: {e}"); // E144-M3
     }
-    if let Err(e) = html::install(ctx, &document) {
-        debug_assert!(false, "html shim failed: {e}"); // E108-M1
+    if let Err(e) = selection::install(ctx, &document) {
+        debug_assert!(false, "selection shim failed: {e}"); // E101-M2
     }
-    if let Err(e) = options::install(ctx, &document) {
+    let shared = html::install(ctx, &document).unwrap_or_else(|e| {
+        debug_assert!(false, "html shim failed: {e}"); // E108-M1
+        JsValue::undefined()
+    });
+    if let Err(e) = options::install(ctx, &document, shared) {
         debug_assert!(false, "options shim failed: {e}"); // E114-M1
     }
     if let Err(e) = svg::install(ctx) {
         debug_assert!(false, "svg shim failed: {e}"); // E117-M1
-    }
-    if let Err(e) = selection::install(ctx, &document) {
-        debug_assert!(false, "selection shim failed: {e}"); // E101-M2
     }
     if let Err(e) = blob::install(ctx) {
         debug_assert!(false, "blob shim failed: {e}"); // E98-M4

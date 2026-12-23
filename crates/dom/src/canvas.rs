@@ -81,6 +81,7 @@ fn slot(op: &CanvasOp) -> Option<u8> {
         SetImageSmoothing(_) => 13,
         SetShadow { .. } => 14,
         SetFilter(_) => 15,
+        SetFontStretch(_) => 16,
         _ => return None,
     })
 }

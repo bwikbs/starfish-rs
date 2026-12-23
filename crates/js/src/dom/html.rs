@@ -14,7 +14,8 @@ use super::NodeHandle;
 const SHIM: &str = include_str!("html.js");
 
 /// Evaluate `html.js`. Runs after `interfaces::install`.
-pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
+/// Gives what `options.js` shares.
+pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<JsValue> {
     let shim = ctx.eval(Source::from_bytes(SHIM))?;
     let shim = shim.as_callable().ok_or_else(|| super::type_err("html shim is not a function"))?;
     let handlers = super::handler::names(ctx);
@@ -24,7 +25,8 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         super::storage::maps(ctx).ok_or_else(|| super::type_err("no DOM state"))?;
     let local = super::storage::build_storage_object(local, ctx);
     let session = super::storage::build_storage_object(session, ctx);
-    let native = ObjectInitializer::new(ctx)
+    let mut native = ObjectInitializer::new(ctx);
+    native
         .property(js_string!("localStorage"), local, Attribute::all())
         .property(js_string!("sessionStorage"), session, Attribute::all())
         .function(super::on_arg(submit), js_string!("submit"), 1)
@@ -33,9 +35,11 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(super::on_arg(super::handler::set), js_string!("setHandler"), 3)
         .property(js_string!("handlers"), handlers, Attribute::all())
         .function(NativeFunction::from_fn_ptr(on_element), js_string!("onElement"), 1) // E108-M5
+        .function(NativeFunction::from_fn_ptr(on_user), js_string!("onUser"), 1) // E153-M9
         .function(super::on_arg(open_in), js_string!("openIn"), 2) // E143-M3
         .function(super::on_arg(top_layer), js_string!("topLayer"), 2)
         .function(super::on_arg(inert), js_string!("inert"), 1)
+        .function(super::on_arg(super::view::boxes_of), js_string!("boxes"), 1) // E153-M2
         .function(super::on_arg(reset), js_string!("reset"), 1) // E114-M3
         .function(super::on_arg(list_version), js_string!("listVersion"), 2) // E146-M2
         .function(NativeFunction::from_fn_ptr(named), js_string!("named"), 2) // E144-M6
@@ -48,9 +52,13 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
             super::on_arg(indeterminate),
             js_string!("indeterminate"),
             2,
-        )
-        .build();
-    shim.call(&JsValue::undefined(), &[document.clone().into(), native.into()], ctx).map(drop)
+        );
+    let native = native.build();
+    for (name, f) in super::live::NATIVES {
+        let f = NativeFunction::from_fn_ptr(f).to_js_function(ctx.realm());
+        native.create_data_property_or_throw(JsString::from(name), f, ctx)?; // E146-M8
+    }
+    shim.call(&JsValue::undefined(), &[document.clone().into(), native.into()], ctx)
 }
 
 /// E108-M5: `onElement(f)`: `f(details, open)` runs when a `<details>` opens or
@@ -65,6 +73,15 @@ pub(crate) fn on_element(
     if let Some(state) = ctx.realm().host_defined().get::<super::DomState>() {
         let before = std::mem::replace(&mut *state.toggle_hook.borrow_mut(), hook);
         return Ok(before.map_or_else(JsValue::undefined, JsValue::from));
+    }
+    Ok(JsValue::undefined())
+}
+
+/// E153-M9: `onUser(f)`: `f(what, node, …)` does what the user asked for, once the page let it.
+fn on_user(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let hook = args.first().and_then(JsValue::as_object).filter(|f| f.is_callable());
+    if let Some(state) = ctx.realm().host_defined().get::<super::DomState>() {
+        *state.user_hook.borrow_mut() = hook;
     }
     Ok(JsValue::undefined())
 }

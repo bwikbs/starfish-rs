@@ -284,20 +284,56 @@ pub(crate) fn leave(ctx: &mut Context, (realm, window): (Realm, Option<JsObject>
     dom::message::enter_window(window);
 }
 
-/// E99-M6: the page's top window, as seen from any of its realms: the
-/// sender while no frame's realm is entered.
-pub(crate) fn top_window(ctx: &Context) -> JsValue {
-    window_of(&top_of(ctx.realm()))
+/// E145-M10: the realm of the window whose script is running (HTML's "incumbent"). It is
+/// of the origin of the current one, always: only scripts of that get here, so another
+/// one that was entered is not who asks.
+pub(crate) fn entered(ctx: &Context) -> Realm {
+    let entry = match dom::message::entry_window() {
+        Some(w) => realm_of(ctx, Some(&w.into())),
+        None => Some(top_of(ctx.realm())),
+    };
+    let origin = |r: &Realm| host(r, |fs, _| fs.origin.clone());
+    let own = entry.filter(|r| r == ctx.realm() || origin(r) == origin(ctx.realm()));
+    own.unwrap_or_else(|| ctx.realm().clone())
+}
+
+/// Has this thread made a frame?
+pub(crate) fn any() -> bool {
+    FRAMES.get()
+}
+
+/// E145-M10: the window to run a callback as that is registered now (a job's, a timer's,
+/// a listener's). `None` in a page without frames: there is one.
+pub(crate) fn registrant(ctx: &Context) -> Option<JsObject> {
+    if !any() {
+        return None; // the common case
+    }
+    window_of(&entered(ctx)).as_object()
+}
+
+/// Run a job of the engine for the current realm, as the window of that.
+pub(crate) fn run_own<R>(ctx: &mut Context, f: impl FnOnce(&mut Context) -> R) -> R {
+    let own = any().then(|| ctx.global_object());
+    run_as(own.as_ref(), ctx, f)
+}
+
+/// Run `f`, a callback that the window `who` registered, as that.
+pub(crate) fn run_as<R>(
+    who: Option<&JsObject>,
+    ctx: &mut Context,
+    f: impl FnOnce(&mut Context) -> R,
+) -> R {
+    let Some(who) = who else { return f(ctx) };
+    let old = dom::message::enter_window(Some(who.clone()));
+    let result = f(ctx);
+    dom::message::enter_window(old);
+    result
 }
 
 /// E108-M1: the base URL of the document whose script is running (HTML's
 /// "entry settings object").
 pub(crate) fn entry_base(ctx: &Context) -> Option<Url> {
-    let realm = match dom::message::entry_window() {
-        Some(w) => realm_of(ctx, Some(&w.into()))?,
-        None => top_of(ctx.realm()),
-    };
-    host(&realm, |_, ds| ds.document_base())
+    host(&entered(ctx), |_, ds| ds.document_base())
 }
 
 pub(crate) fn top_of(realm: &Realm) -> Realm {
@@ -403,6 +439,9 @@ fn resize(ctx: &mut Context, parent: &Realm, element: NodeId, realm: &Realm) {
     let prefs = starfish_style::MediaPrefs { height: Some(rect.height), ..vp.prefs };
     let old = enter(ctx, realm.clone());
     dom::view::set(ctx, starfish_style::Viewport::new(rect.width, prefs), scroll, None);
+    if ctx.stack_trace().next().is_none() {
+        checkpoint(ctx);
+    }
     leave(ctx, old);
 }
 
@@ -624,7 +663,12 @@ fn create(
     // E143-M6: an `about:blank` / `srcdoc` document resolves against its
     // creator's base URL as it is now (HTML "fallback base URL").
     let base = host(parent, |_, ds| ds.document_base()).filter(|_| url.scheme() == "about");
-    host(&realm, |_, ds| *ds.fallback_base.borrow_mut() = base);
+    host(&realm, |_, ds| {
+        *ds.fallback_base.borrow_mut() = base;
+        // E152-M3: it has fonts of its own.
+        let fonts = ds.measurer.borrow().web_fonts().map(|w| w.fresh());
+        fonts.into_iter().for_each(|f| _ = ds.measurer.replace(f));
+    });
     ctx.enter_realm(old);
     resize(ctx, parent, element, &realm);
     Some(realm)
@@ -669,12 +713,12 @@ fn child_window(
     window_of(&realm)
 }
 
-fn window_of(realm: &Realm) -> JsValue {
+pub(crate) fn window_of(realm: &Realm) -> JsValue {
     host(realm, |fs, _| fs.global.clone().into()).unwrap_or(JsValue::null())
 }
 
 /// The realm whose window is `win`, also when it left the page.
-fn realm_of(ctx: &Context, win: Option<&JsValue>) -> Option<Realm> {
+pub(crate) fn realm_of(ctx: &Context, win: Option<&JsValue>) -> Option<Realm> {
     let win = win?.as_object()?;
     if JsObject::equals(&win, &ctx.global_object()) {
         return Some(ctx.realm().clone());
@@ -1087,6 +1131,7 @@ pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) -> JsResult<()> 
             }
             (ds.cache.borrow_mut().remove(&old.index()), ns, listeners, handlers, custom)
         });
+        dom::live::adopted(&from, old, new, ctx); // E146-M8
         let Some((wrapper, ns, listeners, handlers, custom)) = moved else {
             continue;
         };
@@ -1217,6 +1262,7 @@ fn fetch(
     parent: &Realm,
     url: Url,
     post: Option<(String, Vec<u8>)>,
+    parse: fn(&str) -> Document,
     errors: &mut Vec<ScriptError>,
 ) -> Loaded {
     // The embedding documents, nearest first.
@@ -1282,7 +1328,7 @@ fn fetch(
     let mut doc = if xml {
         starfish_html::parse_xml(&text)
     } else {
-        starfish_html::parse(&text)
+        parse(&text)
     };
     doc.set_encoding(encoding);
     match url.scheme() {
@@ -1338,11 +1384,21 @@ fn load_frame(
         return run_url(ctx, parent, element, url, asker, errors); // E143-M6
     }
     let url = url.filter(|u| u.scheme() != "about");
+    // E151-M13: where a sandbox lets no script run, `<noscript>` holds elements.
+    let sandboxed = host(parent, |_, ds| {
+        let doc = ds.doc.borrow();
+        let sandbox = sandbox_policies(doc.csp(), doc.get_attribute(element, "sandbox"));
+        Csp::of(Some(&(String::new(), sandbox))).sandboxed("allow-scripts")
+    });
+    let parse = match sandboxed {
+        Some(true) => starfish_html::parse_without_scripts,
+        _ => starfish_html::parse,
+    };
     let loaded = match (url, srcdoc) {
-        (Some(url), _) => Some(fetch(ctx, parent, url, post, errors)),
+        (Some(url), _) => Some(fetch(ctx, parent, url, post, parse, errors)),
         (None, Some(srcdoc)) => {
             let url = Url::parse("about:srcdoc").expect("a valid URL");
-            Some((starfish_html::parse(&srcdoc), url, None))
+            Some((parse(&srcdoc), url, None))
         }
         // No navigation: the initial `about:blank` document stays.
         (None, None) if initial => None,
@@ -1506,11 +1562,10 @@ pub(crate) fn navigate(ctx: &Context, request: HostRequest) -> Option<HostReques
     }
     // E143-M9: a script of another frame of this origin asks, too.
     use HostRequest::{HistoryGo, Navigate, Reload};
-    if matches!(request, Navigate(..) | Reload | HistoryGo(_)) {
-        let entry = dom::message::entry_window().and_then(|w| realm_of(ctx, Some(&w.into())));
-        if entry.is_some_and(|e| !may_navigate(&e, &place_of(ctx.realm()))) {
-            return None;
-        }
+    if matches!(request, Navigate(..) | Reload | HistoryGo(_))
+        && !may_navigate(&entered(ctx), &place_of(ctx.realm()))
+    {
+        return None;
     }
     let Some((parent, element)) = embedder(ctx) else {
         return Some(request);
@@ -1614,7 +1669,7 @@ pub(crate) fn open_in(
 
 /// E143-M9: the microtasks at the end of a task of the entered frame: its
 /// scripts, so they run as that ([`navigate`] asks whose script it is).
-fn checkpoint(ctx: &mut Context) {
+pub(crate) fn checkpoint(ctx: &mut Context) {
     let mut errors = Vec::new();
     crate::run_microtasks(ctx, &mut errors);
     let errors = errors.into_iter().map(|e| e.message);
@@ -1756,17 +1811,19 @@ fn snapshots_of(realm: &Realm) -> Vec<FrameSnapshot> {
                     ds.current_url.borrow().clone(),
                     ds.doc.borrow().clone(),
                     live,
+                    Some(ds.measurer.borrow().clone()),
                 )
             })
         });
         // Not loaded yet: empty, so the render does not load it by itself.
-        let (url, doc, live) =
-            loaded.unwrap_or_else(|| (blank_url(), starfish_html::parse(""), None));
+        let (url, doc, live, fonts) =
+            loaded.unwrap_or_else(|| (blank_url(), starfish_html::parse(""), None, None));
         FrameSnapshot {
             element,
             url,
             doc,
             live,
+            fonts,
             asker: realm.as_ref().and_then(asker), // E143-M9
             frames: realm.as_ref().map(snapshots_of).unwrap_or_default(),
         }

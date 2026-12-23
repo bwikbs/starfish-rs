@@ -30,6 +30,8 @@ pub(crate) struct ForInIterator {
     visited_keys: FxHashSet<JsString>,
     remaining_keys: VecDeque<JsString>,
     object_was_visited: bool,
+    /// starfish: how many prototypes there were, for proxies can be in a circle.
+    prototypes: u32,
 }
 
 impl ForInIterator {
@@ -39,6 +41,7 @@ impl ForInIterator {
             visited_keys: FxHashSet::default(),
             remaining_keys: VecDeque::default(),
             object_was_visited: false,
+            prototypes: 0,
         }
     }
 
@@ -118,7 +121,15 @@ impl ForInIterator {
                     }
                 }
             }
-            let proto = object.prototype().clone();
+            // starfish: `object.prototype()` of a proxy is not that of its target.
+            let proto =
+                object.__get_prototype_of__(&mut InternalMethodPropertyContext::new(context))?;
+            iterator.prototypes += 1;
+            if iterator.prototypes > 100_000 {
+                return Err(JsNativeError::range()
+                    .with_message("Maximum call stack size exceeded")
+                    .into());
+            }
             match proto {
                 Some(o) => {
                     object = o;

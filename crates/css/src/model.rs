@@ -25,11 +25,16 @@ impl std::fmt::Debug for SheetId {
 pub struct Stylesheet {
     /// E108-M3: tells this sheet from every other one parsed by the program.
     pub id: SheetId,
+    /// E151-M5: the `media` of its `<link>` or `<style>`: when its rules apply.
+    pub media: Option<MediaQuery>,
+    /// E151-M16: the conditions of the `@import` that brought it in, and the layer.
+    pub gates: Vec<Gate>,
+    pub layer: Option<String>,
     pub rules: Vec<Rule>,
     /// E107-M1: `@import` URLs in source order, unresolved (filled by
     /// E107-M5). The page loader fetches each against the sheet's URL and
     /// cascades it before this sheet.
-    pub imports: Vec<String>,
+    pub imports: Vec<Import>,
     /// Captured `@font-face` rules in source order. Other at-rules are skipped.
     pub font_faces: Vec<FontFaceRule>,
     /// Captured `@media` blocks in source order (E13-M3). Each records the
@@ -44,10 +49,10 @@ pub struct Stylesheet {
     /// Captured named `@layer` blocks in source order (E24-M2). Anonymous,
     /// multi-name and dotted (nested) layer blocks are skipped (deferred).
     pub layer_blocks: Vec<LayerBlock>,
-    /// Layer names in declaration order (first appearance wins), from both
-    /// `@layer a, b;` ordering statements and `@layer name { … }` blocks.
-    /// Later-declared layers have higher cascade priority.
-    pub layer_order: Vec<String>,
+    /// Layer names as they are declared, from both `@layer a, b;` ordering
+    /// statements and `@layer name { … }` blocks, E151-M16: with the conditions
+    /// around them ([`Stylesheet::order_layers`]).
+    pub layer_order: Vec<(String, Vec<Gate>)>,
     /// Captured `@container` blocks in source order (E25-M1). Evaluated per
     /// element against its nearest query container, so not flattened into the
     /// viewport-wide active rules like `@media`.
@@ -63,6 +68,47 @@ pub struct Stylesheet {
     // E42-M3: captured `@counter-style` rules in source order. The last rule
     // for a given name wins. Empty on pages without `@counter-style`.
     pub counter_style_rules: Vec<CounterStyleRule>,
+}
+
+impl Stylesheet {
+    /// E151-M16: puts its layers into `order`, those whose conditions `hold`. Later
+    /// ones have higher cascade priority.
+    pub fn order_layers(&self, order: &mut Vec<String>, hold: impl Fn(&[Gate]) -> bool) {
+        for (name, _) in self.layer_order.iter().filter(|l| hold(&l.1)) {
+            crate::register_layer(order, name);
+        }
+    }
+
+    /// E151-M16: this sheet as `import` of `by` brings it in: under its conditions, in
+    /// its layer, and after the layers that `by` names before it.
+    pub fn imported(mut self, by: &Stylesheet, import: &Import) -> Stylesheet {
+        self.gates = [&by.gates[..], &import.gates].concat();
+        let layers = [&by.layer, &import.layer].into_iter().flatten().cloned();
+        self.layer = layers.reduce(|outer, name| format!("{outer}.{name}"));
+        let mut order = by.layer_order[..import.layers].to_vec();
+        if let Some(outer) = &self.layer {
+            order.push((outer.clone(), self.gates.clone()));
+            let blocks = self.layer_blocks.iter_mut().map(|b| &mut b.name);
+            let containers = self.container_blocks.iter_mut().filter_map(|b| b.layer.as_mut());
+            for name in blocks.chain(containers).chain(self.layer_order.iter_mut().map(|l| &mut l.0)) {
+                *name = format!("{outer}.{name}");
+            }
+        }
+        order.append(&mut self.layer_order);
+        self.layer_order = order;
+        self
+    }
+}
+
+/// An `@import` (E107-M5).
+#[derive(Debug, Clone)]
+pub struct Import {
+    pub url: String,
+    /// E151-M16: its media list and its `supports()`, and its layer.
+    pub gates: Vec<Gate>,
+    pub layer: Option<String>,
+    /// How many of `Stylesheet::layer_order` are before it.
+    pub layers: usize,
 }
 
 /// A parsed `@supports` prelude condition (E24-M2). Anything not modelled
@@ -105,6 +151,8 @@ pub struct LayerBlock {
     pub rules: Vec<Rule>,
     pub source_index: usize,
     pub at_ordinal: usize,
+    /// E151-M16: the conditions of the blocks around it and in it.
+    pub gates: Vec<Gate>,
 }
 
 /// A captured `@keyframes` rule (E17-M1): its name and its ordered keyframes. A
@@ -177,6 +225,11 @@ pub enum MediaFeature {
     /// (`scripting: enabled`, `update: fast`, `overflow-block: scroll`,
     /// `overflow-inline: scroll`, `display-mode: browser`): whether it matches.
     Fixed(bool),
+    /// E151-M5: `(a) and (b)`, `(a) or (b)`, `not (a)` in parentheses or, of `or`,
+    /// at the top.
+    All(Vec<MediaFeature>),
+    Any(Vec<MediaFeature>),
+    Not(Box<MediaFeature>),
     Unknown,
 }
 
@@ -256,14 +309,23 @@ pub struct MediaBlock {
     pub gates: Vec<Gate>,
 }
 
-/// A captured `@container` block (E25-M1): an optional container name, a size
-/// condition, the inner rules, and the source position (interleaving rules like
-/// `@media`). Unlike `@media`, the condition is evaluated per element against
-/// its nearest query container, not the viewport.
+/// The prelude of a `@container`: an optional container name and a size condition.
+#[derive(Debug, Clone)]
+pub struct ContainerQuery {
+    pub name: Option<String>,
+    pub condition: MediaFeature,
+}
+
+/// A captured `@container` block (E25-M1): its queries, the inner rules, and the
+/// source position (interleaving rules like `@media`). Unlike `@media`, a condition
+/// is evaluated per element against its nearest query container, not the viewport.
 #[derive(Debug)]
 pub struct ContainerBlock {
-    pub name: Option<String>,
-    pub condition: ContainerCondition,
+    /// E151-M16: the conditions and the layer of the blocks it is in.
+    pub gates: Vec<Gate>,
+    pub layer: Option<String>,
+    /// E151-M21: its own and those of the `@container` blocks it is in.
+    pub queries: Vec<ContainerQuery>,
     pub rules: Vec<Rule>,
     pub source_index: usize,
     pub at_ordinal: usize,
@@ -283,44 +345,6 @@ pub struct ScopeBlock {
     pub at_ordinal: usize,
 }
 
-/// A `@container` size condition (E25-M1). Mirrors the `@supports` `and`/`or`/
-/// `not` shape; the leaf is a single size feature. Anything unrecognized →
-/// `Unknown` (never matches).
-#[derive(Debug, Clone, PartialEq)]
-pub enum ContainerCondition {
-    And(Vec<ContainerCondition>),
-    Or(Vec<ContainerCondition>),
-    Not(Box<ContainerCondition>),
-    Size(SizeFeature),
-    Unknown,
-}
-
-/// One `@container` size feature, e.g. `(min-width: 400px)`. The value is in px
-/// (non-px units make the whole feature `Unknown` at parse time).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct SizeFeature {
-    pub axis: SizeAxis,
-    pub op: SizeOp,
-    pub value: f32,
-}
-
-/// The queried axis. `Width`/`InlineSize` query the container's inline extent;
-/// `Height`/`BlockSize` its block extent (horizontal-tb mapping for the MVP).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SizeAxis {
-    Width,
-    Height,
-    InlineSize,
-    BlockSize,
-}
-
-/// Comparison direction for a [`SizeFeature`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SizeOp {
-    Min,
-    Max,
-}
-
 /// A captured `@property` registration (E30-M1): a typed custom property with a
 /// declared syntax, inheritance flag, and initial value.
 #[derive(Debug)]
@@ -330,8 +354,9 @@ pub struct PropertyRule {
     /// The `syntax` descriptor, unquoted (e.g. `<length>`, `<color>`, `*`).
     pub syntax: String,
     pub inherits: bool,
-    /// The `initial-value` parsed into components (empty for `syntax: "*"`).
-    pub initial: Vec<Component>,
+    /// The `initial-value` parsed into components. E151-M6: `None`: there is none, as
+    /// `syntax: "*"` allows (an empty one is a value).
+    pub initial: Option<Vec<Component>>,
 }
 
 // E42-M3: a captured `@counter-style <name> { … }` rule. Only the descriptors
@@ -357,9 +382,9 @@ pub struct CounterStyleRule {
     pub suffix: Option<String>,
 }
 
-/// A captured `@font-face` rule (E6-M2). Only the descriptors used for loading
-/// and matching are kept; unknown descriptors (font-display, …) are ignored.
-#[derive(Debug, PartialEq)]
+/// A captured `@font-face` rule (E6-M2): what is used for loading and matching, and
+/// what it says (`raw`).
+#[derive(Debug, Clone, PartialEq)]
 pub struct FontFaceRule {
     /// The author-chosen family name (the `font-family` descriptor), unquoted.
     pub family: String,
@@ -370,6 +395,8 @@ pub struct FontFaceRule {
     /// `font-style` descriptor. `None` ⇒ default Normal at match time.
     pub style: Option<FontFaceStyle>,
     pub descriptors: FaceDescriptors,
+    /// E152-M4: every descriptor as it was written, for scripts.
+    pub raw: Vec<(String, String)>,
 }
 
 /// E149-M2: the descriptors that say what a face is used for and how it is drawn.
@@ -382,6 +409,8 @@ pub struct FaceDescriptors {
     pub slant: Option<(f32, f32)>,
     /// `font-variation-settings`
     pub variations: Vec<([u8; 4], f32)>,
+    /// E152-M1: `font-feature-settings`
+    pub features: Vec<([u8; 4], u32)>,
     /// `unicode-range`: the characters it is for; empty: all.
     pub unicode_range: Vec<(u32, u32)>,
     /// `size-adjust`; 1 is 100%.
@@ -407,7 +436,7 @@ pub fn font_stretch_keyword(word: &str) -> Option<f32> {
 }
 
 /// One `src` entry of an `@font-face` rule.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum FontSrc {
     /// `url("…") format("…")` — the URL string + optional format hint
     /// (lowercased, e.g. "truetype", "woff2"); used to skip unsupported formats.

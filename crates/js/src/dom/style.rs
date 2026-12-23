@@ -354,12 +354,18 @@ fn shadow_order(raw: &str) -> String {
 /// Parse the inline `style` text into declarations via the css declaration
 /// parser (the `*{…}` trick), keeping source order. E107-M6: a later
 /// declaration of a property replaces the earlier one; invalid values drop.
-fn parse_decls(style: &str) -> Vec<Decl> {
+/// E152-M4: `font`: they are the descriptors of an `@font-face`.
+fn parse_decls(style: &str, font: bool) -> Vec<Decl> {
     // E126-M2: closed by the end (an unclosed `url(` would take a `}` in).
     let sheet = starfish_css::parse_stylesheet(&format!("*{{{style}"));
     let mut out: Vec<Decl> = Vec::new();
     for d in sheet.rules.into_iter().flat_map(|r| r.declarations) {
-        if let Some(v) = normalize_value(&d.name, &d.value.raw) {
+        let value = match d.name.as_str() {
+            "font-weight" | "font-stretch" | "font-style" | "font-variation-settings"
+            | "font-feature-settings" if font => starfish_css::font_descriptor(&d.name, &d.value.raw),
+            name => normalize_value(name, &d.value.raw),
+        };
+        if let Some(v) = value {
             // E108-M3: a shorthand is kept as its longhands, as browsers do.
             // shortcut: one with `var()` or a value not split here stays whole,
             // upgrade when every shorthand has a parser.
@@ -423,7 +429,7 @@ fn get_decl(decls: &[Decl], prop: &str) -> String {
 /// upgrade when `starfish_style` exposes its declaration check.
 pub(crate) fn supports(prop: &str, value: &str) -> bool {
     let prop = prop_name(prop.trim());
-    let decls = parse_decls(&format!("{prop}: {value}"));
+    let decls = parse_decls(&format!("{prop}: {value}"), false);
     sets_only(&decls, &prop)
 }
 
@@ -449,7 +455,7 @@ fn get_prop(decls: &[Decl], prop: &str) -> String {
 /// E107-M6: CSSOM "set a CSS declaration" — an empty value removes `prop`; an
 /// invalid one changes nothing; otherwise `prop` is updated in place or
 /// appended. Returns whether the block is to be written (for MutationObserver).
-fn set_prop(decls: &mut Vec<Decl>, prop: &str, value: &str, important: bool) -> bool {
+fn set_prop(decls: &mut Vec<Decl>, prop: &str, value: &str, important: bool, font: bool) -> bool {
     if value.trim().is_empty() {
         let before = decls.len();
         let longhands = shorthands::longhands(prop).unwrap_or(&[]);
@@ -457,17 +463,21 @@ fn set_prop(decls: &mut Vec<Decl>, prop: &str, value: &str, important: bool) -> 
         return decls.len() != before;
     }
     // Parse `prop: value` alone so `red; x: y` or `red !important` fail.
-    let parsed = parse_decls(&format!("{prop}: {value}"));
+    let parsed = parse_decls(&format!("{prop}: {value}"), font);
     if !sets_only(&parsed, prop) {
         return false;
     }
+    let mut changed = false;
     for (name, v, _) in parsed {
-        match decls.iter_mut().find(|(n, _, _)| *n == name) {
-            Some(d) => *d = (name, v, important),
-            None => decls.push((name, v, important)),
+        let new = (name, v, important);
+        match decls.iter_mut().find(|(n, _, _)| *n == new.0) {
+            Some(d) if *d == new => continue, // E153-M8: nothing is written, as in browsers
+            Some(d) => *d = new,
+            None => decls.push(new),
         }
+        changed = true;
     }
-    true
+    changed
 }
 
 fn arg_str(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {
@@ -496,8 +506,14 @@ pub(crate) struct StyleDecl {
 enum Back {
     Attr(NodeHandle),
     /// A rule's object: its `_text` is the declarations, its `_changed()` is
-    /// called when they change.
-    Rule(JsObject),
+    /// called when they change. And whether it is an `@font-face`.
+    Rule(JsObject, bool),
+}
+
+impl Back {
+    fn font(&self) -> bool {
+        matches!(self, Back::Rule(_, true))
+    }
 }
 
 impl Class for StyleDecl {
@@ -529,7 +545,7 @@ impl Class for StyleDecl {
                 let b = back(this)?;
                 let v = arg_css(args, 0, ctx)?;
                 let mut decls = read(&b, ctx)?;
-                if set_prop(&mut decls, &prop_name(kebab), &v, false) {
+                if set_prop(&mut decls, &prop_name(kebab), &v, false, b.font()) {
                     write(&b, &decls, ctx)?;
                 }
                 Ok(JsValue::undefined())
@@ -586,8 +602,10 @@ fn back(this: &JsValue) -> JsResult<Back> {
 /// The declarations as they are now.
 fn read(b: &Back, ctx: &mut Context) -> JsResult<Vec<Decl>> {
     Ok(match b {
-        Back::Attr(h) => parse_decls(h.shared.borrow().get_attribute(h.id, "style").unwrap_or("")),
-        Back::Rule(o) => parse_decls(&o.get(js_string!("_text"), ctx)?.to_string(ctx)?.to_std_string_escaped()),
+        Back::Attr(h) => parse_decls(h.shared.borrow().get_attribute(h.id, "style").unwrap_or(""), false),
+        Back::Rule(o, font) => {
+            parse_decls(&o.get(js_string!("_text"), ctx)?.to_string(ctx)?.to_std_string_escaped(), *font)
+        }
     })
 }
 
@@ -603,7 +621,7 @@ fn write_text(b: &Back, text: &str, ctx: &mut Context) -> JsResult<()> {
             h.shared.borrow_mut().set_attribute(h.id, "style", text);
             super::observer::record_attribute(ctx, h.id, "style");
         }
-        Back::Rule(o) => {
+        Back::Rule(o, _) => {
             o.set(js_string!("_text"), JsString::from(text), false, ctx)?;
             let changed = o.get(js_string!("_changed"), ctx)?;
             if let Some(f) = changed.as_callable() {
@@ -636,7 +654,7 @@ fn set_property(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         _ => false,
     };
     let mut decls = read(&b, ctx)?;
-    if set_prop(&mut decls, &name, &value, important) {
+    if set_prop(&mut decls, &name, &value, important, b.font()) {
         write(&b, &decls, ctx)?;
     }
     Ok(JsValue::undefined())
@@ -655,7 +673,7 @@ fn remove_property(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
     let name = prop_name(&arg_str(args, 0, ctx)?);
     let mut decls = read(&b, ctx)?;
     let old = get_prop(&decls, &name);
-    if set_prop(&mut decls, &name, "", false) {
+    if set_prop(&mut decls, &name, "", false, b.font()) {
         write(&b, &decls, ctx)?;
     }
     Ok(JsString::from(old).into())
@@ -701,7 +719,7 @@ fn get_css_text(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<J
 /// `cssText = …`: reparse and store the serialisation.
 fn set_css_text(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let b = back(this)?;
-    let text = serialize_decls(&parse_decls(&arg_css(args, 0, ctx)?));
+    let text = serialize_decls(&parse_decls(&arg_css(args, 0, ctx)?, b.font()));
     write_text(&b, &text, ctx)?;
     Ok(JsValue::undefined())
 }
@@ -716,10 +734,11 @@ pub(crate) fn rule_style(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> J
     let Some(rule) = args.first().and_then(JsValue::as_object) else {
         return Err(JsNativeError::typ().with_message("not a rule").into());
     };
-    Ok(StyleDecl::from_data(StyleDecl { back: Back::Rule(rule) }, ctx)?.into())
+    let font = rule.get(js_string!("type"), ctx)?.as_number() == Some(5.0);
+    Ok(StyleDecl::from_data(StyleDecl { back: Back::Rule(rule, font) }, ctx)?.into())
 }
 
 /// E108-M3: declarations `text` as a declaration block keeps them.
-pub(crate) fn normalize_block(text: &str) -> String {
-    serialize_decls(&parse_decls(text))
+pub(crate) fn normalize_block(text: &str, font: bool) -> String {
+    serialize_decls(&parse_decls(text, font))
 }

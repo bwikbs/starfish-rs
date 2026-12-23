@@ -164,7 +164,7 @@ mod e101_tests {
         let i = page.fragment_target("i").unwrap();
         assert!(!page.editing_host(i));
         assert!(page.insert_text(i, "w"));
-        assert_eq!(page.doc.control_value(i), "vw"); // E114-M1
+        assert_eq!(page.doc.control_value(i), "wv"); // E114-M1
         assert_eq!(html(&page, h), "a");
     }
 

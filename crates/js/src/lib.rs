@@ -158,6 +158,8 @@ pub struct FrameSnapshot {
     /// offset, the interaction state) write to, and its identity. `None`
     /// while the frame has not loaded.
     pub live: Option<Rc<RefCell<Document>>>,
+    /// E152-M3: what its scripts measure text with: its own fonts.
+    pub fonts: Option<Rc<dyn starfish_layout::TextMeasurer>>,
 }
 
 /// Execute every `<script>` in `doc` in document order against a single shared
@@ -813,11 +815,12 @@ impl ScriptSession {
     /// (`None` → null), then fire `popstate` (with `event.state`) and, when
     /// the fragment differs from the previous URL's, `hashchange` (with
     /// `oldURL` / `newURL`) at the window.
-    pub fn traverse(&mut self, url: &Url, id: Option<u32>) -> EventOutcome {
+    /// E153-M4: `new`: it made the entry, by a link to a fragment.
+    pub fn traverse(&mut self, url: &Url, id: Option<u32>, new: bool) -> EventOutcome {
         let Some(ctx) = self.ctx.as_mut() else {
             return EventOutcome::default();
         };
-        let mut errors: Vec<ScriptError> = dom::navigation::traverse(ctx, url, id)
+        let mut errors: Vec<ScriptError> = dom::navigation::traverse(ctx, url, id, new)
             .into_iter()
             .map(|message| ScriptError { message, src: None })
             .collect();
@@ -991,11 +994,36 @@ pub(crate) fn run_jobs(
     ctx: &mut Context,
     mut report: impl FnMut(&mut Context, &boa_engine::JsError),
 ) {
+    if DRAINING.replace(true) {
+        return; // HTML "performing a microtask checkpoint"
+    }
     for _ in 0..10_000 {
         match ctx.run_jobs() {
             Ok(()) => break,
-            Err(e) => report(ctx, &e),
+            Err(e) => {
+                // E145-M10: it is an error of the window that made the job.
+                let whose = dom::message::threw().map(JsValue::from);
+                let whose = whose.and_then(|w| frames::realm_of(ctx, Some(&w)));
+                let old = whose.map(|realm| frames::enter(ctx, realm));
+                report(ctx, &e);
+                if let Some(old) = old {
+                    frames::leave(ctx, old);
+                }
+            }
         }
+    }
+    DRAINING.set(false);
+}
+
+thread_local! {
+    static DRAINING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// E145-M10: the microtasks after a callback, if no script waits for it (HTML "clean up
+/// after running script").
+pub(crate) fn after_callback(ctx: &mut Context) {
+    if ctx.stack_trace().next().is_none() {
+        run_jobs(ctx, dom::script::record_throw);
     }
 }
 
@@ -1023,20 +1051,33 @@ fn run_microtasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     // E108-M2: listeners for what was not caught make more of them.
     for _ in 0..10 {
         run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
-        let left = dom::report::rejections(ctx);
-        if left.is_empty() {
+        let mut told = false;
+        in_realms(ctx, |ctx| {
+            let left = dom::report::rejections(ctx);
+            told |= left.is_some();
+            let left = left.into_iter().flatten();
+            errors.extend(left.map(|message| ScriptError { message, src: None }));
+        });
+        if !told {
             break;
         }
-        errors.extend(left.into_iter().map(|message| ScriptError { message, src: None }));
     }
     // E106-M2: what waits for the microtasks, and the microtasks it queues.
     for _ in 0..10 {
-        let due = ctx.realm().host_defined().get::<dom::DomState>().map(|s| std::mem::take(&mut *s.after_microtasks.borrow_mut()));
-        let Some(due) = due.filter(|d| !d.is_empty()) else { break };
-        for f in due {
-            if let Err(e) = f.call(&JsValue::undefined(), &[], ctx) {
-                thrown(ctx, &e, errors);
+        let mut any = false;
+        in_realms(ctx, |ctx| {
+            let realm = ctx.realm().clone();
+            let take = |s: &dom::DomState| std::mem::take(&mut *s.after_microtasks.borrow_mut());
+            let due = realm.host_defined().get::<dom::DomState>().map(take);
+            for f in due.unwrap_or_default() {
+                any = true;
+                if let Err(e) = f.call(&JsValue::undefined(), &[], ctx) {
+                    thrown(ctx, &e, errors);
+                }
             }
+        });
+        if !any {
+            break;
         }
         run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
     }
@@ -1044,6 +1085,12 @@ fn run_microtasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     // E99-M3: and what scripts in the page's frames threw.
     let thrown = frames::take_errors(ctx).into_iter();
     errors.extend(thrown.map(|message| ScriptError { message, src: None }));
+}
+
+/// `f` in the current realm and in those of the frames in it, each as its window.
+fn in_realms(ctx: &mut Context, mut f: impl FnMut(&mut Context)) {
+    f(ctx);
+    frames::in_frames(ctx, f);
 }
 
 /// E99-M3: run a document's collected scripts in order in the current
@@ -1256,11 +1303,13 @@ fn load_events(
 /// callbacks may have run.
 fn deliver_observers(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> bool {
     frames::resize_all(ctx); // E108-M4
-    let mut ran = dom::view::update(ctx, false);
-    frames::in_frames(ctx, |ctx| ran |= dom::view::update(ctx, false));
-    if ran {
-        run_microtasks(ctx, errors);
-    }
+    let mut ran = false;
+    in_realms(ctx, |ctx| {
+        if dom::view::update(ctx, false) {
+            ran = true;
+            run_microtasks(ctx, errors);
+        }
+    });
     ran
 }
 
@@ -1274,7 +1323,8 @@ fn run_step(ctx: &mut Context, step: &dom::timer::TimerStep, errors: &mut Vec<Sc
         return;
     }
     let old = frame.then(|| frames::enter(ctx, step.realm.clone()));
-    if let Err(e) = step.callback.call(&JsValue::undefined(), &step.args, ctx) {
+    let call = |ctx: &mut Context| step.callback.call(&JsValue::undefined(), &step.args, ctx);
+    if let Err(e) = frames::run_as(step.by.as_ref(), ctx, call) {
         thrown(ctx, &e, errors);
     }
     run_microtasks(ctx, errors);
@@ -1306,9 +1356,10 @@ fn animation_frame(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
         if TEST_RENDERED.get() {
             dom::animation::note_wait(ctx, |doc| waiting_root(doc).is_some());
         }
-        dom::animation::frame(ctx);
-        frames::in_frames(ctx, dom::animation::frame);
-        run_microtasks(ctx, errors);
+        in_realms(ctx, |ctx| {
+            dom::animation::frame(ctx);
+            run_microtasks(ctx, errors);
+        });
     }
 }
 
@@ -5161,6 +5212,20 @@ el.remove();\
         );
     }
 
+    /// E152-M3: a keyword only; the text is drawn and measured in that width.
+    #[cfg(feature = "canvas")]
+    #[test]
+    fn canvas_font_stretch_pushes_an_op() {
+        let (doc, out) = run("<canvas id='c'></canvas><script>\
+               var ctx = document.getElementById('c').getContext('2d');\
+               ctx.fontStretch = 'condensed'; ctx.fontStretch = '75%'; ctx.measureText('a');\
+               console.log(ctx.fontStretch);</script>");
+        assert!(out.errors.is_empty(), "script errors: {:?}", out.errors);
+        assert_eq!(out.console[0].text, "condensed");
+        let ops = doc.canvas_ops(find_id_by_tag(&doc, "canvas")).unwrap();
+        assert_eq!(ops, &[starfish_dom::CanvasOp::SetFontStretch(75.0)]);
+    }
+
     #[cfg(feature = "canvas")] // E104-M5
     #[test]
     fn canvas_fill_stroke_text_push_ops() {
@@ -6081,7 +6146,7 @@ el.remove();\
         );
         assert!(load.errors.is_empty(), "{:?}", load.errors);
         let url_a = Url::parse("http://example.com/a").unwrap();
-        let out = s.traverse(&url_a, Some(0));
+        let out = s.traverse(&url_a, Some(0), false);
         assert!(out.errors.is_empty() && !out.default_prevented);
         assert_eq!(
             texts(&out.console),
@@ -6094,7 +6159,7 @@ el.remove();\
         // No state / an id the session never issued: null, no panic.
         let base = Url::parse("http://example.com/dir/a.html").unwrap();
         for id in [None, Some(99)] {
-            let out = s.traverse(&base, id);
+            let out = s.traverse(&base, id, false);
             assert_eq!(
                 texts(&out.console),
                 [
@@ -6116,7 +6181,7 @@ el.remove();\
              addEventListener('popstate', function(){ throw new Error('boom'); });</script>",
         );
         let x = Url::parse("http://example.com/dir/a.html#x").unwrap();
-        let out = s.traverse(&x, None);
+        let out = s.traverse(&x, None, false);
         assert_eq!(
             texts(&out.console),
             [
@@ -6128,7 +6193,7 @@ el.remove();\
         assert_eq!(out.errors.len(), 1, "{:?}", out.errors);
         // Same fragment (other path): popstate only.
         let y = Url::parse("http://example.com/y#x").unwrap();
-        assert_eq!(texts(&s.traverse(&y, None).console), ["pop"]);
+        assert_eq!(texts(&s.traverse(&y, None, false).console), ["pop"]);
     }
 
     #[test]
@@ -6160,7 +6225,7 @@ el.remove();\
     #[test]
     fn history_traverse_on_a_script_free_session_is_a_noop() {
         let (mut s, _) = http_session("<p>hi</p>");
-        let out = s.traverse(&Url::parse("http://example.com/z").unwrap(), Some(3));
+        let out = s.traverse(&Url::parse("http://example.com/z").unwrap(), Some(3), false);
         assert!(s.ctx.is_none() && out.console.is_empty() && out.errors.is_empty());
     }
 
@@ -6853,6 +6918,26 @@ mod e96_tests {
                 "error 0"
             ]
         );
+    }
+
+    /// E151-M13: where scripts run a `<noscript>` holds text, in the head too, and
+    /// `innerHTML` gives the text of a `<script>` as it is written.
+    #[test]
+    fn noscript_and_script_hold_text() {
+        let got = lines(
+            "<!DOCTYPE html><head><noscript><style>p{color:red}</style></noscript>\
+             <title>t</title></head>\
+             <body><noscript><img src=x><b>y</b></noscript>\
+             <script type=text/template id=t><b>a & b</b></script><script>\
+             const [a, b] = document.querySelectorAll('noscript');\
+             console.log(a.parentNode.localName, a.innerHTML, b.children.length,\
+               document.images.length);\
+             console.log(document.querySelector('title').parentNode.localName, t.innerHTML,\
+               b.outerHTML)</script>",
+        );
+        let noscript = "<noscript><img src=x><b>y</b></noscript>";
+        assert_eq!(got[0], "head <style>p{color:red}</style> 0 0");
+        assert_eq!(got[1], format!("head <b>a & b</b> {noscript}"));
     }
 
     /// E96-M2: `getClientRects()` (empty without a box), window scroll offsets,

@@ -176,6 +176,7 @@ mod e101_tests {
         let mut page = live("<html><body><input id='i' value='abcdef'></body></html>");
         let i = focus(&mut page, "i");
         assert_eq!(page.copy_text(Some(i)), "");
+        page.move_caret(i, CaretMove::End);
         // From the end: Shift+Left twice selects "ef", backward.
         assert!(page.extend_caret(i, CaretMove::Left) && page.extend_caret(i, CaretMove::Left));
         assert_eq!((sel(&page, i), page.copy_text(Some(i)).as_str()), ((4, 6, 4), "ef"));
@@ -206,6 +207,7 @@ mod e101_tests {
     fn maxlength_counts_what_the_selection_frees() {
         let mut page = live("<html><body><input id='i' value='abcd' maxlength='4'></body></html>");
         let i = focus(&mut page, "i");
+        page.move_caret(i, CaretMove::End);
         assert!(!page.insert_text(i, "X"), "full");
         page.extend_caret(i, CaretMove::Left);
         page.extend_caret(i, CaretMove::Left);
@@ -231,6 +233,7 @@ mod e101_tests {
             _ => String::new(),
         });
         // The host selects "wörld" backward; the script reads it.
+        page.move_caret(i, CaretMove::End);
         for _ in 0..5 {
             page.extend_caret(i, CaretMove::Left);
         }
@@ -282,6 +285,7 @@ mod e101_tests {
                     </body></html>";
         let mut page = live(html);
         let i = focus(&mut page, "i");
+        page.move_caret(i, CaretMove::End);
         let (_, info) = page.render(200.0, 0.0);
         let hit = info.hit.iter().rfind(|h| h.1 == i).unwrap().0;
         let end = info.caret.unwrap();

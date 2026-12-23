@@ -247,7 +247,7 @@ pub(crate) fn track_size(tok: &str, u: Units) -> Option<TrackSize> {
         }
         Some(("fit-content", args)) => {
             return match breadth(args.trim(), u)? {
-                M::Px(v) => Some(TrackSize::FitContent(v)),
+                v @ (M::Px(_) | M::Percent(_) | M::Calc { .. }) => Some(TrackSize::FitContent(v)),
                 _ => None,
             };
         }

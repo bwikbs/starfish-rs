@@ -32,7 +32,7 @@ use crate::computed::{
 };
 // E149-M2
 use crate::computed::{FONT_SLANT, FONT_STRETCH, NO_OBLIQUE, NO_OPTICAL_SIZE};
-use crate::computed::{NO_SMALL_CAPS, SIZE_ADJUST};
+use crate::computed::{NO_BOLD, NO_SMALL_CAPS, SIZE_ADJUST};
 use crate::counters::{parse_counter_args, parse_counters_args, CounterState, QuoteOp};
 use crate::Viewport;
 
@@ -426,6 +426,8 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     clip-path:circle(7px);outline-width:7px;outline-style:solid;outline-offset:7px;\
     border-image-outset:7px;border-image-width:7px;border-image-repeat:round;border-image-source:url(x);\
     text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;\
+    font-variation-settings:'wght' 7;font-feature-settings:'liga' 0;font-stretch:50%;\
+    font-optical-sizing:none;font-synthesis:none;\
     text-spacing-trim:space-all;font-variant-east-asian:ruby;clip:rect(1px,2px,3px,4px);\
     overflow-clip-margin:7px;break-before:column;break-after:column;break-inside:avoid;\
     orphans:7;widows:7;\
@@ -912,8 +914,10 @@ pub(crate) fn apply_declaration(
                 _ => {}
             }
         }
-        "font-synthesis-style" | "font-synthesis-small-caps" | "font-optical-sizing" => {
+        "font-synthesis-style" | "font-synthesis-weight" | "font-synthesis-small-caps"
+        | "font-optical-sizing" => {
             let tag = match decl.name.as_str() {
+                "font-synthesis-weight" => NO_BOLD,
                 "font-synthesis-style" => NO_OBLIQUE,
                 "font-synthesis-small-caps" => NO_SMALL_CAPS,
                 _ => NO_OPTICAL_SIZE,
@@ -927,7 +931,8 @@ pub(crate) fn apply_declaration(
         "font-synthesis" => {
             let known = ["none", "weight", "style", "small-caps", "position"];
             if !comps.is_empty() && comps.iter().all(|c| known.iter().any(|k| is_kw(c, k))) {
-                for (tag, word) in [(NO_OBLIQUE, "style"), (NO_SMALL_CAPS, "small-caps")] {
+                let caps = (NO_SMALL_CAPS, "small-caps");
+                for (tag, word) in [(NO_OBLIQUE, "style"), (NO_BOLD, "weight"), caps] {
                     let off = !comps.iter().any(|c| is_kw(c, word));
                     style.set_font_extra(tag, off.then_some(1.0));
                 }
@@ -2424,7 +2429,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "font-size" => c!(font_size, font_size_absolute),
         "font" => {
             // E149-M2: it does not reset `font-synthesis`.
-            let keep = [NO_OBLIQUE, NO_SMALL_CAPS].map(|tag| (tag, dst.font_extra(tag)));
+            let keep = [NO_OBLIQUE, NO_BOLD, NO_SMALL_CAPS].map(|tag| (tag, dst.font_extra(tag)));
             c!(
             font_size,
             font_size_absolute,
@@ -2451,7 +2456,8 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "font-optical-sizing" => copy_extra(dst, src, &[NO_OPTICAL_SIZE]),
         "font-synthesis-style" => copy_extra(dst, src, &[NO_OBLIQUE]),
         "font-synthesis-small-caps" => copy_extra(dst, src, &[NO_SMALL_CAPS]),
-        "font-synthesis" => copy_extra(dst, src, &[NO_OBLIQUE, NO_SMALL_CAPS]),
+        "font-synthesis-weight" => copy_extra(dst, src, &[NO_BOLD]),
+        "font-synthesis" => copy_extra(dst, src, &[NO_OBLIQUE, NO_BOLD, NO_SMALL_CAPS]),
         "line-height" => c!(line_height),
         "text-align" => c!(text_align),
         "text-indent" => c!(text_indent),
@@ -3639,8 +3645,24 @@ pub(crate) fn has_var(comps: &[Component]) -> bool {
     // E127-M2: or in a function's arguments (`rgb(0, var(--g), 0)`).
     comps.iter().any(|c| {
         matches!(c, Component::Function { name, raw_args }
-            if name == "var" || name == "env" || raw_args.contains("var("))
+            if name == "var" || name == "env" || holds_var(raw_args))
     })
+}
+
+/// E151-M9: also `env()`: `max(12px, env(safe-area-inset-left))`.
+fn holds_var(args: &str) -> bool {
+    args.contains("var(") || args.contains("env(")
+}
+
+/// E42-M2: what `env(name[, fallback])` stands for. E151-M9: an inset is 0, for there
+/// is no device chrome, also with a fallback; that is for names nobody defines.
+fn env_value(raw_args: &str) -> Option<&str> {
+    let (name, fallback) = match raw_args.split_once(',') {
+        Some((n, f)) => (n.trim(), Some(f.trim())),
+        None => (raw_args.trim(), None),
+    };
+    let inset = name.starts_with("safe-area-") || name.starts_with("keyboard-inset-");
+    if inset { Some("0px") } else { fallback.filter(|f| !f.is_empty()) }
 }
 
 /// E127-M2: `comps` as CSS text again, to parse the function they are the
@@ -3886,19 +3908,13 @@ pub(crate) fn substitute_vars(
                 }
             }
             Component::Function { name, raw_args } if name == "env" => {
-                // E42-M2: env(name[, fallback]). No device chrome, so every known
-                // inset is 0; substitute the fallback when present, else `0px`.
-                let fallback = raw_args.split_once(',').map(|(_, f)| f.trim());
-                let replacement: Vec<Component> = match fallback {
-                    Some(f) if !f.is_empty() => starfish_css::parse_component_values(f),
-                    _ => starfish_css::parse_component_values("0px"),
-                };
+                let replacement = starfish_css::parse_component_values(env_value(raw_args)?);
                 let resolved = substitute_vars(&replacement, custom, stack)?;
                 out.extend(resolved);
             }
             // E127-M2: a var() in the arguments: substituted, then the
             // function parsed again.
-            Component::Function { name, raw_args } if raw_args.contains("var(") => {
+            Component::Function { name, raw_args } if holds_var(raw_args) => {
                 let text = substitute_text(raw_args, custom, stack)?;
                 out.extend(starfish_css::parse_component_values(&format!("{name}({text})")));
             }
@@ -3995,17 +4011,9 @@ fn as_length(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Opti
     }
 }
 
-/// Resolve `env(name[, fallback])` to a length (E24-M3). The name is ignored
-/// (no device safe-areas); the fallback is parsed as a length, defaulting to
-/// `Px(0)` when there's no comma/empty fallback.
+/// Resolve `env(name[, fallback])` to a length (E24-M3).
 fn resolve_env_length(raw_args: &str, em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
-    match split_first_top_comma(raw_args) {
-        Some(fb) if !fb.trim().is_empty() => {
-            let comps = starfish_css::parse_component_values(fb.trim());
-            as_length(&comps, em_basis, rem, vp)
-        }
-        _ => Some(Length::Px(0.0)),
-    }
+    as_length(&starfish_css::parse_component_values(env_value(raw_args)?), em_basis, rem, vp)
 }
 
 /// Return the substring after the first top-level (paren-aware) comma, or
@@ -6394,12 +6402,14 @@ fn container_type_of(comps: &[Component]) -> Option<ContainerType> {
     })
 }
 
-/// `container-name` (E25-M1): the first name ident, or `None` for `none`/empty.
+/// `container-name` (E25-M1): the names with spaces between, or `None` for
+/// `none`/empty.
 fn container_name_of(comps: &[Component]) -> Option<String> {
-    comps.iter().find_map(|c| match c {
+    let names = comps.iter().filter_map(|c| match c {
         Component::Keyword(k) if !k.eq_ignore_ascii_case("none") => Some(k.to_ascii_lowercase()),
         _ => None,
-    })
+    });
+    names.reduce(|all, name| all + " " + &name)
 }
 
 /// `container: <name> [ / <type> ]` shorthand (E25-M1).

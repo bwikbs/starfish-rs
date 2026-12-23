@@ -193,24 +193,7 @@ pub struct FormRequest {
 /// E143-M3: what a submission triggered at `node` — a submit button, a text
 /// control (Enter) or the `<form>` itself (a script's `submit()`) — asks for.
 pub fn form_request(doc: &Document, node: NodeId) -> Option<FormRequest> {
-    let attr = |n, a| doc.get_attribute(n, a);
-    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
-    // E108-M1: `form.submit()` has no submitter.
-    let by_form = doc.tag_name(node) == Some("form");
-    let button = |n: &NodeId| matches!(doc.tag_name(*n), Some("button" | "input"));
-    let from = up(node).find(|n| by_form || button(n))?;
-    let kind = attr(from, "type").unwrap_or("").trim().to_ascii_lowercase();
-    let submit = match doc.tag_name(from) {
-        Some("button") => !matches!(kind.as_str(), "button" | "reset"),
-        Some("input") => matches!(kind.as_str(), "submit" | "image"),
-        _ => false,
-    };
-    // Enter in a single-line text control submits implicitly.
-    let implicit = || matches!(form_control_kind(doc, from), Some(FormControl::TextInput { .. }));
-    if !(by_form || submit && !doc.form_disabled(from) || !submit && implicit()) {
-        return None;
-    }
-    let form = if by_form { from } else { doc.form_owner(from)? };
+    let (from, form, submit) = submitter(doc, node)?;
     // What a submit button says wins over the form's.
     let over = |a: &str| {
         let own = doc.get_attribute(from, &format!("form{a}")).filter(|_| submit);
@@ -232,6 +215,39 @@ pub fn form_request(doc: &Document, node: NodeId) -> Option<FormRequest> {
         target: over("target").to_string(),
         entries: form_entries(doc, form, Some(from).filter(|_| submit)),
     })
+}
+
+/// E153-M9: whether a click on `node`, or `enter` typed in it, submits a form or resets one.
+pub fn submits(doc: &Document, node: NodeId, enter: bool) -> bool {
+    let mut up = std::iter::successors(Some(node), |&n| doc.parent(n));
+    let button = up.find(|&n| matches!(doc.tag_name(n), Some("button" | "input")));
+    button.is_some_and(|b| {
+        let kind = doc.get_attribute(b, "type").unwrap_or("").trim();
+        let resets = kind.eq_ignore_ascii_case("reset") && !doc.form_disabled(b);
+        resets && doc.form_owner(b).is_some() || submitter(doc, b).is_some_and(|s| s.2 || enter)
+    })
+}
+
+/// What submits a form at `node`, the form, and whether it is a submit button.
+fn submitter(doc: &Document, node: NodeId) -> Option<(NodeId, NodeId, bool)> {
+    let attr = |n, a| doc.get_attribute(n, a);
+    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
+    // E108-M1: `form.submit()` has no submitter.
+    let by_form = doc.tag_name(node) == Some("form");
+    let button = |n: &NodeId| matches!(doc.tag_name(*n), Some("button" | "input"));
+    let from = up(node).find(|n| by_form || button(n))?;
+    let kind = attr(from, "type").unwrap_or("").trim().to_ascii_lowercase();
+    let submit = match doc.tag_name(from) {
+        Some("button") => !matches!(kind.as_str(), "button" | "reset"),
+        Some("input") => matches!(kind.as_str(), "submit" | "image"),
+        _ => false,
+    };
+    // Enter in a single-line text control submits implicitly.
+    let implicit = || matches!(form_control_kind(doc, from), Some(FormControl::TextInput { .. }));
+    if !(by_form || submit && !doc.form_disabled(from) || !submit && implicit()) {
+        return None;
+    }
+    Some((from, if by_form { from } else { doc.form_owner(from)? }, submit))
 }
 
 /// E143-M3: the entry list of `form` (HTML §4.10.21.4), for a submission and
@@ -319,6 +335,7 @@ pub fn textarea_lines(
     width: f32,
     measure: &dyn Fn(&str) -> f32,
 ) -> Vec<std::ops::Range<usize>> {
+    use crate::inline::slack; // E151-M1
     let idx: Vec<(usize, char)> = value.char_indices().collect();
     let byte = |k: usize| idx.get(k).map_or(value.len(), |&(b, _)| b);
     let mut lines = Vec::new();
@@ -337,7 +354,9 @@ pub fn textarea_lines(
             }
             // `i > start`: every line takes at least one char, so this terminates.
             Some(c)
-                if c != ' ' && i > start && measure(&value[byte(start)..byte(i + 1)]) > width =>
+                if c != ' '
+                    && i > start
+                    && measure(&value[byte(start)..byte(i + 1)]) > width + slack(width) =>
             {
                 let brk = (start..i).rev().find(|&k| idx[k].1 == ' ');
                 let end = brk.map_or(i, |k| k + 1);
@@ -1006,6 +1025,8 @@ mod tests {
         assert_eq!(l("a\nb", 100.0), vec![0..1, 2..3]);
         assert_eq!(l("a\n", 100.0), vec![0..1, 2..2]);
         assert_eq!(l("a\r\nb", 100.0), vec![0..1, 3..4]);
+        // E151-M1: not by rounding.
+        assert_eq!(l("abcdef", 59.99), vec![0..6]);
         // Soft wrap at the last space that fits; the space stays on the upper line.
         assert_eq!(l("ab cd ef", 60.0), vec![0..6, 6..8]);
         assert_eq!(l("ab cd", 40.0), vec![0..3, 3..5]);

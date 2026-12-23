@@ -303,7 +303,8 @@ fn notify(ctx: &mut Context, rec: RecordData) {
     if !already {
         // E99-M3: in this realm (a frame's observers are its own).
         let realm = ctx.realm().clone();
-        ctx.enqueue_job(Job::from(PromiseJob::with_realm(deliver, realm)));
+        let run = |ctx: &mut Context| crate::frames::run_own(ctx, deliver); // E145-M10
+        ctx.enqueue_job(Job::from(PromiseJob::with_realm(run, realm)));
     }
 }
 
@@ -437,7 +438,8 @@ fn queue_delivery(ctx: &mut Context) {
     };
     if !already {
         let realm = ctx.realm().clone();
-        ctx.enqueue_job(Job::from(PromiseJob::with_realm(deliver, realm)));
+        let run = |ctx: &mut Context| crate::frames::run_own(ctx, deliver); // E145-M10
+        ctx.enqueue_job(Job::from(PromiseJob::with_realm(run, realm)));
     }
 }
 
@@ -607,6 +609,26 @@ pub(crate) fn record_character_data(ctx: &mut Context, target: NodeId) {
             old_value: old,
         },
     );
+}
+
+/// E153-M9: tell observers what the user's edits (`editing::apply`) changed.
+pub(crate) fn record_edits(ctx: &mut Context) {
+    let edits = with_state(ctx, |s| s.doc.borrow_mut().take_edited()).unwrap_or_default();
+    for change in edits {
+        let of = |kind, target, attribute_name, old_value| RecordData {
+            kind,
+            attribute_name,
+            old_value,
+            ..child_list(target, Vec::new(), Vec::new(), None, None)
+        };
+        let record = match change {
+            Change::Attr(n, name, old) => of(RecordKind::Attributes, n, Some(name), old),
+            Change::Data(n, old) => of(RecordKind::CharacterData, n, None, Some(old)),
+            Change::Detached { parent, node, prev, next } => child_list(parent, Vec::new(), vec![node], prev, next),
+            Change::Inserted { parent, node, prev, next } => child_list(parent, vec![node], Vec::new(), prev, next),
+        };
+        notify(ctx, record);
+    }
 }
 
 /// E109-M2: what the document's mutations replaced since the last hook.

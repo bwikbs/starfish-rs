@@ -735,6 +735,10 @@ pub fn joined_blocks(doc: &Document, hint: Option<NodeId>, edit: Edit<'_>) -> Op
 
 /// [`apply`], with the `white-space` of the blocks a deletion joins.
 pub fn apply_with(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>, ws: &JoinWhiteSpace) -> bool {
+    doc.journaled(|doc| apply_noted(doc, hint, edit, ws)) // E153-M9
+}
+
+fn apply_noted(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>, ws: &JoinWhiteSpace) -> bool {
     let Some((host, start, end)) = target(doc, hint) else {
         return false;
     };
@@ -788,6 +792,11 @@ pub fn apply_with(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>, ws: 
         focus: caret,
     }));
     true
+}
+
+/// E153-M9: the place one character on from `p` in its editing host.
+pub fn next_position(doc: &Document, p: Position, forward: bool) -> Option<Position> {
+    step(doc, editing_host(doc, p.node)?, p, forward)
 }
 
 /// Move the caret one character (a selected range collapses to that end).

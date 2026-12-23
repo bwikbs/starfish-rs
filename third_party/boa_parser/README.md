@@ -11,6 +11,10 @@ without its tests, used through `[patch.crates-io]` in the workspace's
   without a semicolon, `export default async () => {}`, `async` as the name of an
   import or as the last word of a file. Test: the same file.
 - `Error::position` says where an error is (E154-M1).
+- `using` is a name but where a declaration starts (E150-M9): RxJS has a function of it.
+  Test: the same file.
+- What is nested too deep for the stack is a syntax error (`Cursor::nested`,
+  `one_more_level`; E150-M9): the process ended. Test: the same file.
 - Speed only: a parenthesised expression is moved into its node, not copied
   (the cost doubled with each nesting level), and ASCII identifiers skip the
   Unicode tables.

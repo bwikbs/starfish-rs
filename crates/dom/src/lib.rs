@@ -293,6 +293,8 @@ pub enum CanvasOp {
         weight: u16,
         italic: bool,
     },
+    /// E152-M3: `fontStretch`, in percent.
+    SetFontStretch(f32),
     SetTextAlign(CanvasTextAlign),
     SetTextBaseline(CanvasTextBaseline),
     FillText {
@@ -485,13 +487,15 @@ pub struct Document {
     cssom: Cssom,
     /// E109-M2: see [`Change`]; `None` while nothing observes.
     journal: Option<Vec<Change>>,
+    /// E153-M9: the journal of the user's edits (`editing::apply`), to be told to scripts.
+    edited: Vec<Change>,
     /// E144-M11: see [`Document::take_renamed`]: the nodes it knows are below the
     /// number.
     renamed: (u32, Option<Vec<(NodeId, bool)>>),
-    /// E146-M2: see [`Document::keep_child_list`].
-    kept_lists: std::collections::HashSet<NodeId>,
+    /// E146-M2: see [`Document::number_child_list`].
+    kept_lists: std::collections::HashMap<NodeId, u64>,
     /// E146-M2: see [`Document::list_version`].
-    list_versions: [u64; 2],
+    list_versions: [u64; 3],
     /// E146-M5: see `count_siblings`: the `mutation_version` and, by parent, end,
     /// kind and tag, the last node asked for and its count.
     counted: std::cell::RefCell<(u64, SiblingCounts)>,
@@ -534,6 +538,8 @@ pub enum Change {
     Data(NodeId, String),
     /// A node detached from `parent`, between `prev` and `next`.
     Detached { parent: NodeId, node: NodeId, prev: Option<NodeId>, next: Option<NodeId> },
+    /// E153-M9: a node put into `parent`, between `prev` and `next`.
+    Inserted { parent: NodeId, node: NodeId, prev: Option<NodeId>, next: Option<NodeId> },
 }
 
 /// E108-M3: what scripts made of the document's style sheets through the
@@ -594,9 +600,10 @@ impl Document {
             frame_margins: [None, None], // E130-M1
             cssom: Cssom::default(), // E108-M3
             journal: None, // E109-M2
+            edited: Vec::new(),
             renamed: Default::default(),
             kept_lists: Default::default(),
-            list_versions: [0; 2],
+            list_versions: [0; 3],
             counted: Default::default(),
             written: (list_number(), Vec::new()),
             copied: None,
@@ -641,21 +648,26 @@ impl Document {
         self.list_versions[0] + if class { self.list_versions[1] } else { 0 }
     }
 
+    /// E153-M1: a number that changes when an `id` or `name` attribute does.
+    pub fn names_version(&self) -> u64 {
+        self.list_versions[2]
+    }
+
     /// The child list of `parent` changes.
     fn relist(&mut self, parent: NodeId) {
         self.kept_lists.remove(&parent);
         self.list_versions[0] += 1;
     }
 
-    /// E146-M2: something outside holds the child list of `n` from now on, until it
-    /// changes. Whether nothing did.
-    pub fn keep_child_list(&mut self, n: NodeId) -> bool {
-        self.kept_lists.insert(n)
+    /// E146-M2: a number for the child list of `n` as it is now. It has the same one
+    /// ([`Document::child_list_number`]) until it changes.
+    pub fn number_child_list(&mut self, n: NodeId) -> u64 {
+        *self.kept_lists.entry(n).or_insert_with(list_number)
     }
 
-    /// E146-M2: the child list of `n` is what it was at [`Document::keep_child_list`].
-    pub fn is_child_list_kept(&self, n: NodeId) -> bool {
-        self.kept_lists.contains(&n)
+    /// E146-M2: the number of the child list of `n`, if it has one.
+    pub fn child_list_number(&self, n: NodeId) -> Option<u64> {
+        self.kept_lists.get(&n).copied()
     }
 
     /// E109-M2: keep a [`Change`] for each mutation from now on (or stop).
@@ -668,6 +680,23 @@ impl Document {
     /// E109-M2: the changes kept since the last call.
     pub fn take_journal(&mut self) -> Vec<Change> {
         self.journal.as_mut().map(std::mem::take).unwrap_or_default()
+    }
+
+    /// E153-M9: `edit`, whose changes [`Self::take_edited`] gives.
+    pub(crate) fn journaled<R>(&mut self, edit: impl FnOnce(&mut Self) -> R) -> R {
+        let before = self.take_journal();
+        let out = edit(self);
+        let changes = self.take_journal();
+        self.edited.extend(changes);
+        if let Some(journal) = &mut self.journal {
+            *journal = before;
+        }
+        out
+    }
+
+    /// E153-M9: what the user's edits changed since the last call, while scripts observe.
+    pub fn take_edited(&mut self) -> Vec<Change> {
+        std::mem::take(&mut self.edited)
     }
 
     fn note(&mut self, change: impl FnOnce(&Self) -> Option<Change>) {
@@ -683,6 +712,7 @@ impl Document {
             self.note_renamed(id, false);
         }
         self.list_versions[1] += u64::from(name == "class");
+        self.list_versions[2] += u64::from(matches!(name, "id" | "name"));
         self.note(|d| {
             let NodeKind::Element(e) = &d.node(id).kind else { return None };
             let old = e.attrs.iter().find(|a| a.name == name).map(|a| a.value.clone());
@@ -865,6 +895,7 @@ impl Document {
             frame_margins,
             cssom,
             journal,
+            edited: _,
             renamed: _,
             kept_lists: _, // the script's document alone has them
             list_versions,
@@ -1302,6 +1333,7 @@ impl Document {
         self.relist(parent);
         self.note_renamed(child, true);
         let last = self.node(parent).last_child;
+        self.note(|_| Some(Change::Inserted { parent, node: child, prev: last, next: None }));
         self.node_mut(child).parent = Some(parent);
         match last {
             Some(prev) => {
@@ -1387,6 +1419,7 @@ impl Document {
                 self.relist(parent);
                 self.note_renamed(child, true);
                 let prev = self.node(r).prev_sibling;
+                self.note(|_| Some(Change::Inserted { parent, node: child, prev, next: Some(r) }));
                 {
                     let n = self.node_mut(child);
                     n.parent = Some(parent);
@@ -2043,6 +2076,18 @@ impl Document {
         out
     }
 
+    /// Whether the text of `id` is read as it is written, without `&lt;`. A
+    /// `<noscript>` holds elements where scripts do not run.
+    fn holds_raw_text(&self, id: NodeId) -> bool {
+        matches!(
+            self.tag_name(id),
+            Some(
+                "script" | "style" | "xmp" | "iframe" | "noembed" | "noframes" | "plaintext"
+                    | "noscript"
+            )
+        )
+    }
+
     /// Recursive serializer. `depth` bounds recursion so pathologically deep
     /// node nesting truncates the subtree instead of overflowing the stack
     /// (see [`MAX_DOM_DEPTH`]).
@@ -2071,6 +2116,10 @@ impl Document {
                 out.push_str("</");
                 out.push_str(&e.name);
                 out.push('>');
+            }
+            // E151-M13: (HTML §13.3).
+            NodeKind::Text(t) if self.parent(id).is_some_and(|p| self.holds_raw_text(p)) => {
+                out.push_str(t)
             }
             NodeKind::Text(t) => escape_text(t, out),
             NodeKind::Comment(c) => {
@@ -2123,9 +2172,9 @@ impl Document {
     fn import_subtree_inner(&mut self, src: &Document, src_id: NodeId, depth: usize) -> NodeId {
         let new_id = match src.kind(src_id) {
             NodeKind::Element(e) => {
-                let id = self.create_element(&e.name);
+                let id = self.create_element_ns(&e.name); // E153-M9: SVG's names have capitals
                 for a in &e.attrs {
-                    self.set_attribute(id, &a.name, &a.value);
+                    self.set_attribute_raw(id, &a.name, &a.value);
                 }
                 if let Some(state) = forms::cloned_state(src, src_id) {
                     self.update_control_state(id, |s| *s = state); // E114-M1
@@ -2167,9 +2216,9 @@ impl Document {
         self.mutation_version += 1;
         match self.kind(id).clone() {
             NodeKind::Element(e) => {
-                let new = self.create_element(&e.name);
+                let new = self.create_element_ns(&e.name); // E153-M9
                 for a in &e.attrs {
-                    self.set_attribute(new, &a.name, &a.value);
+                    self.set_attribute_raw(new, &a.name, &a.value);
                 }
                 if let Some(state) = forms::cloned_state(self, id) {
                     self.update_control_state(new, |s| *s = state); // E114-M1

@@ -8,8 +8,10 @@
   'use strict';
   const g = globalThis;
   const defineProperty = Object.defineProperty;
-  const { EventTarget, MessageEvent, ErrorEvent, URL } = g;
+  const { EventTarget, MessageEvent, ErrorEvent, PromiseRejectionEvent, URL } = g;
   const dispatch = EventTarget.prototype.dispatchEvent;
+
+  const fonts = g.document.fonts; // E152-M4
 
   // shortcut: a fixed list (plus the HTML* / SVG* interfaces) of window-only
   // globals; derive it from [Exposed] once the interfaces carry it.
@@ -70,6 +72,7 @@
   const WorkerLocation = iface('WorkerLocation', null);
   const WorkerNavigator = iface('WorkerNavigator', null);
   const WGS = WorkerGlobalScope.prototype;
+  getter(WGS, 'fonts', () => fonts);
   const DWGS = DedicatedWorkerGlobalScope.prototype;
   Object.setPrototypeOf(g, DWGS);
 
@@ -161,6 +164,13 @@
       const ev = new ErrorEvent('error', { message, filename, lineno, colno, error, cancelable: true });
       const r = fire(ev, [message, filename, lineno, colno, error]);
       return ev.defaultPrevented || r === true;
+    },
+    // Whether the worker canceled it: `unhandledrejection` or `rejectionhandled`.
+    rejection(type, promise, reason) {
+      const cancelable = type === 'unhandledrejection';
+      const ev = new PromiseRejectionEvent(type, { promise, reason, cancelable });
+      const r = fire(ev);
+      return ev.defaultPrevented || r === false;
     },
   };
 })

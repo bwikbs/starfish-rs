@@ -55,6 +55,8 @@ impl Track {
             _ => s,
         };
         let (min, max) = (known(min), known(max));
+        // (E151-M4: a percentage of a size not known yet is no limit.)
+        let cap = cap.map(known).and_then(|c| if let M::Px(v) = c { Some(v) } else { None });
         let min = if matches!(min, M::Fr(_)) { M::Auto } else { min };
         let base = if let M::Px(v) = min { v.max(0.0) } else { 0.0 };
         let limit = if let M::Px(v) = max { v.max(base) } else { f32::INFINITY };
@@ -350,8 +352,11 @@ mod tests {
         assert_eq!(sizes(&autos, Room::MinContent, &items), [20.0, 30.0]);
         // Leftover space stretches them.
         assert_eq!(sizes(&autos, Room::Definite(170.0), &items), [110.0, 50.0]);
-        let kinds = [T::FitContent(50.0), T::MinContent, T::Px(5.0)];
+        let kinds = [T::FitContent(M::Px(50.0)), T::MinContent, T::Px(5.0)];
         assert_eq!(sizes(&kinds, Room::Definite(500.0), &items), [50.0, 30.0, 5.0]);
+        // E151-M4: a percentage of the room.
+        let tenth = [T::FitContent(M::Percent(10.0)), T::Auto];
+        assert_eq!(sizes(&tenth, Room::Definite(500.0), &items), [50.0, 440.0]);
         // An item over two tracks widens both, past a fixed one only the other.
         let over = [(0, 2, 110.0, 110.0)];
         assert_eq!(sizes(&autos, Room::MaxContent(0.0), &over), [50.0, 50.0]);

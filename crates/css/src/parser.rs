@@ -4,11 +4,11 @@
 use crate::color;
 use crate::model::{property_name, SheetId};
 use crate::model::{
-    ColorScheme, Component, ContainerBlock, ContainerCondition, Contrast, CounterStyleRule, Declaration,
-    FaceDescriptors, FontFaceRule, FontFaceStyle, FontSrc, Gate, Keyframe, KeyframesRule,
+    ColorScheme, Component, ContainerBlock, ContainerQuery, Contrast, CounterStyleRule, Declaration,
+    FaceDescriptors, FontFaceRule, FontFaceStyle, FontSrc, Gate, Import, Keyframe, KeyframesRule,
         LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, PointerKind, PropertyRule, RangeAxis,
-    RangeBound, RangeFeature, Rule, ScopeBlock, SizeAxis, SizeFeature, SizeOp, Stylesheet,
+    RangeBound, RangeFeature, Rule, ScopeBlock, Stylesheet,
     SupportsBlock, SupportsCondition, Value,
 };
 use crate::selector::{
@@ -48,6 +48,7 @@ pub(crate) fn parse_component_values(s: &str) -> Vec<Component> {
         toks,
         pos: 0,
         namespaces: HashMap::new(),
+        layers: Vec::new(),
     };
     p.classify_components(0, hi)
 }
@@ -67,14 +68,13 @@ pub(crate) fn parse(css: &str) -> Stylesheet {
         }
     }
 
-    let mut p = Parser { css, toks, pos: 0, namespaces: HashMap::new() };
+    let mut p = Parser { css, toks, pos: 0, namespaces: HashMap::new(), layers: Vec::new() };
     let mut rules = Vec::new();
     let mut font_faces = Vec::new();
     let mut media_blocks = Vec::new();
     let mut keyframes = Vec::new();
     let mut supports_blocks = Vec::new();
     let mut layer_blocks = Vec::new();
-    let mut layer_order = Vec::new();
     let mut container_blocks = Vec::new();
     let mut scope_blocks = Vec::new(); // E62-M1
     let mut property_rules = Vec::new();
@@ -88,7 +88,6 @@ pub(crate) fn parse(css: &str) -> Stylesheet {
         &mut keyframes,
         &mut supports_blocks,
         &mut layer_blocks,
-        &mut layer_order,
         &mut container_blocks,
         &mut scope_blocks,
         &mut property_rules,
@@ -96,6 +95,9 @@ pub(crate) fn parse(css: &str) -> Stylesheet {
     );
     Stylesheet {
         id: SheetId::new(),
+        media: None,
+        gates: Vec::new(),
+        layer: None,
         rules,
         imports,
         font_faces,
@@ -103,7 +105,7 @@ pub(crate) fn parse(css: &str) -> Stylesheet {
         keyframes,
         supports_blocks,
         layer_blocks,
-        layer_order,
+        layer_order: p.layers,
         container_blocks,
         scope_blocks,
         property_rules,
@@ -120,6 +122,8 @@ struct Parser<'a> {
     // shortcut: selectors of nested rules are parsed again without them (none
     // is limited by a default one); hand them down when a page nests such a rule.
     namespaces: HashMap<String, String>,
+    /// `Stylesheet::layer_order`
+    layers: Vec<(String, Vec<Gate>)>,
 }
 
 impl<'a> Parser<'a> {
@@ -147,13 +151,12 @@ impl<'a> Parser<'a> {
     fn parse_rule_list(
         &mut self,
         out: &mut Vec<Rule>,
-        imports: &mut Vec<String>, // E107-M5
+        imports: &mut Vec<Import>, // E107-M5
         font_faces: &mut Vec<FontFaceRule>,
         media_blocks: &mut Vec<MediaBlock>,
         keyframes: &mut Vec<KeyframesRule>,
         supports_blocks: &mut Vec<SupportsBlock>,
         layer_blocks: &mut Vec<LayerBlock>,
-        layer_order: &mut Vec<String>,
         container_blocks: &mut Vec<ContainerBlock>,
         scope_blocks: &mut Vec<ScopeBlock>, // E62-M1
         property_rules: &mut Vec<PropertyRule>,
@@ -166,57 +169,37 @@ impl<'a> Parser<'a> {
         // and `@layer` statements.
         let mut imports_ok = true;
         loop {
+            // The blocks an at-rule or a rule leaves.
+            let mut nested = Vec::new();
             self.skip_whitespace();
             match self.peek() {
                 Token::Eof => return,
                 Token::AtKeyword(name) => {
-                    let layers = layer_blocks.len();
                     let keeps_imports = ["charset", "import", "layer"]
                         .iter()
                         .any(|n| name.eq_ignore_ascii_case(n));
                     if name.eq_ignore_ascii_case("import") {
-                        if let Some(url) = self.parse_import() {
+                        if let Some(import) = self.parse_import() {
                             if imports_ok {
-                                imports.push(url);
+                                imports.push(import);
                             }
                         }
                     } else if name.eq_ignore_ascii_case("font-face") {
                         if let Some(ff) = self.parse_font_face() {
                             font_faces.push(ff);
                         }
-                    } else if name.eq_ignore_ascii_case("media")
-                        || name.eq_ignore_ascii_case("supports")
+                    } else if ["media", "supports", "layer", "container"]
+                        .iter()
+                        .any(|n| name.eq_ignore_ascii_case(n))
                     {
-                        // source_index = number of top-level rules parsed so far.
                         // E121-M2: the blocks inside it follow it.
-                        let mut nested = Vec::new();
-                        self.parse_conditional(Vec::new(), &mut nested);
-                        for n in nested {
-                            match n {
-                                Nested::Media(mut b) => {
-                                    (b.source_index, b.at_ordinal) = (out.len(), at_ordinal);
-                                    media_blocks.push(b);
-                                }
-                                Nested::Supports(mut b) => {
-                                    (b.source_index, b.at_ordinal) = (out.len(), at_ordinal);
-                                    supports_blocks.push(b);
-                                }
-                            }
-                            at_ordinal += 1;
+                        match name.eq_ignore_ascii_case("layer") {
+                            true => self.parse_layer(&Place::default(), &mut nested),
+                            false => self.parse_conditional(Place::default(), &mut nested),
                         }
                     } else if matches!(name.to_ascii_lowercase().as_str(), "keyframes" | "-webkit-keyframes") {
                         if let Some(kf) = self.parse_keyframes() {
                             keyframes.push(kf);
-                        }
-                    } else if name.eq_ignore_ascii_case("layer") {
-                        if let Some(lb) = self.parse_layer(out.len(), at_ordinal, layer_order) {
-                            layer_blocks.push(lb);
-                            at_ordinal += 1;
-                        }
-                    } else if name.eq_ignore_ascii_case("container") {
-                        if let Some(cb) = self.parse_container(out.len(), at_ordinal) {
-                            container_blocks.push(cb);
-                            at_ordinal += 1;
                         }
                     } else if name.eq_ignore_ascii_case("scope") {
                         // E62-M1: `@scope (<root>) { … }`.
@@ -250,7 +233,7 @@ impl<'a> Parser<'a> {
                             continue;
                         }
                     }
-                    if !keeps_imports || layer_blocks.len() != layers {
+                    if !keeps_imports || !nested.is_empty() {
                         imports_ok = false;
                     }
                 }
@@ -259,20 +242,35 @@ impl<'a> Parser<'a> {
                     self.bump();
                 }
                 _ => {
-                    let pr = self.parse_qualified_rule();
+                    let rules = self.parse_qualified_rule(&Place::default(), &mut nested);
                     // E107-M5; E121-M3: a rule dropped as invalid does not count.
-                    imports_ok &= pr.rules.is_empty() && pr.media.is_empty();
-                    out.extend(pr.rules);
-                    // E28-M3: a nested @media slots just AFTER the enclosing
-                    // rule's flattened rules, so it wins ties over the base
-                    // declarations (it appeared later in source order).
-                    let after = out.len();
-                    for mut mb in pr.media {
-                        mb.source_index = after;
-                        mb.at_ordinal = at_ordinal;
-                        at_ordinal += 1;
-                        media_blocks.push(mb);
+                    imports_ok &= rules.is_empty() && nested.is_empty();
+                    out.extend(rules);
+                }
+            }
+            for n in nested {
+                // E28-M3: one nested in a rule is after that, to win ties over its
+                // declarations.
+                let at = (out.len(), at_ordinal);
+                at_ordinal += 1;
+                match n {
+                    Nested::Media(mut b) => {
+                        (b.source_index, b.at_ordinal) = at;
+                        media_blocks.push(b);
                     }
+                    Nested::Supports(mut b) => {
+                        (b.source_index, b.at_ordinal) = at;
+                        supports_blocks.push(b);
+                    }
+                    Nested::Layer(mut b) => {
+                        (b.source_index, b.at_ordinal) = at;
+                        layer_blocks.push(b);
+                    }
+                    Nested::Container(mut b) => {
+                        (b.source_index, b.at_ordinal) = at;
+                        container_blocks.push(b);
+                    }
+                    Nested::Keyframes(k) => keyframes.push(k),
                 }
             }
         }
@@ -330,18 +328,15 @@ impl<'a> Parser<'a> {
 
     /// Parse `@import <url> [layer[(<name>)]] [supports(…)] [<media-query-list>];`
     /// (cursor on `@import`; leaves it past the `;`, or past a block, which
-    /// makes the rule invalid). Returns the URL, unless the rule is invalid or
-    /// its media list can never match a screen.
-    // shortcut: `layer(…)` imports cascade unlayered and `supports(…)` is not
-    // evaluated (the sheet is always imported); a media list with features
-    // (`screen and (max-width: 600px)`) imports unconditionally — only a
-    // print / unknown media type drops it, since `Stylesheet::imports` has no
-    // media slot. Carry the query through when the loader can re-evaluate it.
-    fn parse_import(&mut self) -> Option<String> {
+    /// makes the rule invalid). `None` when the rule is invalid or its media list
+    /// can never match a screen.
+    fn parse_import(&mut self) -> Option<Import> {
+        let unnamed = format!("(import {})", self.pos);
         self.bump(); // @import
         self.skip_whitespace();
         let url = self.url_or_string();
         let mut prelude: Vec<Token> = Vec::new();
+        let (mut layer, mut gates) = (None, Vec::new()); // E151-M16
         loop {
             match self.peek().clone() {
                 Token::Eof => break,
@@ -355,14 +350,24 @@ impl<'a> Parser<'a> {
                 }
                 Token::Ident(n) if prelude.is_empty() && n.eq_ignore_ascii_case("layer") => {
                     self.bump();
+                    layer = Some(unnamed.clone());
                 }
                 Token::Function(f)
                     if prelude.is_empty()
                         && (f.eq_ignore_ascii_case("layer")
                             || f.eq_ignore_ascii_case("supports")) =>
                 {
+                    let open = self.pos;
                     self.bump();
-                    self.skip_to_close_paren()?;
+                    let start = self.toks[self.pos].start;
+                    let end = self.skip_to_close_paren()?;
+                    if f.eq_ignore_ascii_case("layer") {
+                        layer = Some(self.css[start..end].trim().to_string());
+                    } else {
+                        self.toks[open].tok = Token::LeftParen; // `(…)`, a condition
+                        let condition = self.parse_supports_condition(open, self.pos);
+                        gates.push(Gate::Supports(condition));
+                    }
                 }
                 Token::Whitespace => {
                     self.bump();
@@ -374,14 +379,18 @@ impl<'a> Parser<'a> {
             }
         }
         let url = url.filter(|u| !u.is_empty())?;
-        if prelude.is_empty() {
-            return Some(url);
+        if !prelude.is_empty() {
+            let query = parse_media_query_tokens(&prelude);
+            let screen = |c: &MediaCondition| c.negated || c.media_type != MediaType::Print;
+            if !query.conditions.iter().any(screen) {
+                return None;
+            }
+            gates.push(Gate::Media(query));
         }
-        let screen = parse_media_query_tokens(&prelude)
-            .conditions
-            .iter()
-            .any(|c| c.negated || c.media_type != MediaType::Print);
-        screen.then_some(url)
+        if let Some(name) = &layer {
+            self.layers.push((name.clone(), gates.clone()));
+        }
+        Some(Import { url, gates, layer, layers: self.layers.len() })
     }
 
     /// Cursor just past a `(` or function token: consume through the matching
@@ -447,26 +456,28 @@ impl<'a> Parser<'a> {
 
     // --- E13-M3: @media capture ---
 
-    /// Parse a `@media` block. The cursor is on the `@media` keyword. Collects
-    /// the prelude tokens up to the `{`, parses them with the never-panicking
-    /// `parse_media_query` mini-parser, then parses the inner qualified rules up
-    /// to the matching `}`. Nested at-rules inside the block are skipped.
-    /// Returns `None` (recovering) when there is no block before EOF.
-    /// E121-M2: a `@media` or `@supports` block (cursor on its keyword) and
-    /// those inside it, each with `gates` and the conditions of the blocks
-    /// around it, into `out`: itself first. An at-rule whose prelude ends at
-    /// a `;` (or at the end) is dropped there.
-    fn parse_conditional(&mut self, gates: Vec<Gate>, out: &mut Vec<Nested>) {
-        let media = matches!(self.peek(), Token::AtKeyword(n) if n.eq_ignore_ascii_case("media"));
-        self.bump(); // the keyword
+    /// E121-M2: a `@media`, `@supports` or `@container` block (cursor on its keyword)
+    /// and those inside it, each `at` what the blocks around it say, into `out`.
+    fn parse_conditional(&mut self, mut at: Place, out: &mut Vec<Nested>) {
+        if let Some(around) = self.parse_around() {
+            at.push(around);
+            self.parse_block(at, out);
+        }
+    }
+
+    /// What a `@media`, `@supports` or `@container` (cursor on its keyword; leaves it
+    /// on the `{`) says of its block. An at-rule whose prelude ends at a `;` (or at the
+    /// end) is dropped there.
+    fn parse_around(&mut self) -> Option<Around> {
+        let Token::AtKeyword(name) = self.bump().tok.clone() else { return None };
         let prelude_start = self.pos;
         let mut depth = 0usize;
         loop {
             match self.peek() {
-                Token::Eof => return,
+                Token::Eof => return None,
                 Token::Semicolon if depth == 0 => {
                     self.bump();
-                    return;
+                    return None;
                 }
                 Token::LeftBrace if depth == 0 => break,
                 Token::LeftParen | Token::Function(_) | Token::LeftBracket => depth += 1,
@@ -476,57 +487,72 @@ impl<'a> Parser<'a> {
             self.bump();
         }
         let prelude_end = self.pos; // index of the `{`
-        let gate = if media {
-            let prelude: Vec<Token> =
-                self.toks[prelude_start..prelude_end].iter().map(|s| s.tok.clone()).collect();
-            Gate::Media(parse_media_query_tokens(&prelude))
-        } else {
-            Gate::Supports(self.parse_supports_condition(prelude_start, prelude_end))
-        };
-        let at = out.len();
-        out.push(Nested::Media(MediaBlock {
-            query: MediaQuery {
-                conditions: Vec::new(),
-            },
-            rules: Vec::new(),
-            source_index: 0,
-            at_ordinal: 0,
-            gates: Vec::new(),
-        }));
-        let mut inner = gates.clone();
-        inner.push(gate.clone());
-        let rules = self.parse_block_rules_in(Some((&inner, out)));
-        out[at] = match gate {
-            Gate::Media(query) => Nested::Media(MediaBlock {
-                query,
-                rules,
-                source_index: 0,
-                at_ordinal: 0,
-                gates,
-            }),
-            Gate::Supports(condition) => Nested::Supports(SupportsBlock {
-                condition,
-                rules,
-                source_index: 0,
-                at_ordinal: 0,
-                gates,
-            }),
-        };
+        Some(match name.to_ascii_lowercase().as_str() {
+            "media" => {
+                let prelude: Vec<Token> =
+                    self.toks[prelude_start..prelude_end].iter().map(|s| s.tok.clone()).collect();
+                Around::Gate(Gate::Media(parse_media_query_tokens(&prelude)))
+            }
+            "container" => Around::Container(self.container_query(prelude_start, prelude_end)),
+            _ => Around::Gate(Gate::Supports(self.parse_supports_condition(prelude_start, prelude_end))),
+        })
+    }
+
+    /// E151-M16: what is in the `{ … }` of a `@media`, `@supports`, `@container` or
+    /// `@layer` (cursor on the `{`; leaves it past the matching `}`), in source order:
+    /// its rules in one block or, where others are between them, in several.
+    // shortcut: a `@scope`, `@font-face` or `@property` in there is dropped.
+    fn parse_block(&mut self, at: Place, out: &mut Vec<Nested>) {
+        self.bump(); // `{`
+        let first = out.len();
+        let mut rules = Vec::new();
+        loop {
+            self.skip_whitespace();
+            let name = match self.peek() {
+                Token::Eof => break, // unbalanced at EOF → close.
+                Token::RightBrace => {
+                    self.bump();
+                    break;
+                }
+                Token::Semicolon => {
+                    self.bump();
+                    continue;
+                }
+                Token::AtKeyword(n) => n.to_ascii_lowercase(),
+                _ => {
+                    let mut nested = Vec::new();
+                    rules.extend(self.parse_qualified_rule(&at, &mut nested));
+                    if !nested.is_empty() {
+                        out.extend(at.block(&mut rules));
+                        out.append(&mut nested);
+                    }
+                    continue;
+                }
+            };
+            match name.as_str() {
+                "media" | "supports" | "layer" | "container" => {
+                    out.extend(at.block(&mut rules));
+                    match name.as_str() {
+                        "layer" => self.parse_layer(&at, out),
+                        _ => self.parse_conditional(at.clone(), out),
+                    }
+                }
+                "keyframes" | "-webkit-keyframes" => {
+                    out.extend(self.parse_keyframes().map(Nested::Keyframes));
+                }
+                _ => self.skip_at_rule(),
+            }
+        }
+        match out.len() == first {
+            true => out.push(at.wrap(rules)),
+            false => out.extend(at.block(&mut rules)),
+        }
     }
 
     /// Parse the qualified rules inside an at-rule's `{ … }` block (cursor on
     /// the `{`; leaves it past the matching `}`). Nested at-rules inside the
-    /// block are out of scope: skipped. Shared by `@media`/`@supports`/`@layer`.
+    /// block are skipped.
     fn parse_block_rules(&mut self) -> Vec<Rule> {
-        self.parse_block_rules_in(None)
-    }
-
-    /// E121-M2: [`Self::parse_block_rules`]; with `cond`, the `@media` and
-    /// `@supports` blocks inside go to its list with its gates.
-    fn parse_block_rules_in(
-        &mut self,
-        mut cond: Option<(&Vec<Gate>, &mut Vec<Nested>)>,
-    ) -> Vec<Rule> {
         self.bump(); // `{`
         let mut rules = Vec::new();
         loop {
@@ -540,19 +566,11 @@ impl<'a> Parser<'a> {
                 Token::Semicolon => {
                     self.bump();
                 }
-                Token::AtKeyword(n)
-                    if cond.is_some()
-                        && (n.eq_ignore_ascii_case("media")
-                            || n.eq_ignore_ascii_case("supports")) =>
-                {
-                    let (gates, out) = cond.as_mut().unwrap();
-                    self.parse_conditional(gates.to_vec(), out);
-                }
                 Token::AtKeyword(_) => self.skip_at_rule(),
                 _ => {
                     // Nested @media inside an at-rule block is deferred → only the
                     // flattened style rules are kept here.
-                    rules.extend(self.parse_qualified_rule().rules);
+                    rules.extend(self.parse_qualified_rule(&Place::default(), &mut Vec::new()));
                 }
             }
         }
@@ -747,6 +765,22 @@ impl<'a> Parser<'a> {
     /// Unparseable parenthesized content yields `Unknown` (general-enclosed),
     /// NOT `None`, so an `or` sibling can still match.
     fn parse_supports_in_parens(&self, i: usize, hi: usize) -> Option<(SupportsCondition, usize)> {
+        // E152-M1: CSS Conditional 5 §2.2.
+        if let Some(Token::Function(name)) = self.toks[..hi].get(i).map(|t| &t.tok) {
+            let supported = match name.to_ascii_lowercase().as_str() {
+                "font-format" => font_format_supported,
+                "font-tech" => font_tech_supported,
+                _ => return None,
+            };
+            let close = self.find_paren_close(i, hi)?;
+            let (lo, end) = self.trim_ws_range(i + 1, close);
+            let known = match self.toks[lo..end].iter().map(|t| &t.tok).collect::<Vec<_>>()[..] {
+                [Token::Ident(word)] => supported(&word.to_ascii_lowercase()),
+                _ => return Some((SupportsCondition::Unknown, close + 1)),
+            };
+            let (yes, no) = (SupportsCondition::And(vec![]), SupportsCondition::Or(vec![]));
+            return Some((if known { yes } else { no }, close + 1));
+        }
         if i >= hi || !matches!(self.toks[i].tok, Token::LeftParen) {
             return None;
         }
@@ -819,7 +853,7 @@ impl<'a> Parser<'a> {
         }
         let mut syntax = None;
         let mut inherits = None;
-        let mut initial = Vec::new();
+        let mut initial = None; // E151-M6
         for d in &decls {
             match d.name.as_str() {
                 "syntax" => {
@@ -833,7 +867,7 @@ impl<'a> Parser<'a> {
                     )
                 }
                 "inherits" => inherits = Some(d.value.raw.trim().eq_ignore_ascii_case("true")),
-                "initial-value" => initial.clone_from(&d.value.components),
+                "initial-value" => initial = Some(d.value.components.clone()),
                 _ => {}
             }
         }
@@ -841,7 +875,8 @@ impl<'a> Parser<'a> {
         let inherits = inherits?;
         // E30-M3: the initial value must parse against the (subset) syntax,
         // unless syntax is the universal `*` (which needs no initial).
-        if syntax != "*" && !initial_matches_syntax(&syntax, &initial) {
+        let value = initial.as_deref().unwrap_or_default();
+        if syntax != "*" && (value.is_empty() || !initial_matches_syntax(&syntax, value)) {
             return None;
         }
         Some(PropertyRule {
@@ -912,28 +947,11 @@ impl<'a> Parser<'a> {
 
     // --- E25-M1: @container capture ---
 
-    /// Parse a `@container` block. Cursor on the `@container` keyword. The
-    /// prelude is an optional container name followed by a size condition; the
-    /// inner rules are evaluated per element against the nearest query container
-    /// (not here). `None` when there is no block before EOF.
-    fn parse_container(
-        &mut self,
-        source_index: usize,
-        at_ordinal: usize,
-    ) -> Option<ContainerBlock> {
-        self.bump(); // @container
-        let prelude_start = self.pos;
-        loop {
-            match self.peek() {
-                Token::Eof => return None,
-                Token::LeftBrace => break,
-                _ => {
-                    self.bump();
-                }
-            }
-        }
-        let prelude_end = self.pos;
-        let (mut lo, hi) = self.trim_ws_range(prelude_start, prelude_end);
+    /// The prelude of a `@container`, the tokens `[lo, hi)`: an optional container name
+    /// followed by a size condition; the rules are evaluated per element against the
+    /// nearest query container (not here).
+    fn container_query(&self, lo: usize, hi: usize) -> ContainerQuery {
+        let (mut lo, hi) = self.trim_ws_range(lo, hi);
         // Optional leading container name (an ident that isn't `not`).
         let mut name = None;
         if let Some(Token::Ident(id)) = self.toks.get(lo).map(|s| &s.tok) {
@@ -942,198 +960,76 @@ impl<'a> Parser<'a> {
                 lo = self.trim_ws_range(lo + 1, hi).0;
             }
         }
-        let condition = self.parse_container_condition(lo, hi);
-        let rules = self.parse_block_rules();
-        Some(ContainerBlock {
-            name,
-            condition,
-            rules,
-            source_index,
-            at_ordinal,
-        })
-    }
-
-    /// Parse a `@container` condition from `[lo, hi)` — same `not`/`and`/`or`
-    /// shape as `@supports`, leaf = a size feature. NEVER panics.
-    fn parse_container_condition(&self, lo: usize, hi: usize) -> ContainerCondition {
-        let (lo, hi) = self.trim_ws_range(lo, hi);
-        if lo >= hi {
-            return ContainerCondition::Unknown;
-        }
-        if let Token::Ident(id) = &self.toks[lo].tok {
-            if id.eq_ignore_ascii_case("not") {
-                let (j, _) = self.trim_ws_range(lo + 1, hi);
-                return match self.parse_container_in_parens(j, hi) {
-                    Some((c, next)) if self.trim_ws_range(next, hi).0 >= hi => {
-                        ContainerCondition::Not(Box::new(c))
-                    }
-                    _ => ContainerCondition::Unknown,
-                };
+        // E151-M21: a condition is one of `@media` with the names of these sizes.
+        let named = |t: &Token| match t {
+            Token::Ident(n) => {
+                let n = n.to_ascii_lowercase();
+                Token::Ident(n.replace("inline-size", "width").replace("block-size", "height"))
             }
-        }
-        let mut parts = Vec::new();
-        let mut is_and: Option<bool> = None;
-        let mut i = lo;
-        loop {
-            let Some((c, next)) = self.parse_container_in_parens(i, hi) else {
-                return ContainerCondition::Unknown;
-            };
-            parts.push(c);
-            let (j, _) = self.trim_ws_range(next, hi);
-            if j >= hi {
-                break;
-            }
-            let this_and = match &self.toks[j].tok {
-                Token::Ident(id) if id.eq_ignore_ascii_case("and") => true,
-                Token::Ident(id) if id.eq_ignore_ascii_case("or") => false,
-                _ => return ContainerCondition::Unknown,
-            };
-            match is_and {
-                None => is_and = Some(this_and),
-                Some(prev) if prev != this_and => return ContainerCondition::Unknown,
-                _ => {}
-            }
-            i = self.trim_ws_range(j + 1, hi).0;
-        }
-        match (parts.len(), is_and) {
-            (1, _) => parts.into_iter().next().unwrap(),
-            (_, Some(true)) => ContainerCondition::And(parts),
-            _ => ContainerCondition::Or(parts),
-        }
-    }
-
-    /// Parse one parenthesized `@container` term at token `i`: a `( name : len )`
-    /// size feature or a nested `( cond )`. `None` if `i` isn't an open paren.
-    fn parse_container_in_parens(
-        &self,
-        i: usize,
-        hi: usize,
-    ) -> Option<(ContainerCondition, usize)> {
-        if i >= hi || !matches!(self.toks[i].tok, Token::LeftParen) {
-            return None;
-        }
-        let close = self.find_paren_close(i, hi)?;
-        let (lo, ihi) = self.trim_ws_range(i + 1, close);
-        if let Some(Token::Ident(name)) = self.toks.get(lo).map(|s| &s.tok) {
-            let (j, _) = self.trim_ws_range(lo + 1, ihi);
-            if j < ihi && matches!(self.toks[j].tok, Token::Colon) {
-                let feat = self.parse_size_feature(&name.to_ascii_lowercase(), j + 1, ihi);
-                return Some((feat, close + 1));
-            }
-        }
-        Some((self.parse_container_condition(lo, ihi), close + 1))
-    }
-
-    /// Build a size-feature condition from `min-/max-` `width|height|
-    /// inline-size|block-size` and a px value in `[lo, hi)`. Unknown name or a
-    /// non-px value → `Unknown`.
-    fn parse_size_feature(&self, name: &str, lo: usize, hi: usize) -> ContainerCondition {
-        use SizeAxis::*;
-        use SizeOp::*;
-        let (op, axis) = match name {
-            "min-width" => (Min, Width),
-            "max-width" => (Max, Width),
-            "min-height" => (Min, Height),
-            "max-height" => (Max, Height),
-            "min-inline-size" => (Min, InlineSize),
-            "max-inline-size" => (Max, InlineSize),
-            "min-block-size" => (Min, BlockSize),
-            "max-block-size" => (Max, BlockSize),
-            _ => return ContainerCondition::Unknown,
+            t => t.clone(),
         };
-        // First px dimension (or bare 0) in the value range.
-        for s in &self.toks[lo..hi] {
-            match &s.tok {
-                Token::Dimension { value, unit } if unit.eq_ignore_ascii_case("px") => {
-                    return ContainerCondition::Size(SizeFeature {
-                        axis,
-                        op,
-                        value: *value,
-                    });
-                }
-                Token::Number(n) if *n == 0.0 => {
-                    return ContainerCondition::Size(SizeFeature {
-                        axis,
-                        op,
-                        value: 0.0,
-                    })
-                }
-                Token::Whitespace => {}
-                _ => break,
+        let toks: Vec<Token> = self.toks[lo..hi].iter().map(|s| named(&s.tok)).collect();
+        let toks: Vec<&Token> = toks.iter().filter(|t| !matches!(t, Token::Whitespace)).collect();
+        let condition = match &toks[..] {
+            [Token::Ident(not), rest @ ..] if not == "not" => {
+                MediaFeature::Not(Box::new(MediaFeature::All(media_features(rest))))
             }
-        }
-        ContainerCondition::Unknown
+            _ => MediaFeature::All(media_features(&toks)),
+        };
+        ContainerQuery { name, condition }
     }
 
     // --- E24-M2: @layer capture ---
 
-    /// Parse a `@layer` rule. The cursor is on the `@layer` keyword. Statement
-    /// form (`@layer a, b;`) registers each name in `layer_order` on first
-    /// appearance and returns `None`. Block form with exactly one plain name
-    /// (`@layer a { … }`) registers the name and captures a [`LayerBlock`].
-    /// Anonymous / multi-name / dotted (nested) blocks are skipped (deferred).
-    fn parse_layer(
-        &mut self,
-        source_index: usize,
-        at_ordinal: usize,
-        layer_order: &mut Vec<String>,
-    ) -> Option<LayerBlock> {
+    /// `@layer a, b;` puts the names in order, `@layer a { … }` puts its rules into
+    /// `out` (cursor on the keyword). E151-M16: a name in a layer or with a dot is
+    /// that of a layer in another, one without a name is its own.
+    // shortcut: the layers of two sheets without a name at the same place are one.
+    fn parse_layer(&mut self, at: &Place, out: &mut Vec<Nested>) {
+        let unnamed = format!("({})", self.pos);
         self.bump(); // @layer
         let mut names: Vec<String> = Vec::new();
-        let mut malformed = false; // dotted name / unexpected prelude token
+        let mut joins = false; // after a dot
         loop {
             self.skip_whitespace();
             match self.peek().clone() {
-                Token::Eof => return None,
-                Token::Semicolon => {
-                    self.bump();
-                    // Ordering statement: register on first appearance.
-                    if !malformed {
-                        for n in names {
-                            if !layer_order.contains(&n) {
-                                layer_order.push(n);
-                            }
-                        }
-                    }
-                    return None;
-                }
-                Token::LeftBrace => {
-                    if malformed || names.len() != 1 {
-                        // anonymous / multi-name / dotted block → deferred.
-                        self.skip_block();
-                        return None;
-                    }
-                    let name = names.pop().unwrap();
-                    if !layer_order.contains(&name) {
-                        layer_order.push(name.clone());
-                    }
-                    let rules = self.parse_block_rules();
-                    return Some(LayerBlock {
-                        name,
-                        rules,
-                        source_index,
-                        at_ordinal,
-                    });
-                }
+                Token::Eof => return,
+                Token::Semicolon | Token::LeftBrace => break,
                 Token::Ident(n) => {
                     self.bump();
-                    names.push(n);
+                    match names.last_mut().filter(|_| joins) {
+                        Some(outer) => *outer += &format!(".{n}"),
+                        None => names.push(n),
+                    }
+                    joins = false;
                 }
                 Token::Comma => {
                     self.bump();
                 }
                 Token::Delim('.') => {
-                    // dotted (nested) layer name — deferred.
                     self.bump();
-                    malformed = true;
+                    joins = true;
                 }
-                _ => {
-                    // Unexpected token → behave like a skipped at-rule.
-                    self.recover_at_rule_tail();
-                    return None;
-                }
+                // Unexpected token → behave like a skipped at-rule.
+                _ => return self.recover_at_rule_tail(),
             }
         }
+        let inside = |n: String| match &at.layer {
+            Some(outer) => format!("{outer}.{n}"),
+            None => n,
+        };
+        let mut names: Vec<String> = names.into_iter().map(inside).collect();
+        if matches!(self.peek(), Token::Semicolon) {
+            self.bump();
+            self.layers.extend(names.into_iter().map(|n| (n, at.gates.clone())));
+            return;
+        }
+        if names.len() > 1 {
+            return self.skip_block();
+        }
+        let name = names.pop().unwrap_or_else(|| inside(unnamed));
+        self.layers.push((name.clone(), at.gates.clone()));
+        self.parse_block(Place { layer: Some(name), ..at.clone() }, out);
     }
 
     // --- E17-M1: @keyframes capture ---
@@ -1241,7 +1137,9 @@ impl<'a> Parser<'a> {
 
     // --- §4.2 qualified rule ---
 
-    fn parse_qualified_rule(&mut self) -> ParsedRules {
+    /// A rule `at` what is around it: with those nested in it, and into `out` the
+    /// blocks of the at-rules in it.
+    fn parse_qualified_rule(&mut self, at: &Place, out: &mut Vec<Nested>) -> Vec<Rule> {
         // Collect prelude token indices up to the first top-level `{`.
         let prelude_start = self.pos;
         let mut brace_depth = 0; // for stray parens/brackets in prelude
@@ -1249,10 +1147,7 @@ impl<'a> Parser<'a> {
             match self.peek() {
                 Token::Eof => {
                     // malformed trailing rule with no block → discard.
-                    return ParsedRules {
-                        rules: Vec::new(),
-                        media: Vec::new(),
-                    };
+                    return Vec::new();
                 }
                 Token::LeftBrace if brace_depth == 0 => break,
                 // `Function(name)` consumed its own `(`, so it opens a paren too.
@@ -1275,7 +1170,8 @@ impl<'a> Parser<'a> {
 
         // Parse the block: declarations + nested rules (E28-M1) + nested @media
         // (E28-M3).
-        let (declarations, nested, media) = self.parse_nested_block();
+        let block = self.parse_nested_block();
+        let declarations = block.decls;
 
         let Some(selectors) = self
             .parse_selector_list(prelude_start, prelude_end)
@@ -1283,15 +1179,11 @@ impl<'a> Parser<'a> {
             .map(|list| self.subjects_in_default_namespace(list))
         else {
             let text = &self.css[self.toks[prelude_start].start..self.toks[prelude_end].start];
-            return ParsedRules {
-                rules: hidden_scrollbar_rule(text, &declarations).into_iter().collect(),
-                media: Vec::new(),
-            };
+            return hidden_scrollbar_rule(text, &declarations).into_iter().collect();
         };
 
         let mut rules = Vec::new();
-        let mut media_out = Vec::new();
-        if nested.is_empty() && media.is_empty() {
+        if block.nested.is_empty() && block.at.is_empty() {
             // Fast path (no nesting): identical to the pre-E28 single rule,
             // including an empty declaration block.
             rules.push(Rule {
@@ -1308,15 +1200,12 @@ impl<'a> Parser<'a> {
             let pstart = self.toks[prelude_start].start;
             let pend = self.toks[prelude_end].start;
             let parent_text = self.css[pstart..pend].trim().to_string();
-            flatten_nested(&parent_text, &nested, &mut rules, &mut media_out);
-            for rm in &media {
-                flatten_media(&parent_text, rm, &mut media_out);
+            flatten_nested(&parent_text, &block.nested, &mut rules, at, out);
+            for (around, inner) in &block.at {
+                flatten_at(&parent_text, around, inner, at, out);
             }
         }
-        ParsedRules {
-            rules,
-            media: media_out,
-        }
+        rules
     }
 
     // --- §4.3 selector list ---
@@ -1440,7 +1329,7 @@ impl<'a> Parser<'a> {
                     match self.toks.get(i + 1).map(|s| &s.tok) {
                         Some(Token::Ident(name)) => {
                             // Legacy single-colon pseudo-element `:before`/`:after`.
-                            match pseudo_element(name) {
+                            match pseudo_element(name).filter(|pe| *pe != PseudoElement::Unshown) {
                                 Some(pe) => b.set_pseudo_element(pe),
                                 None => b.push_pseudo(bare_pseudo(name)),
                             }
@@ -1749,13 +1638,13 @@ impl<'a> Parser<'a> {
     /// Split the token range `[lo, hi)` on TOP-LEVEL commas (parens/functions
     /// raise the depth so nested `,` inside e.g. `:not(a, b)` don't split here),
     /// parse each segment as a complex selector, and DROP segments that fail to
-    /// parse (forgiving selector list, E16-M1). Used by `:is()`/`:where()`.
+    /// parse (forgiving selector list, E16-M1), E151-M10: or that have a
+    /// pseudo-element. Used by `:is()`/`:where()`.
     fn parse_forgiving_selector_list(&self, lo: usize, hi: usize) -> Vec<Selector> {
         let mut out = Vec::new();
         for (seg_lo, seg_hi) in self.split_top_level_commas(lo, hi) {
-            if let Some(sel) = self.parse_complex_selector(seg_lo, seg_hi) {
-                out.push(sel);
-            }
+            let sel = self.parse_complex_selector(seg_lo, seg_hi);
+            out.extend(sel.filter(|s| s.pseudo_element().is_none()));
         }
         out
     }
@@ -1802,6 +1691,9 @@ impl<'a> Parser<'a> {
             _ => Combinator::Descendant,
         };
         let selector = self.parse_complex_selector(i, hi)?;
+        if selector.pseudo_element().is_some() {
+            return None;
+        }
         Some(RelativeSelector {
             combinator,
             selector,
@@ -1965,11 +1857,10 @@ impl<'a> Parser<'a> {
     /// Cursor must be on `{`. Parses the block as declarations + nested rules
     /// (E28-M1) + nested `@media` blocks (E28-M3), leaving the cursor just after
     /// the matching `}`.
-    fn parse_nested_block(&mut self) -> (Vec<Declaration>, Vec<RawNested>, Vec<RawMedia>) {
+    // shortcut: a `@layer` or `@scope` in a rule is dropped; add them when a page has one.
+    fn parse_nested_block(&mut self) -> RawBlock {
         self.bump(); // `{`
-        let mut decls = Vec::new();
-        let mut nested = Vec::new();
-        let mut media = Vec::new();
+        let mut block = RawBlock::default();
         loop {
             self.skip_whitespace();
             match self.peek() {
@@ -1981,25 +1872,16 @@ impl<'a> Parser<'a> {
                 Token::Semicolon => {
                     self.bump();
                 }
-                // E28-M3: a nested `@media` block.
-                Token::AtKeyword(name) if name.eq_ignore_ascii_case("media") => {
-                    self.bump(); // @media
-                    let qstart = self.pos;
-                    while !matches!(self.peek(), Token::LeftBrace | Token::Eof) {
-                        self.bump();
+                // E28-M3: a nested `@media` block. E151-M21: or another conditional one.
+                Token::AtKeyword(name)
+                    if ["media", "supports", "container"]
+                        .iter()
+                        .any(|n| name.eq_ignore_ascii_case(n)) =>
+                {
+                    if let Some(around) = self.parse_around() {
+                        let inner = self.parse_nested_block();
+                        block.at.push((around, inner));
                     }
-                    if matches!(self.peek(), Token::Eof) {
-                        break;
-                    }
-                    let query = self.css[self.toks[qstart].start..self.toks[self.pos].start]
-                        .trim()
-                        .to_string();
-                    let (d, n, _m) = self.parse_nested_block(); // deeper @media ignored
-                    media.push(RawMedia {
-                        query,
-                        decls: d,
-                        nested: n,
-                    });
                 }
                 // Other nested at-rules are skipped (deferred).
                 Token::AtKeyword(_) => self.skip_at_rule(),
@@ -2015,25 +1897,17 @@ impl<'a> Parser<'a> {
                         .trim()
                         .to_string();
                     // E121-M3: a rule with no selector is invalid.
-                    let (d, n, m) = self.parse_nested_block(); // consumes `{ … }`
-                    if prelude.is_empty() {
-                        continue;
+                    let inner = self.parse_nested_block(); // consumes `{ … }`
+                    if !prelude.is_empty() {
+                        block.nested.push((prelude, inner));
                     }
-                    nested.push(RawNested {
-                        prelude,
-                        decls: d,
-                        nested: n,
-                        media: m,
-                    });
                 }
                 _ => {
-                    if let Some(d) = self.parse_declaration() {
-                        decls.push(d);
-                    }
+                    block.decls.extend(self.parse_declaration());
                 }
             }
         }
-        (decls, nested, media)
+        block
     }
 
     /// Cursor must be on `{`. Parses the `;`-separated declaration list and
@@ -2103,7 +1977,9 @@ impl<'a> Parser<'a> {
         }
         // empty value → bad declaration. E127-M1: a custom property's is a
         // value (`--a: ;`).
-        if value.raw.is_empty() && value.components.is_empty() && !name.starts_with("--") {
+        // (E151-M6: so can the `initial-value` of one be.)
+        let custom = name.starts_with("--") || name == "initial-value";
+        if value.raw.is_empty() && value.components.is_empty() && !custom {
             return None;
         }
         // E121-M3: a `!` that is not `!important` makes it invalid (one in a
@@ -2445,7 +2321,19 @@ fn pseudo_element(name: &str) -> Option<PseudoElement> {
         // E33-M3: bare `::slotted` (no parens) → matches nothing useful.
         Some(PseudoElement::Slotted(Vec::new(), None))
     } else {
-        None
+        // E151-M10
+        const UNSHOWN: &[&str] = &[
+            "backdrop", "file-selector-button", "cue", "target-text", "grammar-error",
+            "spelling-error", "details-content", "checkmark", "picker-icon", "search-text",
+        ];
+        let name = name.to_ascii_lowercase();
+        match name.strip_prefix("-webkit-") {
+            Some("input-placeholder") => Some(PseudoElement::Placeholder),
+            // (`hidden_scrollbar_rule` has those that are no selector.)
+            Some(part) if part.starts_with("scrollbar") => None,
+            Some(_) => Some(PseudoElement::Unshown), // Compatibility §3.2
+            None => UNSHOWN.contains(&&*name).then_some(PseudoElement::Unshown),
+        }
     }
 }
 
@@ -2587,34 +2475,101 @@ pub fn parse_media_query(s: &str) -> MediaQuery {
 /// Parse a `@media` prelude token slice into a [`MediaQuery`]. NEVER panics:
 /// malformed input yields empty conditions (never match) or `Unknown` features.
 /// Splits on top-level `Comma` into conditions (OR).
-/// A captured nested rule before flattening (E28): the raw prelude text plus its
-/// own declarations, further nested rules, and nested `@media` blocks (E28-M3).
-struct RawNested {
-    prelude: String,
+/// The block of a rule before flattening (E28): its declarations, the rules in it
+/// with their raw prelude text, and the at-rules (E28-M3).
+#[derive(Default)]
+struct RawBlock {
     decls: Vec<Declaration>,
-    nested: Vec<RawNested>,
-    media: Vec<RawMedia>,
+    nested: Vec<(String, RawBlock)>,
+    at: Vec<(Around, RawBlock)>,
 }
 
-/// A nested `@media` block before flattening (E28-M3): the prelude query text
-/// and the inner declarations/rules to flatten against the enclosing selector.
-struct RawMedia {
-    query: String,
-    decls: Vec<Declaration>,
-    nested: Vec<RawNested>,
+/// E151-M21: what one conditional at-rule says of its block.
+#[derive(Clone)]
+enum Around {
+    Gate(Gate),
+    Container(ContainerQuery),
 }
 
 /// E121-M2: a block [`Parser::parse_conditional`] read.
 enum Nested {
     Media(MediaBlock),
     Supports(SupportsBlock),
+    Layer(LayerBlock),
+    Container(ContainerBlock),
+    Keyframes(KeyframesRule),
 }
 
-/// The result of parsing a (possibly nested) qualified rule (E28): flattened
-/// top-level rules plus any `@media` blocks hoisted out of nested at-rules.
-struct ParsedRules {
-    rules: Vec<Rule>,
-    media: Vec<MediaBlock>,
+/// E151-M16: what the at-rules around a rule say: their conditions and its layer.
+#[derive(Clone, Default)]
+struct Place {
+    gates: Vec<Gate>,
+    layer: Option<String>,
+    queries: Vec<ContainerQuery>,
+}
+
+impl Place {
+    fn push(&mut self, around: Around) {
+        match around {
+            Around::Gate(g) => self.gates.push(g),
+            Around::Container(q) => self.queries.push(q),
+        }
+    }
+
+    /// The block of `rules` here, if there are any; they are taken.
+    fn block(&self, rules: &mut Vec<Rule>) -> Option<Nested> {
+        (!rules.is_empty()).then(|| self.wrap(std::mem::take(rules)))
+    }
+
+    fn wrap(&self, rules: Vec<Rule>) -> Nested {
+        let mut gates = self.gates.clone();
+        let (source_index, at_ordinal) = (0, 0);
+        if !self.queries.is_empty() {
+            let (layer, queries) = (self.layer.clone(), self.queries.clone());
+            return Nested::Container(ContainerBlock {
+                gates,
+                layer,
+                queries,
+                rules,
+                source_index,
+                at_ordinal,
+            });
+        }
+        if let Some(name) = self.layer.clone() {
+            return Nested::Layer(LayerBlock { name, rules, source_index, at_ordinal, gates });
+        }
+        match gates.pop() {
+            Some(Gate::Supports(condition)) => {
+                Nested::Supports(SupportsBlock {
+                    condition,
+                    rules,
+                    source_index,
+                    at_ordinal,
+                    gates,
+                })
+            }
+            Some(Gate::Media(query)) => {
+                Nested::Media(MediaBlock { query, rules, source_index, at_ordinal, gates })
+            }
+            None => unreachable!("a block has a condition or a layer"),
+        }
+    }
+}
+
+/// E151-M16: add a layer to those in order, if it is a new one: at the end, or in
+/// another layer before the rules that this has itself (CSS Cascade 5 §6.4.3).
+pub fn register_layer(order: &mut Vec<String>, name: &str) {
+    if order.iter().any(|n| n == name) {
+        return;
+    }
+    match name.rsplit_once('.') {
+        Some((outer, _)) => {
+            register_layer(order, outer);
+            let at = order.iter().position(|n| n == outer).expect("registered");
+            order.insert(at, name.to_string());
+        }
+        None => order.push(name.to_string()),
+    }
 }
 
 /// Flatten nested rules under `parent` (a selector-list text) into top-level
@@ -2622,53 +2577,47 @@ struct ParsedRules {
 /// already-composed ancestor selector.
 fn flatten_nested(
     parent: &str,
-    nested: &[RawNested],
+    nested: &[(String, RawBlock)],
     out: &mut Vec<Rule>,
-    media: &mut Vec<MediaBlock>,
+    at: &Place,
+    blocks: &mut Vec<Nested>,
 ) {
-    for n in nested {
-        let sel_text = compose_selector(parent, &n.prelude);
+    for (prelude, block) in nested {
+        let sel_text = compose_selector(parent, prelude);
         let Some(selectors) = parse_selectors_str(&sel_text).filter(|s| !s.is_empty()) else {
             continue;
         };
-        if !n.decls.is_empty() {
+        if !block.decls.is_empty() {
             out.push(Rule {
                 selectors: selectors.clone(),
-                declarations: n.decls.clone(),
+                declarations: block.decls.clone(),
             });
         }
-        flatten_nested(&sel_text, &n.nested, out, media);
-        for rm in &n.media {
-            flatten_media(&sel_text, rm, media);
+        flatten_nested(&sel_text, &block.nested, out, at, blocks);
+        for (around, inner) in &block.at {
+            flatten_at(&sel_text, around, inner, at, blocks);
         }
     }
 }
 
-/// Flatten a nested `@media` block against `parent` into a top-level
-/// [`MediaBlock`] (E28-M3). `source_index`/`at_ordinal` are placeholders set by
-/// the caller (`parse_rule_list`) to slot it at the enclosing rule's position.
-fn flatten_media(parent: &str, rm: &RawMedia, media_out: &mut Vec<MediaBlock>) {
-    let mut inner_rules = Vec::new();
-    let mut deeper = Vec::new();
-    if !rm.decls.is_empty() {
-        if let Some(sels) = parse_selectors_str(parent).filter(|s| !s.is_empty()) {
-            inner_rules.push(Rule {
-                selectors: sels,
-                declarations: rm.decls.clone(),
-            });
+/// Flatten an at-rule in the rule `parent`, which is `at` what is around it, into the
+/// blocks it stands for (E28-M3).
+fn flatten_at(parent: &str, around: &Around, block: &RawBlock, at: &Place, out: &mut Vec<Nested>) {
+    let mut at = at.clone();
+    at.push(around.clone());
+    let mut rules = Vec::new();
+    if !block.decls.is_empty() {
+        if let Some(selectors) = parse_selectors_str(parent).filter(|s| !s.is_empty()) {
+            rules.push(Rule { selectors, declarations: block.decls.clone() });
         }
     }
-    flatten_nested(parent, &rm.nested, &mut inner_rules, &mut deeper);
-    if inner_rules.is_empty() {
-        return;
+    let mut deeper = Vec::new();
+    flatten_nested(parent, &block.nested, &mut rules, &at, &mut deeper);
+    for (around, inner) in &block.at {
+        flatten_at(parent, around, inner, &at, &mut deeper);
     }
-    media_out.push(MediaBlock {
-        query: parse_media_query(&rm.query),
-        rules: inner_rules,
-        source_index: 0,
-        at_ordinal: 0,
-        gates: Vec::new(),
-    });
+    out.extend(at.block(&mut rules));
+    out.append(&mut deeper);
 }
 
 /// Compose a child nested selector against its parent (E28). `&` is replaced by
@@ -2749,6 +2698,7 @@ fn selector_parser(s: &str) -> Parser<'_> {
         toks,
         pos: 0,
         namespaces: HashMap::new(),
+        layers: Vec::new(),
     }
 }
 
@@ -2783,7 +2733,12 @@ fn parse_media_query_tokens(tokens: &[Token]) -> MediaQuery {
         return MediaQuery { conditions: vec![all] };
     }
     let mut conditions = Vec::new();
-    for seg in tokens.split(|t| matches!(t, Token::Comma)) {
+    let mut depth = 0; // E151-M5: a comma can be in `min()`
+    let comma = |t: &Token| {
+        depth += i32::from(opens(t)) - i32::from(matches!(t, Token::RightParen));
+        depth <= 0 && matches!(t, Token::Comma)
+    };
+    for seg in tokens.split(comma) {
         if let Some(c) = parse_media_condition(seg) {
             conditions.push(c);
         }
@@ -2791,6 +2746,10 @@ fn parse_media_query_tokens(tokens: &[Token]) -> MediaQuery {
         // never matches); an unknown feature becomes `MediaFeature::Unknown`.
     }
     MediaQuery { conditions }
+}
+
+fn opens(t: &Token) -> bool {
+    matches!(t, Token::LeftParen | Token::Function(_))
 }
 
 /// Parse one comma-separated condition. Grammar (lenient):
@@ -2847,12 +2806,35 @@ fn parse_media_condition(seg: &[Token]) -> Option<MediaCondition> {
         }
     }
 
-    // zero or more `( ident : value )` feature groups joined by `and`.
+    Some(MediaCondition { negated, media_type, features: media_features(&toks[i..]) })
+}
+
+/// Zero or more `( ident : value )` feature groups joined by `and`. E151-M5: or by
+/// `or`; each a feature or a condition in parentheses.
+fn media_features(toks: &[&Token]) -> Vec<MediaFeature> {
+    media_features_in(toks, 0)
+}
+
+/// Those in `outer` parentheses.
+fn media_features_in(toks: &[&Token], outer: u32) -> Vec<MediaFeature> {
+    if outer > 32 {
+        return vec![MediaFeature::Unknown];
+    }
+    let media_features = |toks| media_features_in(toks, outer + 1);
+    let word = |t: &Token, w: &str| matches!(t, Token::Ident(id) if id.eq_ignore_ascii_case(w));
     let mut features = Vec::new();
+    let mut i = 0;
+    let (mut ands, mut ors) = (false, false);
     while i < toks.len() {
+        if word(toks[i], "or") && i > 0 {
+            ors = true;
+            i += 1;
+            continue;
+        }
         // optional `and` between feature groups.
         if let Some(Token::Ident(id)) = toks.get(i).copied() {
             if id.eq_ignore_ascii_case("and") {
+                ands = true;
                 i += 1;
                 continue;
             }
@@ -2865,7 +2847,7 @@ fn parse_media_condition(seg: &[Token]) -> Option<MediaCondition> {
                 let mut j = i + 1;
                 while j < toks.len() {
                     match toks[j] {
-                        Token::LeftParen => depth += 1,
+                        t if opens(t) => depth += 1,
                         Token::RightParen => {
                             depth -= 1;
                             if depth == 0 {
@@ -2881,7 +2863,14 @@ fn parse_media_condition(seg: &[Token]) -> Option<MediaCondition> {
                     features.push(MediaFeature::Unknown);
                     break;
                 }
-                features.push(parse_media_feature(&toks[open + 1..j]));
+                let inner = &toks[open + 1..j];
+                features.push(match inner {
+                    [t, rest @ ..] if word(t, "not") && !rest.is_empty() => {
+                        MediaFeature::Not(Box::new(MediaFeature::All(media_features(rest))))
+                    }
+                    [Token::LeftParen, ..] => MediaFeature::All(media_features(inner)),
+                    _ => parse_media_feature(inner),
+                });
                 i = j + 1;
             }
             // Any non-paren token here is unexpected → unknown feature; advance
@@ -2893,11 +2882,38 @@ fn parse_media_condition(seg: &[Token]) -> Option<MediaCondition> {
         }
     }
 
-    Some(MediaCondition {
-        negated,
-        media_type,
-        features,
-    })
+    match (ands, ors) {
+        (true, true) => vec![MediaFeature::Unknown], // `and` and `or` need parentheses
+        (_, true) => vec![MediaFeature::Any(features)],
+        _ => features,
+    }
+}
+
+/// E151-M5: the length at the start of `toks`, which can be a `calc()`, and how many
+/// tokens it has.
+fn media_length(toks: &[&Token]) -> Option<(f32, usize)> {
+    let Some(Token::Function(name)) = toks.first() else {
+        return media_length_px(toks.first()?).map(|v| (v, 1));
+    };
+    let (mut depth, mut args) = (0, String::new());
+    for (i, t) in toks.iter().enumerate().skip(1) {
+        args += &match t {
+            Token::RightParen if depth == 0 => {
+                return crate::math::media_px(name, &args, None).map(|v| (v, i + 1));
+            }
+            Token::Function(f) => f.clone() + "(",
+            Token::LeftParen => "(".into(),
+            Token::RightParen => ")".into(),
+            Token::Comma => ",".into(),
+            Token::Number(n) => n.to_string(),
+            Token::Dimension { value, unit } => format!("{value}{unit}"),
+            Token::Delim(c) => format!(" {c} "),
+            Token::Ident(minus) if minus == "-" => " - ".into(),
+            _ => return None,
+        };
+        depth += i32::from(opens(t)) - i32::from(matches!(t, Token::RightParen));
+    }
+    None
 }
 
 /// A length in a media feature, in px: `em` / `rem` are relative to the
@@ -2959,7 +2975,9 @@ fn range_value(axis: RangeAxis, toks: &[&Token], i: &mut usize) -> Option<f32> {
     let t = *toks.get(*i)?;
     let v = match axis {
         RangeAxis::Width | RangeAxis::Height | RangeAxis::DeviceWidth | RangeAxis::DeviceHeight => {
-            media_length_px(t)?
+            let (v, n) = media_length(&toks[*i..])?;
+            *i += n - 1;
+            v
         }
         RangeAxis::Resolution => media_resolution_dppx(t)?,
         RangeAxis::AspectRatio | RangeAxis::DeviceAspectRatio => {
@@ -3040,7 +3058,7 @@ fn parse_media_feature(inner: &[&Token]) -> MediaFeature {
     let val = it.next();
     match name.as_str() {
         "min-width" | "max-width" | "min-height" | "max-height" => {
-            let Some(px) = val.and_then(media_length_px) else {
+            let Some((px, _)) = media_length(&inner[2..]) else {
                 return MediaFeature::Unknown;
             };
             match name.as_str() {
@@ -3501,6 +3519,7 @@ fn fold_font_face(decls: &[Declaration]) -> Option<FontFaceRule> {
                 _ => percent(c),
             }),
             "font-variation-settings" => more.variations = axes(comps),
+            "font-feature-settings" => more.features = features(comps),
             "unicode-range" => {
                 // An invalid one is as none at all.
                 let all: Option<Vec<_>> = d.value.raw.split(',').map(code_points).collect();
@@ -3510,7 +3529,9 @@ fn fold_font_face(decls: &[Declaration]) -> Option<FontFaceRule> {
             "ascent-override" => more.metrics[0] = part(comps),
             "descent-override" => more.metrics[1] = part(comps),
             "line-gap-override" => more.metrics[2] = part(comps),
-            _ => {} // font-display, … ignored.
+            // shortcut: the fonts are there when a page is painted, so `font-display`
+            // has nothing to say; use it when a page is shown before they are.
+            _ => {}
         }
     }
 
@@ -3524,7 +3545,111 @@ fn fold_font_face(decls: &[Declaration]) -> Option<FontFaceRule> {
         weight,
         style,
         descriptors: more,
+        raw: decls.iter().map(|d| (d.name.clone(), d.value.raw.trim().to_string())).collect(),
     })
+}
+
+/// E152-M4: the rule of a `FontFace` of a script, with these descriptors; `None` when one
+/// of them is not valid.
+pub fn font_face(
+    family: &str,
+    src: &str,
+    descriptors: &[(String, String)],
+) -> Option<FontFaceRule> {
+    let own = |raw: &str, components| Value { raw: raw.to_string(), components };
+    let of = |name: &str, value| Declaration { name: name.into(), value, important: false };
+    let mut decls = vec![
+        of("font-family", own(family, vec![Component::Str("-".into())])),
+        of("src", own(src, parse_component_values(src))),
+    ];
+    for (name, value) in descriptors {
+        let value = font_descriptor(name, value)?;
+        let components = parse_component_values(&value);
+        decls.push(of(name, own(&value, components)));
+    }
+    // (Its own name may be any string.)
+    fold_font_face(&decls).map(|rule| FontFaceRule { family: family.into(), ..rule })
+}
+
+/// E152-M4: the value of a descriptor of `@font-face` as scripts read it, if it is valid.
+pub fn font_descriptor(name: &str, value: &str) -> Option<String> {
+    let value = value.trim();
+    let comps = parse_component_values(value);
+    let word = |c: &Component| match c {
+        Component::Keyword(k) => Some(k.to_ascii_lowercase()),
+        _ => None,
+    };
+    let only = comps.first().filter(|_| comps.len() == 1).and_then(word);
+    let is = |all: &[&str]| only.as_deref().is_some_and(|k| all.contains(&k));
+    // `"liga" 1, "wght" 700`: the tags and what is after them.
+    let tagged = |number: fn(&Component) -> Option<String>| {
+        let one = |group: &[Component]| match group {
+            [Component::Str(tag), rest @ ..] if tag.len() == 4 && rest.len() < 2 => {
+                let to = rest.first().map(number);
+                let to = to.map_or(Some(String::new()), |n| n.map(|n| format!(" {n}")))?;
+                Some(format!("\"{tag}\"{}", if to == " 1" { "" } else { &to }))
+            }
+            _ => None,
+        };
+        let all: Option<Vec<_>> = comps.split(|c| matches!(c, Component::Comma)).map(one).collect();
+        all.map(|a| a.join(", "))
+    };
+    let lower = || {
+        let words: Vec<_> = value.split_ascii_whitespace().collect();
+        words.join(" ").to_ascii_lowercase()
+    };
+    let valid = match name {
+        "font-weight" | "font-stretch" | "font-style" if is(&["auto"]) => true,
+        "font-weight" => span(&comps, |c| match c {
+            Component::Number(n) => Some(*n).filter(|n| (1.0..=1000.0).contains(n)),
+            c => word(c).filter(|k| k == "normal" || k == "bold").map(|_| 400.0),
+        }).is_some(),
+        "font-stretch" => span(&comps, |c| match c {
+            Component::Keyword(k) => crate::model::font_stretch_keyword(k),
+            _ => percent(c),
+        }).is_some(),
+        "font-style" => is(&["normal", "italic", "oblique"]) || match &comps[..] {
+            [style, angles @ ..] if word(style).as_deref() == Some("oblique") => {
+                let angle = |c: &Component| match c {
+                    Component::Dimension { value, unit } if unit == "deg" => Some(*value),
+                    Component::Number(0.0) => Some(0.0),
+                    _ => None,
+                };
+                span(angles, angle).is_some_and(|(a, b)| a >= -90.0 && b <= 90.0)
+            }
+            _ => false,
+        },
+        "unicode-range" => {
+            let all: Option<Vec<_>> = value.split(',').map(code_points).collect();
+            let one = |&(from, to): &(u32, u32)| match from == to {
+                true => format!("U+{from:X}"),
+                false => format!("U+{from:X}-{to:X}"),
+            };
+            return Some(all?.iter().map(one).collect::<Vec<_>>().join(", "));
+        }
+        "font-feature-settings" if !is(&["normal"]) => {
+            return tagged(|c| match c {
+                Component::Number(n) if *n >= 0.0 && n.fract() == 0.0 => Some(n.to_string()),
+                Component::Keyword(k) if k.eq_ignore_ascii_case("on") => Some("1".into()),
+                Component::Keyword(k) if k.eq_ignore_ascii_case("off") => Some("0".into()),
+                _ => None,
+            });
+        }
+        "font-variation-settings" if !is(&["normal"]) => {
+            return tagged(|c| match c {
+                Component::Number(n) => Some(n.to_string()),
+                _ => None,
+            }).filter(|v| axes(&comps).len() == v.split(',').count());
+        }
+        "font-display" => is(&["auto", "block", "swap", "fallback", "optional"]),
+        "ascent-override" | "descent-override" | "line-gap-override" => {
+            is(&["normal"]) || comps.len() == 1 && percent(&comps[0]).is_some()
+        }
+        "size-adjust" => comps.len() == 1 && percent(&comps[0]).is_some(),
+        _ => is(&["normal"]),
+    };
+    let upright = |v: String| if v == "oblique 0deg" { "normal".into() } else { v };
+    valid.then(lower).map(upright)
 }
 
 /// E149-M2: one value or two of a descriptor, the lower first.
@@ -3553,6 +3678,20 @@ fn axes(comps: &[Component]) -> Vec<([u8; 4], f32)> {
     comps.split(|c| matches!(c, Component::Comma)).filter_map(one).collect()
 }
 
+/// `"smcp", "liga" off, "salt" 2`
+fn features(comps: &[Component]) -> Vec<([u8; 4], u32)> {
+    let one = |group: &[Component]| {
+        let (tag, value) = match group {
+            [Component::Str(tag)] => (tag, 1),
+            [Component::Str(tag), Component::Number(n)] => (tag, *n as u32),
+            [Component::Str(tag), Component::Keyword(k)] => (tag, u32::from(k != "off")),
+            _ => return None,
+        };
+        Some((tag.as_bytes().try_into().ok()?, value))
+    };
+    comps.split(|c| matches!(c, Component::Comma)).filter_map(one).collect()
+}
+
 /// `U+26`, `U+0-7F`, `U+4??`
 fn code_points(range: &str) -> Option<(u32, u32)> {
     let range = range.trim();
@@ -3565,29 +3704,127 @@ fn code_points(range: &str) -> Option<(u32, u32)> {
     (from <= to && to <= 0x10_FFFF).then_some((from, to))
 }
 
-/// Split the `src` components on top-level commas into `FontSrc` entries. Per
-/// entry: a `url(…)` (optionally followed by `format(…)`) → `FontSrc::Url`; a
-/// `local(…)` → `FontSrc::Local`. Anything else is ignored.
+/// The entries of `src` that are valid (CSS Fonts 4 §4.3.1) and of a kind we read:
+/// the others do not make it invalid.
 fn parse_src(components: &[Component]) -> Vec<FontSrc> {
-    let mut out = Vec::new();
-    for entry in components.split(|c| matches!(c, Component::Comma)) {
-        let mut url: Option<String> = None;
-        let mut format: Option<String> = None;
-        for c in entry {
-            if let Component::Function { name, raw_args } = c {
-                match name.as_str() {
-                    "url" => url = Some(strip_quotes(raw_args)),
-                    "format" if url.is_some() => {
-                        format = Some(strip_quotes(raw_args).to_ascii_lowercase())
-                    }
-                    "local" => out.push(FontSrc::Local(strip_quotes(raw_args))),
-                    _ => {}
-                }
-            }
+    components.split(|c| matches!(c, Component::Comma)).filter_map(font_src).collect()
+}
+
+/// E152-M1: `url() [format()]? [tech()]?` or `local()`.
+fn font_src(entry: &[Component]) -> Option<FontSrc> {
+    let call = |c: &Component| match c {
+        Component::Function { name, raw_args } => Some((name.clone(), raw_args.trim().to_string())),
+        _ => None,
+    };
+    let calls: Vec<_> = entry.iter().map(call).collect::<Option<_>>()?;
+    let quoted = |s: &str| s.starts_with(['"', '\'']);
+    let mut rest = calls.iter().map(|(name, args)| (name.as_str(), args.as_str()));
+    let mut src = match rest.next()? {
+        ("url", url) => FontSrc::Url { url: strip_quotes(url), format: None },
+        ("local", name) if !name.is_empty() && (quoted(name) || !css_wide(name)) => {
+            FontSrc::Local(strip_quotes(name))
         }
-        if let Some(url) = url {
-            out.push(FontSrc::Url { url, format });
+        _ => return None,
+    };
+    let mut next = rest.next();
+    if let (FontSrc::Url { format, .. }, Some(("format", name))) = (&mut src, next) {
+        let name = strip_quotes(name).to_ascii_lowercase();
+        if !font_format_supported(&name) {
+            return None;
+        }
+        *format = Some(name);
+        next = rest.next();
+    }
+    if let (FontSrc::Url { .. }, Some(("tech", names))) = (&src, next) {
+        if !names.split(',').all(|n| font_tech_supported(n.trim())) {
+            return None;
+        }
+        next = rest.next();
+    }
+    next.is_none().then_some(src)
+}
+
+fn css_wide(word: &str) -> bool {
+    let all = ["default", "inherit", "initial", "revert", "revert-layer", "unset"];
+    all.iter().any(|w| word.eq_ignore_ascii_case(w))
+}
+
+/// E152-M1: what `format()` may name; the names with `-variations` are older ones.
+pub fn font_format_supported(name: &str) -> bool {
+    let name = name.strip_suffix("-variations").unwrap_or(name);
+    matches!(name, "collection" | "opentype" | "truetype" | "woff" | "woff2")
+        // What an older draft (and this engine) had.
+        || matches!(name, "truetype-collection" | "opentype-collection")
+}
+
+/// E152-M1: what `tech()` may name. (Glyphs with colours are not drawn.)
+pub fn font_tech_supported(name: &str) -> bool {
+    let all = ["features-opentype", "features-aat", "variations"];
+    all.iter().any(|t| name.eq_ignore_ascii_case(t))
+}
+
+/// E152-M1: `css` of a sheet at `base` with every `url()` in it absolute, for a sheet
+/// that is used in a document elsewhere. A `url(#id)` stays: it is of the document.
+// shortcut: the strings of `image-set()` stay as they are; make those absolute too
+// when a page has them in a sheet of its own.
+pub fn absolute_urls(css: &str, join: impl Fn(&str) -> Option<String>) -> String {
+    let mut out = String::with_capacity(css.len());
+    let mut rest = css;
+    let mut done = 0; // of `rest`, copied with the next piece
+    while let Some(c) = rest[done..].chars().next() {
+        let at = &rest[done..];
+        let next = match c {
+            '/' if at.starts_with("/*") => at[2..].find("*/").map_or(at.len(), |i| i + 4),
+            '"' | '\'' => string_end(at),
+            '\\' => 1 + at[1..].chars().next().map_or(0, char::len_utf8),
+            'u' | 'U' if at.get(..4).is_some_and(|w| w.eq_ignore_ascii_case("url(")) => {
+                let word = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_') || !c.is_ascii();
+                let inner = at[4..].trim_start();
+                let end = match inner.starts_with(['"', '\'']) {
+                    true => string_end(inner),
+                    false => inner.find(')').unwrap_or(inner.len()),
+                };
+                let url = strip_quotes(inner[..end].trim());
+                let whole = !rest[..done].ends_with(word) && !url.contains('\\');
+                let own = url.is_empty() || url.starts_with('#');
+                if let Some(to) = Some(url).filter(|_| whole && !own).and_then(|u| join(&u)) {
+                    out.push_str(&rest[..done]);
+                    out.push_str("url(\"");
+                    out.push_str(&to.replace('"', "%22").replace('\\', "%5C"));
+                    out.push('"');
+                    (rest, done) = (&inner[end..], 0);
+                    continue;
+                }
+                at.len() - inner.len() + end
+            }
+            _ => c.len_utf8(),
+        };
+        done += next;
+    }
+    out + rest
+}
+
+/// E152-M3: the `@font-face` rules of `sheets`, with the URLs `join` makes.
+pub fn font_faces(
+    sheets: &[Stylesheet],
+    join: impl Fn(&str) -> Option<String>,
+) -> Vec<FontFaceRule> {
+    let mut faces: Vec<_> = sheets.iter().flat_map(|s| &s.font_faces).cloned().collect();
+    for src in faces.iter_mut().flat_map(|f| &mut f.src) {
+        if let FontSrc::Url { url, .. } = src {
+            *url = join(url).unwrap_or_default();
         }
     }
-    out
+    faces
+}
+
+/// Where the string `s` starts with ends.
+fn string_end(s: &str) -> usize {
+    let quote = s.as_bytes()[0];
+    let mut skip = false;
+    let end = s.bytes().skip(1).position(|b| !std::mem::take(&mut skip) && {
+        skip = b == b'\\';
+        b == quote || b == b'\n'
+    });
+    end.map_or(s.len(), |i| i + 2)
 }

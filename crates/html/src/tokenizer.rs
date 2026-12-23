@@ -51,6 +51,8 @@ pub struct Tokenizer<'a> {
     mode: TokenizerMode,
     /// Lowercased tag name whose matching end tag exits the raw/rcdata mode.
     mode_end_tag: String,
+    /// E151-M13: scripts run: the content of a `<noscript>` is text.
+    pub scripting: bool,
 }
 
 impl<'a> Tokenizer<'a> {
@@ -62,6 +64,7 @@ impl<'a> Tokenizer<'a> {
             pending: std::collections::VecDeque::new(),
             mode: TokenizerMode::Data,
             mode_end_tag: String::new(),
+            scripting: true,
         }
     }
 
@@ -195,7 +198,13 @@ impl<'a> Tokenizer<'a> {
         } else {
             if !self_closing {
                 match name.as_str() {
-                    "script" | "style" => {
+                    // E151-M13: HTML §13.2.6.4.7.
+                    // shortcut: `<noscript>` too in the documents of `DOMParser`, which run none.
+                    "script" | "style" | "xmp" | "iframe" | "noembed" | "noframes" => {
+                        self.mode = TokenizerMode::RawText;
+                        self.mode_end_tag = name.clone();
+                    }
+                    "noscript" if self.scripting => {
                         self.mode = TokenizerMode::RawText;
                         self.mode_end_tag = name.clone();
                     }

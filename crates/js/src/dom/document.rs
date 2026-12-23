@@ -359,7 +359,8 @@ fn query_selector(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
 fn query_selector_all(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let sel = arg_str(args, 0, ctx)?;
-    nodes_to_array(&select(ctx, &h, &sel, true)?, ctx)
+    let found = select(ctx, &h, &sel, true)?;
+    super::live::fixed(&found, ctx) // E146-M8
 }
 
 fn get_elements_by_tag_name(

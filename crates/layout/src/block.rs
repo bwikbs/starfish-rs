@@ -13,7 +13,7 @@ use crate::boxtree::{is_normal_flow, rides_line, style_of, BoxKind, BoxStyleRef,
 use crate::cache::{same_bits, LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::{ClearSides, FloatContext, FloatSide};
-use crate::inline::{align_fraction, layout_inline, translate_box};
+use crate::inline::{align_fraction, layout_inline, slack, translate_box};
 use crate::intrinsic::content_widths;
 use crate::margins::{independent, leading, Collapse, Strut};
 use crate::measure::{ImageSource, TextMeasurer};
@@ -326,6 +326,7 @@ pub(crate) fn layout_block_sized(
         content_limits(b, style.to_mut(), limits, containing, styled, doc, m, images, cache);
     }
     let legend = take_legend(b, style.to_mut(), styled, doc, m, images, cache);
+    let def_h = def_h.map(|h| (h - b.legend_extra()).max(0.0)); // E151-M18
     if b.replaced_block {
         // The right margin does not absorb the underflow, so this leaf's margin
         // box stays tight for intrinsic measures (`max_content_right`).
@@ -576,6 +577,13 @@ pub(crate) fn content_sizes<'a>(
         let s = style.to_mut();
         (s.width, s.min_width, s.max_width) = (Length::Auto, Length::Auto, Length::Auto);
         return style;
+    }
+    // E151-M17: for its max-content width a line does not wrap at the `max-width`
+    // (`intrinsic::contribution` limits what comes out of a block).
+    let wide = cache.at_max.get() && cbw > crate::intrinsic::MAX_PROBE / 2.0;
+    let wide = wide && b.kind == BoxKind::BlockContainer;
+    if wide && !auto && style.width == Length::Auto && matches!(style.max_width, Length::Px(_)) {
+        style.to_mut().max_width = Length::Auto;
     }
     let keyword = |l: &Length| matches!(l, Length::Content(_));
     if ![&style.width, &style.min_width, &style.max_width].into_iter().any(keyword) {
@@ -1178,7 +1186,8 @@ pub(crate) fn layout_block_children(
         // clear — down below the relevant floats (§9.5.2), which parts the
         // margins.
         let floor = below(cstyle.clear, at);
-        if floor > at {
+        let cleared = floor > at;
+        if cleared {
             (at, above) = (floor, lead.top);
             (y, pending) = (at - above.sum(), Strut::default());
         }
@@ -1189,7 +1198,8 @@ pub(crate) fn layout_block_children(
         let top_edge = b.collapse.is_some() && here.abs() < 0.01;
         let lay = &mut |_, _| (0.0, 0.0);
         let mut fits = || beside_floats(d, here, &cstyle, rtl, child_floats, lay) <= here;
-        if alone && top_edge && !fits() {
+        // (E151-M14: not one that is already below them by its own clearance.)
+        if alone && top_edge && !cleared && !fits() {
             (at, above) = (here, Strut::default());
             (y, pending) = (here, Strut::default());
         }
@@ -1499,7 +1509,7 @@ pub(crate) fn place_float(
             FloatSide::Right => right_inset.max(floats.left_offset(y, fh, cb_right - fw)),
         };
         // Parts of a whole (3 × 33.3333%) may add up to a bit more.
-        let fits = fw <= avail + 0.01 || meets <= 0.01;
+        let fits = fw <= avail + slack(cb_right) || meets <= slack(cb_right);
         // Drop below the nearest float bottom and retry; with no lower band,
         // place at current y overflowing.
         if let Some(next) = floats.next_bottom(y).filter(|_| !fits) {

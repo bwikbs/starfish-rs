@@ -83,6 +83,8 @@ pub(crate) struct LayoutCache {
     pub(crate) reuse: Option<Reuse>,
     /// E140-M6: a min-content width is being measured.
     pub(crate) at_min: std::cell::Cell<bool>,
+    /// E151-M17: the layout is one for a max-content width.
+    pub(crate) at_max: std::cell::Cell<bool>,
 }
 
 /// E103-M4: what partial layout knows about the frame before

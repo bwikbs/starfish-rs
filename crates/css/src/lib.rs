@@ -12,18 +12,20 @@ pub mod model;
 pub use color::{split_ws_top, ColorMix, parse_color, serialize_rgba, serialize_specified_color}; // E107-M6
 pub use color::{dark_system_color, parse_wide_color, WideColor}; // E149
 mod math;
-pub use math::{math_types, serialize_specified_math}; // E109-M3, E110-M5
+pub use math::{math_types, media_px, serialize_specified_math}; // E109-M3, E110-M5
 pub mod parser;
-pub use parser::parse_media_query;
+pub use parser::{parse_media_query, register_layer};
+pub use parser::{absolute_urls, font_format_supported, font_tech_supported}; // E152-M1
+pub use parser::{font_descriptor, font_face, font_faces}; // E152-M3
 pub mod selector;
 pub mod tokenizer;
 
 pub use model::{
     font_stretch_keyword, property_name, FaceDescriptors, PREFIXED,
-    ColorScheme, Component, ContainerBlock, ContainerCondition, Contrast, CounterStyleRule, Declaration,
-    FontFaceRule, FontFaceStyle, FontSrc, Gate, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
+    ColorScheme, Component, ContainerBlock, ContainerQuery, Contrast, CounterStyleRule, Declaration,
+    FontFaceRule, FontFaceStyle, FontSrc, Gate, Import, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, PointerKind, PropertyRule, RangeAxis,
-    RangeBound, RangeFeature, Rgba, Rule, ScopeBlock, SheetId, SizeAxis, SizeFeature, SizeOp, Stylesheet,
+    RangeBound, RangeFeature, Rgba, Rule, ScopeBlock, SheetId, Stylesheet,
     SupportsBlock, SupportsCondition, Value,
 };
 pub use selector::{
@@ -142,7 +144,7 @@ mod tests {
         assert_eq!(p.name, "--gap");
         assert_eq!(p.syntax, "<length>");
         assert!(!p.inherits);
-        assert!(!p.initial.is_empty());
+        assert!(p.initial.is_some());
         let s2 = parse_stylesheet("@property --x { syntax: \"<color>\" }");
         assert!(s2.property_rules.is_empty());
     }
@@ -1249,6 +1251,45 @@ mod tests {
         );
     }
 
+    /// E152-M1: an entry of `src` that is not valid or not for us does not count.
+    #[test]
+    fn font_face_formats_and_techs() {
+        let of = |src: &str| {
+            let sheet = parse_stylesheet(&format!("@font-face {{ font-family: F; src: {src} }}"));
+            let of = |s: &FontSrc| match s {
+                FontSrc::Url { url, .. } => url.clone(),
+                FontSrc::Local(name) => format!("local {name}"),
+            };
+            let all = sheet.font_faces.iter().flat_map(|f| f.src.iter().map(of));
+            all.collect::<Vec<_>>().join(" ")
+        };
+        assert_eq!(of("url(a) format(woff2) tech(variations), url(b) format('WOFF')"), "a b");
+        assert_eq!(of("url(a) format('embedded-opentype'), url(b) format('svg'), url(c)"), "c");
+        assert_eq!(of("url(a) tech(color-COLRv1), url(b) tech(features-opentype)"), "b");
+        assert_eq!(of("url(a) tech(variations) format(woff2), url(b) format(), url(c) x()"), "");
+        let src = "local(inherit), local('inherit'), local(A B) format(woff)";
+        assert_eq!(of(src), "local inherit");
+        let holds = |c: &str| {
+            let sheet = parse_stylesheet(&format!("@supports {c} {{ p {{ color: red }} }}"));
+            matches!(sheet.supports_blocks[0].condition, SupportsCondition::And(_))
+        };
+        assert!(holds("font-format(woff2)") && holds("font-tech(variations)"));
+        assert!(!holds("font-format(svg)") && !holds("font-tech(color-SVG)"));
+    }
+
+    /// E152-M1: what a sheet names is found from the sheet.
+    #[test]
+    fn urls_of_a_sheet_are_made_absolute() {
+        let of = |css: &str| absolute_urls(css, |u| Some(format!("http://h/{u}")));
+        let absolute = "a{b:url(\"http://h/x.png\") url(\"http://h/y\" )}";
+        assert_eq!(of("a{b:url(x.png) url( 'y' )}"), absolute);
+        let same = "/* url(a) */ a::before{content:'url(b)\\'url(c)';fill:url(#d)} xurl(e) é";
+        assert_eq!(of(same), same);
+        for broken in ["url(", "url('", "/*", "'\\", "\\", "a:url(é", "url(\"a\\\"b\""] {
+            of(broken);
+        }
+    }
+
     #[test]
     fn font_face_weight_and_style() {
         let sheet = parse_stylesheet(
@@ -1451,7 +1492,8 @@ mod tests {
             [Gate::Media(_)]
         ));
         assert!(sheet.supports_blocks[1].gates.is_empty());
-        assert!(sheet.media_blocks[0].at_ordinal < sheet.supports_blocks[0].at_ordinal);
+        // E151-M16: in source order (`q` comes after `p`).
+        assert!(sheet.supports_blocks[0].at_ordinal < sheet.media_blocks[0].at_ordinal);
     }
 
     /// E121-M3: error recovery as CSS Syntax 3 does it.
@@ -1475,7 +1517,8 @@ mod tests {
         assert_eq!(s.rules[0].declarations[0].value.components, [Component::Str("ab".into())]);
         assert_eq!(decls("@-1x y; p { a: x } q { b: y }"), ["y"]);
         // An unknown at-rule or an invalid rule does not end the imports.
-        assert_eq!(parse_stylesheet("@foo; 1x {} @import 'a.css';").imports, ["a.css"]);
+        let imports = parse_stylesheet("@foo; 1x {} @import 'a.css';").imports;
+        assert_eq!(imports.iter().map(|i| i.url.as_str()).collect::<Vec<_>>(), ["a.css"]);
     }
 
     #[test]
@@ -1487,6 +1530,18 @@ mod tests {
         let sheet = parse_stylesheet("@media (min-width: 1px) and (foo) {p{}}");
         let c = &sheet.media_blocks[0].query.conditions[0];
         assert!(c.features.contains(&MediaFeature::Unknown));
+    }
+
+    /// E151-M10: a pseudo-element without a box here takes nothing from the others in
+    /// its list (`*, ::before, ::backdrop`), one nobody knows the whole rule.
+    #[test]
+    fn a_pseudo_element_without_a_box_is_valid() {
+        let rules = |css| parse_stylesheet(css).rules.len();
+        assert_eq!(rules("*,::backdrop{margin:0} a,::-webkit-file-upload-button{x:1}"), 2);
+        assert_eq!(rules("a,::foo{x:1} a,::-moz-focus-inner{x:1} a,:backdrop{x:1}"), 1);
+        let old = parse_stylesheet("::-webkit-input-placeholder{color:red}");
+        let is = Some(&PseudoElement::Placeholder);
+        assert_eq!(old.rules[0].selectors[0].pseudo_element(), is);
     }
 
     #[test]
@@ -1645,10 +1700,16 @@ mod tests {
 
     // --- E24-M2: @layer capture ---
 
+    fn layers(sheet: &Stylesheet) -> Vec<String> {
+        let mut order = Vec::new();
+        sheet.order_layers(&mut order, |_| true);
+        order
+    }
+
     #[test]
     fn layer_ordering_statement() {
         let sheet = parse_stylesheet("@layer base, theme; p { color: red }");
-        assert_eq!(sheet.layer_order, vec!["base", "theme"]);
+        assert_eq!(layers(&sheet), vec!["base", "theme"]);
         assert!(sheet.layer_blocks.is_empty());
         assert_eq!(sheet.rules.len(), 1);
     }
@@ -1656,7 +1717,7 @@ mod tests {
     #[test]
     fn layer_block_captured_and_registered() {
         let sheet = parse_stylesheet("@layer theme { p { color: red } }");
-        assert_eq!(sheet.layer_order, vec!["theme"]);
+        assert_eq!(layers(&sheet), vec!["theme"]);
         assert_eq!(sheet.layer_blocks.len(), 1);
         let lb = &sheet.layer_blocks[0];
         assert_eq!(lb.name, "theme");
@@ -1671,26 +1732,53 @@ mod tests {
         let sheet = parse_stylesheet(
             "@layer base, theme; @layer theme { p { x: 1 } } @layer base { a { x: 1 } }",
         );
-        assert_eq!(sheet.layer_order, vec!["base", "theme"]);
+        assert_eq!(layers(&sheet), vec!["base", "theme"]);
         assert_eq!(sheet.layer_blocks.len(), 2);
         assert_eq!(sheet.layer_blocks[0].name, "theme");
         assert_eq!(sheet.layer_blocks[1].name, "base");
     }
 
     #[test]
-    fn layer_anonymous_multi_dotted_skipped() {
-        // Anonymous, multi-name and dotted blocks are skipped (deferred); the
-        // stream resyncs and the following rule survives.
-        for css in [
-            "@layer { p { x: 1 } }",
-            "@layer a, b { p { x: 1 } }",
-            "@layer a.b { p { x: 1 } }",
+    fn layers_in_layers_and_without_a_name() {
+        // E151-M16. (A block of two names is invalid.)
+        for (css, blocks, order) in [
+            ("@layer { p { x: 1 } }", 1, "(0)"),
+            ("@layer a, b { p { x: 1 } }", 0, ""),
+            ("@layer a.b { p { x: 1 } }", 1, "a.b a"),
+            (
+                "@layer a { @layer c, b; q { x: 1 } @layer b { p { x: 1 } } } @layer a.d;",
+                2,
+                "a.c a.b a.d a",
+            ),
         ] {
             let sheet = parse_stylesheet(&format!("{css} div {{ color: blue }}"));
-            assert!(sheet.layer_blocks.is_empty(), "{css}");
+            assert_eq!(sheet.layer_blocks.len(), blocks, "{css}");
+            assert_eq!(layers(&sheet).join(" "), order, "{css}");
             assert_eq!(sheet.rules.len(), 1, "{css}");
             assert_eq!(fmt_selector(&sheet.rules[0].selectors[0]), "div", "{css}");
         }
+    }
+
+    /// E151-M16: a layer, a `@media` and a `@supports` in one another, in order, and
+    /// what else is in them.
+    #[test]
+    fn at_rules_in_layers_and_layers_in_them() {
+        let sheet = parse_stylesheet(
+            "@layer u { a{x:1} @media (width>1px) { b{x:1} @supports (x:1) { c{x:1} } d{x:1} }\
+               e{x:1;@media print{y:1}}\
+               @keyframes k { from{x:1} } @container (width>1px) { f{x:1} } }\
+             @media (width>2px) { @layer u { g{x:1} } @keyframes l { to{x:1} }\
+               @container n (width>1px) { h{x:1} } i{x:1} }",
+        );
+        let blocks: Vec<_> = sheet.layer_blocks.iter().map(|b| {
+            let names: Vec<_> = b.rules.iter().map(|r| fmt_selector(&r.selectors[0])).collect();
+            (names.join(" "), b.gates.len())
+        }).collect();
+        let want = [("a", 0), ("b", 1), ("c", 2), ("d", 1), ("e", 0), ("e", 1), ("g", 1)];
+        assert_eq!(blocks, want.map(|(n, g)| (n.to_string(), g)));
+        assert_eq!((sheet.keyframes.len(), sheet.container_blocks.len()), (2, 2));
+        assert_eq!(sheet.container_blocks[1].gates.len(), 1);
+        assert_eq!((sheet.media_blocks.len(), layers(&sheet).len()), (1, 1));
     }
 
     #[test]
@@ -1802,7 +1890,7 @@ mod e107_tests {
     use super::*;
 
     fn imports(css: &str) -> Vec<String> {
-        parse_stylesheet(css).imports
+        parse_stylesheet(css).imports.into_iter().map(|i| i.url).collect()
     }
 
     /// E107-M5: `@import` URL forms, the trailing layer / supports / media
@@ -1814,10 +1902,12 @@ mod e107_tests {
              @import url( 'c d.css' ) screen; @import url(\"e.css\") layer(base) \
              supports(display: grid) not print; @import 'f.css' layer; p { color: red }",
         );
-        assert_eq!(
-            sheet.imports,
-            ["a.css", "b.css", "c d.css", "e.css", "f.css"]
-        );
+        let urls: Vec<_> = sheet.imports.iter().map(|i| i.url.as_str()).collect();
+        assert_eq!(urls, ["a.css", "b.css", "c d.css", "e.css", "f.css"]);
+        // E151-M16: with what is after the URL.
+        let rest: Vec<_> = sheet.imports.iter().map(|i| (i.layer.as_deref(), i.gates.len())).collect();
+        assert_eq!(rest[..4], [(None, 0), (None, 0), (None, 1), (Some("base"), 2)]);
+        assert!(rest[4].0.is_some_and(|l| l != "base") && rest[4].1 == 0);
         assert_eq!(sheet.rules.len(), 1);
         assert_eq!(
             imports("@import url(//h.test/x.css?a=1&b=2);"),

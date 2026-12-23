@@ -5,7 +5,6 @@
 
 use boa_engine::class::ClassBuilder;
 use boa_engine::object::builtins::JsArray;
-use boa_engine::object::IntegrityLevel;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{js_string, Context, JsNativeError, JsResult, JsString, JsValue};
 use starfish_dom::{Document, NodeId, NodeKind, ShadowMode};
@@ -740,57 +739,11 @@ fn get_prev_sibling(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResu
 }
 
 fn get_child_nodes(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    child_list(&h, false, ctx)
-}
-
-/// The child nodes or `elements` of `h` as an array. E146-M2: a long list asked for
-/// again and again (`el.children[i]` in a loop) is made once while it is the same;
-/// no script can change that one (E146-M7).
-fn child_list(h: &NodeHandle, elements: bool, ctx: &mut Context) -> JsResult<JsValue> {
-    const LONG: usize = 16;
-    /// To freeze a list takes longer than to make some.
-    const OFTEN: u8 = 3;
-    let key = (h.id.index(), elements);
-    // (Not held over what follows: to make a wrapper may add to the realm.)
-    let asked = |ctx: &Context| {
-        let host = ctx.realm().host_defined();
-        let state = host.get::<super::DomState>()?;
-        let asked = state.child_lists.borrow().get(&key).cloned();
-        asked
-    };
-    let same = h.shared.borrow().is_child_list_kept(h.id);
-    let (times, kept) = Some(&*ctx).filter(|_| same).and_then(asked).unwrap_or_default();
-    if let Some(list) = kept {
-        return Ok(list.into());
-    }
-    let mut kids = h.shared.borrow().children(h.id);
-    let long = kids.len() >= LONG;
-    if elements {
-        let doc = h.shared.borrow();
-        kids.retain(|&c| doc.tag_name(c).is_some());
-    }
-    let list = nodes_to_array(&kids, ctx)?;
-    if !long {
-        return Ok(list);
-    }
-    let frozen = list.as_object().filter(|_| times == OFTEN);
-    if let Some(o) = &frozen {
-        o.set_integrity_level(IntegrityLevel::Frozen, ctx)?;
-    }
-    if let Some(state) = ctx.realm().host_defined().get::<super::DomState>() {
-        let mut lists = state.child_lists.borrow_mut();
-        if h.shared.borrow_mut().keep_child_list(h.id) {
-            lists.remove(&(key.0, !elements)); // of the list before
-        }
-        lists.insert(key, (times + 1, frozen));
-    }
-    Ok(list)
+    super::live::children(this, false, ctx)
 }
 
 fn get_children(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    child_list(&h, true, ctx)
+    super::live::children(this, true, ctx)
 }
 
 /// Wrap each id and collect into a static JS `Array` of wrappers.
@@ -1962,7 +1915,8 @@ fn closest(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
                 found = Some(n);
                 break;
             }
-            cur = doc.parent(n);
+            // E153-M8: not out of a shadow tree.
+            cur = doc.parent(n).filter(|&p| doc.shadow_mode(p).is_none());
         }
         found
     };
@@ -2241,10 +2195,18 @@ pub(crate) fn move_focus(ctx: &mut Context, shared: &SharedDoc, to: Option<NodeI
         fire(ctx, o, "blur");
         fire(ctx, o, "focusout");
     }
+    // E153-M3: a listener that moved the focus has the last word.
+    if shared.borrow().interaction().focus.is_some() {
+        return;
+    }
     if let Some(n) = to {
         set(Some(n));
+        super::selection::enter_host(ctx, n); // E153-M9
         fire(ctx, n, "focus");
         fire(ctx, n, "focusin");
+        if shared.borrow().interaction().focus != to {
+            return;
+        }
     }
     super::navigation::request(ctx, crate::HostRequest::Focused(to));
 }

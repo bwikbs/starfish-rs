@@ -2,6 +2,8 @@
 //! `LayoutBox`, whitespace collapsing, and the anonymous-block rule.
 
 use std::borrow::Cow;
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 use starfish_dom::{Document, NodeKind};
 use starfish_style::{
@@ -268,6 +270,12 @@ impl LayoutBox {
         d.content.y += self.captions.0;
         d.content.height -= self.captions.0 + self.captions.1;
         d
+    }
+
+    /// E151-M18: how much higher than its own border the legend of a fieldset makes the
+    /// top one, which a container that knows only the style takes for content.
+    pub(crate) fn legend_extra(&self) -> f32 {
+        self.legend.map_or(0.0, |l| l.0)
     }
 
     pub fn new(kind: BoxKind, style: BoxStyleRef) -> LayoutBox {
@@ -766,7 +774,7 @@ fn build_node(
             // List-item marker: a synthetic Marker box on its first line.
             if is_list_item(styled, id) {
                 if let Some(marker) = make_marker(doc, styled, id, images) {
-                    insert_marker(id, &mut b.children, marker, styled);
+                    insert_marker(id, &mut b.children, marker, styled, doc);
                 }
             }
             Some(b)
@@ -1286,7 +1294,13 @@ pub(crate) fn is_list_item(styled: &StyledTree, id: NodeId) -> bool {
 /// marker before a block has a line of its own.
 // shortcut: a first block that is not a plain block (flex, table, a
 // nested list item) gets no marker; hang it beside that box when pages need it.
-fn insert_marker(li: NodeId, children: &mut Vec<LayoutBox>, marker: LayoutBox, styled: &StyledTree) {
+fn insert_marker(
+    li: NodeId,
+    children: &mut Vec<LayoutBox>,
+    marker: LayoutBox,
+    styled: &StyledTree,
+    doc: &Document,
+) {
     let inside = style_of(styled, &marker).list_style_position == ListStylePosition::Inside;
     let mut children = children;
     loop {
@@ -1294,14 +1308,18 @@ fn insert_marker(li: NodeId, children: &mut Vec<LayoutBox>, marker: LayoutBox, s
             children.insert(0, marker);
             return;
         }
-        let first = children.iter().position(|c| !(rides_line(c, styled) || !inside && blank(c)));
-        let Some(at) = first else { return };
+        // E151-M2: not in a block without a line, unless there are only such.
+        let place = |c: &LayoutBox| !(rides_line(c, styled) || !inside && blank(c));
+        let first = children.iter().position(|c| place(c) && (inside || !no_line(c, styled)));
+        let Some(at) = first.or_else(|| children.iter().position(place)) else { return };
         let first = &children[at];
         let plain_block = match first.kind {
             BoxKind::AnonymousBlock => first.part.is_none(),
             BoxKind::BlockContainer if !inside => {
                 let s = style_of(styled, first);
-                s.display == Display::Block && !s.list_item
+                // E151-M2: (the marker of a `<summary>` is inside, beside this one).
+                let summary = || doc.tag_name(first.style.node()) == Some("summary");
+                s.display == Display::Block && (!s.list_item || summary())
             }
             _ => false,
         };
@@ -1316,6 +1334,13 @@ fn insert_marker(li: NodeId, children: &mut Vec<LayoutBox>, marker: LayoutBox, s
             return;
         }
     }
+}
+
+/// E151-M2: a block with nothing in it that makes a line.
+fn no_line(b: &LayoutBox, styled: &StyledTree) -> bool {
+    let block = b.kind == BoxKind::BlockContainer && !b.replaced_block;
+    let inside = |c: &LayoutBox| blank(c) || no_line(c, styled);
+    block && !is_list_item(styled, b.style.node()) && b.children.iter().all(inside)
 }
 
 /// E108-M7: an anonymous block of nothing but white space and empty inline boxes.
@@ -1408,30 +1433,89 @@ fn is_list(doc: &Document, id: NodeId) -> bool {
     matches!(doc.tag_name(id), Some("ol" | "ul" | "menu"))
 }
 
-/// The number of list item `li` in its list: the counter `list-item`, which
-/// every item changes by 1 (HTML §4.4.5: `start` and `reversed` of an `<ol>`,
-/// `value` of an `<li>`; CSS Lists 3 §4.6).
+/// The numbers of the items of a list, and the last one.
+type Numbers = (HashMap<NodeId, i32>, i32);
+
+thread_local! {
+    /// E146-M9: by list, those a build of boxes has asked for: `None` between two.
+    static NUMBERS: RefCell<Option<HashMap<NodeId, Numbers>>> = const { RefCell::new(None) };
+}
+
+#[cfg(test)]
+thread_local! {
+    /// How many lists were numbered.
+    pub(crate) static NUMBERED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Keeps the numbers of the lists while it lives: neither the document nor the styles
+/// change then.
+struct KeepNumbers;
+
+impl KeepNumbers {
+    fn new() -> KeepNumbers {
+        NUMBERS.set(Some(HashMap::new()));
+        KeepNumbers
+    }
+}
+
+impl Drop for KeepNumbers {
+    fn drop(&mut self) {
+        NUMBERS.set(None);
+    }
+}
+
+/// The number of list item `li` in its list ([`numbers_of`]).
 // shortcut: only the markers know that counter, `content: counter(list-item)` does
-// not; and an item inside another one is not counted.
+// not; and an item inside another one (a `<summary>`) does not count for those after.
 fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
     // E143-M7: its list owner, else its parent.
     let list = std::iter::successors(doc.parent(li), |&n| doc.parent(n)).find(|&n| is_list(doc, n));
     let Some(parent) = list.or_else(|| doc.parent(li)) else {
         return 1;
     };
+    // E151-M2: inside another item it counts on from that one's number.
+    let around = std::iter::successors(doc.parent(li), |&n| doc.parent(n));
+    let mut around = around.take_while(|&n| n != parent);
+    if let Some(outer) = around.find(|&n| is_list_item(styled, n)) {
+        return ordinal_of(doc, styled, outer).saturating_add(step(doc, styled, parent, li));
+    }
+    let of = |(numbers, last): &Numbers| *numbers.get(&li).unwrap_or(last);
+    let known = NUMBERS.with_borrow(|kept| Some(of(kept.as_ref()?.get(&parent)?)));
+    known.unwrap_or_else(|| {
+        let numbers = numbers_of(doc, styled, parent);
+        let n = of(&numbers);
+        NUMBERS.with_borrow_mut(|kept| kept.as_mut().map(|k| k.insert(parent, numbers)));
+        n
+    })
+}
+
+fn is_reversed(doc: &Document, list: NodeId) -> bool {
+    doc.tag_name(list) == Some("ol") && doc.get_attribute(list, "reversed").is_some()
+}
+
+/// The sum of what `of` says of the counter `list-item`.
+fn own(of: &[(String, i32)]) -> Option<i32> {
+    of.iter().filter(|c| c.0 == "list-item").map(|c| c.1).reduce(i32::saturating_add)
+}
+
+/// By how much `item` of `list` changes the counter.
+fn step(doc: &Document, styled: &StyledTree, list: NodeId, item: NodeId) -> i32 {
+    let set = styled.get(item).and_then(|s| own(&s.counter_increment));
+    set.unwrap_or(if is_reversed(doc, list) { -1 } else { 1 })
+}
+
+/// The numbers of the items of `parent`: the counter `list-item`, which every item
+/// changes by 1 (HTML §4.4.5: `start` and `reversed` of an `<ol>`, `value` of an
+/// `<li>`; CSS Lists 3 §4.6).
+fn numbers_of(doc: &Document, styled: &StyledTree, parent: NodeId) -> Numbers {
+    #[cfg(test)]
+    NUMBERED.set(NUMBERED.get() + 1);
     let number = |n, name| doc.get_attribute(n, name).and_then(|v| v.trim().parse::<i32>().ok());
     let ol = doc.tag_name(parent) == Some("ol");
-    let reversed = ol && doc.get_attribute(parent, "reversed").is_some();
+    let reversed = is_reversed(doc, parent);
     let mut items = Vec::new();
     list_items(doc, styled, parent, &mut items);
-    let own = |of: &[(String, i32)]| {
-        let own = of.iter().filter(|c| c.0 == "list-item").map(|c| c.1);
-        own.reduce(i32::saturating_add)
-    };
-    let step = |n| {
-        let set = styled.get(n).and_then(|s| own(&s.counter_increment));
-        set.unwrap_or(if reversed { -1 } else { 1 })
-    };
+    let step = |n| step(doc, styled, parent, n);
     let value = |n| {
         let attribute = number(n, "value").filter(|_| doc.tag_name(n) == Some("li"));
         styled.get(n).and_then(|s| own(&s.counter_set)).or(attribute)
@@ -1453,13 +1537,12 @@ fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
     let start = start.map(|v| v.saturating_sub(if reversed { -1 } else { 1 }));
     let reset = styled.get(parent).and_then(|s| own(&s.counter_reset));
     let mut n = reset.or(start).unwrap_or_else(|| if reversed { from_end() } else { 0 });
+    let mut numbers = HashMap::with_capacity(items.len());
     for &c in &items {
         n = value(c).unwrap_or_else(|| n.saturating_add(step(c)));
-        if c == li {
-            break;
-        }
+        numbers.insert(c, n);
     }
-    n
+    (numbers, n)
 }
 
 /// Generate child boxes for an element, applying whitespace dropping between
@@ -1803,6 +1886,7 @@ pub(crate) fn build_box_tree(
     vp: Viewport,
     images: &dyn crate::ImageSource, // E53-M1
 ) -> LayoutBox {
+    let _numbers = KeepNumbers::new(); // E146-M9
     // E117-M4: an SVG document's `<svg>` is a block-level replaced box in
     // the initial containing block.
     if doc.tag_name(root_element) == Some("svg") {
@@ -1846,6 +1930,7 @@ pub(crate) fn patch_box_tree(
     images: &dyn crate::ImageSource,
 ) -> Option<(std::collections::HashSet<NodeId>, std::collections::HashSet<NodeId>)> {
     use std::collections::HashSet;
+    let _numbers = KeepNumbers::new(); // E146-M9
     // shortcut: a document with shadow trees is built whole (a shadow root
     // has no parent link to climb); follow the hosts when a page needs it.
     if !doc.shadow_hosts().is_empty() || damage.nodes.contains(&doc.root()) {
@@ -1893,8 +1978,12 @@ pub(crate) fn patch_box_tree(
                 if (!new || listed && seen[0].contains(&cur)) && found.is_some() {
                     break;
                 }
-                let list = !listed && is_list(doc, cur);
+                let mut list = !listed && is_list(doc, cur);
                 listed |= list || is_list_item(styled, cur);
+                // (Items in no list are those of their parent.)
+                list |= !listed
+                    && std::iter::successors(doc.first_child(cur), |&c| doc.next_sibling(c))
+                        .any(|c| is_list_item(styled, c));
                 // E146-M3: nor is a block below that the place of a first letter or
                 // a ruby's rows, which are made of all that is in them.
                 let letter = styled.pseudo(cur, PseudoElement::FirstLetter).is_some();

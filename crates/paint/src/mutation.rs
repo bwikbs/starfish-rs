@@ -52,9 +52,9 @@ pub(crate) fn sheet_sources(doc: &Document) -> SheetSources {
 
 impl Page<'_> {
     /// The styles of this render from those of the frame `sync` retired,
-    /// when only nodes changed since: same sheets, width, interaction state
-    /// and clock (unless nothing animates), no SMIL, script animation or
-    /// container-query restyle. `None`: style in full (`styles`). The damage
+    /// when only nodes and the interaction state (E153-M6) changed since: same
+    /// sheets, width and clock (unless nothing animates), no SMIL, script
+    /// animation or container-query restyle. `None`: style in full (`styles`). The damage
     /// goes to `Stale::damage` for `render_styled`'s `relayout`.
     pub(crate) fn restyle_stale(
         &self,
@@ -74,10 +74,12 @@ impl Page<'_> {
         let effects = self.scripted().then(|| self.script_effects(at_seconds));
         let animated = smil || effects.is_none() && self.overridden.get() || f.styled.fixed();
         let clock_same = effects.is_some() || f.is_static || f.at_seconds == at_seconds;
-        let same = f.width == width && f.interaction == self.doc.interaction();
+        let same = f.width == width;
         if s.sheets || f.containers || animated || !clock_same || !same || s.damage.is_some() {
             return None;
         }
+        // E153-M6: the nodes first, then the state: a click changes both.
+        let state = (f.interaction != self.doc.interaction()).then_some(f.interaction);
         let from = self.from_styles.borrow().clone().filter(|(w, _)| *w == width);
         let from = from.as_ref().map(|(_, t)| &**t);
         let (doc, author) = (&self.doc, &self.author);
@@ -85,21 +87,36 @@ impl Page<'_> {
         let at = (!self.scripted()).then_some(at_seconds); // E139-M1
         let mut changes = starfish_style::Changes::default();
         changes.extend(tree.take_off().unwrap_or_default());
-        let run = starfish_style::restyle_mutation(doc, author, vp, tree, &s.was, at, from);
-        let Some((mut damage, restyled)) = run else {
+        let before = state.map(|state| {
+            let mut doc = doc.clone();
+            doc.set_interaction(state);
+            doc
+        });
+        let then = before.as_ref().unwrap_or(doc);
+        let run = starfish_style::restyle_mutation(then, author, vp, tree, &s.was, at, from);
+        let run = run.and_then(|(damage, restyled)| {
+            let Some(old) = state else { return Some((damage, restyled, None)) };
+            let more = starfish_style::restyle_interaction(doc, author, vp, tree, old, at, from);
+            s.sheets |= more.is_none();
+            Some((damage, restyled, Some(more?)))
+        });
+        let Some((mut damage, restyled, more)) = run else {
             s.sheets |= effects.is_some(); // these are not the frame's styles any more
             return None;
         };
-        if let Some(e) = &effects {
+        if effects.is_some() || more.is_some() {
             let known: std::collections::HashSet<_> = restyled.iter().map(|r| r.node).collect();
             damage.retain(|d| !known.contains(&d.0));
             changes.extend(restyled);
-            let was = starfish_style::apply_overrides(doc, author, tree, e, vp);
-            changes.extend(was.unwrap_or_default());
+            changes.extend(more.unwrap_or_default());
+            if let Some(e) = &effects {
+                let was = starfish_style::apply_overrides(doc, author, tree, e, vp);
+                changes.extend(was.unwrap_or_default());
+                self.overridden.set(!e.effects.is_empty());
+            }
             damage.extend(changes.damage(tree));
             damage.sort_by_key(|&(n, d)| (n.index(), std::cmp::Reverse(d)));
             damage.dedup_by_key(|d| d.0);
-            self.overridden.set(!e.effects.is_empty());
         } else {
             changes.extend(restyled);
         }
@@ -206,6 +223,29 @@ mod e103_tests {
         let stale = page.stale.borrow();
         let damage = stale.as_ref().unwrap().damage.as_ref().unwrap();
         assert_eq!(damage[..], [(b, starfish_style::RestyleDamage::Repaint)]);
+    }
+
+    /// E153-M6: a click changes nodes and what is pressed and has the focus.
+    #[test]
+    fn restyle_stale_answers_for_a_click() {
+        let html = "<style>.on + p { color: red } p:active, p:active b { color: lime }
+            p:focus { width: 90px }</style><div id=d>d</div><p id=p>x <b id=b>y</b></p>";
+        let mut page = load(html);
+        page.render(300.0, 0.0);
+        let (d, p, b) = (by_id(&page, "d"), by_id(&page, "p"), by_id(&page, "b"));
+        page.apply(&attr(d, "class", "on"));
+        page.apply(&attr(b, "title", "t"));
+        page.set_interaction(starfish_dom::Interaction {
+            active: Some(b),
+            focus: Some(p),
+            ..Default::default()
+        });
+        let vp = starfish_style::Viewport { prefs: page.prefs, ..starfish_style::Viewport::from_width(300.0) };
+        let styled = page.restyle_stale(300.0, 0.0, vp).expect("both are restyled");
+        assert_eq!(styled.first_difference(&page.styles(300.0, 0.0).0), None);
+        let stale = page.stale.borrow();
+        let damage: Vec<_> = stale.as_ref().unwrap().damage.iter().flatten().map(|d| d.0).collect();
+        assert_eq!(damage, [p, b]);
     }
 }
 

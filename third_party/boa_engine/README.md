@@ -19,6 +19,16 @@ workspace's `Cargo.toml`. The changes are marked `// starfish:`.
   the same moment (`builtins/symbol/mod.rs`, `get_or_create_symbol`), so the
   realms of a page could differ in theirs. Test: the same file.
 
+- `for…in` on a proxy goes on with the prototypes of its target
+  (`builtins/object/for_in_iterator.rs`). Test: the same file.
+
+- 10,000 calls deep, not 512, and 524,288 values on the stack of the VM, not 10,240
+  (`vm/runtime_limits.rs`). RxJS gave up in silence when Angular nested it. Test: the
+  same file.
+
+- `JsProxy::target` and `WeakJsObject` are new: for the lists of the DOM
+  (`crates/js/src/dom/live.rs`).
+
 - Modules (`module/source.rs`, E147-M1). Linking and evaluation called themselves
   for each import, so a long chain of modules overflowed the native stack: they
   keep a list now, and so does what waits for a top-level `await`. A cycle in
@@ -38,6 +48,10 @@ workspace's `Cargo.toml`. The changes are marked `// starfish:`.
   `loaded`, `set_loaded`; `Module::parse_with` and `Script::parse_with` take the
   host's data; `ModuleLoader::import_call` gets each `import()` first
   (`module/{mod,loader/mod}.rs`, `script.rs`, `vm/opcode/call/mod.rs`).
+
+- No realm was ever freed: the root shape, which all realms share, kept the prototypes
+  it was changed to, and each holds its realm. They are found by address
+  (`object/shape/shared_shape/forward_transition.rs`). Test: the same file.
 
 Speed (E150). The tests are in the same file:
 
@@ -72,6 +86,19 @@ Wrong results, found by comparing random programs with another engine (E150):
   not be caught; `split` and `replace` with the flag `v` cut surrogate pairs.
 - A panic when a collection dropped an iterator while its `Map` or `Set` was
   borrowed, and an endless loop of `for_each_native` over an empty entry.
+
+A page never ends the process, and can catch what goes wrong (E150-M9). The tests are in
+the same file:
+
+- "Too much recursion" is a `RangeError` a script can catch; it also comes of built-in
+  functions, prototypes, proxies and bound functions that lead to one another without end
+  (`vm::check_stack`).
+- A call that did not begin leaves nothing on the stack of the VM, nor does the
+  expression around it: `try { f(1, g()) } catch {}` in a loop filled it.
+- `eval` in a static field; a `var` named as a parameter beside default values; a `const`
+  that a `switch` skipped or that is assigned before it is there: a `ReferenceError`.
+- `/a\/b/.source` had the `\` twice; `split` with `/x|/u` cut characters; `intersection` and
+  `isDisjointFrom` with a set-like that empties the set.
 
 When Boa is updated: run that test without the patch, and drop this directory
 if it passes.

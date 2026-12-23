@@ -17,7 +17,7 @@ websocket = ["starfish-js?/websocket", "starfish-net/websocket"]
 idb = ["starfish-js?/idb"] # E106-M1
 webcrypto = ["starfish-js?/webcrypto"]
 intl = ["starfish-js?/intl"]
-web-fonts = []
+web-fonts = ["dep:brotli-decompressor", "dep:miniz_oxide", "starfish-net/brotli"]
 
 [dependencies]
 starfish-dom = { workspace = true }
@@ -31,6 +31,12 @@ starfish-js = { workspace = true, optional = true }
 tiny-skia = "0.11"
 fontdb = "0.23"
 rustybuzz = "0.20"
+# rustybuzz's own: without this feature a glyph of a variable font with more than 32
+# variations (Roboto Flex) is not drawn.
+ttf-parser = { version = "0.25", features = ["gvar-alloc"] }
+# E152-M1: WOFF2 and WOFF (what `image` and ureq use for zlib).
+brotli-decompressor = { version = "5", optional = true }
+miniz_oxide = { version = "0.8", optional = true, features = ["with-alloc"] }
 
 [dependencies.image]
 version = "0.25"

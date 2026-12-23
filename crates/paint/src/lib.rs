@@ -37,11 +37,15 @@ mod smil; // E100-M3
 mod svg_filter; // E100-M1
 mod svg_path;
 mod textsel; // E101-M3
+mod sane; // E152-M2
+mod web_font; // E152-M3
+#[cfg(feature = "web-fonts")]
+mod woff; // E152-M1
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use starfish_css::{FontSrc, Stylesheet};
+use starfish_css::Stylesheet;
 use starfish_dom::{char_to_utf16, utf16_to_char}; // E101-M3
 use starfish_layout::{in_inline, Map, Place}; // E148-M2
 use starfish_layout::{form_control_kind, input_display, layout, BoxKind, FontQuery, FormControl};
@@ -133,6 +137,7 @@ fn collect_author_sheets(
     let mut stack = vec![doc.root()];
     // DFS; children are pushed reversed so we visit them in document order.
     while let Some(id) = stack.pop() {
+        let from = sheets.len();
         match doc.tag_name(id) {
             Some("style") => {
                 let mut css = String::new();
@@ -168,12 +173,18 @@ fn collect_author_sheets(
                 let href = doc.get_attribute(id, "href").unwrap_or("");
                 let rewritten = doc.cssom().rewritten.get(&id).filter(|(s, _)| s == href);
                 if let Some((_, css)) = rewritten {
-                    sheets.push(starfish_css::parse_stylesheet(css)); // E108-M3
+                    let at = base.join(href).unwrap_or_else(|_| base.clone()); // E152-M1
+                    sheets.push(parse_sheet_at(css, &at)); // E108-M3
                 } else if let Some((sheet, url)) = load_link_sheet(doc, id, base, loader, csp) {
                     push_with_imports(&mut sheets, sheet, &url, imports, doc.encoding(), csp, 0);
                 }
             }
             _ => {}
+        }
+        // E151-M5: with those it imports.
+        if let Some(m) = doc.get_attribute(id, "media").filter(|_| sheets.len() > from) {
+            let sheets = sheets[from..].iter_mut();
+            sheets.for_each(|s| s.media = Some(starfish_css::parse_media_query(m)));
         }
         for c in doc.children(id).into_iter().rev() {
             stack.push(c);
@@ -359,8 +370,7 @@ fn rel_is_stylesheet(rel: Option<&str>) -> bool {
 
 /// E107-M1: push `sheet` after the sheets it `@import`s (fetched against
 /// `url`, the sheet's own URL, recursively). A failed fetch is skipped.
-/// shortcut: an import's media / layer / supports conditions are not kept and
-/// import cycles stop only at the depth cap; honour them when E107-M5 parses them.
+/// shortcut: import cycles stop only at the depth cap.
 /// E98-M2: imports without a charset decode with `encoding` (the document's).
 /// shortcut: the spec falls back to the importing sheet's encoding; pass it
 /// down if a legacy site mixes encodings across `@import`s.
@@ -374,8 +384,8 @@ fn push_with_imports(
     depth: usize,
 ) {
     if depth < 8 {
-        for href in &sheet.imports {
-            let Some(import_url) = url.join(href.trim()).ok() else {
+        for import in &sheet.imports {
+            let Some(import_url) = url.join(import.url.trim()).ok() else {
                 continue;
             };
             if !csp.allows_url("style-src", &import_url, None) {
@@ -385,8 +395,8 @@ fn push_with_imports(
             if let Some(res) = res.filter(|r| !r.blocked_by_nosniff(false)) {
                 let ct = res.content_type.as_deref();
                 let css = starfish_net::decode_subresource(&res.bytes, ct, encoding); // E98-M2
-                let imported = starfish_css::parse_stylesheet(&css);
                 let at = res.final_url.unwrap_or(import_url);
+                let imported = parse_sheet_at(&css, &at).imported(&sheet, import);
                 push_with_imports(sheets, imported, &at, loader, encoding, csp, depth + 1);
             }
         }
@@ -427,80 +437,34 @@ fn load_link_sheet(
     let fallback = doc.get_attribute(id, "charset").unwrap_or(doc.encoding());
     let css = starfish_net::decode_subresource(&res.bytes, res.content_type.as_deref(), fallback);
     let at = res.final_url.unwrap_or(url);
-    Some((starfish_css::parse_stylesheet(&css), at))
+    Some((parse_sheet_at(&css, &at), at))
 }
 
-/// The fonts of a document with these sheets.
-fn page_fonts(sheets: &[Stylesheet], base: &Url, loader: &dyn ResourceLoader) -> FontDb {
-    let mut fonts = FontDb::new();
-    // E6-M2: fetch + register @font-face faces BEFORE layout, so layout's
-    // measurer and paint both resolve them (measure == paint).
-    // E104-M5: without `web-fonts` a family falls back to the next one.
-    if cfg!(feature = "web-fonts") {
-        load_font_faces(sheets, base, loader, &mut fonts);
+/// E152-M1: the sheet `css`, of a file at `url`: what it names is found from there.
+fn parse_sheet_at(css: &str, url: &Url) -> Stylesheet {
+    let join = |to: &str| url.join(to).ok().map(String::from);
+    starfish_css::parse_stylesheet(&starfish_css::absolute_urls(css, join))
+}
+
+/// E152-M3: `fonts` has the `@font-face` rules of these sheets now. Their files are
+/// loaded when text needs them (`Page::load_fonts`).
+// E104-M5: without `web-fonts` a family falls back to the next one.
+fn set_font_faces(fonts: &FontDb, sheets: &[Stylesheet], base: &Url) {
+    if let Some(web) = starfish_layout::TextMeasurer::web_fonts(fonts) {
+        let join = |url: &str| base.join(url).ok().map(String::from);
+        web.set_rules(starfish_css::font_faces(sheets, join));
     }
-    fonts
 }
 
-/// E6-M2: load every captured `@font-face` and register it into `fonts`. For
-/// each rule, the `src` entries are tried in source order until one yields valid
-/// font bytes (fetched + parsed); the first that registers wins, the rest are
-/// not fetched. All failures are non-fatal (skip the entry/rule, no panic) — the
-/// family then falls back to normal fontdb matching.
-fn load_font_faces(
-    sheets: &[Stylesheet],
-    base: &Url,
-    loader: &dyn ResourceLoader,
-    fonts: &mut FontDb,
-) {
-    // E90-M7: fetch each rule's first fetchable source together up front.
-    let first_url = |src: &FontSrc| match src {
-        FontSrc::Url { url, format } if format_supported(format.as_deref()) => base.join(url).ok(),
-        _ => None,
+/// E152-M3: load the fonts text was measured without; whether there were any, and it
+/// has to be measured again.
+fn load_fonts(fonts: &FontDb, doc: &Document, base: &Url, loader: &dyn ResourceLoader) -> bool {
+    let Some(web) = starfish_layout::TextMeasurer::web_fonts(fonts).filter(|w| w.waits()) else {
+        return false;
     };
-    let faces = sheets.iter().flat_map(|s| &s.font_faces);
-    loader.prefetch(
-        &faces
-            .filter_map(|ff| ff.src.iter().find_map(first_url))
-            .collect::<Vec<_>>(),
-    );
-    for sheet in sheets {
-        for ff in &sheet.font_faces {
-            for src in &ff.src {
-                let bytes = match src {
-                    FontSrc::Url { url, format } => {
-                        if !format_supported(format.as_deref()) {
-                            continue; // skip woff/woff2/… ttf-parser can't read.
-                        }
-                        let Ok(u) = base.join(url) else { continue };
-                        let Ok(res) = loader.fetch(&u) else { continue };
-                        res.bytes
-                    }
-                    FontSrc::Local(name) => match fonts.system_face_bytes(name) {
-                        Some(b) => b,
-                        None => continue,
-                    },
-                };
-                if fonts.add_face_with(&ff.family, ff.weight, ff.style, &ff.descriptors, bytes) {
-                    break; // registered → stop trying this rule's sources.
-                }
-                // parse failed → fall through to the next src.
-            }
-        }
-    }
-}
-
-/// Whether a `format()` hint names a raw TTF/OTF ttf-parser can parse. `None` (no
-/// hint) ⇒ attempt it (`add_face` refuses what does not parse). WOFF/WOFF2/EOT/SVG are
-/// deferred and skipped early.
-fn format_supported(format: Option<&str>) -> bool {
-    match format {
-        None => true,
-        Some(f) => matches!(
-            f,
-            "truetype" | "opentype" | "truetype-collection" | "opentype-collection"
-        ),
-    }
+    let (client, csp) = (client_of(doc, base), Csp::of(doc.csp()));
+    web.load(&|urls| starfish_net::fetch::fonts(loader, &client, &csp, urls));
+    true
 }
 
 /// Pre-pass: decode every `<img src>` in the document into `images` so layout
@@ -931,26 +895,39 @@ fn activate_default(doc: &mut Document, node: NodeId) {
     }
 }
 
+fn takes_click(doc: &Document, n: NodeId) -> bool {
+    matches!(doc.tag_name(n), Some("label" | "input" | "button" | "select" | "textarea" | "a"))
+}
+
+/// E153-M3: the control of the `<label>` that `node` is in. The nearest interactive
+/// element takes a click: a link or a button inside a label is not its control.
+fn labeled(doc: &Document, node: NodeId) -> Option<NodeId> {
+    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
+    let label = up(node).find(|&n| takes_click(doc, n))?;
+    if doc.tag_name(label) != Some("label") {
+        return None;
+    }
+    let is_control =
+        |n: &NodeId| matches!(doc.tag_name(*n), Some("input" | "textarea" | "select" | "button"));
+    let control = match doc.get_attribute(label, "for") {
+        Some(id) => {
+            let root = up(label).find(|&n| doc.shadow_mode(n).is_some());
+            let mut tree = subtree(doc, root.unwrap_or(doc.root())).into_iter();
+            tree.find(|&n| doc.get_attribute(n, "id") == Some(id)).filter(is_control)
+        }
+        None => subtree(doc, label).into_iter().find(is_control),
+    }?;
+    doc.get_attribute(control, "disabled").is_none().then_some(control)
+}
+
 /// The enabled checkbox / radio a click on `node` acts on, after resolving the
 /// nearest interactive ancestor and a `<label>` to its control.
 fn activation_target(doc: &Document, node: NodeId) -> Option<NodeId> {
     let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
-    // The nearest interactive element takes the click: a link or a button
-    // inside a <label> does not toggle the label's control.
-    let mut target = up(node).find(|&n| {
-        let tag = doc.tag_name(n);
-        matches!(tag, Some("label" | "input" | "button" | "select" | "textarea" | "a"))
-    })?;
-    if doc.tag_name(target) == Some("label") {
-        target = match doc.get_attribute(target, "for") {
-            Some(id) => subtree(doc, doc.root())
-                .into_iter()
-                .find(|&n| doc.get_attribute(n, "id") == Some(id)),
-            None => subtree(doc, target).into_iter().find(|&n| {
-                matches!(doc.tag_name(n), Some("input" | "textarea" | "select" | "button"))
-            }),
-        }?;
-    }
+    let target = match labeled(doc, node) {
+        Some(control) => control,
+        None => up(node).find(|&n| takes_click(doc, n))?,
+    };
     choice_input(doc, target)?;
     doc.get_attribute(target, "disabled").is_none().then_some(target)
 }
@@ -980,14 +957,10 @@ fn text_value(doc: &Document, n: NodeId) -> Option<String> {
 /// The selection of text control `n` (value `value`), in chars: (start, end,
 /// the caret — the end that moves). E101-M3: it is the document's
 /// (`Document::text_selection`, which scripts see too), clamped to the
-/// value; a control without one has its caret at the end (E84-M2).
-// shortcut: such an untouched control reports `selectionStart` 0 to scripts
-// (HTML's initial value) while the host's caret shows at the end; store the
-// end on focus when a page reads the offset before any typing.
+/// value; a control without one has its caret at the start (HTML's initial value).
 pub(crate) fn sel_at(doc: &Document, n: NodeId, value: &str) -> (usize, usize, usize) {
     let Some(s) = doc.text_selection(n) else {
-        let len = value.chars().count();
-        return (len, len, len);
+        return (0, 0, 0);
     };
     let (a, b) = (utf16_to_char(value, s.start), utf16_to_char(value, s.end));
     (a, b, if s.backward == Some(true) { a } else { b })
@@ -1295,6 +1268,8 @@ pub struct Page<'a> {
     /// that `doc` is a copy of.
     remote: Option<std::rc::Rc<std::cell::RefCell<Document>>>,
     seen: u64,
+    /// E152-M3: `FontDb::changes` as the last frame had them.
+    fonts_seen: std::cell::Cell<u64>,
     /// E143-M9: such a frame's `FrameSnapshot::asker`.
     framed_as: Option<Asker>,
     /// E99-M5: the names of the child frames' nodes (`frames::Handles`).
@@ -1462,8 +1437,10 @@ impl<'a> Page<'a> {
         let xml = ext.is_some_and(|e| ["xht", "xhtml", "xml", "svg"].contains(&e.as_str()));
         let mut doc = if xml {
             starfish_html::parse_xml(html)
-        } else {
+        } else if cfg!(feature = "js") {
             starfish_html::parse(html)
+        } else {
+            starfish_html::parse_without_scripts(html) // E151-M13
         };
         doc.set_encoding(encoding); // E98-M2
         if let Some((parent, el)) = container {
@@ -1504,11 +1481,8 @@ impl<'a> Page<'a> {
         #[cfg(all(feature = "js", feature = "canvas"))] // E104-M5
         starfish_js::set_canvas_rasterizer(raster::rasterize_canvas); // E100-M5
         // E105-M3c: scripts measure text with the page's fonts.
-        let fonts = std::rc::Rc::new(page_fonts(
-            &pre_sheets,
-            base,
-            &guarded(&doc, base, loader, "font-src"),
-        ));
+        let fonts = std::rc::Rc::new(FontDb::new());
+        set_font_faces(&fonts, &pre_sheets, base);
         #[cfg(feature = "js")]
         starfish_js::set_text_measurer(fonts.clone());
         #[cfg(feature = "js")] // E108-M3: and see the sheets they add
@@ -1548,7 +1522,7 @@ impl<'a> Page<'a> {
                 Some(path.at(if len > 0.0 { d / len } else { 0.0 }).0)
             },
         });
-        let loaded = Some((fonts, pre_sheets.clone()));
+        let loaded = Some(fonts);
         let live_loader = live.clone(); // E99-M2
         #[cfg(not(feature = "js"))] // E104-M5: no script runs
         let (session, js) = {
@@ -1589,14 +1563,14 @@ impl<'a> Page<'a> {
 
     /// E99-M2: a page from a document whose scripts already ran (the tail of
     /// `load_with`; a frame the script side loaded starts here): its sheets
-    /// and fonts are collected, nothing is parsed or executed. `chain` is
-    /// (the URLs of the documents it is nested in, its own); `loaded` the
-    /// fonts of the sheets it had before its scripts ran, and these.
+    /// are collected, nothing is parsed or executed. `chain` is (the URLs of
+    /// the documents it is nested in, its own); `loaded` the fonts its scripts
+    /// measured with.
     #[allow(clippy::too_many_arguments)]
     fn from_document(
         doc: Document,
         pre_doc: Document,
-        loaded: Option<(std::rc::Rc<FontDb>, std::rc::Rc<Vec<Stylesheet>>)>,
+        loaded: Option<std::rc::Rc<FontDb>>,
         (ancestors, url): (&[Url], Url),
         base: Url,
         snapshots: Vec<starfish_js::FrameSnapshot>,
@@ -1609,16 +1583,8 @@ impl<'a> Page<'a> {
         // final render. For a no-script page this is an identical second walk.
         let author = collect_author_sheets(&doc, &base, loader);
         let sheet_sources = mutation::sheet_sources(&doc); // E103-M2
-        let faces = || author.iter().flat_map(|s| &s.font_faces);
-        let fonts = loaded
-            .filter(|(_, sheets)| sheets.iter().flat_map(|s| &s.font_faces).eq(faces()))
-            .map_or_else(
-                || {
-                    let loader = guarded(&doc, &base, loader, "font-src");
-                    std::rc::Rc::new(page_fonts(&author, &base, &loader))
-                },
-                |(f, _)| f,
-            );
+        let fonts = loaded.unwrap_or_else(|| std::rc::Rc::new(FontDb::new()));
+        set_font_faces(&fonts, &author, &base);
 
         let dynamic = uses_interaction_state(&author);
 
@@ -1653,6 +1619,7 @@ impl<'a> Page<'a> {
             live: None,
             remote: None,
             seen: 0,
+            fonts_seen: Default::default(),
             framed_as: None, // E143-M9
             handles: Default::default(),
             geometry: Default::default(), // E101-M2
@@ -1755,9 +1722,8 @@ impl<'a> Page<'a> {
 
     /// Refresh the render copy of the DOM (and the author sheets) from the
     /// live session document after it changed. No-op for a non-live page.
-    // shortcut: the render copy is re-cloned per mutating event (and
-    // @font-face faces are not re-collected); share the session's document
-    // when event-heavy pages lag.
+    // shortcut: the render copy is re-cloned per mutating event; share the
+    // session's document when event-heavy pages lag.
     fn sync(&mut self) {
         self.sync_noted(false)
     }
@@ -1796,6 +1762,12 @@ impl<'a> Page<'a> {
             self.note(changes); // E103-M1
         }
         lap(&mut clock, "sync: document copy");
+        // E152-M3: a script loaded fonts, or put others in.
+        if self.fonts.changes() != self.fonts_seen.get() {
+            if let Some(stale) = self.stale.get_mut() {
+                stale.sheets = true;
+            }
+        }
         // A handler may have injected a <style>/<link>. E103-M2: the sheets
         // (so the cascade's rule index, and the pre-script styles made with
         // them) are kept while what they were collected from is the same.
@@ -1807,6 +1779,7 @@ impl<'a> Page<'a> {
             }
             *self.from_styles.get_mut() = None; // E94-M5
             self.author = collect_author_sheets(&self.doc, &self.base, &*self.loader);
+            set_font_faces(&self.fonts, &self.author, &self.base); // E152-M3
             lap(&mut clock, "sync: author sheets");
             self.dynamic = uses_interaction_state(&self.author);
             lap(&mut clock, "sync: interaction-state scan");
@@ -1941,6 +1914,26 @@ impl<'a> Page<'a> {
         selection::position_at(self, page)
     }
 
+    /// E153-M9: the caret's place for a press on `over`, `at` being the text nearest to it: in
+    /// an editing host an empty block has one of its own.
+    pub fn caret_place(&self, over: NodeId, at: Option<Position>) -> Option<Position> {
+        if frames::peek_node(self, over, |_, n| Some(n)).is_some() {
+            return at;
+        }
+        let doc = &self.doc;
+        let inside = |p: Position| std::iter::successors(Some(p.node), |&n| doc.parent(n)).any(|n| n == over);
+        let holds = |n: NodeId| {
+            const NOT: [&str; 7] = ["br", "img", "hr", "input", "textarea", "select", "button"];
+            doc.tag_name(n).is_some_and(|t| !NOT.contains(&t))
+        };
+        if at.is_some_and(inside) || !holds(over) || starfish_dom::editing::editing_host(doc, over).is_none() {
+            return at;
+        }
+        let down = |&n: &NodeId| doc.first_child(n).filter(|&c| holds(c));
+        let node = std::iter::successors(Some(over), down).last()?;
+        Some(Position { node, offset: 0 })
+    }
+
     /// E101-M1: where a caret at `position` is painted: a thin page-space
     /// rect, from the last `render`'s layout. `None` when it is not rendered.
     pub fn position_rect(&self, position: Position) -> Option<Rect> {
@@ -1999,6 +1992,40 @@ impl<'a> Page<'a> {
             return found; // E99-M5
         }
         activation_target(&self.doc, node)
+    }
+
+    /// E153-M3: the enabled control a click on `node` goes on to, `node` being in its label.
+    pub fn labeled(&self, node: NodeId) -> Option<NodeId> {
+        if let Some(found) = frames::peek_node(self, node, |p, n| p.labeled(n)) {
+            return found;
+        }
+        labeled(&self.doc, node)
+    }
+
+    /// E153-M3: whether the last render shows `node`; what it does not cannot have the
+    /// focus (HTML's "focus fixup").
+    pub fn shows(&self, node: NodeId) -> bool {
+        if let Some(shows) = frames::peek(self, node, |p, n| Some(p.shows(n))) {
+            return shows.unwrap_or(true);
+        }
+        let (frame, stale) = (self.frame.borrow(), self.stale.borrow());
+        let last = frame.as_ref().or(stale.as_ref().map(|s| &s.frame));
+        last.is_none_or(|f| f.styled.rendered(&self.doc, node, false))
+    }
+
+    /// E153-M3: whether Space clicks `node`: a button, a checkbox, a radio, a summary.
+    pub fn takes_space(&self, node: NodeId) -> bool {
+        if let Some(takes) = frames::peek(self, node, |p, n| Some(p.takes_space(n))) {
+            return takes.unwrap_or(false);
+        }
+        const KINDS: [&str; 7] = ["button", "submit", "reset", "checkbox", "radio", "file", "color"];
+        let kind = self.doc.get_attribute(node, "type").unwrap_or("").to_ascii_lowercase();
+        let clicks = match self.doc.tag_name(node) {
+            Some("button" | "summary") => true,
+            Some("input") => KINDS.contains(&kind.as_str()),
+            _ => false,
+        };
+        clicks && self.doc.get_attribute(node, "disabled").is_none()
     }
 
     /// Whether `node` is an editable text control, and of which kind:
@@ -2094,9 +2121,7 @@ impl<'a> Page<'a> {
     // version when arrow keys lag on large live pages.
     fn put_sel(&mut self, node: NodeId, value: &str, anchor: usize, focus: usize) -> bool {
         let now = (anchor.min(focus), anchor.max(focus), focus);
-        // E108-M6: one not stored yet is 0 to scripts, though at the end here.
-        let stored = self.doc.text_selection(node).is_some();
-        (!stored || now != sel_at(&self.doc, node, value))
+        now != sel_at(&self.doc, node, value)
             && self.mutate(|doc| set_sel(doc, node, value, anchor, focus))
     }
 
@@ -2449,6 +2474,17 @@ impl<'a> Page<'a> {
         form_submission(&self.doc, &self.base, node, self.asker())
     }
 
+    /// E153-M9: whether a click on `node`, or `enter` typed in it, submits or resets a form.
+    pub fn submits(&self, node: NodeId, enter: bool) -> bool {
+        if let Some(submits) = frames::peek(self, node, |p, n| Some(p.submits(n, enter))) {
+            return submits.unwrap_or(false);
+        }
+        if self.doc.csp().is_some() && Csp::of(self.doc.csp()).sandboxed("allow-forms") {
+            return false;
+        }
+        starfish_layout::submits(&self.doc, node, enter)
+    }
+
     /// E99-M5: the user followed a link or submitted a form (`to`) at
     /// `node`. For an element of a frame that frame navigates — or, by the
     /// link's / form's `target`, the frame it is nested in; `_blank` goes
@@ -2494,8 +2530,9 @@ impl<'a> Page<'a> {
     /// `location` and `history.state` (`id` = the entry's state, `None` for
     /// an entry without one) and fire `popstate` (and `hashchange` when the
     /// fragment changed). Returns (unused, document changed) (E85).
-    pub fn traverse(&mut self, url: &Url, id: Option<u32>) -> (bool, bool) {
-        self.dispatch(|s| s.traverse(url, id))
+    /// E153-M4: `new`: the user followed a link to a fragment, which made the entry.
+    pub fn traverse(&mut self, url: &Url, id: Option<u32>, new: bool) -> (bool, bool) {
+        self.dispatch(|s| s.traverse(url, id, new))
     }
 
     /// The URL a form submission triggered at `node` loads: `node` is a submit
@@ -2868,6 +2905,11 @@ impl<'a> Page<'a> {
         f(&self.doc, &styled)
     }
 
+    /// E152-M3: see the function.
+    fn load_fonts(&self) -> bool {
+        load_fonts(&self.fonts, &self.doc, &self.base, &*self.loader)
+    }
+
     /// The render viewport and the styled tree for it, with animations and
     /// transitions sampled at `at_seconds`.
     fn styles(&self, viewport_width: f32, at_seconds: f32) -> (StyledTree, Viewport) {
@@ -2893,7 +2935,10 @@ impl<'a> Page<'a> {
             Some((k, tree)) if own && *k == key => tree.clone(),
             _ => {
                 drop(kept);
-                let tree = style_tree_vp(doc, author, vp);
+                let mut tree = style_tree_vp(doc, author, vp);
+                if self.load_fonts() {
+                    tree = style_tree_vp(doc, author, vp); // E152-M3: `ch` is another length
+                }
                 let animated = own && (!tree.is_static() || self.overridden.get());
                 *self.base_styles.borrow_mut() = animated.then(|| (key, tree.clone()));
                 tree
@@ -3130,8 +3175,16 @@ impl<'a> Page<'a> {
             .map(|(_, styles)| starfish_layout::LayoutDamage { nodes: &nodes, styles });
         let prev = prev.map(selection::Geometry::into_root);
         let measurer = FontMeasurer(fonts);
+        if prev.is_none() {
+            starfish_layout::want_fonts(doc, &styled, fonts); // E152-M3
+            self.load_fonts();
+        }
         let mut root =
             starfish_layout::relayout(prev, damage, doc, &styled, viewport_width, &measurer, &images);
+        // E152-M3: with the fonts its text needs, and then what these do not have.
+        while self.load_fonts() {
+            root = layout(doc, &styled, viewport_width, &measurer, &images);
+        }
 
         // E25-M1 container queries: if the first layout produced any query
         // containers, re-style against their measured content-box sizes (so
@@ -3154,7 +3207,12 @@ impl<'a> Page<'a> {
             }
             self.apply_overrides(&mut styled, at_seconds, vp); // E100-M1
             decode_images(doc, &styled, vp, &mut images);
-            root = layout(doc, &styled, viewport_width, &FontMeasurer(fonts), &images);
+            loop {
+                root = layout(doc, &styled, viewport_width, &FontMeasurer(fonts), &images);
+                if !self.load_fonts() {
+                    break;
+                }
+            }
         }
         root
         }; // E103-M5: the end of the layout a paint-only frame skips
@@ -3266,9 +3324,14 @@ impl<'a> Page<'a> {
         info.caret = info.caret.or(selected.caret);
         // E108-M8: on a page shown whole, an image fixed to the window covers it.
         let view = Rect { height: view.height.min(canvas_size.1), ..view };
-        let (mut cmds, attached) = background::in_window(view, || {
-            selected.paint(|| build_display_list(&root, &styled, fonts, &images, doc, canvas_size))
-        });
+        // E152-M3: what is not in the layout (the text of an SVG) may need a font, too.
+        let list = || loop {
+            let list = build_display_list(&root, &styled, fonts, &images, doc, canvas_size);
+            if !self.load_fonts() {
+                break list;
+            }
+        };
+        let (mut cmds, attached) = background::in_window(view, || selected.paint(list));
         let follows = follows || attached;
         shift::bake_transforms(&mut cmds);
         self.geometry.replace(Some(selected.keep(root)));
@@ -3298,7 +3361,12 @@ impl<'a> Page<'a> {
                 let dirty = dirty.start.max(rows.start)..dirty.end.min(rows.end);
                 if dirty.start < dirty.end {
                     let (w, h, rows) = (width, height, dirty.clone());
-                    let part = rasterize_rows_on(canvas, &cmds, w, h, rows, fonts, &images);
+                    let draw =
+                        || rasterize_rows_on(canvas, &cmds, w, h, rows.clone(), fonts, &images);
+                    let mut part = draw();
+                    while self.load_fonts() {
+                        part = draw(); // E152-M3: the text of a canvas
+                    }
                     let at = |row: u32| row as usize * width as usize * 4;
                     let bytes = at(dirty.start)..at(dirty.end);
                     have.data_mut()[bytes.clone()].copy_from_slice(&part.data()[bytes]);
@@ -3307,8 +3375,13 @@ impl<'a> Page<'a> {
                 None
             }
             _ => {
-                let rows = rows.clone();
-                Some(rasterize_rows_on(canvas, &cmds, width, height, rows, fonts, &images))
+                let (w, h) = (width, height);
+                let draw = |rows| rasterize_rows_on(canvas, &cmds, w, h, rows, fonts, &images);
+                let mut drawn = draw(rows.clone());
+                while self.load_fonts() {
+                    drawn = draw(rows.clone()); // E152-M3: the text of a canvas
+                }
+                Some(drawn)
             }
         };
         lap(&mut clock, "raster");
@@ -3316,6 +3389,7 @@ impl<'a> Page<'a> {
         if clock.is_some() && reused != Default::default() {
             eprintln!("[frame] {reused:?}");
         }
+        self.fonts_seen.set(self.fonts.changes()); // E152-M3
         self.list.replace(Some((cmds, width, height)));
         self.images.replace(images.into_cache());
         self.kept.replace(paint_only::Kept {
@@ -4162,6 +4236,34 @@ mod tests {
         );
     }
 
+    /// E152-M5: a box of any height with a border and a gradient: only what is seen of the
+    /// gradient takes memory, and it is where it would be.
+    #[test]
+    fn gradients_in_giant_boxes() {
+        let at = |css: &str| {
+            let html = format!("<style>body {{ margin: 0 }} div {{ {css} }}</style><div></div>");
+            let base = Url::parse("http://page.test/").unwrap();
+            let page = Page::load(&html, &base, 40.0, &LocalLoader, MediaPrefs::default());
+            let (pm, _) = page.render_rows(40.0, 0.0, Some(0..60));
+            let at = [5, 15, 25, 35].map(|y| pm.pixel(20, y).unwrap());
+            at.map(|p| (p.red(), p.green(), p.blue()))
+        };
+        let (red, blue) = ((255, 0, 0), (0, 0, 255));
+        for more in ["", "border-radius: 9px;", "background-repeat: no-repeat;"] {
+            let image = "linear-gradient(red 10px, blue 0)";
+            let css = format!("height: 1000000px; border: 1px solid; background: {image}; {more}");
+            assert_eq!(at(&css), [red, blue, blue, blue], "{more}");
+            let css = css.replace("1000000px", "160000000px").replace("blue 0", "red");
+            assert_eq!(at(&css), [red; 4], "{more}");
+        }
+        let end = "height: 80px; background: linear-gradient(to top, red 10px, blue 0) \
+                   0 -999980px / 100% 1000000px";
+        assert_eq!(at(end), [blue, red, blue, blue]);
+        let round = "conic-gradient(red, red)";
+        let border = format!("border: 5px solid; border-image: {round} 5 fill");
+        assert_eq!(at(&format!("height: 160000000px; {border}")), [red; 4]);
+    }
+
     /// E149-M5: the canvas is of the scheme of the root, also that of a frame when the
     /// element it is in has the other one.
     #[test]
@@ -4364,6 +4466,22 @@ mod tests {
             has_color(&pm, |r, g, b| b > 120 && r < 80 && g < 80),
             "expected blue text"
         );
+    }
+
+    /// E151-M5: a sheet applies when the `media` of its element matches.
+    #[test]
+    fn a_sheet_for_print_does_not_apply() {
+        let green = |media: &str| {
+            let html = format!(
+                "<style>p{{background:lime}}</style>\
+                 <link rel='stylesheet' media='{media}' href='data:text/css,p{{background:red}}'>\
+                 <style media='{media}'>p{{background:red}}</style><p>hi</p>"
+            );
+            let pm = render_document(&html, &data_base(), 200.0, &RouterLoader::new());
+            px(&pm, 100, 20) == (0, 255, 0, 255)
+        };
+        assert!(green("print") && green("screen and (max-width: 100px)"));
+        assert!(!green("") && !green("all") && !green("(max-width: 300px)"));
     }
 
     #[test]
@@ -5277,17 +5395,20 @@ mod tests {
     const WEBFONT_BOLD_TTF: &[u8] = include_bytes!("../assets/LiberationSerif-Bold.ttf");
 
     /// The content width of the first TextRun matching `t`, laid out over the
-    /// full E6-M2 pipeline (collect sheets → vendored FontDb → load_font_faces →
-    /// layout) so @font-face faces drive measurement.
+    /// full E6-M2 pipeline (collect sheets → vendored FontDb → layout with the fonts
+    /// it asks for) so @font-face faces drive measurement.
     fn webfont_run_width(html: &str, base: &Url, loader: &dyn ResourceLoader, t: &str) -> f32 {
         use starfish_layout::BoxKind;
         let doc = starfish_html::parse(html);
         let author = collect_author_sheets(&doc, base, loader);
         let styled = starfish_style::style_tree(&doc, &author);
-        let mut fonts = FontDb::vendored_only();
-        load_font_faces(&author, base, loader, &mut fonts);
+        let fonts = FontDb::vendored_only();
+        set_font_faces(&fonts, &author, base);
         let images = ImageStore::new(base.clone(), loader);
-        let root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
+        let mut root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
+        while load_fonts(&fonts, &doc, base, loader) {
+            root = layout(&doc, &styled, 800.0, &FontMeasurer(&fonts), &images);
+        }
         fn find(b: &LayoutBox, t: &str) -> Option<f32> {
             if b.kind() == BoxKind::TextRun && b.text() == Some(t) {
                 return Some(b.dimensions().content.width);
@@ -5307,10 +5428,13 @@ mod tests {
         let doc = starfish_html::parse(html);
         let author = collect_author_sheets(&doc, base, loader);
         let styled = starfish_style::style_tree(&doc, &author);
-        let mut fonts = FontDb::vendored_only();
-        load_font_faces(&author, base, loader, &mut fonts);
+        let fonts = FontDb::vendored_only();
+        set_font_faces(&fonts, &author, base);
         let images = ImageStore::new(base.clone(), loader);
-        let root = layout(&doc, &styled, 440.0, &FontMeasurer(&fonts), &images);
+        let mut root = layout(&doc, &styled, 440.0, &FontMeasurer(&fonts), &images);
+        while load_fonts(&fonts, &doc, base, loader) {
+            root = layout(&doc, &styled, 440.0, &FontMeasurer(&fonts), &images);
+        }
         let h = clamp_dimension(root.dimensions().margin_box().height);
         paint(&root, &styled, &fonts, &images, &doc, 440, h)
     }
@@ -5322,6 +5446,7 @@ mod tests {
         STANDARD.encode(bytes)
     }
 
+    #[cfg(feature = "web-fonts")] // E104-M5
     #[test]
     fn font_face_file_url_drives_layout() {
         // @font-face served as a file:// ttf; the <p> using it measures with the
@@ -5351,6 +5476,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "web-fonts")] // E104-M5
     #[test]
     fn font_face_data_url_loads() {
         // @font-face via a base64 data: URL ttf, rendered through RouterLoader.
@@ -5422,13 +5548,12 @@ mod tests {
 
     #[test]
     fn font_face_unsupported_format_skipped() {
-        // A woff2-only src is skipped (ttf-parser can't read it) → family falls back;
-        // no panic.
+        // A src of a format we do not read is skipped → family falls back; no panic.
         let dir = e3_dir();
-        std::fs::write(dir.join("x.woff2"), WEBFONT_TTF).unwrap(); // bytes irrelevant
+        std::fs::write(dir.join("x.svg"), WEBFONT_TTF).unwrap(); // bytes irrelevant
         let base = base_in(&dir);
         let html = "<html><head><style>\
-            @font-face{font-family:\"MyFont\";src:url(\"x.woff2\") format(\"woff2\")} \
+            @font-face{font-family:\"MyFont\";src:url(\"x.svg\") format(\"svg\")} \
             body{margin:0} p{margin:0;font-family:MyFont,sans-serif;font-size:20px}\
             </style></head><body><p>Reading</p></body></html>";
         let with = webfont_run_width(html, &base, &LocalLoader, "Reading");
@@ -5436,7 +5561,7 @@ mod tests {
             body{margin:0} p{margin:0;font-family:sans-serif;font-size:20px}\
             </style></head><body><p>Reading</p></body></html>";
         let fallback = webfont_run_width(sans, &base, &LocalLoader, "Reading");
-        assert_eq!(with, fallback, "woff2 src skipped → sans-serif fallback");
+        assert_eq!(with, fallback, "svg src skipped → sans-serif fallback");
     }
 
     #[test]
@@ -7128,6 +7253,10 @@ mod tests {
         let id = |p: &Page, s| p.fragment_target(s).unwrap();
         let (before, _) = page.render(200.0, 0.0);
         // Newlines never enter an <input>; a <textarea> keeps them (not `\r`).
+        // (The caret is at the start until something moves it.)
+        for s in ["i", "t", "m"] {
+            page.move_caret(id(&page, s), CaretMove::End);
+        }
         assert!(page.insert_text(id(&page, "i"), "b\r\nc"));
         assert_eq!(value(&page, "i"), "abc");
         assert_ne!(before.data(), page.render(200.0, 0.0).0.data());
@@ -7148,6 +7277,7 @@ mod tests {
 
         let base = Url::parse("http://example.com/").unwrap();
         let mut dead = Page::load(html, &base, 200.0, &LocalLoader, MediaPrefs::default());
+        dead.move_caret(id(&dead, "i"), CaretMove::End);
         assert!(dead.insert_text(id(&dead, "i"), "bc"));
         assert_eq!(value(&dead, "i"), "abc");
     }
@@ -7158,6 +7288,8 @@ mod tests {
             "<html><body><input id='i' value='a한'><textarea id='t'>xy</textarea></body></html>",
         );
         let (i, t) = (page.fragment_target("i").unwrap(), page.fragment_target("t").unwrap());
+        assert!(!page.delete_backward(i), "the caret is at the start");
+        assert!(page.move_caret(i, CaretMove::End) && page.move_caret(t, CaretMove::End));
         assert!(page.delete_backward(i));
         assert_eq!(value(&page, "i"), "a");
         assert!(page.delete_backward(i));
@@ -7388,6 +7520,7 @@ mod tests {
     fn caret_x_after(body: &str, text: &str) -> f32 {
         let mut page = load_e82(body);
         let i = page.fragment_target("i").unwrap();
+        page.move_caret(i, CaretMove::End);
         page.insert_text(i, text);
         caret_of(&mut page, "i").0.unwrap().x
     }
@@ -7568,7 +7701,7 @@ mod tests {
     fn caret_offset_counts_chars_and_mask_glyphs() {
         let mut page = load_e82("<input id='i' value='한글a'><input id='p' type='password'>");
         let (i, p) = (page.fragment_target("i").unwrap(), page.fragment_target("p").unwrap());
-        assert!(page.move_caret(i, CaretMove::Left) && page.move_caret(i, CaretMove::Left));
+        assert!(page.move_caret(i, CaretMove::Right));
         assert!(page.insert_text(i, "b"));
         assert_eq!(value(&page, "i"), "한b글a");
         assert!(page.delete_forward(i) && page.delete_backward(i) && page.delete_backward(i));
@@ -7588,6 +7721,7 @@ mod tests {
     fn caret_offset_past_a_shortened_value_is_the_end() {
         let mut page = load_e82("<input id='i' value='abcdefg'>");
         let i = page.fragment_target("i").unwrap();
+        assert!(page.move_caret(i, CaretMove::End));
         assert!(page.move_caret(i, CaretMove::Left) && page.move_caret(i, CaretMove::Left));
         assert_eq!(page.doc.text_selection(i).map(|s| s.end), Some(5)); // E101-M3
         assert!(page.mutate(|doc| doc.set_attribute(i, "value", "ab")));
@@ -7673,7 +7807,8 @@ mod tests {
     fn caret_offset_belongs_to_one_control() {
         let mut page = load_e82("<input id='a' value='abc'><input id='b' value='xyz'>");
         let (a, b) = (page.fragment_target("a").unwrap(), page.fragment_target("b").unwrap());
-        assert!(page.move_caret(a, CaretMove::Home));
+        assert!(!page.move_caret(a, CaretMove::Home), "it is there");
+        assert!(page.move_caret(b, CaretMove::End));
         let end = caret_x_after("<input id='a' value='abc'><input id='i' value='xyz'>", "");
         assert_eq!(cx(&mut page, "b"), end);
         assert!(page.insert_text(b, "!"));
@@ -7690,7 +7825,7 @@ mod tests {
         let i = page.fragment_target("i").unwrap();
         let (idle, _) = page.render(200.0, 0.0);
         caret_of(&mut page, "i");
-        assert!(page.move_caret(i, CaretMove::Left) && page.place_caret(i, (0.0, 0.0)));
+        assert!(page.move_caret(i, CaretMove::Right) && page.place_caret(i, (0.0, 0.0)));
         assert_eq!(idle.data(), page.render(200.0, 0.0).0.data());
     }
 }
@@ -7728,13 +7863,14 @@ mod e90_tests {
         let html = r#"<link rel=stylesheet href="s.css"><script src="x.js"></script>
             <script type=module src="m.js"></script>
             <style>@font-face { font-family: f; src: url(f.woff2) format("woff2"),
-              url(f.ttf) format("truetype") }</style>
+              url(f.ttf) format("truetype") } p { font-family: f }</style><p>x</p>
             <img src="i.png"><div style="background-image:url(bg.png);height:5px"></div>"#;
         let log = Log::default();
         Page::load(html, &doc_url(), 200.0, &log, MediaPrefs::default()).render(200.0, 0.0);
         let log = log.0.into_inner();
         let d = "http://site.test/dir";
         assert_eq!(log[0], format!("prefetch {d}/s.css {d}/x.js {d}/i.png"));
+        assert!(log.contains(&format!("prefetch {d}/f.woff2")), "{log:#?}");
         assert!(log.contains(&format!("prefetch {d}/f.ttf")), "{log:#?}");
         let bg = log
             .iter()
@@ -7951,10 +8087,10 @@ mod e92_tests {
         });
         let (_, focused, ran) = frame(&page, &mut last);
         assert!(ran && focused.caret.is_some());
-        assert!(page.move_caret(i, CaretMove::Left));
+        assert!(page.move_caret(i, CaretMove::Right));
         let (_, moved, ran) = frame(&page, &mut last);
         assert!(ran, "caret moved");
-        assert!(moved.caret.unwrap().x < focused.caret.unwrap().x);
+        assert!(moved.caret.unwrap().x > focused.caret.unwrap().x);
         assert!(page.insert_text(i, "X"));
         assert!(frame(&page, &mut last).2, "value changed");
         assert!(!frame(&page, &mut last).2);
@@ -8203,7 +8339,13 @@ mod e107_tests {
         let url = file_url_from_path(&dir.join("css/main.css")).unwrap();
         let sheet_with = |css: &str, imports: &[&str]| {
             let mut s = starfish_css::parse_stylesheet(css);
-            s.imports = imports.iter().map(|s| s.to_string()).collect();
+            let import = |url: &&str| starfish_css::Import {
+                url: url.to_string(),
+                gates: Vec::new(),
+                layer: None,
+                layers: 0,
+            };
+            s.imports = imports.iter().map(import).collect();
             s
         };
         let mut sheets = Vec::new();

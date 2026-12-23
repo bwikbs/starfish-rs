@@ -9,6 +9,24 @@
   const methods = (proto, obj) => {
     for (const k of Object.keys(obj)) define(proto, k, { value: obj[k], writable: true, enumerable: true, configurable: true });
   };
+  // E153-M2: a page puts properties of its own on elements (React `value` and `checked` on
+  // each control) and prototypes: what these shims do for the browser goes by the first ones.
+  const { matches, closest, querySelectorAll, querySelector } = g.Element.prototype;
+  const { getRootNode, contains } = g.Node.prototype;
+  const { addEventListener } = g.EventTarget.prototype;
+  const { getElementById } = g.Document.prototype;
+  const first = (iface, k) => Object.getOwnPropertyDescriptor(g[iface].prototype, k);
+  const getter = (iface, k) => { const { get } = first(iface, k); return (e) => get.call(e); };
+  const setter = (iface, k) => { const { set } = first(iface, k); return (e, v) => { set.call(e, v); }; };
+  const parentNode = getter('Node', 'parentNode'), connected = getter('Node', 'isConnected');
+  const nodeType = getter('Node', 'nodeType'), localName = getter('Element', 'localName');
+  const hostOf = getter('ShadowRoot', 'host'), hrefOf = getter('HTMLAnchorElement', 'href');
+  // (One function for all interfaces that have it, but `<select>` and `<textarea>`.)
+  const typeOf = getter('HTMLInputElement', 'type');
+  const valueOf = getter('HTMLInputElement', 'value'), setValue = setter('HTMLInputElement', 'value');
+  const checked = getter('HTMLInputElement', 'checked');
+  const setChecked = setter('HTMLInputElement', 'checked');
+  const attr = (e, k) => getAttribute.call(e, k);
 
   // --- DOMTokenList (DOM §7.1) ---
   const OF = Symbol('element'), ATTR = Symbol('attribute');
@@ -297,8 +315,8 @@
       const settled = () => (this.naturalWidth || (this.complete && this.currentSrc && this.naturalHeight) ? Promise.resolve() : Promise.reject(broken()));
       if (this.complete) return settled();
       return new Promise((ok, no) => {
-        this.addEventListener('load', () => ok(), { once: true });
-        this.addEventListener('error', () => no(broken()), { once: true });
+        addEventListener.call(this, 'load', () => ok(), { once: true });
+        addEventListener.call(this, 'error', () => no(broken()), { once: true });
       });
     },
   });
@@ -306,37 +324,76 @@
   // --- Live collections (DOM §4.2.10) ---
   const index = (k) =>
     (typeof k === 'string' && String(k >>> 0) === k && k !== '4294967295' ? k >>> 0 : -1);
-  const nameOf = (list, k) => (k === '' ? null : list.find((e) => e.id === k || getAttribute.call(e, 'name') === k) || null);
-  const lists = new WeakMap();
-  const items = (c) => lists.get(c)();
-  methods(g.HTMLCollection.prototype, {
-    item(i) { return items(this)[i >>> 0] || null; },
-    namedItem(k) { return nameOf(items(this), String(k)); },
-  });
-  accessor(g.HTMLCollection.prototype, 'length', function () { return items(this).length; });
-  define(g.HTMLCollection.prototype, Symbol.iterator, { value: function () { return items(this)[Symbol.iterator](); }, writable: true, configurable: true });
-  // `list()` gives the elements now.
-  const collection = (list, iface) => {
-    const byName = !/NodeList$/.test(iface); // E143-M1: a NodeList has no names
-    const get = (t, k) => {
-      const i = index(k);
-      if (i >= 0) return list()[i];
-      return byName && typeof k === 'string' && !(k in t) ? nameOf(list(), k)
-        || undefined : undefined;
-    };
-    const c = new Proxy(Object.create(g[iface || 'HTMLCollection'].prototype), {
-      get(t, k, r) { const e = get(t, k); return e === undefined ? Reflect.get(t, k, r) : e; },
-      has(t, k) { return get(t, k) !== undefined || k in t; },
-      ownKeys(t) { return [...list().keys()].map(String).concat(Reflect.ownKeys(t)); },
-      getOwnPropertyDescriptor(t, k) {
-        const e = get(t, k);
-        return e === undefined ? Reflect.getOwnPropertyDescriptor(t, k) : { value: e, enumerable: index(k) >= 0, configurable: true, writable: false };
-      },
-      set(t, k, v, r) { return index(k) < 0 && Reflect.set(t, k, v, r); },
-    });
-    lists.set(c, list);
+  // E146-M8: a list is a proxy the engine makes (`live.rs`), whose handler this is.
+  // `SETTERS`: by target, what an index is set with, if it can be.
+  // E153-M1: it has no prototype and calls no function a page can replace.
+  const SETTERS = new WeakMap(), { items } = native;
+  const { ownKeys, get, set: put, defineProperty: redefine, deleteProperty,
+    getOwnPropertyDescriptor: described } = Reflect;
+  const named = (t, k) => (typeof k === 'string' ? native.namedItem(t, k) : undefined);
+  native.lists({
+    __proto__: null,
+    get: native.listGet,
+    has: native.listHas,
+    ownKeys(t) {
+      const keys = native.listKeys(t);
+      for (const k of ownKeys(t)) if (!keys.includes(k)) keys.push(k);
+      return keys;
+    },
+    getOwnPropertyDescriptor(t, k) {
+      const i = index(k), own = i < 0 ? described(t, k) : undefined;
+      if (own) return own;
+      const value = i >= 0 ? native.item(t, i) : k in t ? undefined : named(t, k);
+      const writable = SETTERS.has(t) && i >= 0;
+      return value ? { value, enumerable: i >= 0, configurable: true, writable } : undefined;
+    },
+    set(t, k, v, r) {
+      if (index(k) < 0) return put(t, k, v, r);
+      const set = SETTERS.get(t);
+      if (set) set(index(k), v);
+      return !!set;
+    },
+    defineProperty(t, k, d) {
+      if (index(k) >= 0) {
+        const set = SETTERS.get(t);
+        if (set && 'value' in d) set(index(k), d.value);
+        return !!set && 'value' in d;
+      }
+      if (!(k in t) && named(t, k)) return false;
+      native.listWritten(t);
+      return redefine(t, k, d);
+    },
+    deleteProperty(t, k) {
+      if (index(k) >= 0) return index(k) >= native.listLength(t);
+      return (k in t || !named(t, k)) && deleteProperty(t, k);
+    },
+    preventExtensions() { return false; },
+  }, get);
+  // A live list of what `list()` gives: the same array while it is the same.
+  // `set(i, v)`: its indexed setter; `byName(k)`: see `list` in `live.rs`.
+  const collection = (list, iface, set, byName) => {
+    const c = native.list(list, iface || 'HTMLCollection', byName);
+    if (set) SETTERS.set(native.listTarget(c), set);
     return c;
   };
+  const need = (args, v) => {
+    if (!args.length) throw new TypeError('1 argument required, but only 0 present.');
+    return v;
+  };
+  methods(g.HTMLCollection.prototype, {
+    item(i) { return need(arguments, native.item(this, i)); },
+    namedItem(k) { return need(arguments, native.namedItem(this, String(k)) || null); },
+  });
+  const ARRAY = g.Array.prototype;
+  for (const P of [g.HTMLCollection.prototype, g.NodeList.prototype]) {
+    accessor(P, 'length', function () { return native.listLength(this); });
+    define(P, Symbol.iterator, { value: ARRAY.values, writable: true, configurable: true });
+  }
+  // E143-M1: NodeList (DOM §4.2.10.1).
+  const { entries, keys, values, forEach } = ARRAY;
+  methods(g.NodeList.prototype, {
+    item: g.HTMLCollection.prototype.item, entries, keys, values, forEach,
+  });
   // Window named properties (HTML §7.2.2.3): an unresolved global names the
   // elements with that id, or the `embed`, `form`, `img` and `object`s of that
   // name, below `window`'s own properties. (Frames: `frames.js`.)
@@ -360,17 +417,6 @@
     defineProperty() { return false; },
     deleteProperty(t, k) { return Reflect.has(t, k) || namedObject(k) === undefined; },
   }));
-  // E143-M1: NodeList (DOM §4.2.10.1).
-  methods(g.NodeList.prototype, {
-    item(i) { return items(this)[i >>> 0] || null; },
-    entries() { return items(this).entries(); },
-    keys() { return items(this).keys(); },
-    values() { return items(this).values(); },
-    forEach(f, self) { items(this).forEach((e, i) => f.call(self, e, i, this)); },
-  });
-  accessor(g.NodeList.prototype, 'length', function () { return items(this).length; });
-  define(g.NodeList.prototype, Symbol.iterator,
-    { value: g.NodeList.prototype.values, writable: true, configurable: true });
   // `read()`, run again only when the document of `root` has changed since.
   // E146-M2: `version`: a number that changes when what it reads may.
   const cached = (root, read, version = () => native.version(root)) => {
@@ -387,13 +433,17 @@
     accessor(g[iface].prototype, name, function () {
       // E146-M4: read again only when the document has changed.
       if (!this[own]) {
-        define(this, own, { value: collection(cached(this, () => list(this)), kind) });
+        // (A name may stand for several controls of a form.)
+        const byName = kind === 'HTMLFormControlsCollection'
+          ? (k) => controls(this, () => items(this[own]), k) : undefined;
+        const value = collection(cached(this, () => list(this)), kind, undefined, byName);
+        define(this, own, { value });
       }
       return this[own];
     });
   };
   const { kids } = native; // E146-M4
-  const within = (e, sel) => [...e.querySelectorAll(sel)];
+  const within = (e, sel) => items(querySelectorAll.call(e, sel));
   // --- Web Storage (HTML §12.2), E124-M1 ---
   {
     const KEY = Symbol.for('starfish.storage');
@@ -407,6 +457,15 @@
     // The stores of an origin, shared by the same-origin windows of the page
     // (kept on the top window), and those windows, for `storage` events.
     let entry = null;
+    // A frame navigated away or removed: its old window hears nothing more.
+    const shown = (w) => {
+      try {
+        const el = w.frameElement;
+        return !el || el.contentWindow === w;
+      } catch (err) {
+        return false;
+      }
+    };
     const shared = () => {
       if (entry) return entry;
       let reg = null;
@@ -419,6 +478,7 @@
       const origin = g.location.origin;
       if (!reg.has(origin)) reg.set(origin, { localStorage: native.localStorage, sessionStorage: native.sessionStorage, windows: [] });
       entry = reg.get(origin);
+      entry.windows = entry.windows.filter(shown); // E145-M10: nor is it kept
       entry.windows.push(g);
       return entry;
     };
@@ -449,15 +509,7 @@
     const announce = (name, key, oldValue, newValue) => {
       const url = g.location.href;
       const e = shared();
-      // A frame navigated away: its old window hears nothing more.
-      e.windows = e.windows.filter((w) => {
-        try {
-          const el = w.frameElement;
-          return !el || el.contentWindow === w;
-        } catch (err) {
-          return false;
-        }
-      });
+      e.windows = e.windows.filter(shown);
       for (const w of e.windows) {
         if (w === g) continue;
         g.setTimeout(() => {
@@ -745,15 +797,15 @@
   const LISTED = 'button,fieldset,input,object,output,select,textarea';
   const owner = (e) => {
     const id = getAttribute.call(e, 'form');
-    if (id === null || !e.isConnected) return e.parentNode && e.parentNode.closest ? e.parentNode.closest('form') : null;
-    const f = id && e.getRootNode().getElementById ? e.getRootNode().getElementById(id) : null;
-    return f && f.localName === 'form' ? f : null;
+    if (id === null || !connected(e)) return closest.call(e, 'form');
+    const f = id ? getElementById.call(getRootNode.call(e), id) : null;
+    return f && localName(f) === 'form' ? f : null;
   };
   const formOwner = { HTMLButtonElement: 0, HTMLFieldSetElement: 0, HTMLInputElement: 0, HTMLObjectElement: 0, HTMLOutputElement: 0, HTMLSelectElement: 0, HTMLTextAreaElement: 0 };
   for (const k of Object.keys(formOwner)) accessor(g[k].prototype, 'form', function () { return owner(this); });
   accessor(g.HTMLOptionElement.prototype, 'form', function () { const s = this.closest('select'); return s ? owner(s) : null; });
   accessor(g.HTMLLegendElement.prototype, 'form', function () { const f = this.parentNode; return f && f.localName === 'fieldset' ? owner(f) : null; });
-  live('HTMLFormElement', 'elements', (f) => within(f.getRootNode(), LISTED).filter((e) => owner(e) === f && e.type !== 'image'), 'HTMLFormControlsCollection');
+  live('HTMLFormElement', 'elements', (f) => within(getRootNode.call(f), LISTED).filter((e) => owner(e) === f && !(localName(e) === 'input' && typeOf(e) === 'image')), 'HTMLFormControlsCollection');
   live('HTMLFieldSetElement', 'elements', (f) => within(f, LISTED));
   live('HTMLDataListElement', 'options', (d) => within(d, 'option'));
   live('HTMLMapElement', 'areas', (m) => within(m, 'area'));
@@ -763,48 +815,71 @@
   // shortcut: an `<output>` has no default value override, so it stays as it
   // is; when a test list needs `output.defaultValue`.
   const resetting = new WeakSet();
-  methods(g.HTMLFormElement.prototype, {
+  const method = getter('HTMLFormElement', 'method'), formMethod = getter('HTMLButtonElement', 'formMethod');
+  const { reportValidity, checkValidity } = g.HTMLFormElement.prototype;
+  const FORM = {
     reset() {
       if (resetting.has(this)) return;
       resetting.add(this);
       try {
-        const ev = new g.Event('reset', { bubbles: true, cancelable: true });
+        const ev = new Event('reset', { bubbles: true, cancelable: true });
         ev.__sf_trusted = true;
-        if (!this.dispatchEvent(ev)) return;
-        for (const e of within(this.getRootNode(), 'input,select,textarea')) if (owner(e) === this) native.reset(e);
+        if (!fire(this, ev)) return;
+        for (const e of within(getRootNode.call(this), 'input,select,textarea')) if (owner(e) === this) native.reset(e);
       } finally { resetting.delete(this); }
     },
-    submit() { if (this.isConnected) native.submit(this); },
+    submit() { if (connected(this)) native.submit(this); },
     requestSubmit(by) {
       if (by !== undefined && by !== null) {
-        if (!(by instanceof g.HTMLElement) || !/^(submit|image)$/.test(by.type)) throw new TypeError('The submitter is not a submit button.');
+        if (!(by instanceof HTMLElement && /^(input|button)$/.test(localName(by)) && /^(submit|image)$/.test(typeOf(by)))) {
+          throw new TypeError('The submitter is not a submit button.');
+        }
         if (owner(by) !== this) throw new g.DOMException('The submitter is not owned by this form.', 'NotFoundError');
       } else by = null;
-      if (!this.isConnected) return;
-      if (!this.noValidate && !(by && by.formNoValidate) && !this.reportValidity()) return;
-      const go = this.dispatchEvent(new g.SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: by }));
-      if (!go) return;
-      const method = by && hasAttribute.call(by, 'formmethod') ? by.formMethod : this.method;
-      const box = method === 'dialog' && this.closest('dialog');
-      if (box) box.close(by && hasAttribute.call(by, 'value') ? by.value : undefined);
-      else native.submit(by || this);
+      if (!connected(this)) return;
+      if (submits(this, by)) native.submit(by || this);
     },
-  });
+  };
+  // E153-M9: whether `form`, submitted with the button `by` or null, makes a request.
+  const SUBMITTING = new WeakSet(); // HTML's "firing submission events" flag
+  const submits = (form, by) => {
+    if (SUBMITTING.has(form)) return false;
+    SUBMITTING.add(form);
+    try {
+      const unchecked = hasAttribute.call(form, 'novalidate') || (by && hasAttribute.call(by, 'formnovalidate'));
+      if (!unchecked) {
+        const told = within(getRootNode.call(form), LISTED).filter((e) => owner(e) === form && !checkValidity.call(e))
+          .filter((e) => fire(e, Object.assign(new Event('invalid', { cancelable: true }), { __sf_trusted: true })));
+        if (told.length) { focus.call(told[0]); return false; }
+        if (!reportValidity.call(form)) return false;
+      }
+      const ev = new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: by });
+      ev.__sf_trusted = true;
+      if (!fire(form, ev)) return false;
+    } finally { SUBMITTING.delete(form); }
+    const how = by && hasAttribute.call(by, 'formmethod') ? formMethod(by) : method(form);
+    if (how !== 'dialog') return true;
+    const box = closest.call(form, 'dialog');
+    if (box) close(box, by && hasAttribute.call(by, 'value') ? valueOf(by) : undefined);
+    return false;
+  };
+  methods(g.HTMLFormElement.prototype, FORM);
   const LABELABLE = 'button,input:not([type=hidden i]),meter,output,progress,select,textarea';
-  accessor(g.HTMLLabelElement.prototype, 'control', function () {
-    const id = getAttribute.call(this, 'for');
-    if (id === null) return this.querySelector(LABELABLE);
-    const root = this.getRootNode(), e = root.getElementById ? root.getElementById(id) : null;
-    return e && e.matches(LABELABLE) ? e : null;
-  });
-  accessor(g.HTMLLabelElement.prototype, 'form', function () { const c = this.control; return c && c.localName in { meter: 0, progress: 0 } ? null : c && owner(c); });
+  const controlOf = (l) => {
+    const id = getAttribute.call(l, 'for');
+    if (id === null) return querySelector.call(l, LABELABLE);
+    const root = getRootNode.call(l), e = root.getElementById ? getElementById.call(root, id) : null;
+    return e && matches.call(e, LABELABLE) ? e : null;
+  };
+  accessor(g.HTMLLabelElement.prototype, 'control', function () { return controlOf(this); });
+  accessor(g.HTMLLabelElement.prototype, 'form', function () { const c = controlOf(this); return c && localName(c) in { meter: 0, progress: 0 } ? null : c && owner(c); });
   // E143-M1: a live NodeList, the same one each time.
   const LABELS = new WeakMap();
   const labels = function () {
-    if (this.type === 'hidden' && this.localName === 'input') return null;
+    if (localName(this) === 'input' && typeOf(this) === 'hidden') return null;
     if (!LABELS.has(this)) {
       LABELS.set(this, collection(cached(this, () =>
-        within(this.getRootNode(), 'label').filter((l) => l.control === this)), 'NodeList'));
+        within(getRootNode.call(this), 'label').filter((l) => controlOf(l) === this)), 'NodeList'));
     }
     return LABELS.get(this);
   };
@@ -876,40 +951,42 @@
     'datetime-local': [(v) => { const [d, t] = v.split(/[T ]/); return utc(d) + clock(t || ''); }, (n) => date(n) + 'T' + time(((n % DAY) + DAY) % DAY), 1e3, 60, 0],
   };
   const invalid = (m) => new g.DOMException(m, 'InvalidStateError');
-  accessor(Input, 'valueAsNumber', function () { const t = numeric[this.type]; return t ? t[0](this.value) : NaN; }, function (v) {
-    const t = numeric[this.type];
+  accessor(Input, 'valueAsNumber', function () { const t = numeric[typeOf(this)]; return t ? t[0](valueOf(this)) : NaN; }, function (v) {
+    const t = numeric[typeOf(this)];
     v = Number(v);
     if (Math.abs(v) === Infinity) throw new TypeError('The value provided is infinite.');
     if (!t) throw invalid('This input element does not support Number values.');
-    this.value = Number.isNaN(v) ? '' : t[1](v);
+    setValue(this, Number.isNaN(v) ? '' : t[1](v));
   });
   accessor(Input, 'valueAsDate', function () {
-    const t = numeric[this.type], n = t && !/^(number|range|datetime-local)$/.test(this.type) ? t[0](this.value) : NaN;
+    const type = typeOf(this), t = numeric[type];
+    const n = t && !/^(number|range|datetime-local)$/.test(type) ? t[0](valueOf(this)) : NaN;
     if (Number.isNaN(n)) return null;
-    return new Date(this.type === 'month' ? Date.UTC(1970 + Math.floor(n / 12), ((n % 12) + 12) % 12) : n);
+    return new Date(type === 'month' ? Date.UTC(1970 + Math.floor(n / 12), ((n % 12) + 12) % 12) : n);
   }, function (v) {
-    if (!numeric[this.type] || /^(number|range|datetime-local)$/.test(this.type)) throw invalid('This input element does not support Date values.');
+    const type = typeOf(this);
+    if (!numeric[type] || /^(number|range|datetime-local)$/.test(type)) throw invalid('This input element does not support Date values.');
     if (v !== null && !(v instanceof Date)) throw new TypeError('The provided value is not a Date.');
-    if (v === null || Number.isNaN(v.getTime())) this.value = '';
-    else this.value = numeric[this.type][1](this.type === 'month' ? (v.getUTCFullYear() - 1970) * 12 + v.getUTCMonth() : v.getTime());
+    if (v === null || Number.isNaN(v.getTime())) setValue(this, '');
+    else setValue(this, numeric[type][1](type === 'month' ? (v.getUTCFullYear() - 1970) * 12 + v.getUTCMonth() : v.getTime()));
   });
   const stepBy = (e, by) => {
-    const t = numeric[e.type];
+    const t = numeric[typeOf(e)];
     if (!t) throw invalid('This form element is not steppable.');
     const raw = getAttribute.call(e, 'step');
     if (raw !== null && raw.toLowerCase() === 'any') throw invalid('This form element does not have an allowed value step.');
     const step = (float(raw || '') > 0 ? float(raw) : t[3]) * t[2];
-    const min = t[0](e.min), max = t[0](e.max), dflt = t[0](getAttribute.call(e, 'value') || '');
-    const base = !Number.isNaN(min) ? min : !Number.isNaN(dflt) && e.defaultValue !== e.value ? dflt : t[4];
+    const min = t[0](attr(e, 'min') || ''), max = t[0](attr(e, 'max') || ''), dflt = t[0](attr(e, 'value') || '');
+    const base = !Number.isNaN(min) ? min : !Number.isNaN(dflt) ? dflt : t[4];
     if (min > max) return;
-    const n = Number((((v) => (Number.isNaN(v) ? 0 : v))(t[0](e.value))).toPrecision(15));
+    const n = Number((((v) => (Number.isNaN(v) ? 0 : v))(t[0](valueOf(e)))).toPrecision(15));
     const on = (n - base) / step, whole = Math.abs(on - Math.round(on)) < 1e-9;
     let to = whole ? Math.round(on) + by : by > 0 ? Math.floor(on) + by : Math.ceil(on) + by;
     to = base + to * step;
     if (to < min) to = min;
     if (to > max) to = base + Math.floor((max - base) / step + 1e-9) * step;
     if ((by > 0 && to < n) || (by < 0 && to > n)) return;
-    e.value = t[1](Number(to.toPrecision(15)));
+    setValue(e, t[1](Number(to.toPrecision(15))));
   };
   methods(Input, {
     stepUp(n) { stepBy(this, n === undefined ? 1 : n | 0); },
@@ -917,7 +994,7 @@
   });
   methods(g.HTMLSelectElement.prototype, {
     item(i) { return this.options[i >>> 0] || null; },
-    namedItem(k) { return nameOf([...this.options], String(k)); },
+    namedItem(k) { return this.options.namedItem(k); },
     add(e, before) {
       const at = typeof before === 'number' ? this.options[before] : before;
       (at ? at.parentNode : this).insertBefore(e, at || null);
@@ -957,7 +1034,8 @@
     });
   };
   single('caption', 'caption', (t, e) => t.insertBefore(e, t.firstChild));
-  single('tHead', 'thead', (t, e) => t.insertBefore(e, [...t.children].find((c) => !['caption', 'colgroup'].includes(c.localName) && c !== e) || null));
+  single('tHead', 'thead', (t, e) => t.insertBefore(e, items(t.children).find(
+    (c) => !['caption', 'colgroup'].includes(c.localName) && c !== e) || null));
   single('tFoot', 'tfoot', (t, e) => t.appendChild(e));
   const range = () => new g.DOMException('The index is out of range.', 'IndexSizeError');
   const insertAt = (list, i, parent, tag) => {
@@ -1017,9 +1095,9 @@
     TOGGLING.set(e, t);
     task(() => {
       TOGGLING.delete(e);
-      const ev = new g.ToggleEvent('toggle', t);
+      const ev = new ToggleEvent('toggle', t);
       ev.__sf_trusted = true; // E143-M1
-      e.dispatchEvent(ev);
+      fire(e, ev);
     });
   };
   const OPENED = []; // open dialogs, the last opened last
@@ -1034,16 +1112,16 @@
       if (!!d[MODAL] === modal) return;
       throw invalid('The dialog is already open.');
     }
-    if (modal && !d.isConnected) throw invalid('The element is not in a Document.');
-    if (modal && d.matches(':popover-open')) throw invalid('The dialog is a showing popover.');
-    if (!d.dispatchEvent(new g.ToggleEvent('beforetoggle', { cancelable: true, oldState: 'closed', newState: 'open' }))) return;
-    if (hasAttribute.call(d, 'open') || (modal && !d.isConnected)) return;
+    if (modal && !connected(d)) throw invalid('The element is not in a Document.');
+    if (modal && matches.call(d, ':popover-open')) throw invalid('The dialog is a showing popover.');
+    if (!fire(d, new ToggleEvent('beforetoggle', { cancelable: true, oldState: 'closed', newState: 'open' }))) return;
+    if (hasAttribute.call(d, 'open') || (modal && !connected(d))) return;
     flag(d, MODAL, modal);
     setAttribute.call(d, 'open', '');
     queueToggle(d, 'closed', 'open');
     if (modal) native.topLayer(d, true);
     OPENED.push(d);
-    flag(d, BEFORE, doc.activeElement);
+    flag(d, BEFORE, seenFrom(doc));
     focusDialog(d);
   };
   // The dialog focusing steps: its autofocus element, else its first
@@ -1052,14 +1130,14 @@
     if (native.inert(d)) return;
     let to = hasAttribute.call(d, 'autofocus') ? d : null;
     if (!to) {
-      const all = [...d.querySelectorAll('*')];
+      const all = within(d, '*');
       to = all.find((e) => hasAttribute.call(e, 'autofocus') && focusable(e)) || all.find((e) => focusable(e) || (DELEGATES.has(e) && delegate(e))) || d;
     }
-    if (to === d) nativeFocus.call(d); else to.focus();
+    if (to === d) nativeFocus.call(d); else focus.call(to);
   };
   const close = (d, result) => {
     if (!hasAttribute.call(d, 'open')) return;
-    d.dispatchEvent(new g.ToggleEvent('beforetoggle', { oldState: 'open', newState: 'closed' }));
+    fire(d, new ToggleEvent('beforetoggle', { oldState: 'open', newState: 'closed' }));
     if (!hasAttribute.call(d, 'open')) return;
     queueToggle(d, 'open', 'closed');
     removeAttribute.call(d, 'open');
@@ -1067,23 +1145,25 @@
     flag(d, MODAL, false);
     const i = OPENED.indexOf(d);
     if (i >= 0) OPENED.splice(i, 1);
-    if (result !== undefined && result !== null) d.returnValue = result;
+    if (result !== undefined && result !== null) flag(d, RETURN, String(result));
     const before = d[BEFORE];
     flag(d, BEFORE, null);
-    const now = doc.activeElement;
-    if (before && before.isConnected && (now === doc.body || now === null || d.contains(now))) before.focus();
-    task(() => d.dispatchEvent(new g.Event('close')));
+    const now = seenFrom(doc);
+    if (before && connected(before) && (now === doc.body || now === null || contains.call(d, now))) {
+      focus.call(before);
+    }
+    task(() => fire(d, new Event('close')));
   };
   // A close request (Escape, a light dismiss, requestClose()): `cancel`, then close.
   const request = (d, result) => {
-    if (d.dispatchEvent(new g.Event('cancel', { cancelable: true }))) close(d, result);
+    if (fire(d, new Event('cancel', { cancelable: true }))) close(d, result);
   };
   methods(g.HTMLDialogElement.prototype, {
     show() { open(this, false); },
     showModal() { open(this, true); },
     close(v) { close(this, v); },
     // Only a dialog in a document can be asked.
-    requestClose(v) { if (hasAttribute.call(this, 'open') && this.isConnected) request(this, v); },
+    requestClose(v) { if (hasAttribute.call(this, 'open') && connected(this)) request(this, v); },
   });
   accessor(g.HTMLDialogElement.prototype, 'returnValue', function () { return this[RETURN] || ''; },
     function (v) { define(this, RETURN, { value: String(v), writable: true, configurable: true }); });
@@ -1091,7 +1171,7 @@
     function (v) { setAttribute.call(this, 'closedby', String(v)); });
   // The open dialog opened last; one the parser opened is below those.
   const topmost = () => {
-    const open = [...doc.querySelectorAll('dialog[open]')];
+    const open = [...within(doc, 'dialog[open]')];
     open.sort((a, b) => OPENED.indexOf(a) - OPENED.indexOf(b));
     return open.pop() || null;
   };
@@ -1105,7 +1185,7 @@
   // Light dismiss: a press and a release both outside the topmost dialog,
   // when it is closedby=any.
   let pressed = null;
-  const outside = (d, e) => !(e.target instanceof g.Node) || !(e.target === d || d.contains(e.target));
+  const outside = (d, e) => !(e.target instanceof g.Node) || !contains.call(d, e.target);
   g.addEventListener('pointerdown', (e) => {
     const d = e.isTrusted && topmost();
     pressed = d && closedBy(d) === 'any' && outside(d, e) ? d : null;
@@ -1122,18 +1202,18 @@
   // that comes to an open one closes.
   const SEEN = new WeakSet(); // details whose `open` was told already
   const rivals = (d) =>
-    (d.name ? within(d.getRootNode(), 'details[open]').filter((x) => x !== d
-      && x.name === d.name) : []);
+    (attr(d, 'name') ? within(getRootNode.call(d), 'details[open]').filter((x) => x !== d
+      && attr(x, 'name') === attr(d, 'name')) : []);
   native.onElement((d, opened) => {
     if (opened === undefined) {
       if (!SEEN.has(d)) queueToggle(d, 'closed', 'open');
       SEEN.add(d);
-      if (d.open && rivals(d).length) d.open = false;
+      if (hasAttribute.call(d, 'open') && rivals(d).length) removeAttribute.call(d, 'open');
       return;
     }
     SEEN.add(d);
     queueToggle(d, opened ? 'closed' : 'open', opened ? 'open' : 'closed');
-    if (opened) for (const x of rivals(d)) x.open = false;
+    if (opened) for (const x of rivals(d)) removeAttribute.call(x, 'open');
   });
 
   // --- Activation behaviour (DOM §2.9 dispatch, HTML §4.10) --- E108-M5
@@ -1142,95 +1222,137 @@
   // clicks are run by the embedder.
   // shortcut: a link followed this way opens no new window and no
   // `download`; route those through the embedder when a page needs them.
-  const parentOf = (e) => e.parentNode && e.parentNode.nodeType === 11 && e.parentNode.host ? e.parentNode.host : e.parentNode;
-  const summaryOf = (d) => [...d.children].find((c) => c.localName === 'summary');
+  const parentOf = (e) => {
+    const p = parentNode(e);
+    return p && nodeType(p) === 11 && p instanceof g.ShadowRoot ? hostOf(p) : p;
+  };
+  const summaryOf = (d) => kids(d, 'summary')[0];
   const CHOICE = /^(checkbox|radio)$/, SUBMIT = /^(submit|image)$/;
   const activates = (e) => {
-    if (!(e instanceof g.HTMLElement)) return false;
-    switch (e.localName) {
+    if (!(e instanceof HTMLElement)) return false;
+    switch (localName(e)) {
       case 'a': case 'area': return hasAttribute.call(e, 'href');
       case 'button': case 'label': return true;
-      case 'input': return CHOICE.test(e.type) || SUBMIT.test(e.type) || e.type === 'reset';
-      case 'summary': { const d = e.parentNode; return !!d && d.localName === 'details' && summaryOf(d) === e; }
+      case 'input': { const t = typeOf(e); return CHOICE.test(t) || SUBMIT.test(t) || t === 'reset'; }
+      case 'summary': { const d = parentNode(e); return !!d && nodeType(d) === 1 && localName(d) === 'details' && summaryOf(d) === e; }
       default: return false;
     }
   };
   const radios = (r) => {
-    const name = r.name, root = r.getRootNode(), form = r.form;
+    const name = attr(r, 'name'), form = owner(r);
     if (!name) return [r];
-    return [...root.querySelectorAll('input[type=radio i]')].filter((x) => x.name === name && x.form === form);
+    return within(getRootNode.call(r), 'input[type=radio i]').filter((x) => attr(x, 'name') === name && owner(x) === form);
   };
-  const disabledControl = (e) => /^(button|input|select|textarea)$/.test(e.localName) && e.matches(':disabled');
-  const act = (t, ev, saved) => {
-    switch (t.localName) {
+  const disabledControl = (e) => matches.call(e, ':disabled') && /^(button|input|select|textarea)$/.test(localName(e));
+  const INTERACTIVE = 'a[href],button,input,select,textarea,details,summary,[tabindex]';
+  const act = (t, ev, target, saved) => {
+    switch (localName(t)) {
       case 'input':
-        if (CHOICE.test(t.type)) {
-          if (t.isConnected && (t.type === 'checkbox' || !saved[0])) {
-            t.dispatchEvent(new g.Event('input', { bubbles: true, composed: true }));
-            t.dispatchEvent(new g.Event('change', { bubbles: true }));
+        if (CHOICE.test(typeOf(t))) {
+          if (connected(t) && (typeOf(t) === 'checkbox' || !saved[0])) {
+            fire(t, new Event('input', { bubbles: true, composed: true }));
+            fire(t, new Event('change', { bubbles: true }));
           }
           return;
         }
         // falls through: submit, image, reset
       case 'button': {
-        const type = t.type, form = t.form;
+        const type = typeOf(t), form = owner(t);
         if (disabledControl(t) || !form) return;
-        if (type === 'submit' || type === 'image') form.requestSubmit(t);
-        else if (type === 'reset') form.reset();
+        if (type === 'submit' || type === 'image') FORM.requestSubmit.call(form, t);
+        else if (type === 'reset') FORM.reset.call(form);
         return;
       }
       case 'label': {
-        const c = t.control;
-        const inside = ev.target instanceof g.Node && [...t.querySelectorAll('a[href],button,input,select,textarea,details,summary,[tabindex]')].some((x) => x === ev.target || x.contains(ev.target));
-        if (c && !inside && c !== ev.target && !c.contains(ev.target)) c.click();
+        const c = controlOf(t);
+        const inside = target instanceof Node && within(t, INTERACTIVE).some((x) => contains.call(x, target));
+        if (!c || inside || contains.call(c, target)) return;
+        if (focusable(c)) focus.call(c); // E153-M3
+        click(c);
         return;
       }
-      case 'summary': { const d = t.parentNode; d.open = !d.open; return; }
-      default:
+      case 'summary': {
+        const d = parentNode(t);
+        if (hasAttribute.call(d, 'open')) removeAttribute.call(d, 'open'); else setAttribute.call(d, 'open', '');
+        return;
+      }
+      default: {
         if (hasAttribute.call(t, 'download')) return;
-        if (!t.target || t.target.toLowerCase() === '_self') g.location.assign(t.href);
-        else native.openIn(t.target, t.href); // E143-M3
+        const to = attr(t, 'target');
+        if (!to || to.toLowerCase() === '_self') g.location.assign(hrefOf(t));
+        else native.openIn(to, hrefOf(t)); // E143-M3
+      }
     }
   };
+  // E153-M9: what the user did, which the page let be. `submit`: at a button (or in it) or
+  // with Enter in a text control; answers whether to make the request of the form.
+  const LINE = { Home: 'backward lineboundary', End: 'forward lineboundary', ArrowUp: 'backward line', ArrowDown: 'forward line' };
+  const { modify } = g.Selection.prototype, { getSelection } = g;
+  native.onUser((what, at, key, shift) => {
+    if (what === 'submit') {
+      const t = closest.call(at, 'button,input'), form = t && owner(t);
+      if (!form) return false;
+      if (typeOf(t) === 'reset') { FORM.reset.call(form); return false; }
+      if (SUBMIT.test(typeOf(t))) return submits(form, t);
+      const first = within(getRootNode.call(form), 'button,input').find((e) => owner(e) === form && SUBMIT.test(typeOf(e)));
+      if (!first) return submits(form, null);
+      if (!disabledControl(first)) click(first); // which submits
+      return false;
+    }
+    if (localName(at) === 'input' && typeOf(at) === 'number') {
+      const by = { ArrowUp: 1, ArrowDown: -1 }[key], was = valueOf(at);
+      if (!by || matches.call(at, ':disabled,:read-only')) return;
+      const any = (attr(at, 'step') || '').toLowerCase() === 'any';
+      if (any) setValue(at, String((Number(was) || 0) + by)); else stepBy(at, by);
+      if (valueOf(at) === was) return;
+      fire(at, new Event('input', { bubbles: true, composed: true }));
+      fire(at, new Event('change', { bubbles: true }));
+    } else if (key in LINE && !/^(input|textarea|select)$/.test(localName(at)) && at.isContentEditable) {
+      modify.call(getSelection(), shift ? 'extend' : 'move', ...LINE[key].split(' '));
+    }
+  });
   // Taken now: a worker's scope deletes the window's interfaces.
-  const { MouseEvent, Node } = g;
+  const { MouseEvent, Node, HTMLElement, Event, ToggleEvent, SubmitEvent } = g;
+  const eventType = getter('Event', 'type'), bubbles = getter('Event', 'bubbles');
+  const prevented = getter('Event', 'defaultPrevented');
   const activated = (target, ev, run) => {
     let t = null;
-    if (ev instanceof MouseEvent && ev.type === 'click' && !ev.isTrusted && target instanceof Node) {
-      for (let e = target; e; e = ev.bubbles ? parentOf(e) : null) if (activates(e)) { t = e; break; }
+    if (ev instanceof MouseEvent && eventType(ev) === 'click' && !ev.isTrusted && target instanceof Node) {
+      for (let e = target; e; e = bubbles(ev) ? parentOf(e) : null) if (activates(e)) { t = e; break; }
     }
     if (!t) return run();
     // Legacy pre-activation: a checkbox flips, a radio checks, before listeners run.
     let saved = null;
-    if (t.localName === 'input' && CHOICE.test(t.type)) {
-      saved = [t.checked, t.indeterminate, radios(t).filter((x) => x.checked)];
-      if (t.type === 'checkbox') { t.checked = !saved[0]; t.indeterminate = false; } else {
-        for (const x of saved[2]) x.checked = false;
-        t.checked = true;
+    if (localName(t) === 'input' && CHOICE.test(typeOf(t))) {
+      saved = [checked(t), native.indeterminate(t), radios(t).filter(checked)];
+      if (typeOf(t) === 'checkbox') { setChecked(t, !saved[0]); native.indeterminate(t, false); } else {
+        for (const x of saved[2]) setChecked(x, false);
+        setChecked(t, true);
       }
     }
     const ok = run();
-    if (ev.defaultPrevented) {
+    if (prevented(ev)) {
       if (saved) {
-        if (t.type === 'radio') { t.checked = false; for (const x of saved[2]) x.checked = true; } else { t.checked = saved[0]; t.indeterminate = saved[1]; }
+        if (typeOf(t) === 'radio') {
+          setChecked(t, false);
+          for (const x of saved[2]) setChecked(x, true);
+        } else { setChecked(t, saved[0]); native.indeterminate(t, saved[1]); }
       }
-    } else act(t, ev, saved);
+    } else act(t, ev, target, saved);
     return ok;
   };
   const dispatchEvent = g.EventTarget.prototype.dispatchEvent;
-  methods(g.EventTarget.prototype, {
-    dispatchEvent(ev) { return activated(this, ev, () => dispatchEvent.call(this, ev)); },
-  });
+  const fire = (target, ev) => activated(target, ev, () => dispatchEvent.call(target, ev));
+  methods(g.EventTarget.prototype, { dispatchEvent(ev) { return fire(this, ev); } });
   const CLICKING = new WeakSet(); // HTML's "click in progress flag"
-  methods(g.HTMLElement.prototype, {
-    click() {
-      if (disabledControl(this) || CLICKING.has(this)) return;
-      CLICKING.add(this);
-      try {
-        this.dispatchEvent(new g.MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: g }));
-      } finally { CLICKING.delete(this); }
-    },
-  });
+  const click = (e) => {
+    if (disabledControl(e) || CLICKING.has(e)) return;
+    CLICKING.add(e);
+    try {
+      fire(e, new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, view: g }));
+    } finally { CLICKING.delete(e); }
+  };
+  methods(HTMLElement.prototype, { click() { click(this); } });
 
   // --- Focus (HTML §6.6.3) --- E108-M5
   // focus() moves the focus only to a focusable area that is being rendered;
@@ -1241,27 +1363,29 @@
   const FOCUSABLE = 'a[href],area[href],button,input:not([type=hidden i]),select,textarea,iframe,[tabindex],[contenteditable]:not([contenteditable=false i])';
   const nativeFocus = g.HTMLElement.prototype.focus, { attachShadow } = g.Element.prototype;
   const DELEGATES = new WeakMap(); // host → its shadow root, when it delegates the focus
-  const up = (e) => e.parentElement || (e.parentNode && e.parentNode.host) || null;
+  const up = (e) => { const p = parentOf(e); return p && nodeType(p) === 1 ? p : null; };
   const rendered = (e) => {
-    if (e.localName === 'area') return true;
+    if (localName(e) === 'area') return true;
     if (g.getComputedStyle(e).display === 'contents') { const p = up(e); return !p || rendered(p); }
-    return e.getClientRects().length > 0 && g.getComputedStyle(e).visibility !== 'hidden';
+    return native.boxes(e).length > 0 && g.getComputedStyle(e).visibility !== 'hidden';
   };
-  const focusable = (e) => e.isConnected && !e.matches(':disabled') && !native.inert(e)
-    && (e.matches(FOCUSABLE) || (e.localName === 'summary' && activates(e))) && rendered(e);
+  const focusable = (e) => connected(e) && !matches.call(e, ':disabled') && !native.inert(e)
+    && (matches.call(e, FOCUSABLE) || (localName(e) === 'summary' && activates(e))) && rendered(e);
   const delegate = (host) => {
     const root = DELEGATES.get(host);
     if (!root) return null;
-    for (const e of root.querySelectorAll('*')) {
+    for (const e of within(root, '*')) {
       if (focusable(e)) return e;
       const inner = DELEGATES.has(e) && delegate(e);
       if (inner) return inner;
     }
     return null;
   };
+  let early = []; // the shadow roots made until the document is parsed
   methods(g.Element.prototype, {
     attachShadow(o) {
       const root = attachShadow.call(this, o);
+      if (early) early.push(root);
       if (o && o.delegatesFocus) DELEGATES.set(this, root);
       return root;
     },
@@ -1272,11 +1396,10 @@
     // E108-M6: a host that delegates the focus is not focused itself, whatever
     // its tabindex (HTML "focus delegate").
     if (DELEGATES.has(t)) {
-      const now = doc.activeElement;
-      for (let e = now; e; e = up(e)) if (e === t) return; // the focus is inside already
+      for (let e = seenFrom(doc); e; e = up(e)) if (e === t) return; // the focus is inside already
       t = delegate(t);
-    } else if (t.localName === 'label' && !focusable(t)) {
-      const c = t.control; // a label passes the focus to its control
+    } else if (localName(t) === 'label' && !focusable(t)) {
+      const c = controlOf(t); // a label passes the focus to its control
       t = c && focusable(c) ? c : null;
     } else if (!focusable(t)) t = null;
     if (t) nativeFocus.call(t);
@@ -1297,7 +1420,8 @@
   if (g.ShadowRoot) accessor(g.ShadowRoot.prototype, 'activeElement', function () { return seenFrom(this); });
   // Autofocus (HTML §6.6.7): once parsed, the first [autofocus] element that
   // can take the focus, unless something has it.
-  // shortcut: an element inserted later is no candidate.
+  // shortcut: an element inserted later is no candidate, nor one in a declarative
+  // shadow tree.
   const sameOriginUp = () => {
     try {
       for (let w = g; w.parent !== w; w = w.parent) if (w.parent.location.origin !== g.location.origin) return false;
@@ -1305,9 +1429,11 @@
     } catch (e) { return false; }
   };
   doc.addEventListener('DOMContentLoaded', () => task(() => {
+    const roots = [doc, ...early || []]; // E153-M8
+    early = null;
     if ((doc.activeElement && doc.activeElement !== doc.body) || !sameOriginUp()) return;
-    const e = [...doc.querySelectorAll('[autofocus]')].find(focusable);
-    if (e) e.focus();
+    const e = roots.flatMap((r) => within(r, '[autofocus]')).find(focusable);
+    if (e) focus.call(e);
   }));
 
   // --- `dataset` (HTML §3.2.6.6) --- E143-M1
@@ -1383,11 +1509,11 @@
     if (!made.has(k)) made.set(k, collection(() => group(list, k), 'RadioNodeList'));
     return made.get(k);
   };
-  const ticked = (l) => items(l).filter((e) => e.localName === 'input' && e.type === 'radio');
+  const ticked = (l) => items(l).filter((e) => localName(e) === 'input' && typeOf(e) === 'radio');
   accessor(g.RadioNodeList.prototype, 'value',
-    function () { const r = ticked(this).find((e) => e.checked); return r ? r.value : ''; },
-    function (v) { const r = ticked(this).find((e) => e.value === String(v));
-      if (r) r.checked = true; });
+    function () { const r = ticked(this).find(checked); return r ? valueOf(r) : ''; },
+    function (v) { const r = ticked(this).find((e) => valueOf(e) === String(v));
+      if (r) setChecked(r, true); });
   below('HTMLFormElement', (f, k) => {
     if (index(k) >= 0) return items(f.elements)[index(k)];
     if (k in g.HTMLElement.prototype) return undefined;
@@ -1397,9 +1523,8 @@
   define(g.HTMLFormElement.prototype, Symbol.iterator,
     { value: function () { return items(this.elements)[Symbol.iterator](); }, writable: true,
       configurable: true });
-  const elementsNamed = g.HTMLFormControlsCollection.prototype;
-  methods(elementsNamed,
-    { namedItem(k) { return controls(this, () => items(this), String(k)) || null; } });
+  methods(g.HTMLFormControlsCollection.prototype,
+    { namedItem(k) { return need(arguments, native.namedItem(this, String(k)) || null); } });
   below('HTMLSelectElement', (s, k) => (index(k) >= 0 ? s.options[k] : undefined),
     (s, k, v) => index(k) >= 0 && ((s.options[k] = v), true));
   define(g.HTMLSelectElement.prototype, Symbol.iterator, {
@@ -1510,4 +1635,5 @@
     values() { return over(this, 1); },
   });
   define(Params, Symbol.iterator, { value: Params.entries, writable: true, configurable: true });
+  return { collection, cached, index }; // for `options.js`
 })

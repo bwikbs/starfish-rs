@@ -274,6 +274,19 @@
     // E96-M2: jQuery's `:visible` / `.offset()` test.
     getClientRects() { return rectList(native.boxes(this).map((r) => new DOMRect(...r))); },
   });
+  // E151-M3
+  methods(g.Range.prototype, {
+    getClientRects() { return rectList(native.rangeBoxes(this).map((r) => new DOMRect(...r))); },
+    getBoundingClientRect() {
+      const all = native.rangeBoxes(this);
+      const some = all.filter((r) => r[2] && r[3]);
+      if (!some.length) return new DOMRect(...(all[0] || []));
+      const least = (f) => some.reduce((v, r) => Math.min(v, f(r)), Infinity);
+      const [x, y] = [least((r) => r[0]), least((r) => r[1])];
+      const [right, bottom] = [-least((r) => -r[0] - r[2]), -least((r) => -r[1] - r[3])];
+      return new DOMRect(x, y, right - x, bottom - y);
+    },
+  });
   for (const [k, i] of [['clientLeft', 0], ['clientTop', 1]]) {
     getter(Element.prototype, k, function () {
       const border = box(this, 'border');
@@ -516,28 +529,35 @@
   }
   for (const C of [IntersectionObserverEntry, ResizeObserverEntry, ResizeObserverSize]) expose(C);
 
+  // E145-M10: what runs callbacks stops after each, for the microtasks (`view.rs`, `hook`).
   return {
-    changed(resized, moved) {
+    * changed(resized, moved) {
       if (resized) {
         fire(g, new Event('resize'));
+        yield;
         fire(visualViewport, new Event('resize'));
+        yield;
       }
       for (const [list, was] of watched) {
         const matches = list.matches;
         if (matches === was) continue;
         watched.set(list, matches);
         fire(list, new MediaQueryListEvent('change', { media: list.media, matches }));
+        yield;
       }
       if (moved) tellScrolled(document);
     },
     released() { capture(null); },
     // HTML "update the rendering": sizes first, then what is in sight.
-    update() {
+    * update() {
       for (const C of [ResizeObserver, IntersectionObserver]) {
         const [gather, notify] = steps.get(C);
         const of = [...observers].filter((o) => o instanceof C);
         of.forEach(gather);
-        of.forEach(notify);
+        for (const o of of) {
+          notify(o);
+          yield;
+        }
       }
     },
   };
