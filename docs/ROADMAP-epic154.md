@@ -78,3 +78,4 @@ and compares each with the full cascade.
   repair.
 - An element *in* a shadow tree, or in a slot, still restyles the page as a whole, as does a nested `:has()`.
 - An empty inline element has no `getClientRects()`; Chrome gives one of no width.
+- In quirks mode the names of classes and ids still differ by case; in browsers they do not.
