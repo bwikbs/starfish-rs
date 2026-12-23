@@ -8280,6 +8280,15 @@ mod tests {
         assert_eq!(shrunk(html, "span{display:flex} #a{width:min-content}"), 16.0);
     }
 
+    /// E151-M14: a clearfix (`display: table`) is below floats that fill the row.
+    #[test]
+    fn a_table_that_clears_is_below_full_width_floats() {
+        let html = "<div id=a><i></i><b></b><u></u></div>";
+        let css = "div{width:150px} i,b{float:left} i{width:100px;height:200px}\
+                   b{width:50px;height:100px} u{display:table;clear:both}";
+        assert_eq!(heights(html, css, ["a"]), [200.0]);
+    }
+
     /// E151-M18: a fieldset in a grid or flex container is as high as its legend and
     /// content, and so is the container.
     #[test]

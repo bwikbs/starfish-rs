@@ -1186,7 +1186,8 @@ pub(crate) fn layout_block_children(
         // clear — down below the relevant floats (§9.5.2), which parts the
         // margins.
         let floor = below(cstyle.clear, at);
-        if floor > at {
+        let cleared = floor > at;
+        if cleared {
             (at, above) = (floor, lead.top);
             (y, pending) = (at - above.sum(), Strut::default());
         }
@@ -1197,7 +1198,8 @@ pub(crate) fn layout_block_children(
         let top_edge = b.collapse.is_some() && here.abs() < 0.01;
         let lay = &mut |_, _| (0.0, 0.0);
         let mut fits = || beside_floats(d, here, &cstyle, rtl, child_floats, lay) <= here;
-        if alone && top_edge && !fits() {
+        // (E151-M14: not one that is already below them by its own clearance.)
+        if alone && top_edge && !cleared && !fits() {
             (at, above) = (here, Strut::default());
             (y, pending) = (here, Strut::default());
         }
