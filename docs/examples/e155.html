@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Epic 155: a change in a shadow tree</title>
+<style>
+  body { font: 16px/1.5 sans-serif; margin: 16px; width: 640px }
+  x-card { display: block; margin: 8px 0 }
+  p { color: crimson } /* not for what is in the cards */
+</style>
+<h1>A change in a shadow tree</h1>
+<x-card>One</x-card>
+<x-card class="on">Two</x-card>
+<x-card>Three <b slot="end">at the end</b></x-card>
+<p id="out"></p>
+<script>
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(`
+    :host { border: 2px solid silver; border-radius: 8px; padding: 8px }
+    :host(.on) { border-color: teal }
+    :host(:hover) { background: whitesmoke }
+    p { margin: 0 } .count { font-weight: bold }
+    ::slotted(b) { float: right; color: teal }`);
+  customElements.define('x-card', class extends HTMLElement {
+    constructor() {
+      super();
+      const root = this.attachShadow({ mode: 'open' });
+      root.adoptedStyleSheets = [sheet];
+      root.innerHTML = '<slot name="end"></slot><p><slot></slot> <span class="count">0</span></p>';
+      this.onclick = () => root.querySelector('.count').textContent++;
+    }
+  });
+  const cards = document.querySelectorAll('x-card');
+  cards[1].click();
+  cards[0].classList.add('on');
+  cards[2].querySelector('b').slot = '';
+  out.textContent = [...cards].map(c => getComputedStyle(c).borderTopColor).join(' ');
+</script>
+</html>
