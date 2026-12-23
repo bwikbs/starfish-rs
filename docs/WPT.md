@@ -40,6 +40,97 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 139–155 — every list (2026-12-23, release, `--jobs 6`, three lists at a time)
+
+All that came after Epic 144 (`docs/ROADMAP-epic139.md`, `-epic143.md`, `-epic145.md` to
+`-epic155.md`), and the repairs of what this run found broken. The 65 lists that changed are
+copied into `tests/wpt/baseline/`.
+
+| Kind | Tests | Subtests |
+|---|---|---|
+| crashtest | 1,435 → 1,435 / 1,436 | – |
+| reftest | 8,398 → 8,523 / 8,967 | – |
+| testdriver | 394 → 428 / 1,324 | 8,603 → 8,740 |
+| testharness | 3,416 → 3,673 / 4,529 | 64,855 → 65,490 |
+
+What passed before and does not now:
+
+- `caption-cyclic-percentage` (`min-width`): `calc(100px + 0%)` on a caption counts as nothing.
+- `select-picker-option-animation-reopens`: `getAnimations()` finds none on an option of an open
+  `base-select`; not looked into.
+- `dialog-popover-closedby-complex`: two subtests with a modal dialog in slots; 17 others are new.
+- `column-pseudo-background-color`, `scroll-timelines/custom-property`, `input-image-content`:
+  they passed by chance. They need `::column`, `animation-timeline: scroll()` and `content: url()` on
+  an `<input>`, which are not there.
+
+| List | Kind | Tests | Subtests |
+|---|---|---|---|
+| `css_CSS2` | reftest | 2853 → 2869 / 2936 | – |
+| `css_css-animations` | reftest | 3 → 6 / 6 | – |
+| `css_css-borders` | reftest | 21 → 22 / 23 | – |
+| `css_css-color-adjust` | reftest | 9 → 11 / 13 | – |
+| `css_css-color` | reftest | 134 → 135 / 139 | – |
+| `css_css-contain` | reftest | 169 → 171 / 175 | – |
+| `css_css-display` | reftest | 88 → 89 / 93 | – |
+| `css_css-fonts` | reftest | 93 → 104 / 107 | – |
+| `css_css-images` | reftest | 73 → 90 / 99 | – |
+| `css_css-masking` | reftest | 161 → 165 / 174 | – |
+| `css_css-multicol` | reftest | 78 → 77 / 79 | – |
+| `css_css-nesting` | reftest | 5 → 7 / 7 | – |
+| `css_css-overflow` | reftest | 125 → 129 / 137 | – |
+| `css_css-position` | reftest | 95 → 101 / 108 | – |
+| `css_css-transforms` | reftest | 332 → 357 / 362 | – |
+| `css_css-will-change` | reftest | 11 → 12 / 12 | – |
+| `css_cssom` | reftest | 4 → 6 / 8 | – |
+| `html` | reftest | 397 → 415 / 471 | – |
+| `scroll-animations` | reftest | 1 → 0 / 1 | – |
+| `svg` | reftest | 150 → 157 / 177 | – |
+| `svg_animations` | reftest | 7 → 11 / 16 | – |
+| `css_selectors` | testdriver | 11 → 31 / 56 | 106 → 152 |
+| `dom_events` | testdriver | 52 → 53 / 98 | 70 → 75 |
+| `editing` | testdriver | 127 → 127 / 463 | 6,458 → 6,471 |
+| `html_forms` | testdriver | 28 → 31 / 98 | 67 → 93 |
+| `html_interaction` | testdriver | 11 → 13 / 34 | 44 → 47 |
+| `html_interactive-elements` | testdriver | 30 → 34 / 49 | 243 → 272 |
+| `selection` | testdriver | 11 → 12 / 26 | 96 → 102 |
+| `uievents` | testdriver | 22 → 25 / 52 | 105 → 114 |
+| `2dcontext` | testharness | 598 → 621 / 634 | 766 → 802 |
+| `cors` | testharness | 11 → 12 / 13 | 258 → 259 |
+| `csp` | testharness | 61 → 70 / 76 | 81 → 90 |
+| `css_css-animations` | testharness | 13 → 19 / 19 | 45 → 63 |
+| `css_css-color-4_dev_basic` | testharness | 19 → 21 / 24 | 868 → 871 |
+| `css_css-fonts` | testharness | 7 → 9 / 10 | 66 → 70 |
+| `css_css-images` | testharness | 1 → 3 / 3 | 34 → 45 |
+| `css_css-logical` | testharness | 50 → 51 / 51 | 477 → 481 |
+| `css_css-position` | testharness | 58 → 59 / 60 | 166 → 167 |
+| `css_css-sizing` | testharness | 24 → 26 / 30 | 99 → 101 |
+| `css_css-tables` | testharness | 29 → 29 / 32 | 70 → 69 |
+| `css_css-transforms` | testharness | 11 → 13 / 15 | 53 → 59 |
+| `css_css-transitions` | testharness | 9 → 20 / 21 | 63 → 85 |
+| `css_css-values` | testharness | 21 → 22 / 32 | 946 → 966 |
+| `css_css-variables` | testharness | 13 → 13 / 16 | 51 → 53 |
+| `css_cssom-view` | testharness | 33 → 35 / 41 | 264 → 285 |
+| `css_cssom` | testharness | 39 → 41 / 54 | 126 → 129 |
+| `css_selectors-4_dev_basic` | testharness | 25 → 26 / 27 | 94 → 97 |
+| `css_shadow_basic` | testharness | 19 → 20 / 22 | 26 → 27 |
+| `custom-elements` | testharness | 20 → 21 / 24 | 140 → 141 |
+| `dom_basic` | testharness | 149 → 151 / 179 | 1,485 → 1,487 |
+| `fetch_basic` | testharness | 53 → 56 / 61 | 955 → 969 |
+| `fullscreen` | testharness | 3 → 4 / 5 | 4 → 5 |
+| `html_basic` | testharness | 370 → 494 / 568 | 2,908 → 3,106 |
+| `html_details` | testharness | 5 → 8 / 8 | 64 → 76 |
+| `html_iframe` | testharness | 47 → 60 / 102 | 421 → 436 |
+| `html_media_muted` | testharness | 0 → 1 / 1 | 0 → 16 |
+| `mixed-content` | testharness | 3 → 7 / 7 | 35 → 43 |
+| `referrer-policy` | testharness | 6 → 14 / 17 | 84 → 140 |
+| `selection_api` | testharness | 4 → 5 / 22 | 112 → 114 |
+| `shadow_dom_basic` | testharness | 29 → 30 / 32 | 243 → 244 |
+| `svg_animations` | testharness | 183 → 186 / 273 | 193 → 195 |
+| `url` | testharness | 6 → 11 / 11 | 35 → 46 |
+| `web-animations_api` | testharness | 37 → 47 / 64 | 1,076 → 1,191 |
+| `worker` | testharness | 104 → 109 / 128 | 239 → 251 |
+| `xhr_basic` | testharness | 121 → 124 / 141 | 650 → 653 |
+
 ## Epic 140–142, 144 — every list (2026-12-23, release, `--jobs 6`)
 
 Inline text and its spacing, writing modes with grid and flex, fragmentation and

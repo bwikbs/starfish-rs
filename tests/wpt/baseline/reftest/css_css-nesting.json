@@ -1,49 +1,49 @@
 [
   {
     "kind": "reftest",
-    "ms": 53,
-    "outcome": "fail",
+    "ms": 67,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-nesting/contextually-invalid-selectors-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
-    "outcome": "fail",
+    "ms": 66,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-nesting/contextually-invalid-selectors-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-nesting/contextually-invalid-selectors-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 133,
+    "ms": 184,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-nesting/host-nesting-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 150,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-nesting/host-nesting-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-nesting/nesting-type-selector.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-nesting/supports-is-consistent.html"

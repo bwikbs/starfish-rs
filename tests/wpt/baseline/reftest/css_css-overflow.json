@@ -1,532 +1,532 @@
 [
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/abspos-shrink-to-fit-with-scrollable-descendant.html"
   },
   {
     "kind": "reftest",
-    "ms": 198,
+    "ms": 247,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/add-scroller-then-scroll-content-into-view.html"
   },
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 68,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/button-with-scrollable-descendant.html"
   },
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/clip-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/clip-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 152,
+    "ms": 297,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/content-change-then-scroll-into-view.html"
   },
   {
     "kind": "reftest",
-    "ms": 61,
-    "outcome": "fail",
+    "ms": 72,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/display-flex-svg-overflow-default.html"
   },
   {
     "kind": "reftest",
-    "ms": 231,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/document-element-overflow-hidden-scroll.html"
   },
   {
     "kind": "reftest",
-    "ms": 161,
+    "ms": 294,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/dynamic-visible-to-clip-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 61,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/float-with-relpos-and-transform.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/float-with-scrollable-descendant.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/inline-block-with-scrollable-descendant.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/block-ellipsis-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-029.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-034.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-037.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-038.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-039.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 68,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-auto-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 70,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-balance-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 71,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 146,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 188,
+    "ms": 223,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 185,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-023.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-025.html"
   },
   {
     "kind": "reftest",
-    "ms": 210,
+    "ms": 237,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-026.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-030.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-031.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 67,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-032.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-033.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-034.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-038.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-039.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-046.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-049.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
-    "outcome": "fail",
+    "ms": 71,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-053.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-abspos-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-block-in-inline-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 71,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/line-clamp/webkit-line-clamp-with-line-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/max-content-with-float-scrollable-descendant.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/max-content-with-multiple-scrollable-descendants.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/max-width-container-with-scrollable-descendant.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-auto-scrollbar-gutter-intrinsic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 61,
+    "ms": 68,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-auto-scrollbar-gutter-intrinsic-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
-    "outcome": "fail",
+    "ms": 62,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-auto-scrollbar-gutter-intrinsic-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 231,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 161,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-body-propagation-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-002.html"
@@ -540,420 +540,420 @@
   },
   {
     "kind": "reftest",
-    "ms": 265,
+    "ms": 484,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 63,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 358,
+    "ms": 495,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-mul-column-border-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-mul-column-content-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-mul-column-padding-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
-    "outcome": "fail",
+    "ms": 62,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-transform-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 157,
+    "ms": 217,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-ellipsis-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 134,
+    "ms": 251,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-hidden-resize-with-stacking-context-child.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 82,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-img-scroll-replaced.html"
   },
   {
     "kind": "reftest",
-    "ms": 147,
+    "ms": 261,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-negative-margin-dynamic.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-negative-margin.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-no-frameset-propagation.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 113,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-replaced-element-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 236,
+    "ms": 464,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-scroll-big-border-small-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-scroll-intrinsic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 67,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-scroll-resize-visibility-hidden.html"
   },
   {
     "kind": "reftest",
-    "ms": 271,
+    "ms": 414,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/overflow-video-hidden.html"
   },
   {
     "kind": "reftest",
-    "ms": 150,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scroll-markers/column-scroll-marker-group-style-remove.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scroll-markers/nested-scroll-markers-under-content-visibility-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-button-on-object.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-group-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-group-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 150,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-group-style-remove.html"
   },
   {
     "kind": "reftest",
-    "ms": 144,
+    "ms": 228,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-markers-added-after-content-visibility-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 159,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-markers-added-before-content-visibility-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-markers-under-content-visibility-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 145,
+    "ms": 229,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-target-group-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 207,
+    "ms": 246,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-empty-newline-span.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-empty-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-empty-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 148,
+    "ms": 202,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 181,
+    "ms": 272,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-abspos-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 166,
+    "ms": 287,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-dynamic-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 142,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-dynamic-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 132,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-dynamic-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-fixedpos-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-fixedpos-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-fixedpos-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-fixedpos-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 140,
+    "ms": 272,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-root.html"
   },
   {
     "kind": "reftest",
-    "ms": 155,
+    "ms": 248,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-rtl-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 139,
+    "ms": 233,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-vertical-lr-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 181,
+    "ms": 267,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-vertical-rl-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-gutter-with-background-gradient.html"
   },
   {
     "kind": "reftest",
-    "ms": 63,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbar-large-scale-in-iframe.html"
   },
   {
     "kind": "reftest",
-    "ms": 153,
+    "ms": 261,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/scrollbars-chrome-bug-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/select-size-overflow-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/single-axis-overflow-clip-rtl.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/table-max-content-with-scrollable-descendant.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 153,
+    "ms": 201,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 148,
+    "ms": 201,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-changing-scroll.html"
   },
   {
     "kind": "reftest",
-    "ms": 141,
+    "ms": 193,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-editing-input.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 72,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-rtl-001.html"

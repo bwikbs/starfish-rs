@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +27,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -40,7 +40,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [
       {
@@ -53,7 +53,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 243,
     "outcome": "pass",
     "subtests": [
       {
@@ -66,7 +66,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 253,
     "outcome": "pass",
     "subtests": [
       {
@@ -79,7 +79,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -92,7 +92,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 212,
     "outcome": "pass",
     "subtests": [
       {
@@ -120,25 +120,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
-    "outcome": "fail",
+    "ms": 173,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: Sheet should apply expected \"rgb(0, 128, 0)\" but got \"rgb(0, 0, 0)\"",
+        "message": null,
         "name": "cssRules tests (sync: true)",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: Sheet should apply expected \"rgb(0, 128, 0)\" but got \"rgb(0, 0, 0)\"",
+        "message": null,
         "name": "cssRules tests (sync: false)",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/cssom/CSSStyleSheet-constructable-replace-cssRules.html"
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 248,
     "outcome": "fail",
     "subtests": [
       {
@@ -161,7 +161,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 309,
+    "ms": 541,
     "outcome": "pass",
     "subtests": [
       {
@@ -179,7 +179,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 238,
     "outcome": "pass",
     "subtests": [
       {
@@ -192,7 +192,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 240,
     "outcome": "fail",
     "subtests": [
       {
@@ -210,7 +210,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 218,
     "outcome": "fail",
     "subtests": [
       {
@@ -223,7 +223,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 198,
     "outcome": "pass",
     "subtests": [
       {
@@ -236,7 +236,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 238,
     "outcome": "pass",
     "subtests": [
       {
@@ -249,7 +249,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [
       {
@@ -262,7 +262,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 182,
     "outcome": "fail",
     "subtests": [
       {
@@ -290,7 +290,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 182,
     "outcome": "pass",
     "subtests": [
       {
@@ -303,7 +303,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 177,
     "outcome": "fail",
     "subtests": [
       {
@@ -321,7 +321,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 177,
     "outcome": "fail",
     "subtests": [
       {
@@ -334,7 +334,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 223,
     "outcome": "pass",
     "subtests": [
       {
@@ -347,7 +347,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 238,
     "outcome": "pass",
     "subtests": [
       {
@@ -360,7 +360,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 182,
     "outcome": "pass",
     "subtests": [
       {
@@ -383,7 +383,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -396,7 +396,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -409,7 +409,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 210,
     "outcome": "pass",
     "subtests": [
       {
@@ -427,7 +427,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 131,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -475,7 +475,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 253,
     "outcome": "fail",
     "subtests": [
       {
@@ -488,20 +488,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
-    "outcome": "fail",
+    "ms": 234,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: Should take color from the animation expected \"rgb(0, 128, 0)\" but got \"rgb(255, 0, 0)\"",
+        "message": null,
         "name": "getComputedStyle() should return animation styles for nodes just inserted into the document, even if they're in an IB-split",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-animations-replaced-into-ib-split.html"
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 243,
     "outcome": "fail",
     "subtests": [
       {
@@ -514,7 +514,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 197,
     "outcome": "pass",
     "subtests": [
       {
@@ -527,7 +527,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -540,7 +540,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 208,
     "outcome": "pass",
     "subtests": [
       {
@@ -568,7 +568,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 197,
     "outcome": "fail",
     "subtests": [
       {
@@ -656,7 +656,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -669,7 +669,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 202,
     "outcome": "pass",
     "subtests": [
       {
@@ -777,7 +777,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 198,
+    "ms": 324,
     "outcome": "pass",
     "subtests": [
       {
@@ -795,7 +795,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 243,
     "outcome": "fail",
     "subtests": [
       {
@@ -813,7 +813,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -831,7 +831,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 208,
     "outcome": "fail",
     "subtests": [
       {
@@ -844,7 +844,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -872,7 +872,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 233,
     "outcome": "fail",
     "subtests": [
       {
@@ -895,7 +895,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 238,
     "outcome": "pass",
     "subtests": [
       {
@@ -913,7 +913,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 208,
     "outcome": "pass",
     "subtests": [
       {
@@ -931,7 +931,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -944,7 +944,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -962,7 +962,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -990,7 +990,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 198,
     "outcome": "fail",
     "subtests": [
       {
@@ -1098,7 +1098,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 233,
     "outcome": "pass",
     "subtests": [
       {
@@ -1126,7 +1126,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -1154,7 +1154,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 304,
     "outcome": "pass",
     "subtests": [
       {
@@ -1167,7 +1167,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -1185,7 +1185,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {

@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 2032,
+    "ms": 481,
     "outcome": "fail",
     "subtests": [
       {
@@ -10,7 +10,7 @@
         "pass": true
       },
       {
-        "message": "The target is not of type 'Element'.",
+        "message": "assert_equals: The prototype of the created Animation is that defined on the relevant global for the target element expected object \"[object Animation]\" but got object \"[object Animation]\"",
         "name": "Element.animate() creates an Animation object in the relevant realm of the target element",
         "pass": false
       },
@@ -20,7 +20,7 @@
         "pass": true
       },
       {
-        "message": "The target is not of type 'Element'.",
+        "message": "assert_equals: The prototype of the created KeyframeEffect is that defined on the relevant global for the target element expected object \"[object KeyframeEffect]\" but got object \"[object KeyframeEffect]\"",
         "name": "Element.animate() creates an Animation object with a KeyframeEffect that is created in the relevant realm of the target element",
         "pass": false
       },
@@ -320,9 +320,9 @@
         "pass": true
       },
       {
-        "message": "Keyframe offsets must be finite numbers.",
+        "message": null,
         "name": "Element.animate() accepts a single keyframe sequence with a single calc() offset",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -700,44 +700,44 @@
         "pass": true
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": null,
         "name": "animate() with pseudoElement parameter creates an Animation object",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": null,
         "name": "animate() with pseudoElement parameter without content creates an Animation object",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "'::marker' is not a supported pseudo-element.",
+        "message": null,
         "name": "animate() with pseudoElement parameter creates an Animation object for ::marker",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "'::first-line' is not a supported pseudo-element.",
+        "message": null,
         "name": "animate() with pseudoElement parameter creates an Animation object for ::first-line",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": null,
         "name": "animate() with pseudoElement an Animation object targeting the correct pseudo-element",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": null,
         "name": "animate() with pseudoElement without content creates an Animation object targeting the correct pseudo-element",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "'::marker' is not a supported pseudo-element.",
+        "message": null,
         "name": "animate() with pseudoElement an Animation object targeting the correct pseudo-element for ::marker",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "'::first-line' is not a supported pseudo-element.",
+        "message": null,
         "name": "animate() with pseudoElement an Animation object targeting the correct pseudo-element for ::first-line",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -760,21 +760,21 @@
         "pass": true
       },
       {
-        "message": "'::placeHOLDER' is not a supported pseudo-element.",
+        "message": null,
         "name": "animate() with pseudoElement ::placeholder does not throw",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"SyntaxError: '::before' is not a supported pseudo-element.\"",
+        "message": null,
         "name": "Finished fill animation doesn't replace animation on a different pseudoElement",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/web-animations/interfaces/Animatable/animate.html"
   },
   {
     "kind": "testharness",
-    "ms": 504,
+    "ms": 314,
     "outcome": "fail",
     "subtests": [
       {
@@ -793,17 +793,17 @@
         "pass": false
       },
       {
-        "message": "assert_equals: Style should be updated expected \"0\" but got \"1\"",
+        "message": null,
         "name": "Replacing the timeline of an animation targetting an element in a document without a browsing context and then adopting that element causes it to start updating style",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/web-animations/interfaces/Animatable/animate-no-browsing-context.html"
   },
   {
     "kind": "testharness",
-    "ms": 777,
-    "outcome": "timeout",
+    "ms": 203,
+    "outcome": "fail",
     "subtests": [
       {
         "message": null,
@@ -831,19 +831,19 @@
         "pass": true
       },
       {
-        "message": "assert_equals: Returns one animation when subtree is true expected 1 but got 0",
+        "message": null,
         "name": "Returns animations on pseudo-elements when subtree: true is specified",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: Returns one animation when the pseudo-element is specified expected 1 but got 0",
+        "message": null,
         "name": "Returns animations on pseudo-element when it is specified",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: Returns one animation when the pseudo-element is specified expected 1 but got 0",
+        "message": null,
         "name": "Returns animations on pseudo-element when it is specified with subtree: true",
-        "pass": false
+        "pass": true
       },
       {
         "message": "assert_equals: Returns one animation when the pseudo-element is specified expected 1 but got 0",
@@ -856,24 +856,24 @@
         "pass": true
       },
       {
-        "message": "assert_equals: Returns one animation when the pseudo-element is specified by the legacy selector expected 1 but got 0",
+        "message": null,
         "name": "The legacy Selectors Level 2 single-colon selectors can be used",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"() => { div.getAnimations({ pseudoElement: ':invalid-pseudo' }); }\" did not throw",
+        "message": null,
         "name": "Throws SyntaxError for an invalid pseudo-element selector",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"() => { div.getAnimations({ pseudoElement: '' }); }\" did not throw",
+        "message": null,
         "name": "Throws SyntaxError for an empty selector",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: Returns no animations with subtree:true when called on the host expected 0 but got 1",
+        "message": null,
         "name": "Does NOT cross shadow-tree boundaries when subtree: true is specified",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -911,19 +911,19 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [] length 0, got [object \"[object Animation]\"] length 1",
+        "message": null,
         "name": "Does not return animations with zero playback rate in before phase",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [] length 0, got [object \"[object Animation]\"] length 1",
+        "message": null,
         "name": "Does not return animations with zero playback rate in after phase",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: lengths differ, expected array [] length 0, got [object \"[object Animation]\"] length 1",
+        "message": null,
         "name": "Does not return an animation that has recently been made not current by setting the playback rate",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -956,16 +956,16 @@
         "pass": true
       },
       {
-        "message": "Test timed out",
+        "message": null,
         "name": "Triggers a style change event",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/web-animations/interfaces/Animatable/getAnimations.html"
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 152,
     "outcome": "fail",
     "subtests": [
       {
@@ -978,23 +978,23 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
-    "outcome": "fail",
+    "ms": 167,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_not_equals: transform style is animated before cancelling got disallowed value \"none\"",
+        "message": null,
         "name": "Animated style is cleared after calling Animation.cancel()",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: margin-left style is updated when cancelled animation is seeked expected \"150px\" but got \"0px\"",
+        "message": null,
         "name": "After cancelling an animation, it can still be seeked",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: margin-left style is animated after re-starting animation expected \"100px\" but got \"0px\"",
+        "message": null,
         "name": "After cancelling an animation, it can still be re-used",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1006,38 +1006,38 @@
   },
   {
     "kind": "testharness",
-    "ms": 504,
+    "ms": 203,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_throws_dom: function \"() => { animation.commitStyles(); }\" threw object \"TypeError: cannot convert 'null' or 'undefined' to object\" that is not a DOMException NoModificationAllowedError: property \"code\" is equal to undefined, expected 7",
+        "message": null,
         "name": "Throws if the target element is not something with a style attribute",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": null,
         "name": "Throws if the target element is a pseudo element",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": null,
         "name": "Checks the pseudo element condition before the not rendered condition",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"() => { animation.commitStyles(); }\" did not throw",
+        "message": null,
         "name": "Throws if the target effect is disconnected",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"() => { animation.commitStyles(); }\" did not throw",
+        "message": null,
         "name": "Throws if the target effect is display:none",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"() => { animation.commitStyles(); }\" did not throw",
+        "message": null,
         "name": "Throws if the target effect's ancestor is display:none",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1045,24 +1045,24 @@
         "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"() => { animation.commitStyles(); }\" did not throw",
+        "message": null,
         "name": "Treats display:contents in a display:none subtree as not rendered",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 0.2 +/- 0.0001 but got 0.1",
+        "message": null,
         "name": "Commits styles",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 0.5 +/- 0.0001 but got 0.1",
+        "message": null,
         "name": "Commits styles for backwards animation",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 0.45 +/- 0.0001 but got 0.2",
+        "message": null,
         "name": "Commits values calculated mid-interval",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1075,34 +1075,34 @@
         "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 0.4 +/- 0.0001 but got 0.1",
+        "message": null,
         "name": "Commits the intermediate value of an animation in the middle of stack",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 0.4 +/- 0.0001 but got 0.1",
+        "message": null,
         "name": "Commits the intermediate value of an animation up to the middle of the stack",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 0.2 +/- 0.0001 but got 0.1",
+        "message": null,
         "name": "Commits styles for an animation that has been removed",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 0.5 +/- 0.0001 but got 0.1",
+        "message": null,
         "name": "Commit composites on top of the underlying value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"200px\" but got \"0px\"",
+        "message": null,
         "name": "Commit styles of an animation when another animation runs with a different prop",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"20px\" but got \"10px\"",
+        "message": null,
         "name": "Commits logical properties",
-        "pass": false
+        "pass": true
       },
       {
         "message": "assert_equals: expected \"20px\" but got \"10px\"",
@@ -1110,42 +1110,42 @@
         "pass": false
       },
       {
-        "message": "assert_approx_equals: expected 100 +/- 0.0001 but got 784",
+        "message": null,
         "name": "Commits em units as pixel values",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 0.8 +/- 0.0001 but got 0.5",
+        "message": null,
         "name": "Commits custom variables",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 0.5 +/- 0.0001 but got 1",
+        "message": null,
         "name": "Commits variable references as their computed values",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_approx_equals: expected 15 +/- 0.0001 but got NaN",
+        "message": null,
         "name": "Commits relative line-height",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"matrix(1, 0, 0, 1, 20, 20)\" but got \"none\"",
+        "message": null,
         "name": "Commits transforms",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"200px\" but got \"100px\"",
+        "message": null,
         "name": "Commits styles for individual transform properties",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"translate(20px, 20px)\" but got \"\"",
+        "message": null,
         "name": "Commits transforms as a transform list",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: Resolved transform is correct after commit. expected \"matrix(2, 0, 0, 2, 100, 0)\" but got \"matrix(1, 0, 0, 1, 200, 0)\"",
+        "message": "assert_equals: Resolved transform is correct after commit. expected \"matrix(2, 0, 0, 2, 100, 0)\" but got \"matrix(2, 0, 0, 2, 0, 0)\"",
         "name": "Commits matrix-interpolated relative transforms",
         "pass": false
       },
@@ -1155,14 +1155,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"20px\" but got \"10px\"",
+        "message": null,
         "name": "Commits shorthand styles",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: Should have one mutation record expected 1 but got 0",
+        "message": null,
         "name": "Triggers mutation observers when updating style",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1174,8 +1174,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 468,
-    "outcome": "fail",
+    "ms": 258,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1213,9 +1213,9 @@
         "pass": true
       },
       {
-        "message": "The target is not of type 'Element'.",
+        "message": null,
         "name": "Animation constructed with a keyframe that target element is in iframe",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -1227,7 +1227,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 252,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -1415,8 +1415,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 256,
-    "outcome": "fail",
+    "ms": 147,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1424,16 +1424,16 @@
         "pass": true
       },
       {
-        "message": "assert_equals: animation is initially having an effect expected \"100px\" but got \"auto\"",
+        "message": null,
         "name": "Clearing and setting Animation.effect should update the computed style of the target element",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/web-animations/interfaces/Animation/effect.html"
   },
   {
     "kind": "testharness",
-    "ms": 869,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [
       {
@@ -1781,7 +1781,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 327,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -1899,7 +1899,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 402,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -1917,7 +1917,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -1930,7 +1930,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 267,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -1973,8 +1973,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
-    "outcome": "fail",
+    "ms": 152,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -1982,16 +1982,16 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"ABC\" but got \"CBA\"",
+        "message": null,
         "name": "onremove events are fired in the correct order",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/web-animations/interfaces/Animation/onremove.html"
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -2029,7 +2029,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 376,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -2062,7 +2062,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 485,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -2090,7 +2090,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 141,
     "outcome": "pass",
     "subtests": [
       {
@@ -2108,7 +2108,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -2126,7 +2126,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -2139,7 +2139,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 551,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -2167,7 +2167,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 162,
     "outcome": "fail",
     "subtests": [
       {
@@ -2195,7 +2195,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 294,
+    "ms": 152,
     "outcome": "fail",
     "subtests": [
       {
@@ -2233,13 +2233,113 @@
   },
   {
     "kind": "testharness",
-    "ms": 287,
+    "ms": 177,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_in_array: Test property 'id' should be one of the properties on Animation value \"id\" not in array [\"onfinish\", \"oncancel\", \"onremove\", \"Animation constructor\"]",
+        "message": "assert_in_array: Test property 'rangeStart' should be one of the properties on Animation value \"rangeStart\" not in array [\"id\", \"effect\", \"timeline\", \"startTime\", \"currentTime\", \"playbackRate\", \"playState\", \"overallProgress\", \"replaceState\", \"pending\", \"ready\", \"finished\", \"play\", \"pause\", \"finish\", \"cancel\", \"reverse\", \"updatePlaybackRate\", \"persist\", \"commitStyles\", \"onfinish\", \"oncancel\", \"onremove\", \"Animation constructor\"]",
         "name": "All property keys are recognized",
         "pass": false
+      },
+      {
+        "message": null,
+        "name": "Animation.id produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.effect produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.timeline produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.startTime produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.currentTime produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.playbackRate produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.playState produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.overallProgress produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.replaceState produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.pending produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.ready produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.finished produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.play produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.pause produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.finish produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.cancel produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.reverse produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.updatePlaybackRate produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.persist produces expected style change events",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.commitStyles produces expected style change events",
+        "pass": true
       },
       {
         "message": null,
@@ -2266,8 +2366,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 909,
-    "outcome": "timeout",
+    "ms": 562,
+    "outcome": "fail",
     "subtests": [
       {
         "message": null,
@@ -2295,41 +2395,41 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: The target is not of type 'Element'.\"",
+        "message": "assert_equals: expected 1 but got 0",
         "name": "Document.getAnimations() returns animations on elements inside same-origin iframes",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: The target is not of type 'Element'.\"",
+        "message": "assert_equals: expected 1 but got 0",
         "name": "iframe.contentDocument.getAnimations() returns animations on elements inside same-origin Document",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "ShadowRoot.getAnimations() return all animations in the shadow tree",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_array_equals: getAnimations() called on Document does not return animations from shadow trees lengths differ, expected array [] length 0, got [object \"[object Animation]\"] length 1",
+        "message": null,
         "name": "Document.getAnimations() does NOT return animations in shadow trees",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": null,
         "name": "ShadowRoot.getAnimations() does NOT return animations in parent document",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "Test timed out",
+        "message": null,
         "name": "Document.getAnimations() triggers a style change event",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/web-animations/interfaces/DocumentOrShadowRoot/getAnimations.html"
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -2357,7 +2457,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 257,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -2370,7 +2470,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 361,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -2388,7 +2488,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 430,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -2416,8 +2516,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 615,
-    "outcome": "fail",
+    "ms": 278,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -3010,14 +3110,14 @@
         "pass": true
       },
       {
-        "message": "Keyframe offsets must be finite numbers.",
+        "message": null,
         "name": "A KeyframeEffect can be constructed with a single keyframe sequence with a single calc() offset",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "Keyframe offsets must be finite numbers.",
+        "message": null,
         "name": "A KeyframeEffect constructed with a single keyframe sequence with a single calc() offset roundtrips",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3299,7 +3399,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 251,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -3332,33 +3432,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
-    "outcome": "fail",
+    "ms": 147,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: value for 'backgroundColor' on ComputedKeyframe #0: expected \"rgb(1, 2, 3)\" but got \"rgb(1,2,3)\"",
+        "message": null,
         "name": "getKeyframes() should serialize its css values with a on keyframe sequence which requires value serilaization of its values",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/web-animations/interfaces/KeyframeEffect/getKeyframes.html"
   },
   {
     "kind": "testharness",
-    "ms": 260,
-    "outcome": "fail",
+    "ms": 157,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: Animated style at 50s of the third iteration expected \"25px\" but got \"0px\"",
+        "message": null,
         "name": "iterationComposite can be updated while an animation is in progress",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/web-animations/interfaces/KeyframeEffect/iterationComposite.html"
   },
   {
     "kind": "testharness",
-    "ms": 495,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -3731,7 +3831,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 279,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -3774,8 +3874,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 377,
-    "outcome": "fail",
+    "ms": 202,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -4063,9 +4163,9 @@
         "pass": true
       },
       {
-        "message": "Keyframe offsets must be finite numbers.",
+        "message": null,
         "name": "Keyframes can be replaced with a single keyframe sequence with a single calc() offset",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -4173,22 +4273,67 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"150px\" but got \"auto\"",
+        "message": null,
         "name": "Changes made via setKeyframes should be immediately visible in style",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/web-animations/interfaces/KeyframeEffect/setKeyframes.html"
   },
   {
     "kind": "testharness",
-    "ms": 255,
-    "outcome": "fail",
+    "ms": 157,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_in_array: Test property 'getTiming' should be one of the properties on KeyframeEffect value \"getTiming\" not in array [\"KeyframeEffect constructor\", \"KeyframeEffect copy constructor\"]",
+        "message": null,
         "name": "All property keys are recognized",
-        "pass": false
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "KeyframeEffect.getTiming does NOT trigger a style change event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "KeyframeEffect.getComputedTiming does NOT trigger a style change event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "KeyframeEffect.updateTiming does NOT trigger a style change event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "KeyframeEffect.target does NOT trigger a style change event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "KeyframeEffect.pseudoElement does NOT trigger a style change event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "KeyframeEffect.composite does NOT trigger a style change event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "KeyframeEffect.iterationComposite does NOT trigger a style change event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "KeyframeEffect.getKeyframes does NOT trigger a style change event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "KeyframeEffect.setKeyframes does NOT trigger a style change event",
+        "pass": true
       },
       {
         "message": null,
@@ -4205,28 +4350,28 @@
   },
   {
     "kind": "testharness",
-    "ms": 338,
+    "ms": 167,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_equals: Value at 50% progress expected \"50px\" but got \"0px\"",
+        "message": null,
         "name": "Test setting target before constructing the associated animation",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: Value at 50% progress after setting new target expected \"50px\" but got \"10px\"",
+        "message": null,
         "name": "Test setting target from null to a valid target",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: Value at 50% progress before clearing the target expected \"50px\" but got \"10px\"",
+        "message": null,
         "name": "Test setting target from a valid target to null",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: Value of 1st element (currently targeted) before changing the effect target expected \"50px\" but got \"10px\"",
+        "message": null,
         "name": "Test setting target from a valid target to another target",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -4234,37 +4379,37 @@
         "pass": true
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": null,
         "name": "Change target from null to an existing pseudoElement setting target first.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": null,
         "name": "Change target from null to an existing pseudoElement setting pseudoElement first.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": null,
         "name": "Change target from an existing pseudo-element to the originating element.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": null,
         "name": "Change target from an existing to a different existing pseudo-element by setting target.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": null,
         "name": "Change target from an existing to a different existing pseudo-element by setting pseudoElement.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": "assert_equals: Value of 1st element (currently not targeted) after changing the effect target expected \"10px\" but got \"0px\"",
         "name": "Change target from a non-existing to a different existing pseudo-element by setting target.",
         "pass": false
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": "assert_equals: Value of 1st element (currently not targeted) after changing the effect target expected \"10px\" but got \"0px\"",
         "name": "Change target from a non-existing to a different existing pseudo-element by setting pseudoElement.",
         "pass": false
       },
@@ -4279,27 +4424,27 @@
         "pass": false
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": "assert_equals: Value of 1st element (currently not targeted) after changing the effect target expected \"10px\" but got \"50px\"",
         "name": "Change target from a non-existing pseudo-element to the originating element.",
         "pass": false
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": "assert_equals: Value of 2nd element (currently targeted) after changing the effect target expected \"50px\" but got \"0px\"",
         "name": "Change target from an existing to a different non-existing pseudo-element by setting target.",
         "pass": false
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": "assert_equals: Value of 2nd element (currently targeted) after changing the effect target expected \"50px\" but got \"0px\"",
         "name": "Change target from an existing to a different non-existing pseudo-element by setting pseudoElement.",
         "pass": false
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": "assert_equals: Value of 1st element (currently not targeted) after changing the effect target expected \"10px\" but got \"0px\"",
         "name": "Change target from a non-existing to a different non-existing pseudo-element by setting target.",
         "pass": false
       },
       {
-        "message": "'::before' is not a supported pseudo-element.",
+        "message": "assert_equals: Value of 1st element (currently not targeted) after changing the effect target expected \"10px\" but got \"0px\"",
         "name": "Change target from a non-existing to a different non-existing pseudo-element by setting pseudoElement.",
         "pass": false
       },
@@ -4324,16 +4469,16 @@
         "pass": true
       },
       {
-        "message": "'::placeHOLDER' is not a supported pseudo-element.",
+        "message": null,
         "name": "Changing pseudoElement to ::placeHOLDER works",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/web-animations/interfaces/KeyframeEffect/target.html"
   },
   {
     "kind": "testharness",
-    "ms": 379,
+    "ms": 152,
     "outcome": "fail",
     "subtests": [
       {
@@ -4386,7 +4531,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -4464,7 +4609,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 652,
+    "ms": 288,
     "outcome": "pass",
     "subtests": [
       {
@@ -4727,7 +4872,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 458,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -4745,7 +4890,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 350,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -4808,7 +4953,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 968,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -5061,7 +5206,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -5109,7 +5254,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 350,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -5222,14 +5367,14 @@
   },
   {
     "kind": "testharness",
-    "ms": 20004,
+    "ms": 20005,
     "outcome": "timeout",
     "subtests": [],
     "url": "http://web-platform.test:8000/web-animations/timing-model/animations/invalidating-animation-before-start-time-synced.html"
   },
   {
     "kind": "testharness",
-    "ms": 401,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -5267,7 +5412,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 457,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -5335,7 +5480,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -5423,7 +5568,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 243,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -5521,7 +5666,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -5579,7 +5724,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 339,
+    "ms": 177,
     "outcome": "fail",
     "subtests": [
       {
@@ -5637,7 +5782,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 358,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -5685,7 +5830,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 152,
     "outcome": "fail",
     "subtests": [
       {
@@ -5758,7 +5903,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 312,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -5801,7 +5946,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 334,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -5889,7 +6034,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 289,
+    "ms": 157,
     "outcome": "error",
     "subtests": [
       {
@@ -5907,7 +6052,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 345,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -5940,7 +6085,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 372,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -6083,7 +6228,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 402,
+    "ms": 157,
     "outcome": "fail",
     "subtests": [
       {
@@ -6097,9 +6242,9 @@
         "pass": true
       },
       {
-        "message": "assert_array_equals: finish events for various animation type should be sorted by composite order lengths differ, expected array [\"CSSTransition:finish\", \"CSSAnimation:finish\", \"ScriptAnimation:finish\"] length 3, got [\"ScriptAnimation:finish\"] length 1",
+        "message": null,
         "name": "Sorts finish events by composite order",
-        "pass": false
+        "pass": true
       },
       {
         "message": "assert_approx_equals: A rAF callback should happen in the same frame expected 32 +/- 0.001 but got 16",
@@ -6107,14 +6252,14 @@
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: cannot convert 'null' or 'undefined' to object\"",
+        "message": "assert_approx_equals: A rAF callback should happen in the same frame expected 48 +/- 0.001 but got 32",
         "name": "Queues a cancel event in transitionstart event callback",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: cannot convert 'null' or 'undefined' to object\"",
+        "message": null,
         "name": "Sorts events for the same transition",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -6122,16 +6267,16 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"AbortError: The animation was aborted.\"",
+        "message": null,
         "name": "All timelines are updated before running microtasks",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/web-animations/timing-model/timelines/update-and-send-events.html"
   },
   {
     "kind": "testharness",
-    "ms": 1854,
+    "ms": 435,
     "outcome": "fail",
     "subtests": [
       {
@@ -6215,24 +6360,24 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"removed\" but got \"active\"",
+        "message": null,
         "name": "Removes an animation when another animation uses a shorthand",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"removed\" but got \"active\"",
+        "message": null,
         "name": "Removes an animation that uses a shorthand",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"removed\" but got \"active\"",
+        "message": null,
         "name": "Removes an animation by another animation using logical properties",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"removed\" but got \"active\"",
+        "message": null,
         "name": "Removes an animation using logical properties",
-        "pass": false
+        "pass": true
       },
       {
         "message": "assert_equals: expected \"removed\" but got \"active\"",
@@ -6265,19 +6410,19 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"idle\" but got \"finished\"",
+        "message": null,
         "name": "Removes a CSS animation no longer tied to markup",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: cannot convert 'null' or 'undefined' to object\"",
+        "message": null,
         "name": "Does NOT remove a CSS transition tied to markup",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: cannot convert 'null' or 'undefined' to object\"",
+        "message": null,
         "name": "Removes a CSS transition no longer tied to markup",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -6349,8 +6494,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 499,
-    "outcome": "fail",
+    "ms": 192,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -6513,9 +6658,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"0\" but got \"1\"",
+        "message": null,
         "name": "Test global timing function with values outside [0,1] with a step timing function on the keyframe",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/web-animations/timing-model/time-transformations/transformed-progress.html"

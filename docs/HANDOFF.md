@@ -1,4 +1,4 @@
-# 인수인계 — starfish-rs (2026-12-21 기준)
+# 인수인계 — starfish-rs (2026-12-23 기준)
 
 이 문서는 이 저장소 작업을 이어받는 에이전트를 위한 것입니다. 맨 위부터 읽으면
 "지금 어디까지 했고, 다음에 무엇을 어떻게 하며, 무엇을 지켜야 하는지"를 알 수
@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: #23. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–138, 140–142, 144 완료.** 139(애니메이션, #21), 143(HTML·폼, #16)과 145–149는 작업 중. (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: #45. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–155 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -256,6 +256,16 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 144: 커스텀 요소 반응·업그레이드, streams, `Attr` 노드, realm 사이 객체 차단. `custom-elements`
       6→20/24, `streams` 0→13/13, `websocket` 198→256/261.
     - #23: 큰 높이·깊은 중첩 다단의 멈춤, Boa `Symbol.for`의 스레드 경쟁(CI에서 가끔 실패하던 원인).
+  - Epic 139, 143, 145–155(각 `docs/ROADMAP-epicNN.md`에 구조·수치·남은 것; 전체 WPT는 `docs/WPT.md` "Epic 139–155"):
+    - 139(#21): 애니메이션·전환과 그 시계. 143(#16): HTML 요소의 DOM 인터페이스와 폼.
+    - 145(#29, #32, #35, #40): 페이지가 네트워크에 요청할 수 있는 것을 한 곳에서 판정, 창은 자기 출처만 읽음.
+    - 146(#33, #37): 큰 페이지의 DOM 조작과 부분 레이아웃. 147(#39): ES 모듈·import map·모듈 워커.
+    - 148(#27): 3D 변환, SVG 내용의 CSS 변환. 149(#34): 글꼴·그라디언트·색·`OffscreenCanvas`.
+    - 150(#36): Boa 속도와 리스너 오류 보고. 151(#38): 실제 사이트에서 본 레이아웃 결함.
+    - 152(#42): WOFF/WOFF2·`FontFace`·`br`. #41: 엔진 안의 오류를 페이지가 잡고, 프로세스는 끝나지 않음.
+    - 153(#43): 프레임워크 앱(키보드·폼·히스토리). 154(#44): `Intl` 기본 내장(9개 언어)·`popover`·
+      `ElementInternals`, 작은 변경의 증분 재스타일(`:has()`·카운터 포함).
+    - 155(#45): 섀도 트리·슬롯 안의 증분 재스타일(`style/src/scoped.rs`)과 박스 트리 부분 갱신.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

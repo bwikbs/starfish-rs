@@ -1,20 +1,20 @@
 [
   {
     "kind": "testharness",
-    "ms": 510,
-    "outcome": "fail",
+    "ms": 177,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"rgb(0, 128, 0)\" but got \"rgb(255, 0, 0)\"",
+        "message": null,
         "name": "Animation starts when the name is mutated via inline style",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-animations/animation-name-inline-style.html"
   },
   {
     "kind": "testharness",
-    "ms": 366,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +27,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 510,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -40,35 +40,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 256,
-    "outcome": "fail",
+    "ms": 162,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"\" but got \"auto\"",
+        "message": null,
         "name": "e.style['animation-composition'] = \"auto\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"add replace\"",
+        "message": null,
         "name": "e.style['animation-composition'] = \"add replace\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"add, initial\"",
+        "message": null,
         "name": "e.style['animation-composition'] = \"add, initial\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"initial, add\"",
+        "message": null,
         "name": "e.style['animation-composition'] = \"initial, add\" should not set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-animations/parsing/animation-composition-invalid.tentative.html"
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -101,7 +101,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 333,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -129,7 +129,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 287,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [
       {
@@ -142,35 +142,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
-    "outcome": "fail",
+    "ms": 249,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"\" but got \"auto\"",
+        "message": null,
         "name": "e.style['animation-direction'] = \"auto\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"normal reverse\"",
+        "message": null,
         "name": "e.style['animation-direction'] = \"normal reverse\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"reverse, initial\"",
+        "message": null,
         "name": "e.style['animation-direction'] = \"reverse, initial\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"initial, reverse\"",
+        "message": null,
         "name": "e.style['animation-direction'] = \"initial, reverse\" should not set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-animations/parsing/animation-direction-invalid.html"
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 223,
     "outcome": "pass",
     "subtests": [
       {
@@ -203,7 +203,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 233,
     "outcome": "pass",
     "subtests": [
       {
@@ -241,7 +241,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 390,
+    "ms": 213,
     "outcome": "pass",
     "subtests": [
       {
@@ -264,7 +264,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 345,
+    "ms": 228,
     "outcome": "pass",
     "subtests": [
       {
@@ -277,35 +277,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 253,
-    "outcome": "fail",
+    "ms": 167,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"\" but got \"auto\"",
+        "message": null,
         "name": "e.style['animation-fill-mode'] = \"auto\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"forwards backwards\"",
+        "message": null,
         "name": "e.style['animation-fill-mode'] = \"forwards backwards\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"both, initial\"",
+        "message": null,
         "name": "e.style['animation-fill-mode'] = \"both, initial\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"initial, both\"",
+        "message": null,
         "name": "e.style['animation-fill-mode'] = \"initial, both\" should not set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-animations/parsing/animation-fill-mode-invalid.html"
   },
   {
     "kind": "testharness",
-    "ms": 441,
+    "ms": 146,
     "outcome": "pass",
     "subtests": [
       {
@@ -338,7 +338,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 234,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -371,7 +371,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 261,
+    "ms": 151,
     "outcome": "pass",
     "subtests": [
       {
@@ -404,48 +404,48 @@
   },
   {
     "kind": "testharness",
-    "ms": 251,
-    "outcome": "fail",
+    "ms": 152,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"running, paused\" but got \"running\"",
+        "message": null,
         "name": "Property animation-play-state value 'running, paused'",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-animations/parsing/animation-play-state-computed.html"
   },
   {
     "kind": "testharness",
-    "ms": 264,
-    "outcome": "fail",
+    "ms": 157,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"\" but got \"auto\"",
+        "message": null,
         "name": "e.style['animation-play-state'] = \"auto\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"paused running\"",
+        "message": null,
         "name": "e.style['animation-play-state'] = \"paused running\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"paused, initial\"",
+        "message": null,
         "name": "e.style['animation-play-state'] = \"paused, initial\" should not set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"\" but got \"initial, paused\"",
+        "message": null,
         "name": "e.style['animation-play-state'] = \"initial, paused\" should not set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-animations/parsing/animation-play-state-invalid.html"
   },
   {
     "kind": "testharness",
-    "ms": 333,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {

@@ -1,231 +1,231 @@
 [
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/a98rgb-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/a98rgb-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/a98rgb-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/a98rgb-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 205,
+    "ms": 230,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/animation/opacity-animation-ending-correctly-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 280,
+    "ms": 234,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/animation/opacity-animation-ending-correctly-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/background-color-hsl-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/background-color-hsl-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/background-color-rgb-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/border-bottom-color.xht"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/border-color-currentcolor.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/border-left-color.xht"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/border-right-color.xht"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/border-top-color.xht"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/color-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 38,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/color-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 41,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/color-mix-currentcolor-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 41,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/color-mix-currentcolor-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
-    "outcome": "fail",
+    "ms": 39,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/color-mix-currentcolor-nested-for-color-property.html"
   },
   {
     "kind": "reftest",
-    "ms": 236,
+    "ms": 297,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/color-mix-non-srgb-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/color-mix-percents-01.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/color-mix-percents-02.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/composited-filters-under-opacity.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/currentcolor-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 135,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/currentcolor-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/currentcolor-visited-fallback.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/display-p3-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/display-p3-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/display-p3-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/display-p3-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 38,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/display-p3-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/display-p3-006.html"
@@ -246,175 +246,175 @@
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 40,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/display-p3-linear-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/display-p3-linear-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/display-p3-linear-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/display-p3-linear-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 141,
+    "ms": 154,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/filters-under-will-change-opacity.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hex-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 40,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hex-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hex-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 40,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hex-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 40,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsl-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsl-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsl-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsl-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsl-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsl-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsl-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsl-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsl-clamp-negative-saturation.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsla-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsla-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsla-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsla-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsla-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 38,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsla-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsla-007.html"
@@ -428,42 +428,42 @@
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/hsla-clamp-negative-saturation.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/lab-l-over-100-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/lab-l-over-100-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/lch-l-over-100-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/lch-l-over-100-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/light-dark-currentcolor.html"
@@ -477,252 +477,252 @@
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/light-dark-inheritance.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/named-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/oklab-l-over-1-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/oklab-l-over-1-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/oklch-l-over-1-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/oklch-l-over-1-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/opacity-overlapping-letters.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/out-of-gamut-legacy-rgb.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/prophoto-rgb-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/prophoto-rgb-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/prophoto-rgb-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/prophoto-rgb-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/prophoto-rgb-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/rec2020-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/rec2020-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/rec2020-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/rec2020-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/rec2020-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/rgb-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/rgb-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/rgb-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/rgb-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/rgba-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/rgba-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/rgba-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/rgba-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 136,
+    "ms": 165,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/system-color-hightlights-vs-getSelection-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 180,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/system-color-hightlights-vs-getSelection-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t32-opacity-basic-0.6-a.xht"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t32-opacity-basic-1.0-a.xht"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t32-opacity-clamping-1.0-b.xht"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t32-opacity-offscreen-b.xht"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t32-opacity-offscreen-with-alpha-c.xht"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t32-opacity-zorder-c.xht"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t41-html4-keywords-a.xht"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t421-rgb-clip-outside-gamut-b.xht"
@@ -736,140 +736,140 @@
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t421-rgb-func-pct-a.xht"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t421-rgb-hex3-a.xht"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t421-rgb-hex6-a.xht"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t422-rgba-a0.0-a.xht"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t422-rgba-a0.6-a.xht"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t422-rgba-a1.0-a.xht"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t422-rgba-clamping-a0.0-b.xht"
   },
   {
     "kind": "reftest",
-    "ms": 61,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t422-rgba-clamping-a1.0-b.xht"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t422-rgba-clip-outside-device-gamut-b.xht"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t422-rgba-func-int-a.xht"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t422-rgba-func-pct-a.xht"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t422-rgba-values-meaning-b.xht"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t423-transparent-1-a.xht"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-basic-a.xht"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-parsing-f.xht"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-values-b-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-values-b-10.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-values-b-11.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-values-b-12.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-values-b-13.html"
@@ -883,91 +883,91 @@
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 38,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-values-b-15.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-values-b-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-values-b-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-values-b-4.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-values-b-5.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-values-b-6.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 39,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-values-b-7.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-values-b-8.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t424-hsl-values-b-9.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t425-hsla-parsing-f.xht"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t425-hsla-values-b.xht"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/t43-svg-keywords-a.xht"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-color/tagged-images-002.html"

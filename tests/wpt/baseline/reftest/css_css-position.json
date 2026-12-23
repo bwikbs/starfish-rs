@@ -1,224 +1,224 @@
 [
   {
     "kind": "reftest",
-    "ms": 150,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/absolute-pos-box-inside-fixed-pos-box-with-changing-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 343,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/backdrop-inherit-rendered.html"
   },
   {
     "kind": "reftest",
-    "ms": 144,
+    "ms": 169,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/block-axis-constraint-changes-for-out-of-flow-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 141,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/containing-block-change-button.html"
   },
   {
     "kind": "reftest",
-    "ms": 244,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/containing-block-change-scrollframe.html"
   },
   {
     "kind": "reftest",
-    "ms": 426,
+    "ms": 352,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/fixed-z-index-blend.html"
   },
   {
     "kind": "reftest",
-    "ms": 401,
+    "ms": 257,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/hypothetical-box-scroll-parent.html"
   },
   {
     "kind": "reftest",
-    "ms": 292,
+    "ms": 261,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/hypothetical-box-scroll-viewport.html"
   },
   {
     "kind": "reftest",
-    "ms": 202,
+    "ms": 150,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/hypothetical-dynamic-change-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 153,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/hypothetical-dynamic-change-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 155,
+    "ms": 221,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/hypothetical-dynamic-change-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 155,
+    "ms": 156,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/invalidate-opacity-negative-z-index.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 57,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/nested-inline-abspos-child-with-siblings.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 53,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/nested-inline-abspos-child.html"
   },
   {
     "kind": "reftest",
-    "ms": 318,
+    "ms": 272,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/overlay/author-overlay-top-layer-removal.html"
   },
   {
     "kind": "reftest",
-    "ms": 160,
+    "ms": 161,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/overlay/overlay-transition-backdrop-entry.html"
   },
   {
     "kind": "reftest",
-    "ms": 239,
+    "ms": 164,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-dynamic-list-marker.html"
   },
   {
     "kind": "reftest",
-    "ms": 163,
+    "ms": 159,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-dynamic-overflow-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 229,
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-dynamic-overflow-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 154,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-dynamic-relayout-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 156,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-floats-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 243,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-floats-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 248,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-floats-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 162,
+    "ms": 164,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-floats-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 150,
+    "ms": 160,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-inline.html"
   },
   {
     "kind": "reftest",
-    "ms": 195,
+    "ms": 173,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-margin-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 226,
+    "ms": 185,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position-margin-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 185,
+    "ms": 231,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-dynamic-static-position.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-iframe-print-001.sub.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-iframe-print-002.sub.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-large-negative-inset.html"
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-multicol-001.html"
@@ -232,525 +232,525 @@
   },
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 52,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-root-element-flex.html"
   },
   {
     "kind": "reftest",
-    "ms": 209,
+    "ms": 159,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-scrollable-overflow-zero.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 41,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-semi-replaced-stretch-input.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 43,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-absolute-semi-replaced-stretch-other.html"
   },
   {
     "kind": "reftest",
-    "ms": 234,
+    "ms": 159,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 215,
+    "ms": 207,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-fixed-dynamic-transformed-sibling.html"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-fixed-root-element-flex.html"
   },
   {
     "kind": "reftest",
-    "ms": 218,
+    "ms": 292,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-fixed-scroll-nested-fixed.html"
   },
   {
     "kind": "reftest",
-    "ms": 262,
+    "ms": 379,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-fixed-scroll-overlap.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-relative-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-relative-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-relative-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 74,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-relative-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 160,
+    "ms": 243,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-relative-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-relative-table-caption.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/position-static-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 39,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/static-position/inline-level-absolute-in-block-level-context-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 297,
-    "outcome": "fail",
+    "ms": 322,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 254,
-    "outcome": "fail",
+    "ms": 278,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-003.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 65,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-004.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 60,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-005.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 48,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-006.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 222,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-007.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 196,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-column-reverse-flex.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 176,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 338,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 200,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-003.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 143,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 55,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-003.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 513,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-iframe.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 364,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 157,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 221,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 240,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-003.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 161,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-004.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 311,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-fractional-offset.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 290,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-grid.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 338,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-hyperlink.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 81,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-in-fixed-container.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 347,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-large-top.tentative.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 252,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 328,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-003.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 231,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-005.html"
   },
   {
     "kind": "reftest",
     "ms": 63,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-margins-002.html"
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 300,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-on-minimum-scale.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 268,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-overflow-clip-container.html"
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 326,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-right-002.html"
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 338,
+    "ms": 184,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-right-003.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 60,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-rtl.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 186,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-scroll-reposition.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 364,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-scroll-with-clip-and-abspos.html"
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-bottom-007.html"
   },
   {
     "kind": "reftest",
     "ms": 164,
     "outcome": "pass",
     "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-column-reverse-flex.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 158,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 291,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 147,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-escape-scroller-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 163,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 64,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 533,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor-iframe.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 439,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-fixed-ancestor.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 225,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 186,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 170,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 155,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-flex-item-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 359,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-fractional-offset.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 312,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-grid.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 424,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-hyperlink.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 64,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-in-fixed-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 424,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-large-top.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 331,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 342,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 236,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-left-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 52,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-margins-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 295,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-on-minimum-scale.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 383,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-overflow-clip-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 418,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-right-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 373,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-right-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 53,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-rtl.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 236,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-scroll-reposition.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 332,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-scroll-with-clip-and-abspos.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 185,
+    "outcome": "pass",
+    "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-scrolled-remove-sibling-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-stacking-context-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 177,
+    "ms": 243,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-stacking-context.html"
   },
   {
     "kind": "reftest",
-    "ms": 370,
+    "ms": 358,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-td-left.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-td-right.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 44,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-td-subpixel-zoom.html"
   },
   {
     "kind": "reftest",
-    "ms": 306,
+    "ms": 318,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-th-left.html"
   },
   {
     "kind": "reftest",
-    "ms": 255,
+    "ms": 342,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-table-th-right.html"
   },
   {
     "kind": "reftest",
-    "ms": 293,
-    "outcome": "fail",
+    "ms": 302,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 312,
-    "outcome": "fail",
+    "ms": 357,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 160,
+    "ms": 185,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 328,
-    "outcome": "fail",
+    "ms": 327,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-and-bottom-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 252,
+    "ms": 344,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-position/z-index-blend-will-change-overlapping-layers.html"

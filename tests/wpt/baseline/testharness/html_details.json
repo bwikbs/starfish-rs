@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -34,28 +34,28 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
-    "outcome": "timeout",
+    "ms": 157,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_true: event is trusted expected true got false",
+        "message": null,
         "name": "Adding open to 'details' should fire a toggle event at the 'details' element, with 'oldState: closed' and 'newState: open'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_true: event is trusted expected true got false",
+        "message": null,
         "name": "Adding open to 'details' and then removing open from that 'details' should fire only one toggle event at the 'details' element, with 'oldState: closed' and 'newState: closed'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_true: event is trusted expected true got false",
+        "message": null,
         "name": "Adding open to 'details' (display:none) should fire a toggle event at the 'details' element, with 'oldState: closed' and 'newState: open'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_true: event is trusted expected true got false",
+        "message": null,
         "name": "Adding open to 'details' (no children) should fire a toggle event at the 'details' element, with 'oldState: closed' and 'newState: open'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -63,19 +63,19 @@
         "pass": true
       },
       {
-        "message": "assert_true: event is trusted expected true got false",
+        "message": null,
         "name": "Adding open to 'details' using setAttribute('open', '') should fire a toggle event at the 'details' element, with 'oldState: closed' and 'newState: open'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_true: event is trusted expected true got false",
+        "message": null,
         "name": "Adding open to 'details' and then calling removeAttribute('open') should fire only one toggle event at the 'details' element, with 'oldState: closed' and 'newState: closed'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "Setting open=true on an opened 'details' element should not fire a toggle event at the 'details' element",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -83,34 +83,34 @@
         "pass": true
       },
       {
-        "message": "assert_true: event is trusted expected true got false",
+        "message": null,
         "name": "Adding open to 'details' (not in the document) should fire a toggle event at the 'details' element, with 'oldState: closed' and 'newState: open'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "Test timed out",
+        "message": null,
         "name": "Setting open from the parser fires a toggle event",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/html/semantics/interactive-elements/the-details-element/toggleEvent.html"
   },
   {
     "kind": "testharness",
-    "ms": 117,
-    "outcome": "fail",
+    "ms": 183,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected 1 but got 2",
+        "message": null,
         "name": "Test that inserting two open details elements with the same name via DocumentFragment results in exactly one being open.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/html/semantics/interactive-elements/the-details-element/details-name-exclusivity-fragment-insertion.html"
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 183,
     "outcome": "pass",
     "subtests": [
       {
@@ -163,14 +163,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
-    "outcome": "timeout",
-    "subtests": [],
+    "ms": 188,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Dispatching untrusted keypress events to summary should not cause click event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Dispatching untrusted keyup/keydown events to summary should not cause click event",
+        "pass": true
+      }
+    ],
     "url": "http://web-platform.test:8000/html/semantics/interactive-elements/the-summary-element/summary-untrusted-key-event.html"
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [
       {
@@ -368,7 +379,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -416,7 +427,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
