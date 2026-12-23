@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 515,
+    "ms": 273,
     "outcome": "fail",
     "subtests": [
       {
@@ -14,109 +14,109 @@
   },
   {
     "kind": "testharness",
-    "ms": 362,
-    "outcome": "timeout",
+    "ms": 177,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "Test timed out",
+        "message": null,
         "name": "transition:all changing padding-left",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "transition:all changing padding",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "transition:all changing padding but not padding-bottom",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "transition:padding changing padding-left",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "transition:padding changing padding",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "transition:padding changing padding but not padding-bottom",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "transition:padding-left changing padding-left",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "transition:padding-left changing padding",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "transition:padding-left changing padding but not padding-bottom",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-transitions/events-001.html"
   },
   {
     "kind": "testharness",
-    "ms": 248,
-    "outcome": "timeout",
+    "ms": 167,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "Test timed out",
+        "message": null,
         "name": "transition:all changing padding-left from nothing",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "transition:all changing padding from nothing",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-transitions/events-002.html"
   },
   {
     "kind": "testharness",
-    "ms": 351,
-    "outcome": "timeout",
+    "ms": 172,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "Test timed out",
+        "message": null,
         "name": "duration: 0.02s, delay: -0.01s",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-transitions/events-003.html"
   },
   {
     "kind": "testharness",
-    "ms": 342,
-    "outcome": "timeout",
+    "ms": 162,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "Test timed out",
+        "message": null,
         "name": "repeating lists",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "truncating lists",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-transitions/events-004.html"
   },
   {
     "kind": "testharness",
-    "ms": 354,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -129,7 +129,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 230,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -142,20 +142,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 309,
-    "outcome": "timeout",
+    "ms": 167,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "Test timed out",
+        "message": null,
         "name": "Transitioned height, explicitly inherited down two DOM levels, should inherit correctly",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-transitions/inherit-height-transition.html"
   },
   {
     "kind": "testharness",
-    "ms": 234,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -168,7 +168,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 277,
+    "ms": 146,
     "outcome": "pass",
     "subtests": [
       {
@@ -201,7 +201,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -229,7 +229,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -252,7 +252,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -285,7 +285,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 299,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -308,7 +308,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 355,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -421,8 +421,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 304,
-    "outcome": "fail",
+    "ms": 157,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -475,9 +475,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: Expected computed value expected \"0s\" but got \"-5s\"",
+        "message": null,
         "name": "parse '-5s'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -515,9 +515,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: Expected computed value expected \"0s\" but got \"-0.5s\"",
+        "message": null,
         "name": "parse '-500ms'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -534,65 +534,65 @@
   },
   {
     "kind": "testharness",
-    "ms": 302,
-    "outcome": "fail",
+    "ms": 152,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"rgb(0, 128, 0)\" but got \"rgb(255, 0, 0)\"",
+        "message": null,
         "name": "!important should not override transition",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-transitions/transition-important.html"
   },
   {
     "kind": "testharness",
-    "ms": 474,
-    "outcome": "timeout",
+    "ms": 283,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "Test timed out",
+        "message": null,
         "name": "Transitions: Transition in <iframe> on page with empty rAF finishes",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-transitions/transition-in-iframe-001.html"
   },
   {
     "kind": "testharness",
-    "ms": 302,
-    "outcome": "fail",
+    "ms": 182,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_not_equals: got disallowed value \"200px\"",
+        "message": null,
         "name": "When an element is reparented, any CSS Transition on it should be cancelled",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-transitions/transition-reparented.html"
   },
   {
     "kind": "testharness",
-    "ms": 226,
-    "outcome": "fail",
+    "ms": 172,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_true: transitioncancel event did fire expected true got false",
+        "message": null,
         "name": "transitioncancel should be fired if the element is made display:none during the transition",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-transitions/transitioncancel-001.html"
   },
   {
     "kind": "testharness",
-    "ms": 248,
-    "outcome": "timeout",
+    "ms": 157,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "Test timed out",
+        "message": null,
         "name": "Removing a transitioning property from transition-property should trigger transitioncancel",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-transitions/transitioncancel-002.html"

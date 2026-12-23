@@ -1,113 +1,113 @@
 [
   {
     "kind": "reftest",
-    "ms": 147,
+    "ms": 215,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/animate-display-to-none-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 264,
+    "ms": 227,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/animate-fill-underlying-value-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 243,
-    "outcome": "fail",
+    "ms": 175,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/animate-rewind-freeze-indefinite.svg"
   },
   {
     "kind": "reftest",
-    "ms": 252,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/conditional-processing-01.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 68,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/invalid-attribute-type-does-not-block-other-animations.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/invalid-attribute-type-does-not-block-same-group-animation.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 52,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/media-fragment-override-animation.html"
   },
   {
     "kind": "reftest",
-    "ms": 185,
+    "ms": 163,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/scripted/animateMotion-animated-line.svg"
   },
   {
     "kind": "reftest",
-    "ms": 155,
+    "ms": 170,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/scripted/clear-mapped-animation.svg"
   },
   {
     "kind": "reftest",
-    "ms": 174,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/set-animation-end-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 181,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/set-animation-end-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 251,
-    "outcome": "fail",
+    "ms": 180,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/stop-animation-01.html"
   },
   {
     "kind": "reftest",
-    "ms": 187,
+    "ms": 168,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/switch-animation-01.html"
   },
   {
     "kind": "reftest",
-    "ms": 161,
+    "ms": 160,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/switch-animation-02.html"
   },
   {
     "kind": "reftest",
-    "ms": 251,
-    "outcome": "fail",
+    "ms": 204,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/use-animate-display-none-symbol-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 190,
-    "outcome": "fail",
+    "ms": 168,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/use-animate-display-none-symbol.html"
   }

@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 929,
+    "ms": 961,
     "outcome": "pass",
     "subtests": [
       {
@@ -29,7 +29,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4940,
+    "ms": 4960,
     "outcome": "pass",
     "subtests": [
       {
@@ -57,7 +57,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -75,7 +75,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 243,
     "outcome": "pass",
     "subtests": [
       {
@@ -348,7 +348,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 112,
+    "ms": 228,
     "outcome": "pass",
     "subtests": [
       {
@@ -376,7 +376,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -474,7 +474,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4239,
+    "ms": 4276,
     "outcome": "pass",
     "subtests": [
       {
@@ -572,7 +572,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 136,
     "outcome": "pass",
     "subtests": [
       {
@@ -620,7 +620,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4217,
+    "ms": 4302,
     "outcome": "pass",
     "subtests": [
       {
@@ -668,7 +668,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 112,
+    "ms": 197,
     "outcome": "pass",
     "subtests": [
       {
@@ -696,7 +696,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4230,
+    "ms": 4333,
     "outcome": "pass",
     "subtests": [
       {
@@ -724,7 +724,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -1182,7 +1182,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4275,
+    "ms": 4312,
     "outcome": "pass",
     "subtests": [
       {
@@ -1640,7 +1640,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4157,
+    "ms": 4160,
     "outcome": "pass",
     "subtests": [
       {
@@ -2128,7 +2128,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 8285,
+    "ms": 8317,
     "outcome": "pass",
     "subtests": [
       {
@@ -2616,7 +2616,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -2684,7 +2684,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4229,
+    "ms": 4288,
     "outcome": "pass",
     "subtests": [
       {
@@ -2752,7 +2752,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -2820,7 +2820,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4242,
+    "ms": 4268,
     "outcome": "pass",
     "subtests": [
       {
@@ -2888,7 +2888,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -2956,7 +2956,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4251,
+    "ms": 4264,
     "outcome": "pass",
     "subtests": [
       {
@@ -3024,7 +3024,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -3077,7 +3077,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4222,
+    "ms": 4258,
     "outcome": "pass",
     "subtests": [
       {
@@ -3130,7 +3130,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -3198,7 +3198,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4263,
+    "ms": 4273,
     "outcome": "pass",
     "subtests": [
       {
@@ -3266,7 +3266,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 112,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -3329,7 +3329,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4235,
+    "ms": 4258,
     "outcome": "pass",
     "subtests": [
       {
@@ -3392,7 +3392,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -3410,7 +3410,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4222,
+    "ms": 4290,
     "outcome": "pass",
     "subtests": [
       {
@@ -3428,7 +3428,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -3486,7 +3486,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4215,
+    "ms": 4268,
     "outcome": "pass",
     "subtests": [
       {
@@ -3544,7 +3544,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 268,
     "outcome": "pass",
     "subtests": [
       {
@@ -3572,7 +3572,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4339,
+    "ms": 4385,
     "outcome": "pass",
     "subtests": [
       {
@@ -3600,7 +3600,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -3613,7 +3613,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4219,
+    "ms": 4293,
     "outcome": "pass",
     "subtests": [
       {
@@ -3626,7 +3626,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 208,
     "outcome": "pass",
     "subtests": [
       {
@@ -3674,7 +3674,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4275,
+    "ms": 4321,
     "outcome": "pass",
     "subtests": [
       {
@@ -3722,7 +3722,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4295,
+    "ms": 4444,
     "outcome": "pass",
     "subtests": [
       {
@@ -3740,7 +3740,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -3758,7 +3758,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4261,
+    "ms": 4325,
     "outcome": "pass",
     "subtests": [
       {
@@ -3776,8 +3776,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 288,
-    "outcome": "fail",
+    "ms": 319,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -3790,9 +3790,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: Request's referrer is correct expected \"http://web-platform.test:8300/\" but got \"http://web-platform.test:8300/fetch/api/basic/referrer.any.html\"",
+        "message": null,
         "name": "origin-when-cross-origin policy on a cross-origin URL after same-origin redirection",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3814,8 +3814,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 4401,
-    "outcome": "fail",
+    "ms": 4494,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -3828,9 +3828,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: Request's referrer is correct expected \"http://web-platform.test:8300/\" but got \"http://web-platform.test:8300/fetch/api/basic/referrer.any.worker.js\"",
+        "message": null,
         "name": "origin-when-cross-origin policy on a cross-origin URL after same-origin redirection",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3852,7 +3852,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4269,
+    "ms": 4322,
     "outcome": "pass",
     "subtests": [
       {
@@ -3955,7 +3955,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -4058,7 +4058,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 324,
     "outcome": "pass",
     "subtests": [
       {
@@ -4086,7 +4086,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1389,
+    "ms": 1397,
     "outcome": "pass",
     "subtests": [
       {
@@ -4169,7 +4169,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4900,
+    "ms": 4961,
     "outcome": "pass",
     "subtests": [
       {
@@ -4252,7 +4252,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -4265,7 +4265,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -4278,7 +4278,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4217,
+    "ms": 4339,
     "outcome": "pass",
     "subtests": [
       {
@@ -4291,16 +4291,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 197,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_equals: request's referrer is http://web-platform.test:8300/ expected \"http://web-platform.test:8300/\" but got \"http://web-platform.test:8300/fetch/api/policies/referrer-origin.html\"",
+        "message": "assert_equals: request's referrer is http://web-platform.test:8740/ expected \"http://web-platform.test:8740/\" but got \"http://web-platform.test:8740/fetch/api/policies/referrer-origin.html\"",
         "name": "Request's referrer is origin",
         "pass": false
       },
       {
-        "message": "assert_equals: request's referrer is http://web-platform.test:8300/ expected \"http://web-platform.test:8300/\" but got \"http://web-platform.test:8300/fetch/api/policies/referrer-origin.html\"",
+        "message": "assert_equals: request's referrer is http://web-platform.test:8740/ expected \"http://web-platform.test:8740/\" but got \"http://web-platform.test:8740/fetch/api/policies/referrer-origin.html\"",
         "name": "Cross-origin referrer is overridden by client origin",
         "pass": false
       }
@@ -4309,7 +4309,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -4322,7 +4322,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4226,
+    "ms": 4341,
     "outcome": "pass",
     "subtests": [
       {
@@ -4335,7 +4335,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -4348,7 +4348,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 492,
+    "ms": 526,
     "outcome": "pass",
     "subtests": [
       {
@@ -4406,68 +4406,68 @@
   },
   {
     "kind": "testharness",
-    "ms": 481,
-    "outcome": "fail",
+    "ms": 487,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_unreached: Unexpected load event Reached unreachable code",
+        "message": null,
         "name": "URL query: null",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_unreached: Unexpected load event Reached unreachable code",
+        "message": null,
         "name": "URL query:",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_unreached: Unexpected load event Reached unreachable code",
+        "message": null,
         "name": "URL query: x",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_unreached: Unexpected load event Reached unreachable code",
+        "message": null,
         "name": "URL query: x/x",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_unreached: Unexpected load event Reached unreachable code",
+        "message": null,
         "name": "URL query: text/html",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_unreached: Unexpected load event Reached unreachable code",
+        "message": null,
         "name": "URL query: text/json",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_unreached: Unexpected load event Reached unreachable code",
+        "message": null,
         "name": "Revalidated URL query: null",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_unreached: Unexpected load event Reached unreachable code",
+        "message": null,
         "name": "Revalidated URL query:",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_unreached: Unexpected load event Reached unreachable code",
+        "message": null,
         "name": "Revalidated URL query: x",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_unreached: Unexpected load event Reached unreachable code",
+        "message": null,
         "name": "Revalidated URL query: x/x",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_unreached: Unexpected load event Reached unreachable code",
+        "message": null,
         "name": "Revalidated URL query: text/html",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_unreached: Unexpected load event Reached unreachable code",
+        "message": null,
         "name": "Revalidated URL query: text/json",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -4504,7 +4504,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 526,
+    "ms": 568,
     "outcome": "pass",
     "subtests": [
       {
@@ -4567,7 +4567,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 167,
     "outcome": "fail",
     "subtests": [
       {
@@ -4655,7 +4655,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 202,
+    "ms": 228,
     "outcome": "fail",
     "subtests": [
       {
@@ -4668,7 +4668,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 172,
     "outcome": "fail",
     "subtests": [
       {
@@ -4717,12 +4717,12 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,ab\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"ab\"",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,abc\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"abc\"",
         "pass": false
       },
@@ -4792,7 +4792,7 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,ab==\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"ab==\"",
         "pass": false
       },
@@ -4952,7 +4952,7 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,ab%0Ccd\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"ab\\fcd\"",
         "pass": false
       },
@@ -4972,17 +4972,17 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,ab%0C cd\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"ab\\t\\n\\f\\r cd\"",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64, %0C ab%0C cd\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \" \\t\\n\\f\\r ab\\t\\n\\f\\r cd\\t\\n\\f\\r \"",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,ab%0C =%0C =\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"ab\\t\\n\\f\\r =\\t\\n\\f\\r =\\t\\n\\f\\r \"",
         "pass": false
       },
@@ -4992,12 +4992,12 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,/A\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"/A\"",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,//A\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"//A\"",
         "pass": false
       },
@@ -5017,12 +5017,12 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,A/\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"A/\"",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,AA/\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"AA/\"",
         "pass": false
       },
@@ -5047,12 +5047,12 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,YQ\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"YQ\"",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,YR\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"YR\"",
         "pass": false
       },
@@ -5081,7 +5081,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4287,
+    "ms": 4311,
     "outcome": "fail",
     "subtests": [
       {
@@ -5130,12 +5130,12 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,ab\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"ab\"",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,abc\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"abc\"",
         "pass": false
       },
@@ -5205,7 +5205,7 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,ab==\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"ab==\"",
         "pass": false
       },
@@ -5365,7 +5365,7 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,ab%0Ccd\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"ab\\fcd\"",
         "pass": false
       },
@@ -5385,17 +5385,17 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,ab%0C cd\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"ab\\t\\n\\f\\r cd\"",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64, %0C ab%0C cd\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \" \\t\\n\\f\\r ab\\t\\n\\f\\r cd\\t\\n\\f\\r \"",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,ab%0C =%0C =\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"ab\\t\\n\\f\\r =\\t\\n\\f\\r =\\t\\n\\f\\r \"",
         "pass": false
       },
@@ -5405,12 +5405,12 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,/A\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"/A\"",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,//A\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"//A\"",
         "pass": false
       },
@@ -5430,12 +5430,12 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,A/\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"A/\"",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,AA/\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"AA/\"",
         "pass": false
       },
@@ -5460,12 +5460,12 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,YQ\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"YQ\"",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch: malformed data: URL: data:;base64,YR\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Failed to fetch\"",
         "name": "data: URL base64 handling: \"YR\"",
         "pass": false
       },

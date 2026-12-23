@@ -706,7 +706,7 @@ impl<'a> Parser<'a> {
     ///              | in-parens (`and` in-parens)*
     ///              | in-parens (`or` in-parens)*
     ///   in-parens := `(` cond `)` | `(` ident `:` value `)`
-    /// Mixed `and`/`or` without parens, function tokens (`selector(…)`), and any
+    /// `selector(…)` and the font functions are in-parens, too. Mixed `and`/`or` without parens and any
     /// other unrecognized shape → `Unknown` (never matches). NEVER panics.
     fn parse_supports_condition(&self, lo: usize, hi: usize) -> SupportsCondition {
         let (lo, hi) = self.trim_ws_range(lo, hi);
@@ -767,6 +767,15 @@ impl<'a> Parser<'a> {
     fn parse_supports_in_parens(&self, i: usize, hi: usize) -> Option<(SupportsCondition, usize)> {
         // E152-M1: CSS Conditional 5 §2.2.
         if let Some(Token::Function(name)) = self.toks[..hi].get(i).map(|t| &t.tok) {
+            let answer = |known| match known {
+                true => SupportsCondition::And(vec![]),
+                false => SupportsCondition::Or(vec![]),
+            };
+            if name.eq_ignore_ascii_case("selector") {
+                let close = self.find_paren_close(i, hi)?;
+                let sel = self.parse_complex_selector(i + 1, close);
+                return Some((answer(sel.is_some_and(|s| s.is_known())), close + 1));
+            }
             let supported = match name.to_ascii_lowercase().as_str() {
                 "font-format" => font_format_supported,
                 "font-tech" => font_tech_supported,
@@ -778,8 +787,7 @@ impl<'a> Parser<'a> {
                 [Token::Ident(word)] => supported(&word.to_ascii_lowercase()),
                 _ => return Some((SupportsCondition::Unknown, close + 1)),
             };
-            let (yes, no) = (SupportsCondition::And(vec![]), SupportsCondition::Or(vec![]));
-            return Some((if known { yes } else { no }, close + 1));
+            return Some((answer(known), close + 1));
         }
         if i >= hi || !matches!(self.toks[i].tok, Token::LeftParen) {
             return None;

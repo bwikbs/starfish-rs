@@ -774,6 +774,18 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         self.state.focus
     }
 
+    /// The focus a click gives. What had it keeps showing it as it did.
+    fn pointer_focus(&mut self, to: Option<NodeId>) {
+        self.state.by_pointer |= self.state.focus != to;
+        self.state.focus = to;
+    }
+
+    /// The focus a script gave, as `move_focus` has it in the document.
+    fn script_focus(&mut self, to: Option<NodeId>) {
+        self.state.by_pointer &= self.state.focus.is_some() || to.is_none();
+        self.state.focus = to;
+    }
+
     /// Move the focus as a script's `element.focus()` does.
     pub fn focus(&mut self, node: Option<NodeId>) {
         self.state.focus = node;
@@ -993,7 +1005,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 // Mouse focus shows no ring.
                 self.ring = None;
                 // A press on nothing focusable clears the focus.
-                self.state.focus = over.and_then(|n| self.doc.focusable_ancestor(n));
+                let to = over.and_then(|n| self.doc.focusable_ancestor(n));
+                self.pointer_focus(to);
                 let text = |f: &NodeId| self.doc.text_control(*f).is_some();
                 place = self.state.focus.filter(text);
                 // E101-M2: the press starts a selection in the document's text.
@@ -1013,6 +1026,13 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // browsers; needs the ancestors from `Doc` as well.
         let pointer_click = up.filter(|&n| Some(n) == press);
         let alt = input.alt;
+        // A key shows where the focus is.
+        let typed = !(alt || input.ctrl || input.keys.is_empty() && input.text.is_empty());
+        if typed && self.state.by_pointer {
+            self.state.by_pointer = false;
+            self.applied.by_pointer = false;
+            mutated |= self.doc.set_interaction(self.applied);
+        }
         // Not with Alt: Alt+Tab belongs to the window manager.
         let tab = !alt && pressed(Key::Tab);
         if tab && !self.press_key("Tab", false, &mut mutated) {
@@ -1024,6 +1044,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             while let Some(n) = next {
                 if let Some(r) = box_of(&self.info.hit, n) {
                     self.state.focus = next;
+                    self.state.by_pointer = false;
                     self.ring = next;
                     self.state.active = None; // E114-M4: the press is left with the focus
                     self.scroll = scroll_into_view(self.scroll, r.y, r.height, h);
@@ -1078,7 +1099,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             if !prevented {
                 clicked_node = Some(control);
                 if self.doc.shows(control) {
-                    self.state.focus = Some(control);
+                    self.pointer_focus(Some(control));
                 }
             }
         }
@@ -1130,7 +1151,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             None
         } else {
             let link = if pointer_click.is_some() {
-                mouse.and_then(|(x, y)| link_at(&self.info.links, x, y + top))
+                // One in what is edited is text there.
+                let edited = pointer_click.is_some_and(|n| self.doc.editing_host(n));
+                mouse.filter(|_| !edited).and_then(|(x, y)| link_at(&self.info.links, x, y + top))
             } else if enter {
                 // Enter on a focused link is a click on it.
                 self.state.focus.and_then(|n| link_of(&self.info, n))
@@ -1328,7 +1351,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 HostRequest::Focused(f) => {
                     // E108-M6: painted again, so a click finds the caret's box.
                     mutated |= self.state.focus != f;
-                    self.state.focus = f;
+                    self.script_focus(f);
                     self.applied.focus = f;
                     if let Some(r) = f.and_then(|n| box_of(&self.info.hit, n)) {
                         self.scroll = scroll_into_view(self.scroll, r.y, r.height, h);
@@ -1338,7 +1361,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 HostRequest::Focus(f) => {
                     // No ring: it is not keyboard focus (E114-M4: but for
                     // an arrow key's radio).
-                    self.state.focus = f;
+                    self.script_focus(f);
                     if arrow_used {
                         self.ring = f;
                     }

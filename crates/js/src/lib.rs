@@ -7048,6 +7048,17 @@ mod e96_tests {
         assert_eq!(got[1], format!("head <b>a & b</b> {noscript}"));
     }
 
+    #[test]
+    fn css_supports_takes_conditions() {
+        let got = lines(
+            "<script>const on = ['(color: red)', '(color: red) and (top: 1px)', 'not (color: nonsense)',\
+               'selector(:focus-visible)', 'selector(a:has(> b))'];\
+             const off = ['(color: nonsense)', 'selector(:nonsense)', '(color: red) and (top: x)', ''];\
+             console.log(on.map((c) => CSS.supports(c)).join(), off.map((c) => CSS.supports(c)).join())</script>",
+        );
+        assert_eq!(got[0], "true,true,true,true,true false,false,false,false");
+    }
+
     /// E96-M2: `getClientRects()` (empty without a box), window scroll offsets,
     /// `nodeValue`, `attributes`, `navigator.platform`, Annex B `substr`.
     #[test]

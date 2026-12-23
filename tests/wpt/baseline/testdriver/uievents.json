@@ -1,7 +1,7 @@
 [
   {
     "kind": "testdriver",
-    "ms": 1412,
+    "ms": 1458,
     "outcome": "error",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 157,
+    "ms": 193,
     "outcome": "fail",
     "subtests": [
       {
@@ -27,7 +27,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 172,
+    "ms": 218,
     "outcome": "fail",
     "subtests": [
       {
@@ -40,7 +40,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1393,
+    "ms": 1453,
     "outcome": "error",
     "subtests": [
       {
@@ -53,7 +53,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1406,
+    "ms": 1453,
     "outcome": "error",
     "subtests": [
       {
@@ -66,7 +66,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 142,
+    "ms": 178,
     "outcome": "pass",
     "subtests": [
       {
@@ -79,7 +79,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 127,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -92,7 +92,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1359,
+    "ms": 1391,
     "outcome": "timeout",
     "subtests": [
       {
@@ -115,36 +115,36 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1393,
-    "outcome": "timeout",
+    "ms": 182,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "Test timed out",
+        "message": null,
         "name": "Test that the Keyboard generated click does not fire pointer or mouse events for button when pressing space key",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "Test that the Keyboard generated click does not fire pointer or mouse events for inputbutton when pressing space key",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "Test that the Keyboard generated click does not fire pointer or mouse events for button when pressing enter key",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "Test that the Keyboard generated click does not fire pointer or mouse events for inputbutton when pressing enter key",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/uievents/interface/keyboard-click-event.html"
   },
   {
     "kind": "testdriver",
-    "ms": 1364,
-    "outcome": "timeout",
+    "ms": 177,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -152,44 +152,44 @@
         "pass": true
       },
       {
-        "message": "Test timed out",
+        "message": null,
         "name": "keypress event must be composed",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "keyup event must be composed",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/uievents/keyboard/keyboardevent-composed.html"
   },
   {
     "kind": "testdriver",
-    "ms": 1392,
-    "outcome": "timeout",
+    "ms": 202,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "Test timed out",
+        "message": null,
         "name": "keypress must not be dispatched for Control + v",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "keypress must not be dispatched for Meta + v",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "keypress must be dispatched for a plain key",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/uievents/keyboard/keypress-not-fired-for-modifier-shortcuts.html"
   },
   {
     "kind": "testdriver",
-    "ms": 1363,
+    "ms": 1432,
     "outcome": "timeout",
     "subtests": [
       {
@@ -217,7 +217,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1393,
+    "ms": 1441,
     "outcome": "timeout",
     "subtests": [
       {
@@ -245,7 +245,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 132,
+    "ms": 177,
     "outcome": "fail",
     "subtests": [
       {
@@ -258,7 +258,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1560,
+    "ms": 1742,
     "outcome": "timeout",
     "subtests": [
       {
@@ -276,7 +276,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 147,
+    "ms": 177,
     "outcome": "fail",
     "subtests": [
       {
@@ -294,7 +294,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 132,
+    "ms": 283,
     "outcome": "fail",
     "subtests": [
       {
@@ -307,7 +307,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 137,
+    "ms": 177,
     "outcome": "fail",
     "subtests": [
       {
@@ -325,7 +325,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 162,
+    "ms": 212,
     "outcome": "pass",
     "subtests": [
       {
@@ -363,7 +363,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 157,
+    "ms": 197,
     "outcome": "pass",
     "subtests": [
       {
@@ -401,7 +401,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 157,
+    "ms": 248,
     "outcome": "fail",
     "subtests": [
       {
@@ -439,7 +439,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 167,
+    "ms": 293,
     "outcome": "pass",
     "subtests": [
       {
@@ -477,7 +477,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 172,
+    "ms": 218,
     "outcome": "fail",
     "subtests": [
       {
@@ -525,7 +525,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1396,
+    "ms": 1453,
     "outcome": "error",
     "subtests": [
       {
@@ -538,7 +538,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 142,
+    "ms": 218,
     "outcome": "fail",
     "subtests": [
       {
@@ -561,7 +561,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1398,
+    "ms": 1459,
     "outcome": "error",
     "subtests": [
       {
@@ -574,7 +574,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 131,
+    "ms": 223,
     "outcome": "fail",
     "subtests": [
       {
@@ -587,7 +587,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 137,
+    "ms": 248,
     "outcome": "fail",
     "subtests": [
       {
@@ -615,7 +615,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 142,
+    "ms": 238,
     "outcome": "fail",
     "subtests": [
       {
@@ -633,7 +633,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 511,
+    "ms": 729,
     "outcome": "pass",
     "subtests": [
       {
@@ -791,7 +791,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 491,
+    "ms": 608,
     "outcome": "timeout",
     "subtests": [
       {
@@ -949,7 +949,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 147,
+    "ms": 222,
     "outcome": "pass",
     "subtests": [
       {
@@ -962,7 +962,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 152,
+    "ms": 213,
     "outcome": "pass",
     "subtests": [
       {
@@ -975,7 +975,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 142,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -988,7 +988,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 127,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [
       {
@@ -1001,7 +1001,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 132,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -1014,7 +1014,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 127,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -1027,7 +1027,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 131,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [
       {
@@ -1040,7 +1040,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 147,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -1053,7 +1053,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 137,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -1066,7 +1066,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 152,
+    "ms": 187,
     "outcome": "fail",
     "subtests": [
       {
@@ -1079,7 +1079,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 147,
+    "ms": 183,
     "outcome": "fail",
     "subtests": [
       {
@@ -1092,7 +1092,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 147,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -1105,7 +1105,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 137,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -1118,7 +1118,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 137,
+    "ms": 157,
     "outcome": "fail",
     "subtests": [
       {
@@ -1131,7 +1131,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 147,
+    "ms": 197,
     "outcome": "pass",
     "subtests": [
       {
@@ -1144,7 +1144,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 137,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [
       {
@@ -1167,7 +1167,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 142,
+    "ms": 182,
     "outcome": "fail",
     "subtests": [
       {
@@ -1190,7 +1190,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 147,
+    "ms": 182,
     "outcome": "pass",
     "subtests": [
       {
@@ -1213,7 +1213,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 147,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -1236,7 +1236,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 132,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -1249,7 +1249,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 126,
+    "ms": 157,
     "outcome": "fail",
     "subtests": [
       {

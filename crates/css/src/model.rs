@@ -112,7 +112,7 @@ pub struct Import {
 }
 
 /// A parsed `@supports` prelude condition (E24-M2). Anything not modelled
-/// (functions like `selector()`, mixed `and`/`or` without parens, garbage)
+/// (functions nobody knows, mixed `and`/`or` without parens, garbage)
 /// becomes `Unknown`, which never matches.
 #[derive(Debug, Clone)]
 pub enum SupportsCondition {

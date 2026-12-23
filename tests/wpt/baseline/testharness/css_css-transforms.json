@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 188,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 112,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -42,7 +42,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -70,8 +70,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
-    "outcome": "fail",
+    "ms": 243,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -159,14 +159,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"-1px 300px 5px\" but got \"-1px 295px\"",
+        "message": null,
         "name": "Property transform-origin value '-1px bottom 5px'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"0px 150px 6px\" but got \"0px 150px\"",
+        "message": null,
         "name": "Property transform-origin value 'left center 6px'",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -174,26 +174,26 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"200px 300px 7px\" but got \"200px 293px\"",
+        "message": null,
         "name": "Property transform-origin value 'right bottom 7px'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"-1px -2px -3px\" but got \"-1px -2px\"",
+        "message": null,
         "name": "Property transform-origin value '-1px -2px -3px'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"-210px -10px -10px\" but got \"-210px -10px\"",
+        "message": null,
         "name": "Property transform-origin value 'calc(-100% + 10px - 0.5em) calc(10px - 0.5em) calc(10px - 0.5em)'",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-computed.html"
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 233,
     "outcome": "pass",
     "subtests": [
       {
@@ -251,7 +251,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 152,
     "outcome": "fail",
     "subtests": [
       {
@@ -339,7 +339,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 157,
     "outcome": "fail",
     "subtests": [
       {
@@ -357,7 +357,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -390,7 +390,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -403,7 +403,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -416,20 +416,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
-    "outcome": "fail",
+    "ms": 177,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"50px 50px\" but got \"0px 0px\"",
+        "message": null,
         "name": "'transform-origin' on <svg> being direct descendant of shadow root",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-transforms/transform-origin-in-shadow.html"
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -442,7 +442,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -455,7 +455,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -468,7 +468,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {

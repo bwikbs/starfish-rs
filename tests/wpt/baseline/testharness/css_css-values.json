@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -144,7 +144,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -202,7 +202,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -245,7 +245,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 147,
     "outcome": "fail",
     "subtests": [
       {
@@ -288,7 +288,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -326,7 +326,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 183,
+    "ms": 172,
     "outcome": "fail",
     "subtests": [
       {
@@ -424,7 +424,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -437,7 +437,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 202,
     "outcome": "fail",
     "subtests": [
       {
@@ -475,7 +475,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 202,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [
       {
@@ -1453,7 +1453,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -1721,7 +1721,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -1919,7 +1919,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 147,
     "outcome": "fail",
     "subtests": [
       {
@@ -1977,7 +1977,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 183,
+    "ms": 253,
     "outcome": "fail",
     "subtests": [
       {
@@ -2385,7 +2385,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -2633,7 +2633,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -2891,7 +2891,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 146,
     "outcome": "pass",
     "subtests": [
       {
@@ -2999,7 +2999,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 202,
+    "ms": 177,
     "outcome": "fail",
     "subtests": [
       {
@@ -3420,7 +3420,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 182,
     "outcome": "pass",
     "subtests": [
       {
@@ -3668,8 +3668,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
-    "outcome": "fail",
+    "ms": 177,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -3677,9 +3677,9 @@
         "pass": true
       },
       {
-        "message": "assert_not_equals: 'scale(min(.1))' should be valid in transform. got disallowed value \"\"",
+        "message": null,
         "name": "'scale(min(.1))' as a specified value should serialize as 'scale(calc(0.1))'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3687,9 +3687,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: 'scale(min(.1))' and 'matrix(0.1, 0, 0, 0.1, 0, 0)' should serialize the same in computed values. expected \"matrix(0.1, 0, 0, 0.1, 0, 0)\" but got \"none\"",
+        "message": null,
         "name": "'scale(min(.1))' as a computed value should serialize as 'matrix(0.1, 0, 0, 0.1, 0, 0)'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3697,9 +3697,9 @@
         "pass": true
       },
       {
-        "message": "assert_not_equals: 'scale(max(.1))' should be valid in transform. got disallowed value \"\"",
+        "message": null,
         "name": "'scale(max(.1))' as a specified value should serialize as 'scale(calc(0.1))'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3707,9 +3707,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: 'scale(max(.1))' and 'matrix(0.1, 0, 0, 0.1, 0, 0)' should serialize the same in computed values. expected \"matrix(0.1, 0, 0, 0.1, 0, 0)\" but got \"none\"",
+        "message": null,
         "name": "'scale(max(.1))' as a computed value should serialize as 'matrix(0.1, 0, 0, 0.1, 0, 0)'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3717,9 +3717,9 @@
         "pass": true
       },
       {
-        "message": "assert_not_equals: 'scale(min(.1, .2, .3))' should be valid in transform. got disallowed value \"\"",
+        "message": null,
         "name": "'scale(min(.1, .2, .3))' as a specified value should serialize as 'scale(calc(0.1))'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3727,9 +3727,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: 'scale(min(.1, .2, .3))' and 'matrix(0.1, 0, 0, 0.1, 0, 0)' should serialize the same in computed values. expected \"matrix(0.1, 0, 0, 0.1, 0, 0)\" but got \"none\"",
+        "message": null,
         "name": "'scale(min(.1, .2, .3))' as a computed value should serialize as 'matrix(0.1, 0, 0, 0.1, 0, 0)'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3737,9 +3737,9 @@
         "pass": true
       },
       {
-        "message": "assert_not_equals: 'scale(max(.1, .2, .3))' should be valid in transform. got disallowed value \"\"",
+        "message": null,
         "name": "'scale(max(.1, .2, .3))' as a specified value should serialize as 'scale(calc(0.3))'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3747,9 +3747,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: 'scale(max(.1, .2, .3))' and 'matrix(0.3, 0, 0, 0.3, 0, 0)' should serialize the same in computed values. expected \"matrix(0.3, 0, 0, 0.3, 0, 0)\" but got \"none\"",
+        "message": null,
         "name": "'scale(max(.1, .2, .3))' as a computed value should serialize as 'matrix(0.3, 0, 0, 0.3, 0, 0)'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3757,9 +3757,9 @@
         "pass": true
       },
       {
-        "message": "assert_not_equals: 'scale(min(.3, .2, .1))' should be valid in transform. got disallowed value \"\"",
+        "message": null,
         "name": "'scale(min(.3, .2, .1))' as a specified value should serialize as 'scale(calc(0.1))'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3767,9 +3767,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: 'scale(min(.3, .2, .1))' and 'matrix(0.1, 0, 0, 0.1, 0, 0)' should serialize the same in computed values. expected \"matrix(0.1, 0, 0, 0.1, 0, 0)\" but got \"none\"",
+        "message": null,
         "name": "'scale(min(.3, .2, .1))' as a computed value should serialize as 'matrix(0.1, 0, 0, 0.1, 0, 0)'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3777,9 +3777,9 @@
         "pass": true
       },
       {
-        "message": "assert_not_equals: 'scale(max(.3, .2, .1))' should be valid in transform. got disallowed value \"\"",
+        "message": null,
         "name": "'scale(max(.3, .2, .1))' as a specified value should serialize as 'scale(calc(0.3))'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3787,9 +3787,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: 'scale(max(.3, .2, .1))' and 'matrix(0.3, 0, 0, 0.3, 0, 0)' should serialize the same in computed values. expected \"matrix(0.3, 0, 0, 0.3, 0, 0)\" but got \"none\"",
+        "message": null,
         "name": "'scale(max(.3, .2, .1))' as a computed value should serialize as 'matrix(0.3, 0, 0, 0.3, 0, 0)'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3797,9 +3797,9 @@
         "pass": true
       },
       {
-        "message": "assert_not_equals: 'scale(calc(min(.1) + min(.2)))' should be valid in transform. got disallowed value \"\"",
+        "message": null,
         "name": "'scale(calc(min(.1) + min(.2)))' as a specified value should serialize as 'scale(calc(0.3))'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3807,9 +3807,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: 'scale(calc(min(.1) + min(.2)))' and 'matrix(0.3, 0, 0, 0.3, 0, 0)' should serialize the same in computed values. expected \"matrix(0.3, 0, 0, 0.3, 0, 0)\" but got \"none\"",
+        "message": null,
         "name": "'scale(calc(min(.1) + min(.2)))' as a computed value should serialize as 'matrix(0.3, 0, 0, 0.3, 0, 0)'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3817,9 +3817,9 @@
         "pass": true
       },
       {
-        "message": "assert_not_equals: 'scale(calc(max(.1) + max(.2)))' should be valid in transform. got disallowed value \"\"",
+        "message": null,
         "name": "'scale(calc(max(.1) + max(.2)))' as a specified value should serialize as 'scale(calc(0.3))'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3827,9 +3827,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: 'scale(calc(max(.1) + max(.2)))' and 'matrix(0.3, 0, 0, 0.3, 0, 0)' should serialize the same in computed values. expected \"matrix(0.3, 0, 0, 0.3, 0, 0)\" but got \"none\"",
+        "message": null,
         "name": "'scale(calc(max(.1) + max(.2)))' as a computed value should serialize as 'matrix(0.3, 0, 0, 0.3, 0, 0)'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3837,9 +3837,9 @@
         "pass": true
       },
       {
-        "message": "assert_not_equals: 'scale(calc(.1 + min(.1)))' should be valid in transform. got disallowed value \"\"",
+        "message": null,
         "name": "'scale(calc(.1 + min(.1)))' as a specified value should serialize as 'scale(calc(0.2))'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3847,9 +3847,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: 'scale(calc(.1 + min(.1)))' and 'matrix(0.2, 0, 0, 0.2, 0, 0)' should serialize the same in computed values. expected \"matrix(0.2, 0, 0, 0.2, 0, 0)\" but got \"none\"",
+        "message": null,
         "name": "'scale(calc(.1 + min(.1)))' as a computed value should serialize as 'matrix(0.2, 0, 0, 0.2, 0, 0)'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3857,9 +3857,9 @@
         "pass": true
       },
       {
-        "message": "assert_not_equals: 'scale(calc(max(.1) + .1))' should be valid in transform. got disallowed value \"\"",
+        "message": null,
         "name": "'scale(calc(max(.1) + .1))' as a specified value should serialize as 'scale(calc(0.2))'.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -3867,16 +3867,16 @@
         "pass": true
       },
       {
-        "message": "assert_equals: 'scale(calc(max(.1) + .1))' and 'matrix(0.2, 0, 0, 0.2, 0, 0)' should serialize the same in computed values. expected \"matrix(0.2, 0, 0, 0.2, 0, 0)\" but got \"none\"",
+        "message": null,
         "name": "'scale(calc(max(.1) + .1))' as a computed value should serialize as 'matrix(0.2, 0, 0, 0.2, 0, 0)'.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-values/minmax-number-serialize.html"
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -3954,7 +3954,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -4202,7 +4202,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 167,
     "outcome": "fail",
     "subtests": [
       {
@@ -4361,7 +4361,7 @@
         "pass": true
       },
       {
-        "message": "assert_equals: 'min(1%, 2%, 3%) 0px' should round-trip exactly in computed values. expected \"min(1%, 2%, 3%) 0px\" but got \"0% 0%\"",
+        "message": "assert_equals: 'min(1%, 2%, 3%) 0px' should round-trip exactly in computed values. expected \"min(1%, 2%, 3%) 0px\" but got \"1% 0px\"",
         "name": "'min(1%, 2%, 3%) 0px' as a computed value should serialize as 'min(1%, 2%, 3%) 0px'.",
         "pass": false
       },
@@ -4385,7 +4385,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 182,
     "outcome": "pass",
     "subtests": [
       {
@@ -4513,7 +4513,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -4781,7 +4781,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 182,
     "outcome": "pass",
     "subtests": [
       {
@@ -4899,7 +4899,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 152,
     "outcome": "fail",
     "subtests": [
       {
@@ -4967,7 +4967,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -5170,7 +5170,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -5183,7 +5183,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -5381,11 +5381,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 238,
-    "outcome": "timeout",
+    "ms": 248,
+    "outcome": "fail",
     "subtests": [
       {
-        "message": "Test timed out",
+        "message": "assert_not_equals: Width should have changed got disallowed value \"300px\"",
         "name": "Viewport units are correctly updated after resize even if a font load has happened before",
         "pass": false
       }
@@ -5394,7 +5394,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {

@@ -364,6 +364,8 @@ pub struct Interaction {
     pub active: Option<NodeId>,
     pub focus: Option<NodeId>,
     pub target: Option<NodeId>,
+    /// The pointer gave `focus`: `:focus-visible` is then for what one types in alone.
+    pub by_pointer: bool,
 }
 
 /// E101-M1: a DOM boundary point. In a `Text` node `offset` counts UTF-16

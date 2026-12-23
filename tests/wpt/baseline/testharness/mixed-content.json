@@ -1,8 +1,8 @@
 [
   {
     "kind": "testharness",
-    "ms": 1744,
-    "outcome": "fail",
+    "ms": 1311,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -25,9 +25,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: The resource request should be 'blocked'. expected \"blocked\" but got \"upgraded\"",
+        "message": null,
         "name": "Mixed-Content: Expects blocked for fetch to cross-http origin and swap-scheme redirection from https context.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -40,17 +40,17 @@
         "pass": true
       },
       {
-        "message": "assert_equals: The resource request should be 'blocked'. expected \"blocked\" but got \"upgraded\"",
+        "message": null,
         "name": "Mixed-Content: Expects blocked for fetch to same-http origin and swap-scheme redirection from https context.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "https://web-platform.test:8443/mixed-content/gen/top.meta/unset/fetch.https.html"
   },
   {
     "kind": "testharness",
-    "ms": 1747,
-    "outcome": "fail",
+    "ms": 1307,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -73,9 +73,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: The resource request should be 'blocked'. expected \"blocked\" but got \"upgraded\"",
+        "message": null,
         "name": "Mixed-Content: Expects blocked for xhr to cross-http origin and swap-scheme redirection from https context.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -88,17 +88,17 @@
         "pass": true
       },
       {
-        "message": "assert_equals: The resource request should be 'blocked'. expected \"blocked\" but got \"upgraded\"",
+        "message": null,
         "name": "Mixed-Content: Expects blocked for xhr to same-http origin and swap-scheme redirection from https context.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "https://web-platform.test:8443/mixed-content/gen/top.meta/unset/xhr.https.html"
   },
   {
     "kind": "testharness",
-    "ms": 1748,
-    "outcome": "fail",
+    "ms": 1305,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -121,9 +121,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: The resource request should be 'blocked'. expected \"blocked\" but got \"upgraded\"",
+        "message": null,
         "name": "Mixed-Content: Expects blocked for script-tag to cross-http origin and swap-scheme redirection from https context.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -136,17 +136,17 @@
         "pass": true
       },
       {
-        "message": "assert_equals: The resource request should be 'blocked'. expected \"blocked\" but got \"upgraded\"",
+        "message": null,
         "name": "Mixed-Content: Expects blocked for script-tag to same-http origin and swap-scheme redirection from https context.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "https://web-platform.test:8443/mixed-content/gen/top.meta/unset/script-tag.https.html"
   },
   {
     "kind": "testharness",
-    "ms": 1748,
-    "outcome": "fail",
+    "ms": 1306,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -169,9 +169,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: The resource request should be 'blocked'. expected \"blocked\" but got \"upgraded\"",
+        "message": null,
         "name": "Mixed-Content: Expects blocked for link-css-tag to cross-http origin and swap-scheme redirection from https context.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -184,16 +184,16 @@
         "pass": true
       },
       {
-        "message": "assert_equals: The resource request should be 'blocked'. expected \"blocked\" but got \"upgraded\"",
+        "message": null,
         "name": "Mixed-Content: Expects blocked for link-css-tag to same-http origin and swap-scheme redirection from https context.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "https://web-platform.test:8443/mixed-content/gen/top.meta/unset/link-css-tag.https.html"
   },
   {
     "kind": "testharness",
-    "ms": 4835,
+    "ms": 5145,
     "outcome": "pass",
     "subtests": [
       {
@@ -221,7 +221,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4805,
+    "ms": 5201,
     "outcome": "pass",
     "subtests": [
       {
@@ -249,7 +249,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 571,
+    "ms": 557,
     "outcome": "pass",
     "subtests": [
       {

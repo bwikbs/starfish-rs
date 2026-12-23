@@ -712,6 +712,7 @@ pub(crate) fn interact(page: &mut Page<'_>, i: Interaction) -> (Interaction, boo
             active: inner(parts[1]),
             focus: inner(parts[2]),
             target: None,
+            by_pointer: i.by_pointer,
         };
         if given != child.given {
             child.given = given;
@@ -727,6 +728,7 @@ pub(crate) fn interact(page: &mut Page<'_>, i: Interaction) -> (Interaction, boo
         active: own(i.active, parts[1]),
         focus: own(i.focus, parts[2]),
         target: i.target,
+        by_pointer: i.by_pointer,
     };
     (own, dynamic)
 }

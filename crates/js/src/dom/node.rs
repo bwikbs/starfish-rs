@@ -1416,7 +1416,8 @@ pub(crate) fn parse_fragment(html: &str, doc: &Document, context: NodeId) -> (Do
     let context = doc.tag_name(context).unwrap_or("template");
     // E154-M4: what these hold is text, whatever is in it.
     let raw = match context {
-        "script" | "style" | "xmp" | "iframe" | "noembed" | "noframes" | "noscript" => true,
+        "script" | "style" | "xmp" | "iframe" | "noembed" | "noframes" => true,
+        "noscript" if scripting(doc) => true,
         "textarea" | "title" => false,
         _ => return parse_markup(html, doc, context),
     };
@@ -1433,8 +1434,13 @@ pub(crate) fn parse_fragment(html: &str, doc: &Document, context: NodeId) -> (Do
     (frag, roots)
 }
 
+/// Whether scripts run in `doc`: a sandbox may let none.
+fn scripting(doc: &Document) -> bool {
+    !starfish_net::csp::Csp::of(doc.csp()).sandboxed("allow-scripts")
+}
+
 fn parse_markup(html: &str, doc: &Document, context: &str) -> (Document, Vec<NodeId>) {
-    let frag = starfish_html::parse_in_mode(&format!("<body>{html}"), Some(context), doc.mode());
+    let frag = starfish_html::parse_in_mode(&format!("<body>{html}"), Some(context), doc.mode(), scripting(doc));
     let roots = find_body(&frag)
         .map(|b| frag.children(b))
         .unwrap_or_default();
@@ -2168,6 +2174,8 @@ pub(crate) fn move_focus(ctx: &mut Context, shared: &SharedDoc, to: Option<NodeI
         let mut doc = shared.borrow_mut();
         let mut i = doc.interaction();
         i.focus = f;
+        // A script moves the focus on: it shows as much as it did.
+        i.by_pointer &= old.is_some();
         doc.set_interaction(i);
     };
     let fire = |ctx: &mut Context, n: NodeId, ty: &str| {

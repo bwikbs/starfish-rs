@@ -392,6 +392,13 @@ fn is_custom_name(tag: &str) -> bool {
     tag.contains('-') && tag.starts_with(|c: char| c.is_ascii_lowercase()) && !OTHERS.contains(&tag)
 }
 
+/// Whether one types in the control `el`, so that it always shows its focus.
+fn takes_keys(doc: &Document, el: NodeId) -> bool {
+    const NOT: [&str; 10] =
+        ["checkbox", "radio", "range", "color", "file", "button", "submit", "reset", "image", "hidden"];
+    doc.tag_name(el) == Some("textarea") || input_type(doc, el).is_some_and(|t| !NOT.contains(&&*t))
+}
+
 /// Whether `el` is a text-editable control: a `<textarea>`, or an `<input>` of a
 /// text-entry type (text/search/email/url/tel/number/password/empty).
 fn is_text_editable(doc: &Document, el: NodeId) -> bool {
@@ -733,7 +740,11 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         // E77-M2: user-interaction state lives on the Document.
         PseudoClass::Hover => is_or_contains(doc, el, doc.interaction().hover),
         PseudoClass::Active => is_or_contains(doc, el, doc.interaction().active),
-        PseudoClass::Focus | PseudoClass::FocusVisible => doc.interaction().focus == Some(el),
+        PseudoClass::Focus => doc.interaction().focus == Some(el),
+        PseudoClass::FocusVisible => {
+            let i = doc.interaction();
+            i.focus == Some(el) && (!i.by_pointer || takes_keys(doc, el) || starfish_dom::editing::editing_host(doc, el).is_some())
+        }
         PseudoClass::FocusWithin => is_or_contains(doc, el, doc.interaction().focus),
         PseudoClass::Target => doc.interaction().target == Some(el),
         // `:is()`/`:where()` match if any listed selector matches `el` (E16-M1).

@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 112,
+    "ms": 188,
     "outcome": "pass",
     "subtests": [
       {
@@ -54,8 +54,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
-    "outcome": "fail",
+    "ms": 173,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -78,14 +78,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"radial-gradient(at right 20% bottom 10%, red, blue)\" but got \"radial-gradient(at bottom 10% right 20%, red, blue)\"",
+        "message": null,
         "name": "e.style['background-image'] = \"radial-gradient(at bottom 10% right 20%, red, blue)\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"radial-gradient(at right bottom, red, blue)\" but got \"radial-gradient(at bottom right, red, blue)\"",
+        "message": null,
         "name": "e.style['background-image'] = \"radial-gradient(at bottom right, red, blue)\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -108,9 +108,9 @@
         "pass": true
       },
       {
-        "message": "assert_in_array: serialization should be sound value \"radial-gradient(at center left, red, blue)\" not in array [\"radial-gradient(at left center, red, blue)\", \"radial-gradient(at left, red, blue)\"]",
+        "message": null,
         "name": "e.style['background-image'] = \"radial-gradient(at center left, red, blue)\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -143,22 +143,22 @@
         "pass": true
       },
       {
-        "message": "assert_in_array: serialization should be sound value \"radial-gradient(at top center, red, blue)\" not in array [\"radial-gradient(at center top, red, blue)\", \"radial-gradient(at top, red, blue)\"]",
+        "message": null,
         "name": "e.style['background-image'] = \"radial-gradient(at top center, red, blue)\" should set the property value",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-images/parsing/gradient-position-valid.html"
   },
   {
     "kind": "testharness",
-    "ms": 123,
-    "outcome": "fail",
+    "ms": 197,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_in_array: serialization should be sound value \"10%\" not in array [\"10% center\", \"10% 50%\"]",
+        "message": null,
         "name": "e.style['object-position'] = \"10%\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -181,14 +181,14 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"right 20% bottom 10%\" but got \"bottom 10% right 20%\"",
+        "message": null,
         "name": "e.style['object-position'] = \"bottom 10% right 20%\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_in_array: serialization should be sound value \"bottom right\" not in array [\"right bottom\", \"100% 100%\"]",
+        "message": null,
         "name": "e.style['object-position'] = \"bottom right\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -201,14 +201,14 @@
         "pass": true
       },
       {
-        "message": "assert_in_array: serialization should be sound value \"center left\" not in array [\"left center\", \"0% 50%\"]",
+        "message": null,
         "name": "e.style['object-position'] = \"center left\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_in_array: serialization should be sound value \"left\" not in array [\"left center\", \"0% 50%\"]",
+        "message": null,
         "name": "e.style['object-position'] = \"left\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -226,14 +226,14 @@
         "pass": true
       },
       {
-        "message": "assert_in_array: serialization should be sound value \"top\" not in array [\"center top\", \"50% 0%\"]",
+        "message": null,
         "name": "e.style['object-position'] = \"top\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_in_array: serialization should be sound value \"top center\" not in array [\"center top\", \"50% 0%\"]",
+        "message": null,
         "name": "e.style['object-position'] = \"top center\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,

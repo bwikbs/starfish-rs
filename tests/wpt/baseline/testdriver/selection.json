@@ -1,1 +1,885 @@
-[{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"anchorNode snaps up to parent when removed (no asserts)","pass":false},{"message":null,"name":"anchorNode snaps up to parent when removed (with asserts)","pass":false}],"url":"http://web-platform.test:8000/selection/anchor-removal.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Selecting the default summary of <details> should report a DOM-visible ancestor","pass":true}],"url":"http://web-platform.test:8000/selection/anonymous/details-ancestor.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Manipulating selection after clicking <details> shouldn't cause a crash","pass":true}],"url":"http://web-platform.test:8000/selection/anonymous/details-mutate.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Clicking on a text-selectable canvas should not select it","pass":true}],"url":"http://web-platform.test:8000/selection/canvas-click.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Dragging on a text-selectable canvas should not select it","pass":false}],"url":"http://web-platform.test:8000/selection/canvas-drag.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Initializing tests","pass":true},{"message":null,"name":"Move caret from end of editable text node to <br> following non-editable text in next paragraph","pass":true},{"message":null,"name":"Move caret from <br> following non-editable text to end of preceding editable text in next paragraph","pass":true},{"message":null,"name":"Move caret from empty editable paragraph to editable text following non-editable text in next paragraph","pass":true},{"message":null,"name":"Move caret from start of text following non-editable text to empty preceding editable paragraph","pass":true},{"message":null,"name":"Move caret from end of editable text node to <br> following non-editable text in next paragraph: first arrow-right should move caret before non-editable text","pass":true},{"message":null,"name":"Move caret from end of editable text node to <br> following non-editable text in next paragraph: second arrow-right should move caret after non-editable text","pass":true},{"message":null,"name":"Move caret from <br> following non-editable text to end of preceding editable text in next paragraph: first arrow-left should move caret before non-editable text","pass":true},{"message":null,"name":"Move caret from empty editable paragraph to editable text following non-editable text in next paragraph: first arrow-right should move caret before non-editable text","pass":true},{"message":null,"name":"Move caret from empty editable paragraph to editable text following non-editable text in next paragraph: second arrow-right should move caret after non-editable text","pass":false},{"message":null,"name":"Move caret from start of text following non-editable text to empty preceding editable paragraph: first arrow-left should move caret before non-editable text","pass":true}],"url":"http://web-platform.test:8000/selection/caret/move-around-contenteditable-false.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Initializing tests","pass":true},{"message":null,"name":"Moving caret between list items using arrow keys","pass":true},{"message":null,"name":"Moving caret past the block-quote using arrow keys","pass":true},{"message":null,"name":"Moving caret between list items using arrow keys: caret should start at the beginning of the first line","pass":false},{"message":null,"name":"Moving caret between list items using arrow keys: arrow-down should move the caret to the start of the first list item","pass":false},{"message":null,"name":"Moving caret between list items using arrow keys: arrow-down should move the caret to the second list item","pass":false},{"message":null,"name":"Moving caret between list items using arrow keys: arrow-down should move the caret to the third list item","pass":false},{"message":null,"name":"Moving caret between list items using arrow keys: arrow-down should move the caret to the final paragraph","pass":false},{"message":null,"name":"Moving caret past the block-quote using arrow keys: caret should start at the beginning of the first line","pass":false},{"message":null,"name":"Moving caret past the block-quote using arrow keys: arrow-down should move the caret to the start of the block quote","pass":false},{"message":null,"name":"Moving caret past the block-quote using arrow keys: arrow-down should move the caret to the final paragraph","pass":false},{"message":null,"name":"Moving caret past the block-quote using arrow keys: arrow-left should move the caret to the end of the quote","pass":false},{"message":null,"name":"Moving caret past the block-quote using arrow keys: arrow-up should move the caret to into the first line","pass":false},{"message":null,"name":"Moving caret past the block-quote using arrow keys: arrow-right should move the caret forward by one character","pass":false},{"message":null,"name":"Moving caret past the block-quote using arrow keys: arrow-down should move the caret to the end of the quote","pass":false}],"url":"http://web-platform.test:8000/selection/caret/move-around-generated-content.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Selection should've already been initialized into the editing host when `focus` event is dispatched","pass":true},{"message":null,"name":"at the window","pass":true},{"message":null,"name":"at the editing host","pass":true}],"url":"http://web-platform.test:8000/selection/contenteditable/initial-selection-during-focus-event-propagation.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Shouldn't crash when dragging disabled textarea in shadow dom","pass":true}],"url":"http://web-platform.test:8000/selection/drag-disabled-textarea-shadow-dom.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Drag rightward out of a floated block extends the selection forward, not backward to the start of the float's content.","pass":true}],"url":"http://web-platform.test:8000/selection/drag-out-of-floated-content.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Text with user-select:text is selectable even if it is inside a user-select:none element.","pass":true},{"message":null,"name":"Select user-select:text content and then extend selection to user-select:none content.","pass":true},{"message":null,"name":"Select user-select:text content and then extend selection to the next user-select:text element by crossing the user-select:none element.","pass":false}],"url":"http://web-platform.test:8000/selection/drag-selection-extend-to-user-select-none.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Extend selection in shadow tree","pass":false}],"url":"http://web-platform.test:8000/selection/extend-selection-in-shadow-tree.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"selectionchange fires for single character deletion from contenteditable inline element","pass":false},{"message":null,"name":"selectionchange fires for single character deletion from nested contenteditable elements","pass":false},{"message":null,"name":"selectionchange fires for multi-character deletion from contenteditable inline element (baseline)","pass":false}],"url":"http://web-platform.test:8000/selection/fire-selectionchange-event-on-deleting-single-character-inside-inline-element.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Selectionchange event is fired after removing the character","pass":false},{"message":null,"name":"Selectionchange event is fired after removing the range","pass":false}],"url":"http://web-platform.test:8000/selection/fire-selectionchange-event-on-pressing-backspace.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"selectionchange event fired on an input element","pass":false}],"url":"http://web-platform.test:8000/selection/fire-selectionchange-event-on-textcontrol-element-on-pressing-backspace.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Korean/Latin transition should be considered a word boundary when moving forward","pass":false},{"message":null,"name":"Korean/Latin transition should be considered a word boundary when moving backward","pass":false},{"message":null,"name":"Latin/Korean transition should be considered a word boundary when moving forward","pass":false},{"message":null,"name":"Latin/Korean transition should be considered a word boundary when moving backward","pass":false}],"url":"http://web-platform.test:8000/selection/move-by-word-korean.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Symbols should be included while moving backward by word","pass":false},{"message":null,"name":"Symbols should be included while moving forward by word","pass":false},{"message":null,"name":"Symbols should be included while moving backward by word in textarea element","pass":false},{"message":null,"name":"Symbols should be included while moving forward by word in textarea element","pass":false},{"message":null,"name":"Symbols should be included while moving backward by word in input element","pass":false},{"message":null,"name":"Symbols should be included while moving forward by word in input element","pass":false}],"url":"http://web-platform.test:8000/selection/move-by-word-with-symbol.html"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Shift+ArrowLeft when <div contenteditable>[]abc<br>","pass":true},{"message":null,"name":"Shift+ArrowLeft when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+ArrowRight when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+ArrowRight when 789[]<br></div>","pass":true},{"message":null,"name":"Shift+ArrowUp when <div contenteditable>[]abc<br>","pass":true},{"message":null,"name":"Shift+ArrowUp when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+ArrowDown when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+ArrowDown when 789[]<br></div>","pass":true},{"message":null,"name":"Shift+ArrowDown when 78[]9<br></div>","pass":true},{"message":null,"name":"Shift+ArrowUp when 78[]9<br></div>","pass":true},{"message":null,"name":"Shift+PageUp when <div contenteditable>[]abc<br>","pass":true},{"message":null,"name":"Shift+PageUp when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+PageDown when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+PageDown when 789[]<br></div>","pass":true},{"message":null,"name":"Shift+PageDown when 78[]9<br></div>","pass":true},{"message":null,"name":"Shift+PageUp when 78[]9<br></div>","pass":true},{"message":null,"name":"Shift+Home when <div contenteditable>[]abc<br>","pass":true},{"message":null,"name":"Shift+Home when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+End when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+End when 789[]<br></div>","pass":true},{"message":null,"name":"Select All when 789[]<br></div>","pass":false},{"message":null,"name":"Shift+ArrowLeft when d[e]f<br>","pass":true},{"message":null,"name":"Shift+ArrowRight when d[e]f<br>","pass":true},{"message":null,"name":"Shift+ArrowUp when d[e]f<br>","pass":true},{"message":null,"name":"Shift+ArrowDown when d[e]f<br>","pass":true},{"message":null,"name":"Shift+PageDown when d[e]f<br>","pass":true},{"message":null,"name":"Shift+PageUp when d[e]f<br>","pass":true},{"message":null,"name":"Shift+Home when d[e]f<br>","pass":true},{"message":null,"name":"Shift+End when d[e]f<br>","pass":true},{"message":null,"name":"Select All when d[e]f<br>","pass":true}],"url":"http://web-platform.test:8000/selection/onselectstart-on-key-in-contenteditable.html?preventDefault=no"},{"kind":"testdriver","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Shift+ArrowLeft when <div contenteditable>[]abc<br>","pass":true},{"message":null,"name":"Shift+ArrowLeft when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+ArrowRight when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+ArrowRight when 789[]<br></div>","pass":true},{"message":null,"name":"Shift+ArrowUp when <div contenteditable>[]abc<br>","pass":true},{"message":null,"name":"Shift+ArrowUp when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+ArrowDown when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+ArrowDown when 789[]<br></div>","pass":true},{"message":null,"name":"Shift+ArrowDown when 78[]9<br></div>","pass":true},{"message":null,"name":"Shift+ArrowUp when 78[]9<br></div>","pass":true},{"message":null,"name":"Shift+PageUp when <div contenteditable>[]abc<br>","pass":true},{"message":null,"name":"Shift+PageUp when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+PageDown when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+PageDown when 789[]<br></div>","pass":true},{"message":null,"name":"Shift+PageDown when 78[]9<br></div>","pass":true},{"message":null,"name":"Shift+PageUp when 78[]9<br></div>","pass":true},{"message":null,"name":"Shift+Home when <div contenteditable>[]abc<br>","pass":true},{"message":null,"name":"Shift+Home when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+End when <div contenteditable>a[]bc<br>","pass":true},{"message":null,"name":"Shift+End when 789[]<br></div>","pass":true},{"message":null,"name":"Select All when 789[]<br></div>","pass":false},{"message":null,"name":"Shift+ArrowLeft when d[e]f<br>","pass":true},{"message":null,"name":"Shift+ArrowRight when d[e]f<br>","pass":true},{"message":null,"name":"Shift+ArrowUp when d[e]f<br>","pass":true},{"message":null,"name":"Shift+ArrowDown when d[e]f<br>","pass":true},{"message":null,"name":"Shift+PageDown when d[e]f<br>","pass":true},{"message":null,"name":"Shift+PageUp when d[e]f<br>","pass":true},{"message":null,"name":"Shift+Home when d[e]f<br>","pass":true},{"message":null,"name":"Shift+End when d[e]f<br>","pass":true},{"message":null,"name":"Select All when d[e]f<br>","pass":true}],"url":"http://web-platform.test:8000/selection/onselectstart-on-key-in-contenteditable.html?preventDefault=yes"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"direction returns \"none\" when the selection is collapsed","pass":true}],"url":"http://web-platform.test:8000/selection/selection-direction-on-single-click.html"},{"kind":"testdriver","ms":0,"outcome":"timeout","subtests":[{"message":null,"name":"Focused element is removed","pass":false},{"message":null,"name":"Focused element is disabled","pass":false}],"url":"http://web-platform.test:8000/selection/selection-focused-element-becomes-nonfocusable.html"},{"kind":"testdriver","ms":0,"outcome":"error","subtests":[],"url":"http://web-platform.test:8000/selection/textcontrols/focus.html"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Selection should've already been initialized in the text control when `focus` event is dispatched","pass":true},{"message":null,"name":"at the window","pass":true},{"message":null,"name":"at the editing host","pass":true}],"url":"http://web-platform.test:8000/selection/textcontrols/initial-selection-during-focus-event-propagation.html?element=password"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Selection should've already been initialized in the text control when `focus` event is dispatched","pass":true},{"message":null,"name":"at the window","pass":true},{"message":null,"name":"at the editing host","pass":true}],"url":"http://web-platform.test:8000/selection/textcontrols/initial-selection-during-focus-event-propagation.html?element=text"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Selection should've already been initialized in the text control when `focus` event is dispatched","pass":true},{"message":null,"name":"at the window","pass":true},{"message":null,"name":"at the editing host","pass":true}],"url":"http://web-platform.test:8000/selection/textcontrols/initial-selection-during-focus-event-propagation.html?element=textarea"},{"kind":"testdriver","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"selection for auto","pass":true},{"message":null,"name":"selection for text","pass":true},{"message":null,"name":"selection for none","pass":true},{"message":null,"name":"selection for contain","pass":true},{"message":null,"name":"selection for all","pass":true}],"url":"http://web-platform.test:8000/selection/user-select-on-input-and-contenteditable.html"}]
+[
+  {
+    "kind": "testdriver",
+    "ms": 224,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: anchorNode snaps up to parent expected Element node <div id=\"parentDiv\"> <div id=\"childDiv\"> <... but got null",
+        "name": "anchorNode snaps up to parent when removed (no asserts)",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: anchorNode snaps up to parent expected Element node <div id=\"parentDiv\"> <div id=\"childDiv\"> <... but got null",
+        "name": "anchorNode snaps up to parent when removed (with asserts)",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/anchor-removal.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 184,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Selecting the default summary of <details> should report a DOM-visible ancestor",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/anonymous/details-ancestor.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 173,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Manipulating selection after clicking <details> shouldn't cause a crash",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/anonymous/details-mutate.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 184,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Clicking on a text-selectable canvas should not select it",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/canvas-click.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 173,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: Dragging a canvas shouldn't generate a non-collapsed selection expected true got false",
+        "name": "Dragging on a text-selectable canvas should not select it",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/canvas-drag.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 162,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initializing tests",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Move caret from end of editable text node to <br> following non-editable text in next paragraph",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Move caret from <br> following non-editable text to end of preceding editable text in next paragraph",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Move caret from empty editable paragraph to editable text following non-editable text in next paragraph",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Move caret from start of text following non-editable text to empty preceding editable paragraph",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Move caret from end of editable text node to <br> following non-editable text in next paragraph: first arrow-right should move caret before non-editable text",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Move caret from end of editable text node to <br> following non-editable text in next paragraph: second arrow-right should move caret after non-editable text",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Move caret from <br> following non-editable text to end of preceding editable text in next paragraph: first arrow-left should move caret before non-editable text",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Move caret from empty editable paragraph to editable text following non-editable text in next paragraph: first arrow-right should move caret before non-editable text",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"(#text \\\"def\\\", 0)\" but got \"(<p>, 1)\"",
+        "name": "Move caret from empty editable paragraph to editable text following non-editable text in next paragraph: second arrow-right should move caret after non-editable text",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Move caret from start of text following non-editable text to empty preceding editable paragraph: first arrow-left should move caret before non-editable text",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/caret/move-around-contenteditable-false.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 192,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initializing tests",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Moving caret between list items using arrow keys",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Moving caret past the block-quote using arrow keys",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"(#text \\\"abc\\\", 0)\" but got \"(#text \\\"\\n \\\", 0)\"",
+        "name": "Moving caret between list items using arrow keys: caret should start at the beginning of the first line",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"(#text \\\"one\\\", 0)\" but got \"(#text \\\"\\n \\\", 1)\"",
+        "name": "Moving caret between list items using arrow keys: arrow-down should move the caret to the start of the first list item",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"(<li>, 0)\" but got \"(#text \\\"\\n \\\", 2)\"",
+        "name": "Moving caret between list items using arrow keys: arrow-down should move the caret to the second list item",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"(#text \\\"three\\\", 0)\" but got \"(#text \\\"\\n \\\", 3)\"",
+        "name": "Moving caret between list items using arrow keys: arrow-down should move the caret to the third list item",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"(#text \\\"xyz\\\", 0)\" but got \"(#text \\\"abc\\\", 0)\"",
+        "name": "Moving caret between list items using arrow keys: arrow-down should move the caret to the final paragraph",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"(#text \\\"paragraph before the blockquote\\\", 0)\" but got \"(#text \\\"\\n \\\", 0)\"",
+        "name": "Moving caret past the block-quote using arrow keys: caret should start at the beginning of the first line",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"(#text \\\"quote\\\", 0)\" but got \"(#text \\\"\\n \\\", 1)\"",
+        "name": "Moving caret past the block-quote using arrow keys: arrow-down should move the caret to the start of the block quote",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"(#text \\\"after the blockquote\\\", 0)\" but got \"(#text \\\"\\n \\\", 2)\"",
+        "name": "Moving caret past the block-quote using arrow keys: arrow-down should move the caret to the final paragraph",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"(#text \\\"quote\\\", 5)\" but got \"(#text \\\"\\n \\\", 1)\"",
+        "name": "Moving caret past the block-quote using arrow keys: arrow-left should move the caret to the end of the quote",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"(#text \\\"paragraph before the blockquote\\\", 10)\" but got \"(#text \\\"\\n \\\", 0)\"",
+        "name": "Moving caret past the block-quote using arrow keys: arrow-up should move the caret to into the first line",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"(#text \\\"paragraph before the blockquote\\\", 11)\" but got \"(#text \\\"\\n \\\", 1)\"",
+        "name": "Moving caret past the block-quote using arrow keys: arrow-right should move the caret forward by one character",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"(#text \\\"quote\\\", 5)\" but got \"(#text \\\"\\n \\\", 2)\"",
+        "name": "Moving caret past the block-quote using arrow keys: arrow-down should move the caret to the end of the quote",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/caret/move-around-generated-content.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 192,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Selection should've already been initialized into the editing host when `focus` event is dispatched",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "at the window",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "at the editing host",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/contenteditable/initial-selection-during-focus-event-propagation.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 182,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Shouldn't crash when dragging disabled textarea in shadow dom",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/drag-disabled-textarea-shadow-dom.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 157,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Drag rightward out of a floated block extends the selection forward, not backward to the start of the float's content.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/drag-out-of-floated-content.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 172,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Text with user-select:text is selectable even if it is inside a user-select:none element.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Select user-select:text content and then extend selection to user-select:none content.",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: Anchor node: expected Text node \" dolor sit\" but got Element node <div id=\"first\" style=\"top: 20px; left: 20px;\"> First: Lo...",
+        "name": "Select user-select:text content and then extend selection to the next user-select:text element by crossing the user-select:none element.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/drag-selection-extend-to-user-select-none.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 213,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected \"some text\" but got \"\"",
+        "name": "Extend selection in shadow tree",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/extend-selection-in-shadow-tree.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 618,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "selectionchange fires for single character deletion from contenteditable inline element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "selectionchange fires for single character deletion from nested contenteditable elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "selectionchange fires for multi-character deletion from contenteditable inline element (baseline)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/fire-selectionchange-event-on-deleting-single-character-inside-inline-element.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 451,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Selectionchange event is fired after removing the character",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: target.innerHTML should match expected \"<p>w<i id=\\\"caret\\\">l</i>d</p>\" but got \"<p>or<i id=\\\"caret\\\">l</i>d</p>\"",
+        "name": "Selectionchange event is fired after removing the range",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/fire-selectionchange-event-on-pressing-backspace.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 309,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected 1 but got 0",
+        "name": "selectionchange event fired on an input element",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/fire-selectionchange-event-on-textcontrol-element-on-pressing-backspace.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 177,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: Caret should move after the Korean characters expected 2 but got 4",
+        "name": "Korean/Latin transition should be considered a word boundary when moving forward",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: Caret should move before the Latin characters expected 2 but got 0",
+        "name": "Korean/Latin transition should be considered a word boundary when moving backward",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: Caret should move after the Latin characters expected 2 but got 1",
+        "name": "Latin/Korean transition should be considered a word boundary when moving forward",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: Caret should move before the Korean characters expected 2 but got 3",
+        "name": "Latin/Korean transition should be considered a word boundary when moving backward",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/move-by-word-korean.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 162,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Symbols should be included while moving backward by word",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Symbols should be included while moving forward by word",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: Caret should move to the beginning expected 0 but got 3",
+        "name": "Symbols should be included while moving backward by word in textarea element",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: Caret should move to the end expected 8 but got 6",
+        "name": "Symbols should be included while moving forward by word in textarea element",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: Caret should move to the beginning expected 0 but got 3",
+        "name": "Symbols should be included while moving backward by word in input element",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: Caret should move to the end expected 10 but got 6",
+        "name": "Symbols should be included while moving forward by word in input element",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/move-by-word-with-symbol.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 233,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Shift+ArrowLeft when <div contenteditable>[]abc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowLeft when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowRight when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowRight when 789[]<br></div>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowUp when <div contenteditable>[]abc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowUp when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowDown when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowDown when 789[]<br></div>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowDown when 78[]9<br></div>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowUp when 78[]9<br></div>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageUp when <div contenteditable>[]abc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageUp when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageDown when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageDown when 789[]<br></div>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageDown when 78[]9<br></div>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageUp when 78[]9<br></div>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+Home when <div contenteditable>[]abc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+Home when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+End when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+End when 789[]<br></div>",
+        "pass": true
+      },
+      {
+        "message": "assert_not_equals: Select All when 789[]<br></div>: \"selectstart\" should be fired because selection is extended got disallowed value null",
+        "name": "Select All when 789[]<br></div>",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowLeft when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowRight when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowUp when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowDown when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageDown when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageUp when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+Home when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+End when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Select All when d[e]f<br>",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/onselectstart-on-key-in-contenteditable.html?preventDefault=no"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 309,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Shift+ArrowLeft when <div contenteditable>[]abc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowLeft when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowRight when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowRight when 789[]<br></div>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowUp when <div contenteditable>[]abc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowUp when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowDown when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowDown when 789[]<br></div>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowDown when 78[]9<br></div>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowUp when 78[]9<br></div>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageUp when <div contenteditable>[]abc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageUp when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageDown when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageDown when 789[]<br></div>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageDown when 78[]9<br></div>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageUp when 78[]9<br></div>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+Home when <div contenteditable>[]abc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+Home when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+End when <div contenteditable>a[]bc<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+End when 789[]<br></div>",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: Select All when 789[]<br></div>: selection range should not be changed if preventDefault() of \"selectstart\" event is called expected \"(#text \\\"789\\\", 3)(collapsed)\" but got \"(<body>, 0) - (<body>, 3)\"",
+        "name": "Select All when 789[]<br></div>",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowLeft when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowRight when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowUp when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+ArrowDown when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageDown when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+PageUp when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+Home when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Shift+End when d[e]f<br>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Select All when d[e]f<br>",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/onselectstart-on-key-in-contenteditable.html?preventDefault=yes"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 228,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "direction returns \"none\" when the selection is collapsed",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/selection-direction-on-single-click.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1454,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "assert_equals: button3 should be focused when pressing tab after button2 is removed expected Element node <button id=\"button3\">button3</button> but got Element node <button id=\"button1\">button1</button>",
+        "name": "Focused element is removed",
+        "pass": false
+      },
+      {
+        "message": "Test timed out",
+        "name": "Focused element is disabled",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/selection-focused-element-becomes-nonfocusable.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 172,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected Element node <body><p id=\"p\"> Lorem ipsum dolor sit amet, consectetu... but got Text node \" Lorem ipsum dolor sit amet, consectetur adipiscing eli...\"",
+        "name": "focus() should cancel selection extension by pointer device",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/textcontrols/focus.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 167,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Selection should've already been initialized in the text control when `focus` event is dispatched",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "at the window",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "at the editing host",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/textcontrols/initial-selection-during-focus-event-propagation.html?element=password"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 177,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Selection should've already been initialized in the text control when `focus` event is dispatched",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "at the window",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "at the editing host",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/textcontrols/initial-selection-during-focus-event-propagation.html?element=text"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 243,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Selection should've already been initialized in the text control when `focus` event is dispatched",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "at the window",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "at the editing host",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/textcontrols/initial-selection-during-focus-event-propagation.html?element=textarea"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 491,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "selection for auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "selection for text",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "selection for none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "selection for contain",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "selection for all",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/user-select-on-input-and-contenteditable.html"
+  }
+]

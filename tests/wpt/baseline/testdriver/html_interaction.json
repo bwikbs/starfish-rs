@@ -1,7 +1,7 @@
 [
   {
     "kind": "testdriver",
-    "ms": 142,
+    "ms": 239,
     "outcome": "fail",
     "subtests": [
       {
@@ -14,8 +14,8 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1430,
-    "outcome": "timeout",
+    "ms": 244,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -23,9 +23,9 @@
         "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "The keypress event must be targeted at the input element",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -37,8 +37,8 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1438,
-    "outcome": "timeout",
+    "ms": 143,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -46,9 +46,9 @@
         "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "The keypress event must be targeted at the body element",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -60,7 +60,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 132,
+    "ms": 158,
     "outcome": "pass",
     "subtests": [
       {
@@ -73,7 +73,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 137,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [
       {
@@ -86,40 +86,40 @@
   },
   {
     "kind": "testdriver",
-    "ms": 152,
+    "ms": 198,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_false: Clicking focusable div shouldn't match :focus-visible expected false got true",
+        "message": "assert_equals: :focus-visible expected true but got false",
         "name": "FocusOptions.focusVisible: button",
         "pass": false
       },
       {
-        "message": "assert_false: Clicking focusable div shouldn't match :focus-visible expected false got true",
+        "message": "assert_equals: :focus-visible expected false but got true",
         "name": "FocusOptions.focusVisible: input",
         "pass": false
       },
       {
-        "message": "assert_false: Clicking focusable div shouldn't match :focus-visible expected false got true",
+        "message": "assert_equals: :focus-visible expected false but got true",
         "name": "FocusOptions.focusVisible: #contenteditable",
         "pass": false
       },
       {
-        "message": "assert_false: Clicking focusable div shouldn't match :focus-visible expected false got true",
+        "message": "assert_equals: :focus-visible expected true but got false",
         "name": "FocusOptions.focusVisible: #tabindex",
         "pass": false
       },
       {
-        "message": "assert_false: Clicking focusable div shouldn't match :focus-visible expected false got true",
+        "message": null,
         "name": "FocusOptions.focusVisible: #not_focusable",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/html/interaction/focus/processing-model/focusVisible.html"
   },
   {
     "kind": "testdriver",
-    "ms": 116,
+    "ms": 152,
     "outcome": "fail",
     "subtests": [
       {
@@ -132,7 +132,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 132,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -145,7 +145,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 142,
+    "ms": 172,
     "outcome": "fail",
     "subtests": [
       {
@@ -158,7 +158,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 122,
+    "ms": 203,
     "outcome": "pass",
     "subtests": [
       {
@@ -171,7 +171,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 117,
+    "ms": 173,
     "outcome": "pass",
     "subtests": [
       {
@@ -184,7 +184,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 177,
+    "ms": 294,
     "outcome": "fail",
     "subtests": [
       {
@@ -257,7 +257,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 147,
+    "ms": 263,
     "outcome": "pass",
     "subtests": [
       {
@@ -295,7 +295,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 142,
+    "ms": 207,
     "outcome": "pass",
     "subtests": [
       {
@@ -333,7 +333,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 223,
+    "ms": 359,
     "outcome": "pass",
     "subtests": [
       {
@@ -346,7 +346,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 324,
+    "ms": 450,
     "outcome": "pass",
     "subtests": [
       {
@@ -359,7 +359,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 137,
+    "ms": 193,
     "outcome": "fail",
     "subtests": [
       {
@@ -372,7 +372,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 122,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -385,7 +385,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 132,
+    "ms": 152,
     "outcome": "fail",
     "subtests": [
       {
@@ -398,7 +398,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1406,
+    "ms": 1461,
     "outcome": "error",
     "subtests": [
       {
@@ -411,7 +411,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 137,
+    "ms": 162,
     "outcome": "fail",
     "subtests": [
       {
@@ -424,7 +424,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 132,
+    "ms": 172,
     "outcome": "fail",
     "subtests": [
       {
@@ -437,7 +437,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 127,
+    "ms": 152,
     "outcome": "fail",
     "subtests": [
       {
@@ -450,7 +450,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 131,
+    "ms": 172,
     "outcome": "fail",
     "subtests": [
       {
@@ -493,7 +493,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 208,
+    "ms": 268,
     "outcome": "fail",
     "subtests": [
       {
@@ -506,7 +506,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 132,
+    "ms": 182,
     "outcome": "fail",
     "subtests": [
       {
@@ -519,7 +519,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 126,
+    "ms": 167,
     "outcome": "fail",
     "subtests": [
       {
@@ -532,7 +532,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 228,
+    "ms": 299,
     "outcome": "fail",
     "subtests": [
       {
@@ -545,7 +545,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 207,
+    "ms": 278,
     "outcome": "fail",
     "subtests": [
       {
@@ -558,7 +558,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 127,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -571,7 +571,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 405,
+    "ms": 562,
     "outcome": "fail",
     "subtests": [
       {
@@ -624,7 +624,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 319,
+    "ms": 415,
     "outcome": "fail",
     "subtests": [
       {
@@ -647,7 +647,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 415,
+    "ms": 486,
     "outcome": "fail",
     "subtests": [
       {
@@ -700,7 +700,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 147,
+    "ms": 162,
     "outcome": "fail",
     "subtests": [
       {

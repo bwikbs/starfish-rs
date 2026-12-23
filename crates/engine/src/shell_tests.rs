@@ -680,6 +680,51 @@ fn a_mouse_click_hides_the_focus_ring() {
 
 #[cfg(feature = "js")] // E104-M5
 #[test]
+fn focus_from_the_pointer_is_not_focus_visible() {
+    let html = format!(
+        "{MARK}<input type='checkbox' id='c'><label for='c' id='l'>label</label><input id='t'>\
+         <a href='b.html' id='a' contenteditable>edited</a>\
+         <script>onkeyup = onclick = (e) => {{ setTimeout(() => {{ \
+           if (document.querySelector(':focus-visible')) hit(); }}); }};</script>"
+    );
+    let (mut shell, _) = open(&[("a.html", &html), ("b.html", B)], "a.html");
+    let (l, t, a) = (center(&shell, "l"), center(&shell, "t"), center(&shell, "a"));
+    click(&mut shell, l);
+    assert_eq!(shell.state.focus, Some(node(&shell, "c")));
+    assert!(shell.state.by_pointer);
+    assert!(!idle(&mut shell).contains(&RED));
+    // One types in a text field: it always shows.
+    click(&mut shell, t);
+    assert!(idle(&mut shell).contains(&RED));
+    // A link in what is edited is not followed.
+    click(&mut shell, a);
+    idle(&mut shell);
+    assert_eq!(current(&shell), url("a.html").as_str());
+}
+
+#[cfg(feature = "js")] // E104-M5
+#[test]
+fn a_press_beside_a_modal_dialog_leaves_the_popover_around_it() {
+    let at = |gone: &str| {
+        let html = format!(
+            "{MARK}<p>beside</p><div id='p' popover style='top: 100px'>popover<dialog id='d'>dialog</dialog></div>\
+             <script>p.showPopover(); d.showModal(); {gone}\
+             p.ontoggle = (e) => {{ if (e.newState === 'closed') hit(); }};</script>"
+        );
+        let (mut shell, _) = open(&[("a.html", &html)], "a.html");
+        idle(&mut shell);
+        click(&mut shell, (15.0, 60.0)); // (inert: it has no box to look for)
+        idle(&mut shell);
+        idle(&mut shell).contains(&RED)
+    };
+    assert!(!at(""));
+    // One that is not open any more has no backdrop.
+    assert!(at("d.close();"));
+    assert!(at("d.removeAttribute('open');"));
+}
+
+#[cfg(feature = "js")] // E104-M5
+#[test]
 fn a_label_click_fires_change_at_its_control() {
     let html = format!(
         "{MARK}<label><input type='checkbox' id='c'> <span id='s'>label text</span></label>\

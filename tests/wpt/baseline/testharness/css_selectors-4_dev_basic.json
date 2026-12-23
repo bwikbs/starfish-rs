@@ -1,8 +1,8 @@
 [
   {
     "kind": "testharness",
-    "ms": 142,
-    "outcome": "fail",
+    "ms": 238,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -10,9 +10,9 @@
         "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"() => { document.querySelector(\":dir()\"); }\" threw object \"SyntaxError: ':dir()' is not a valid selector\" that is not a DOMException SYNTAX_ERR: property \"code\" is equal to undefined, expected 12",
+        "message": null,
         "name": ":dir() requires exactly an ident argument",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -29,7 +29,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -62,7 +62,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 243,
     "outcome": "pass",
     "subtests": [
       {
@@ -115,7 +115,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -128,7 +128,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 238,
     "outcome": "pass",
     "subtests": [
       {
@@ -146,7 +146,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -159,7 +159,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 182,
     "outcome": "pass",
     "subtests": [
       {
@@ -172,7 +172,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 185,
     "outcome": "pass",
     "subtests": [
       {
@@ -190,7 +190,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -203,7 +203,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [
       {
@@ -286,7 +286,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [
       {
@@ -299,7 +299,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -332,7 +332,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 238,
     "outcome": "pass",
     "subtests": [
       {
@@ -385,7 +385,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 216,
     "outcome": "pass",
     "subtests": [
       {
@@ -398,7 +398,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 214,
     "outcome": "pass",
     "subtests": [
       {
@@ -431,7 +431,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -464,7 +464,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 223,
     "outcome": "fail",
     "subtests": [
       {
@@ -518,21 +518,21 @@
         "pass": false
       },
       {
-        "message": "assert_throws_dom: \"::-apple-attachment-controls-container\" should throw in querySelector function \"() => document.querySelector(selector)\" threw object \"SyntaxError: '::-apple-attachment-controls-container' is not a valid selector\" that is not a DOMException 12: property \"code\" is equal to undefined, expected 12",
+        "message": null,
         "name": "\"::-apple-attachment-controls-container\" should be an invalid selector",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: \"::-internal-loading-auto-fill-button\" should throw in querySelector function \"() => document.querySelector(selector)\" threw object \"SyntaxError: '::-internal-loading-auto-fill-button' is not a valid selector\" that is not a DOMException 12: property \"code\" is equal to undefined, expected 12",
+        "message": null,
         "name": "\"::-internal-loading-auto-fill-button\" should be an invalid selector",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/selectors/parsing/invalid-pseudos.html"
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -560,7 +560,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -598,7 +598,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -636,7 +636,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -649,7 +649,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -672,7 +672,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -685,7 +685,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -703,7 +703,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -716,7 +716,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -739,7 +739,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {

@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 325,
+    "ms": 369,
     "outcome": "pass",
     "subtests": [
       {
@@ -34,7 +34,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -47,7 +47,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 873,
+    "ms": 1100,
     "outcome": "pass",
     "subtests": [
       {
@@ -95,7 +95,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 233,
     "outcome": "pass",
     "subtests": [
       {
@@ -118,7 +118,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -146,7 +146,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 162,
     "outcome": "fail",
     "subtests": [
       {
@@ -159,7 +159,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -177,7 +177,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 222,
     "outcome": "pass",
     "subtests": [
       {
@@ -195,7 +195,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -208,7 +208,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -231,7 +231,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 228,
     "outcome": "pass",
     "subtests": [
       {
@@ -249,7 +249,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -292,7 +292,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 202,
     "outcome": "pass",
     "subtests": [
       {
@@ -535,7 +535,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 223,
+    "ms": 359,
     "outcome": "pass",
     "subtests": [
       {
@@ -548,7 +548,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 304,
+    "ms": 389,
     "outcome": "fail",
     "subtests": [
       {
@@ -566,7 +566,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 213,
+    "ms": 283,
     "outcome": "pass",
     "subtests": [
       {
@@ -579,7 +579,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 309,
+    "ms": 410,
     "outcome": "pass",
     "subtests": [
       {
@@ -597,20 +597,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 229,
-    "outcome": "fail",
+    "ms": 314,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected 1 but got 2",
+        "message": null,
         "name": "text on HTMLTitleElement must enqueue disconnectedCallback when removing a custom element",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/custom-elements/reactions/HTMLTitleElement.html"
   },
   {
     "kind": "testharness",
-    "ms": 163,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -688,7 +688,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -766,7 +766,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -794,7 +794,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 182,
     "outcome": "pass",
     "subtests": [
       {
@@ -807,7 +807,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 248,
+    "ms": 268,
     "outcome": "pass",
     "subtests": [
       {
@@ -890,7 +890,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 502,
+    "ms": 542,
     "outcome": "fail",
     "subtests": [
       {
