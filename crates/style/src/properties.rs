@@ -321,7 +321,7 @@ pub(crate) fn declaration_supported(decl: &Declaration, vp: Viewport) -> bool {
     };
     // NOTE: apply_declaration's bool return is border-color-specific — the
     // probe compares whole styles instead.
-    apply_declaration(&mut probe, decl, ctx, &HashMap::new());
+    apply_declaration(&mut probe, decl, ctx, &Default::default());
     probe != before
 }
 
@@ -362,7 +362,7 @@ pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
             viewport: Viewport::from_width(800.0),
             counter_styles: &no_counter_styles,
         };
-        apply_declaration(&mut probe, &decl, ctx, &HashMap::new());
+        apply_declaration(&mut probe, &decl, ctx, &Default::default());
         probe != *base
     };
     if changes(&initial) || changes(&perturbed) {
@@ -446,7 +446,7 @@ fn perturbed_style() -> ComputedStyle {
                     viewport: Viewport::from_width(800.0),
                     counter_styles: &no_counter_styles,
                 };
-                apply_declaration(&mut s, d, ctx, &HashMap::new());
+                apply_declaration(&mut s, d, ctx, &Default::default());
             }
             s
         };
@@ -473,7 +473,7 @@ pub(crate) fn apply_declaration(
     style: &mut ComputedStyle,
     decl: &Declaration,
     ctx: EmContext<'_>,
-    custom: &HashMap<String, Vec<Component>>,
+    custom: &crate::custom::Values,
 ) -> bool {
     // var() substitution (E13-M2). Only clone+substitute when a `var()` is
     // actually present, so non-var declarations stay on the byte-identical
@@ -3692,7 +3692,7 @@ fn components_text(comps: &[Component]) -> String {
 /// resolve (a clone when it has none).
 pub(crate) fn substitute_var_decl(
     decl: &Declaration,
-    custom: &HashMap<String, Vec<Component>>,
+    custom: &crate::custom::Values,
 ) -> Option<Declaration> {
     let mut d = decl.clone();
     if has_var(&decl.value.components) {
@@ -3705,7 +3705,7 @@ pub(crate) fn substitute_var_decl(
 /// (`color: var(--x, initial)`, CSS Variables §3).
 pub(crate) fn var_wide_keyword(
     decl: &Declaration,
-    custom: &HashMap<String, Vec<Component>>,
+    custom: &crate::custom::Values,
 ) -> Option<&'static str> {
     if !has_var(&decl.value.components) {
         return None;
@@ -3865,7 +3865,7 @@ fn resolve_current_color(comps: &[Component], color: Rgba) -> Option<Vec<Compone
 /// guaranteed-invalid, so its fallback is taken (CSS Variables §2.3, §3).
 pub(crate) fn substitute_vars(
     comps: &[Component],
-    custom: &HashMap<String, Vec<Component>>,
+    custom: &crate::custom::Values,
     stack: &mut Vec<String>,
 ) -> Option<Vec<Component>> {
     if stack.len() > 32 {
@@ -3889,7 +3889,7 @@ pub(crate) fn substitute_vars(
                 if stack.contains(&var_name) {
                     return None;
                 }
-                let resolved = custom.get(&var_name).and_then(|v| {
+                let resolved = custom.get(var_name.as_str()).and_then(|v| {
                     stack.push(var_name);
                     let r = substitute_vars(v, custom, stack);
                     stack.pop();
@@ -3928,7 +3928,7 @@ pub(crate) fn substitute_vars(
 /// rest stays as it is written, a colour that is outside of sRGB, too.
 fn substitute_text(
     raw: &str,
-    custom: &HashMap<String, Vec<Component>>,
+    custom: &crate::custom::Values,
     stack: &mut Vec<String>,
 ) -> Option<String> {
     let (bytes, mut out, mut from, mut i) = (raw.as_bytes(), String::new(), 0, 0);
@@ -8906,7 +8906,7 @@ mod e54m1_tests {
             counter_styles: &no_counter_styles,
         };
         let mut style = ComputedStyle::initial();
-        apply_declaration(&mut style, &decl, ctx, &HashMap::new());
+        apply_declaration(&mut style, &decl, ctx, &Default::default());
         style.z_index
     }
 
@@ -9033,7 +9033,7 @@ mod e71m1_tests {
             counter_styles: &no_counter_styles,
         };
         let mut style = ComputedStyle::initial();
-        apply_declaration(&mut style, &decl, ctx, &HashMap::new());
+        apply_declaration(&mut style, &decl, ctx, &Default::default());
         style
     }
 
@@ -9267,7 +9267,7 @@ mod e92_tests {
             counter_styles: &no_counter_styles,
         };
         let mut style = ComputedStyle::initial();
-        apply_declaration(&mut style, &decl, ctx, &HashMap::new());
+        apply_declaration(&mut style, &decl, ctx, &Default::default());
         style.background_layers[0].clone()
     }
 
@@ -9342,7 +9342,7 @@ mod e95_tests {
         };
         let mut style = ComputedStyle::initial();
         style.box_shadow = start;
-        apply_declaration(&mut style, &decl, ctx, &HashMap::new());
+        apply_declaration(&mut style, &decl, ctx, &Default::default());
         style.box_shadow
     }
 
@@ -9398,7 +9398,7 @@ mod e107_tests {
         };
         let mut style = ComputedStyle::initial();
         for (name, value) in decls {
-            apply_declaration(&mut style, &decl(name, value), ctx, &HashMap::new());
+            apply_declaration(&mut style, &decl(name, value), ctx, &Default::default());
         }
         style
     }

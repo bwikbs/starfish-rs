@@ -2536,64 +2536,65 @@ fn drop_shadow_filter(pixmap: &mut Pixmap, dx: f32, dy: f32, blur: f32, color: R
 
 /// 3-pass separable box blur over a premultiplied RGBA8 pixmap (sibling to
 /// `box_blur_mask`, which blurs a single u8 channel). Blurring premultiplied
-/// channels directly avoids edge halos. (E21-M1)
+/// channels directly avoids edge halos. (E21-M1) E154-M5: only where it is not
+/// transparent, and as far from there as the passes reach.
 fn box_blur_rgba(pixmap: &mut Pixmap, r: i32) {
     if r <= 0 {
         return;
     }
+    let r = r as usize;
     let (w, h) = (pixmap.width() as usize, pixmap.height() as usize);
-    if w == 0 || h == 0 {
+    let data = pixmap.data_mut();
+    let (mut left, mut right, mut top, mut bottom) = (w, 0, h, 0);
+    for (y, row) in data.chunks_exact(w * 4).enumerate() {
+        let Some(first) = row.iter().position(|&v| v != 0) else {
+            continue;
+        };
+        let last = row.iter().rposition(|&v| v != 0).unwrap_or(first);
+        (left, right) = (left.min(first / 4), right.max(last / 4 + 1));
+        (top, bottom) = (top.min(y), y + 1);
+    }
+    if top == h {
         return;
     }
-    let data = pixmap.data_mut();
-    let mut tmp = vec![0u8; w * h * 4];
+    let far = r.saturating_mul(3).saturating_add(1);
+    let (left, top) = (left.saturating_sub(far), top.saturating_sub(far));
+    let (right, bottom) = (right.saturating_add(far).min(w), bottom.saturating_add(far).min(h));
+    let (bw, bh) = (right - left, bottom - top);
+    let rows = |y: usize| ((top + y) * w + left) * 4..((top + y) * w + right) * 4;
+    let mut buf = Vec::with_capacity(bw * bh * 4);
+    (0..bh).for_each(|y| buf.extend_from_slice(&data[rows(y)]));
+    let mut tmp = vec![0u8; buf.len()];
     for _ in 0..3 {
-        box_blur_rgba_pass_h(data, &mut tmp, w, h, r as usize);
-        box_blur_rgba_pass_v(&tmp, data, w, h, r as usize);
-    }
-}
-
-/// Horizontal box-blur pass over interleaved RGBA8 (stride 4), per channel.
-fn box_blur_rgba_pass_h(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize) {
-    let window = (2 * r + 1) as u64;
-    for y in 0..h {
-        let row = y * w * 4;
-        for ch in 0..4 {
-            let mut sum: u64 = 0;
-            for x in 0..=r.min(w - 1) {
-                sum += src[row + x * 4 + ch] as u64;
-            }
-            sum += src[row + ch] as u64 * r as u64;
-            for x in 0..w {
-                dst[row + x * 4 + ch] = (sum / window) as u8;
-                let add_idx = (x + r + 1).min(w - 1);
-                let sub_idx = x.saturating_sub(r);
-                sum += src[row + add_idx * 4 + ch] as u64;
-                sum -= src[row + sub_idx * 4 + ch] as u64;
-            }
+        // Along the rows, then down the columns, all of a row at once.
+        for (src, dst) in buf.chunks_exact(bw * 4).zip(tmp.chunks_exact_mut(bw * 4)) {
+            box_blur_line(src, dst, 4, r);
         }
+        box_blur_line(&tmp, &mut buf, bw * 4, r);
+    }
+    for (y, row) in buf.chunks_exact(bw * 4).enumerate() {
+        data[rows(y)].copy_from_slice(row);
     }
 }
 
-/// Vertical box-blur pass over interleaved RGBA8 (stride 4), per channel.
-fn box_blur_rgba_pass_v(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize) {
-    let window = (2 * r + 1) as u64;
-    let stride = w * 4;
-    for x in 0..w {
-        for ch in 0..4 {
-            let col = x * 4 + ch;
-            let mut sum: u64 = 0;
-            for y in 0..=r.min(h - 1) {
-                sum += src[y * stride + col] as u64;
-            }
-            sum += src[col] as u64 * r as u64;
-            for y in 0..h {
-                dst[y * stride + col] = (sum / window) as u8;
-                let add_idx = (y + r + 1).min(h - 1);
-                let sub_idx = y.saturating_sub(r);
-                sum += src[add_idx * stride + col] as u64;
-                sum -= src[sub_idx * stride + col] as u64;
-            }
+/// A box-blur pass over a line of items of `n` bytes, each byte with those at its
+/// place in the items near; the first and the last item go on past the ends.
+fn box_blur_line(src: &[u8], dst: &mut [u8], n: usize, r: usize) {
+    let len = src.len() / n;
+    let window = 2 * r as u64 + 1;
+    // `sum / window`, exact while `sum * window < 2^48`.
+    let by = (1u64 << 48) / window + 1;
+    let exact = window < 1 << 20;
+    let item = |i: usize| &src[i * n..(i + 1) * n];
+    let mut sums: Vec<u64> = item(0).iter().map(|&v| u64::from(v) * (r as u64 + 1)).collect();
+    for i in 1..=r.min(len - 1) {
+        sums.iter_mut().zip(item(i)).for_each(|(s, &v)| *s += u64::from(v));
+    }
+    for (i, out) in dst.chunks_exact_mut(n).enumerate() {
+        let (add, sub) = (item((i + r + 1).min(len - 1)), item(i.saturating_sub(r)));
+        for (((out, sum), &add), &sub) in out.iter_mut().zip(&mut sums).zip(add).zip(sub) {
+            *out = if exact { (*sum * by) >> 48 } else { *sum / window } as u8;
+            *sum = *sum + u64::from(add) - u64::from(sub);
         }
     }
 }
@@ -4778,6 +4779,34 @@ mod tests {
         );
         let center = pm.pixel(50, 50).unwrap();
         assert_eq!((center.red(), center.green(), center.blue()), (255, 0, 0));
+    }
+
+    // E154-M5: only a part of the pixmap is blurred, a row at a time.
+    #[test]
+    fn a_blur_is_the_mean_of_the_window_three_times() {
+        let (w, h) = (40i32, 31i32);
+        for (r, dots) in [(1, vec![(20, 15)]), (4, vec![(0, 0), (9, 3)]), (9, vec![(39, 30), (17, 2)]), (3, vec![])] {
+            let mut pixmap = Pixmap::new(w as u32, h as u32).unwrap();
+            for (i, &(x, y)) in dots.iter().enumerate() {
+                let at = ((y * w + x) * 4) as usize;
+                pixmap.data_mut()[at..at + 4].copy_from_slice(&[200, 90, 7 + i as u8, 255]);
+            }
+            let mut want = pixmap.data().to_vec();
+            for (dx, dy) in [(1, 0), (0, 1)].repeat(3) {
+                let was = want.clone();
+                let at = |x: i32, y: i32, c: i32| {
+                    was[((y.clamp(0, h - 1) * w + x.clamp(0, w - 1)) * 4 + c) as usize] as i32
+                };
+                for (i, out) in want.iter_mut().enumerate() {
+                    let i = i as i32;
+                    let (x, y, c) = (i / 4 % w, i / 4 / w, i % 4);
+                    let sum: i32 = (-r..=r).map(|d| at(x + d * dx, y + d * dy, c)).sum();
+                    *out = (sum / (2 * r + 1)) as u8;
+                }
+            }
+            box_blur_rgba(&mut pixmap, r);
+            assert!(pixmap.data() == want, "radius {r}");
+        }
     }
 
     #[test]

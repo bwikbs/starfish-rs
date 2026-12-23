@@ -1291,7 +1291,7 @@
     if (popoverType(e) === null) throw new DOMException("Not supported on elements that do not have a valid value for the 'popover' attribute.", 'NotSupportedError');
     if (isOpen(e) !== want) return false;
     if (!connected(e)) throw failed('Invalid on disconnected popover elements.');
-    if (!want && localName(e) === 'dialog' && hasAttribute.call(e, 'open')) throw failed('The dialog is already open.');
+    if (!want && matches.call(e, ':modal')) throw failed('The dialog is open as a modal one.');
     return true;
   };
   const show = (e, invoker = null) => {

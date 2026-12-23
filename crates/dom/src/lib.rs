@@ -443,14 +443,14 @@ pub struct Document {
     /// shadow roots made with `slotAssignment: "manual"` (`manual_roots`).
     manual_slots: std::collections::HashMap<NodeId, Vec<NodeId>>,
     manual_roots: std::collections::HashSet<NodeId>,
+    /// E154-M5: see `shadow_version`.
+    shadow_version: u64,
     /// E112-M3: `<template>` → its content, a detached DocumentFragment.
     template_contents: std::collections::HashMap<NodeId, NodeId>,
     /// E36-M3: NodeIds of `[popover]` elements whose internal "open" flag is set
     /// (via `showPopover`/`togglePopover`). Read by the `:popover-open` matcher.
     /// Kept off the node arena so it never pollutes attribute serialization.
     popover_open: std::collections::HashSet<NodeId>,
-    /// E139-M18: whether one of these was ever open.
-    popovers: bool,
     /// E108-M5: the modal dialogs in the top layer, the topmost last.
     top_layer: Vec<NodeId>,
     /// E37-M2: per-element scroll offset (x = scrollLeft, y = scrollTop), set via
@@ -583,9 +583,9 @@ impl Document {
             shadow_roots: std::collections::HashMap::new(),
             manual_slots: std::collections::HashMap::new(),
             manual_roots: std::collections::HashSet::new(),
+            shadow_version: 0,
             template_contents: std::collections::HashMap::new(),
             popover_open: std::collections::HashSet::new(),
-            popovers: false,
             top_layer: Vec::new(), // E108-M5
             scroll_offsets: std::collections::HashMap::new(),
             interaction: Interaction::default(),
@@ -784,6 +784,7 @@ impl Document {
     pub fn set_cssom(&mut self, cssom: Cssom) {
         if self.cssom != cssom {
             self.cssom = cssom;
+            self.shadow_version += 1;
             self.mutation_version += 1;
         }
     }
@@ -878,9 +879,9 @@ impl Document {
             shadow_roots,
             manual_slots,
             manual_roots,
+            shadow_version,
             template_contents,
             popover_open,
-            popovers,
             top_layer,
             scroll_offsets,
             interaction,
@@ -915,9 +916,9 @@ impl Document {
         set(shadow_roots, &src.shadow_roots);
         set(manual_slots, &src.manual_slots);
         set(manual_roots, &src.manual_roots);
+        *shadow_version = src.shadow_version;
         set(template_contents, &src.template_contents);
         set(popover_open, &src.popover_open);
-        *popovers = src.popovers;
         set(top_layer, &src.top_layer);
         set(scroll_offsets, &src.scroll_offsets);
         (*interaction, *selection, *design_mode) = (src.interaction, src.selection, src.design_mode);
@@ -1063,14 +1064,13 @@ impl Document {
             self.popover_open.remove(&id)
         };
         if changed {
-            self.popovers = true;
             self.mutation_version += 1;
         }
     }
 
-    /// E139-M18: whether a popover was ever open here.
-    pub fn had_popovers(&self) -> bool {
-        self.popovers
+    /// E154-M5: the popovers that are open.
+    pub fn open_popovers(&self) -> &std::collections::HashSet<NodeId> {
+        &self.popover_open
     }
 
     /// E108-M5: put the modal dialog `id` on top of the top layer, or take it
@@ -1667,8 +1667,43 @@ impl Document {
         let sr = self.push(NodeKind::ShadowRoot(mode));
         self.node_mut(sr).parent = Some(host);
         self.shadow_roots.insert(host, sr);
+        self.shadow_version += 1;
         self.mutation_version += 1;
         sr
+    }
+
+    /// E154-M5: another number when a shadow root, the style sheets of one or what
+    /// `slot.assign()` made is another: what no node tells.
+    pub fn shadow_version(&self) -> u64 {
+        self.shadow_version
+    }
+
+    /// E154-M5: whether `n` is a shadow host, a child of one (which a slot may show), or
+    /// in a shadow tree: it does not get its style and its boxes as others do.
+    pub fn near_shadow(&self, n: NodeId) -> bool {
+        self.has_shadow_trees()
+            && (self.shadow_roots.contains_key(&n)
+                || self.parent(n).is_some_and(|p| self.shadow_roots.contains_key(&p))
+                || self.shadow_mode(n).is_some()
+                || self.enclosing_shadow_root(n).is_some())
+    }
+
+    /// E154-M5: whether `slot.assign()` is in use, of which the nodes do not tell.
+    pub fn has_manual_slots(&self) -> bool {
+        !self.manual_roots.is_empty()
+    }
+
+    /// E154-M5: the parent in the tree that is shown: the host for what is in a shadow
+    /// root, the slot for what is in one.
+    pub fn composed_parent(&self, n: NodeId) -> Option<NodeId> {
+        let parent = self.parent(n)?;
+        if !self.has_shadow_trees() {
+            return Some(parent);
+        }
+        if self.shadow_mode(parent).is_some() {
+            return self.parent(parent);
+        }
+        self.assigned_slot(n).or(Some(parent))
     }
 
     /// The shadow root attached to `host`, if any.
@@ -1689,6 +1724,7 @@ impl Document {
     /// E112-M1: make `shadow_root` assign its slots' nodes by `slot.assign()`.
     pub fn set_manual_slot_assignment(&mut self, shadow_root: NodeId) {
         self.manual_roots.insert(shadow_root);
+        self.shadow_version += 1;
     }
 
     /// E112-M3: the content of `<template>` `t` (made empty on first use).
@@ -1758,6 +1794,7 @@ impl Document {
             v.retain(|n| !list.contains(n));
         }
         self.manual_slots.insert(slot, list);
+        self.shadow_version += 1;
         self.mutation_version += 1;
     }
 

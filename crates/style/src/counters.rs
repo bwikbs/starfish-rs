@@ -13,7 +13,7 @@ use crate::computed::ComputedStyle;
 
 /// A live counter set: each counter name maps to a stack of values, innermost
 /// (current scope) last. Empty stack ⇒ the counter is not yet instantiated.
-#[derive(Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct CounterState {
     /// E120-M2: each value with the tree level of the element that made it.
     map: HashMap<String, Vec<(i32, u32)>>,
@@ -28,8 +28,9 @@ pub(crate) struct CounterState {
     // way `counter-reset` is.
     pub(crate) quote_depth: u32,
     /// E95-M2: some pseudo's matched `content` uses counters or quotes (set by
-    /// `cascade_pseudo`), so an incremental restyle cannot reuse the state.
-    pub(crate) touched: bool,
+    /// `cascade_pseudo`): E154-M5: the state before that, with which an incremental
+    /// restyle can do it again.
+    pub(crate) touched: Option<Box<CounterState>>,
 }
 
 /// E105-M5: the counters an element or a pseudo-element changes.
@@ -38,6 +39,19 @@ pub(crate) fn counts(s: &ComputedStyle) -> bool {
 }
 
 impl CounterState {
+    /// E154-M5: the state is about to be read or changed by a pseudo-element.
+    pub(crate) fn touch(&mut self) {
+        if self.touched.is_none() {
+            self.touched = Some(Box::new(self.clone()));
+        }
+    }
+
+    /// E154-M5: what a pseudo-element started with and what it left; `None`: it did
+    /// not look.
+    pub(crate) fn take_touched(&mut self) -> Option<Box<(CounterState, CounterState)>> {
+        self.touched.take().map(|before| Box::new((*before, self.clone())))
+    }
+
     /// E105-M5: do what `style` says, in the order of css-lists-3: reset,
     /// increment, set. E120-M2: a counter lives until its element's parent
     /// ends (`leave`): its following siblings are in its scope (CSS 2.1

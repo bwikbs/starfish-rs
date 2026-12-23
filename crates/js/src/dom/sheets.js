@@ -139,7 +139,15 @@
     get style() { return this._style || (this._style = wrapDecl(native.style(this))); },
     set style(v) { this.style.cssText = String(v); },
   });
-  const block = (r) => { const d = native.block(r._text, r.type === 5); return d ? ' ' + d + ' ' : ' '; };
+  // E154-M5: made once for a text: a page may read the `cssText` of all its rules often.
+  const block = (r) => {
+    if (r._blockOf !== r._text) {
+      const d = native.block(r._text, r.type === 5);
+      r._block = d ? ' ' + d + ' ' : ' ';
+      r._blockOf = r._text;
+    }
+    return r._block;
+  };
 
   class CSSStyleRule extends CSSRule {
     get type() { return 1; }

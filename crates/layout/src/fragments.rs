@@ -144,13 +144,11 @@ impl Contents<'_> {
         found.rects
     }
 
-    /// Whether nothing asked for is in the element `n`. (With shadow trees a box is
-    /// not in that of its parent.)
+    /// Whether nothing asked for is in the element `n`.
     fn outside(&self, n: NodeId) -> bool {
-        let up = std::iter::successors(Some(n), |&n| self.doc.parent(n));
+        let up = std::iter::successors(Some(n), |&n| self.doc.composed_parent(n));
         let near = up.take_while(|p| !self.around.contains(p));
         !self.around.contains(&n)
-            && self.doc.shadow_hosts().is_empty()
             && !near.into_iter().any(|p| self.elements.contains(&p))
     }
 

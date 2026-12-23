@@ -59,8 +59,9 @@ dialog:modal { position: fixed; inset-block: 0; overflow: auto; z-index: 2147483
 /* E36-M3: a [popover] element is hidden until its internal open flag is set
    (via showPopover/togglePopover, reflected by :popover-open). The open one
    gets a bordered, padded box; :popover-open outspecs [popover] so it wins. */
-[popover] { display: none; position: fixed; inset: 0; width: fit-content; height: fit-content; margin: auto;
+[popover] { position: fixed; inset: 0; width: fit-content; height: fit-content; margin: auto;
   border: solid; padding: .25em; overflow: auto; color: CanvasText; background-color: Canvas }
+[popover]:not(:popover-open):not(dialog[open]) { display: none }
 [popover]:popover-open { display: block;
   z-index: 2147483647 /* E142-M1: above what is contained, as a modal dialog */ }
 
