@@ -290,7 +290,8 @@ pub(crate) fn layout_flex(
         let each = (cross_size - lines_cross).max(0.0) / lines.len() as f32;
         lines.iter_mut().for_each(|l| l.cross += each);
     } else {
-        (lead, between) = offsets(self_style.align_content, cross_size - lines_cross, lines.len());
+        let free = cross_size - lines_cross;
+        (lead, between) = content_offsets(self_style.align_content, free, lines.len());
     }
 
     // --- Stretch the items to their lines (§9.4 step 11). ---
@@ -326,7 +327,7 @@ pub(crate) fn layout_flex(
         let free = main_size - gaps(line) - used;
         let autos: u8 = items.iter().map(|it| u8::from(it.auto_main.0) + u8::from(it.auto_main.1)).sum();
         let (start, spread) = match autos {
-            0 => offsets(self_style.justify_content, free, items.len()),
+            0 => content_offsets(self_style.justify_content, free, items.len()),
             _ => (0.0, 0.0),
         };
         let mut at = start;
@@ -756,16 +757,6 @@ fn layout_in_column(child: &mut LayoutBox, it: &mut FlexItem, line: Option<f32>,
     cx.layout(child, width, height);
     child.dimensions.content.height = crate::table::at_least_rows(child, &it.style, it.used);
     it.cross = child.dimensions.margin_box().width;
-}
-
-/// `justify-content` / `align-content` → (leading offset, extra spacing between
-/// items) for `free` space, which may be negative.
-fn offsets(dist: JustifyContent, free: f32, n: usize) -> (f32, f32) {
-    match dist {
-        JustifyContent::FlexEnd => (free, 0.0),
-        JustifyContent::Center => (free / 2.0, 0.0),
-        _ => content_offsets(dist, free.max(0.0), n),
-    }
 }
 
 /// What each of an item's margins gets of the `free` space `autos` share.
