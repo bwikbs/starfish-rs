@@ -2692,6 +2692,13 @@ mod e156_tests {
         assert_eq!(shell.history.len(), 1);
         click(&mut shell, a);
         assert_eq!(shell.history.len(), 2);
+        // With all inert it is on the document.
+        let mut shell = page(
+            "<p>text</p><dialog id=d></dialog><style>::backdrop { display: none }</style>\
+             <script>d.showModal(); document.onclick = (e) => log(e.target.nodeType)</script>",
+        );
+        click(&mut shell, (5.0, 5.0));
+        assert_eq!(logged(&mut shell), "- 9");
     }
 
     #[test]

@@ -1984,7 +1984,8 @@ impl<'a> Page<'a> {
         Some(Position { node, offset: 0 })
     }
 
-    /// E156-M3: the innermost element both nodes are in, on one page.
+    /// E156-M3: the innermost node both are in, on one page; the document when a modal
+    /// dialog has all else inert.
     pub fn common(&self, a: NodeId, b: NodeId) -> Option<NodeId> {
         let (of_a, of_b) = (frames::node_of(self, a), frames::node_of(self, b));
         if of_a.map(|n| n.0) != of_b.map(|n| n.0) {
@@ -1995,7 +1996,7 @@ impl<'a> Page<'a> {
         }
         let up = |n| std::iter::successors(Some(n), |&n| self.doc.composed_parent(n));
         let over: Vec<NodeId> = up(b).collect();
-        up(a).find(|n| over.contains(n)).filter(|&n| self.doc.tag_name(n).is_some())
+        up(a).find(|n| over.contains(n))
     }
 
     /// E156-M4: whether a press on `node` leaves the selection as it is: on a control

@@ -453,7 +453,7 @@ pub trait Doc {
     fn caret_place(&self, _over: NodeId, at: Option<starfish_paint::Position>) -> Option<starfish_paint::Position> {
         at
     }
-    /// E156-M3: the innermost element both nodes are in.
+    /// E156-M3: the innermost node both are in.
     fn common(&self, a: NodeId, b: NodeId) -> Option<NodeId> {
         (a == b).then_some(a)
     }
