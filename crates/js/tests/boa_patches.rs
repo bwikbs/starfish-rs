@@ -391,3 +391,19 @@ fn syntax_and_patterns_bundles_meet() {
         out.push('a😀b'.split(/(?:)/v).join('-'), 'a😀'.replace(/(?:)/gv, '-')); out.join()";
     assert_eq!(eval(code), "ReferenceError,ReferenceError,2,a-😀-b,-a-😀-");
 }
+
+/// E150-M8: a function in a block of strict code is that block's alone, also where the
+/// function or the class around it is strict: it hid the variable outside.
+#[test]
+fn block_functions_of_strict_code_are_not_hoisted() {
+    let code = "(function () { let b = 2; const out = [];
+        class K { m() { b = 1; if (0) { function b() {} } return b; }
+          n() { return (() => { b = 3; { function b() {} } return b; })(); }
+          static s = (function () { b = 4; { function b() {} } return b; })(); }
+        out.push(K.s, new K().m(), new K().n());
+        out.push((function () { 'use strict';
+          return (() => { b = 5; { function b() {} } return b; })(); })());
+        out.push(b, (function () { b = 7; { function b() {} } return typeof b; })(), b);
+        return out.join(); })()";
+    assert_eq!(eval(code), "4,1,3,5,5,function,5");
+}
