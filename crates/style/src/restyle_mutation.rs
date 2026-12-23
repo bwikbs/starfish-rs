@@ -54,6 +54,8 @@ struct Reach<'a> {
     state: bool,
     /// `:popover-open` (the UA sheet's): a flag of the document, not a node.
     popover: Option<u8>,
+    /// `:modal`, the same.
+    modal: Option<u8>,
     /// Some compound has a `:has()`; `in_has`: its arguments are being read.
     has: bool,
     in_has: bool,
@@ -328,7 +330,6 @@ impl<'a> Reach<'a> {
                 | PseudoClass::Dir(_) // E108-M5
                 | PseudoClass::Defined // E154-M3
                 | PseudoClass::State(_)
-                | PseudoClass::Modal // E108-M5: `open` changes with it
                 | PseudoClass::Indeterminate // E114-M3
                 | PseudoClass::Checked
                 | PseudoClass::Disabled
@@ -382,6 +383,7 @@ impl<'a> Reach<'a> {
                         self.selector(s, level)?;
                     }
                 }
+                PseudoClass::Modal => self.modal = self.modal.max(Some(level)),
                 PseudoClass::PopoverOpen => self.popover = self.popover.max(Some(level)),
                 // shortcut: a sheet with a nested `:has()` restyles in
                 // full — model it when such pages show up in mutation
@@ -541,10 +543,11 @@ pub fn restyle_mutation(
         }
     }
 
-    // E154-M5: the open flags are not in `changed`.
-    if let Some(level) = reach.popover {
-        let other = tree.popovers.symmetric_difference(doc.open_popovers());
-        for &n in other.filter(|&&n| connected(n)) {
+    // E154-M5: what is open, and what is modal, is not in `changed`.
+    let raised = doc.raised();
+    for &(n, modal) in tree.raised.symmetric_difference(&raised) {
+        let level = if modal { reach.modal } else { reach.popover };
+        if let Some(level) = level.filter(|_| connected(n)) {
             marks.push((n, level));
             asked.push(n);
         }
@@ -745,9 +748,7 @@ pub fn restyle_mutation(
         doc, author_sheets, &active, vp, tree, dirty, forced, at_seconds, from_tree,
         Default::default(),
     )?;
-    if tree.popovers != *doc.open_popovers() {
-        tree.popovers.clone_from(doc.open_popovers());
-    }
+    tree.raised = raised;
     for &n in &removed {
         tree.styles.remove(&n);
         tree.unsampled.remove(&n);

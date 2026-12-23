@@ -145,7 +145,10 @@ fn run(html: &str, css: &str, seed: u64) -> usize {
         // E154-M5
         let popovers = nodes(&doc).1.into_iter().filter(|&n| doc.get_attribute(n, "popover").is_some());
         if let Some(n) = popovers.collect::<Vec<_>>().first().filter(|_| rng.below(4) == 0) {
-            doc.set_popover_open(*n, !doc.is_popover_open(*n));
+            match rng.below(2) {
+                0 => doc.set_popover_open(*n, !doc.is_popover_open(*n)),
+                _ => doc.set_in_top_layer(*n, !doc.is_modal(*n)),
+            }
         }
         let was = |n: NodeId| (n.index() < old.node_count()).then(|| old.node(n).clone());
         let changed: HashMap<_, _> =
@@ -254,7 +257,8 @@ const CSS: [&str; 11] = [
     "pre { counter-reset: line } code::before { counter-increment: line; content: counter(line) }
      .a code { color: red } .b.a code::before { content: 'x' } .c::after { content: close-quote }
      .d > code::before { color: teal } :popover-open { color: red } :popover-open + p { top: 1px }
-     .b :popover-open > p, :not(:popover-open) > .c { margin: 2px } div:has(> :popover-open) { width: 9px }",
+     .b :popover-open > p, :not(:popover-open) > .c { margin: 2px } div:has(> :popover-open) { width: 9px }
+     :modal { left: 1px } :modal ~ p { right: 1px }",
     "body:has(.a .c) p { color: red } div:has(> .b) > * { padding: 1px } :has(#x) + p { top: 2px }
      section:has([title]) li { margin: 3px } .d:has(q.e) { width: 5px } .a:has(li) span { left: 4px }",
     "body:has(li:empty) p { color: red } div:has(> .b + .c) > * { padding: 1px }

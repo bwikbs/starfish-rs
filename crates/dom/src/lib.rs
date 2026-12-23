@@ -1068,9 +1068,10 @@ impl Document {
         }
     }
 
-    /// E154-M5: the popovers that are open.
-    pub fn open_popovers(&self) -> &std::collections::HashSet<NodeId> {
-        &self.popover_open
+    /// E154-M5: the open popovers and (`true`) the modal dialogs, of which no node tells.
+    pub fn raised(&self) -> std::collections::HashSet<(NodeId, bool)> {
+        let popovers = self.popover_open.iter().map(|&n| (n, false));
+        popovers.chain(self.top_layer().into_iter().map(|n| (n, true))).collect()
     }
 
     /// E108-M5: put the modal dialog `id` on top of the top layer, or take it

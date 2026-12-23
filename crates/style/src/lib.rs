@@ -306,8 +306,8 @@ pub struct StyledTree {
     /// alone cannot reproduce it. E154-M5: with the state before and after each of those.
     /// Not part of `==`.
     counted: HashMap<NodeId, Vec<(PseudoElement, Box<Counted>)>>,
-    /// E154-M5: the popovers that were open. Not part of `==`.
-    popovers: HashSet<NodeId>,
+    /// E154-M5: `Document::raised` of the styles. Not part of `==`.
+    raised: HashSet<(NodeId, bool)>,
     /// E105-M3b: the viewport the styles are for, which layout uses as well.
     /// Not part of `==`: a change of it starts over anyway.
     viewport: Option<Viewport>,
@@ -694,8 +694,8 @@ fn style_tree_impl(
     }
 
     let shadow_version = doc.shadow_version();
-    let popovers = doc.open_popovers().clone();
-    let mut tree = StyledTree { viewport: Some(vp), shadow_version, popovers, ..StyledTree::default() };
+    let raised = doc.raised();
+    let mut tree = StyledTree { viewport: Some(vp), shadow_version, raised, ..StyledTree::default() };
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
     let parent_initial = Rc::new(root_parent_style(doc, author_sheets, vp));
     let counter_styles = counter_style_map(author_sheets);
