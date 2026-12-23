@@ -145,6 +145,75 @@ const LEAVE: &str = "\
       moved: async (f) => { const to = await frame('/kept');\
         to.contentDocument.body.append(f); return loaded(f); } };";
 
+/// Every kind of callback, each with what it leaves for later (`/jobs`). `start(to)`: all
+/// say their names to the windows `to`. `heard(origin, window)`: the names that did not
+/// come from there; those that did not come at all; the errors this window was told of.
+const JOBS: &str = "\
+    let names = [], told, all; const got = new Map(), errors = [];\
+    const watch = () => { addEventListener('error', (e) => errors.push(e.message));\
+      addEventListener('unhandledrejection', (e) => errors.push(e.reason)); };\
+    onmessage = ({ data, origin, source }) => {\
+      if (typeof data === 'string')\
+        got.set(data, (got.get(data) || []).concat([[origin, source]]));\
+      if (data.start) start([parent, parent.frames[0]], true);\
+      if (data.watch) watch();\
+      if (data.names) names = data.names;\
+      if (data.tell) source.postMessage({ told: heard(origin, source) }, '*');\
+      if (data.told) told(data.told);\
+      if (all && names.length && names.every((n) => got.has(n))) all(); };\
+    const heard = (origin, window) => {\
+      const bad = [...got].filter(([, l]) => l.some(([o, w]) => o !== origin || w !== window));\
+      return [bad.map(([n]) => n), names.filter((n) => !got.has(n)), errors].join(';'); };\
+    const start = (to, framed) => {\
+      const say = (n) => to.forEach((w) => w.postMessage(n, '*'));\
+      const all = (n) => { say(n); Promise.resolve().then(() => say(n + '.then'));\
+        (async () => { await 0; await 0; say(n + '.await'); })();\
+        queueMicrotask(() => say(n + '.microtask')); };\
+      const on = {\
+        script: (f) => f(), timeout: (f) => setTimeout(f),\
+        interval: (f) => { const i = setInterval(() => { clearInterval(i); f(); }, 1); },\
+        frame: (f) => requestAnimationFrame(f), idle: (f) => requestIdleCallback(f),\
+        size: (f) => new ResizeObserver(f).observe(d),\
+        sight: (f) => new IntersectionObserver(f).observe(d),\
+        mutation: (f) => { new MutationObserver(f).observe(d, { attributes: true });\
+          setTimeout(() => { d.title = 'x'; }); },\
+        listener: (f) => { d.addEventListener('q', f);\
+          setTimeout(() => d.dispatchEvent(new Event('q'))); },\
+        port: (f) => { const c = new MessageChannel(); c.port1.onmessage = f;\
+          c.port2.postMessage(1); },\
+        channel: (f) => { new BroadcastChannel('c').onmessage = f;\
+          new BroadcastChannel('c').postMessage(1); },\
+        element: (f) => { customElements.define('x-x', class extends HTMLElement {\
+            connectedCallback() { f(); } });\
+          setTimeout(() => d.append(document.createElement('x-x'))); },\
+        iterator: async (f) => { const g = async function* () { await 0; yield 1; };\
+          for await (const x of g()) f(); },\
+        reader: (f) => { const r = new FileReader(); r.onload = f;\
+          r.readAsText(new Blob(['x'])); },\
+        fetch: (f) => fetch('/kept').then((r) => r.text()).then(f),\
+        xhr: (f) => { const x = new XMLHttpRequest(); x.open('GET', '/kept');\
+          x.onload = f; x.send(); },\
+        image: (f) => { new Image().onerror = f; const i = new Image(); i.onerror = f;\
+          i.src = '/kept'; d.append(i); },\
+        finished: (f) => d.animate({ opacity: [0, 1] }, 20).finished.then(f),\
+        finish: (f) => { d.animate({ opacity: [0, 1] }, 20).onfinish = f; },\
+        fonts: (f) => document.fonts.ready.then(f),\
+        module: async (f) => { window.ready = f; const type = 'text/javascript';\
+          const url = URL.createObjectURL(new Blob(['await 0; ready(1)'], { type }));\
+          await import(url); import(url).then(f); },\
+        error: (f) => { addEventListener('error', f, { once: true });\
+          setTimeout(() => queueMicrotask(() => { throw Error('text'); })); },\
+        rejection: (f) => { addEventListener('unhandledrejection', f, { once: true });\
+          setTimeout(() => Promise.reject('reason')); },\
+      };\
+      if (framed) {\
+        on.resize = (f) => addEventListener('resize', f, { once: true });\
+        on.other = (f) => { new Promise((r) => { window.settle = r; }).then(f); };\
+        const by = parent.frames[2]; by.setTimeout(() => settle(), 5); }\
+      for (const n in on) { const f = all.bind(null, n); on[n](f);\
+        names.push(n, n + '.then', n + '.await', n + '.microtask'); }\
+      to.forEach((w) => w.postMessage({ names }, '*')); };";
+
 /// The other origin. `/to?U` goes to `U`, with CORS as `/cto?U`.
 fn other() -> Server {
     serve(|path| match path.split_once('?') {
@@ -152,6 +221,7 @@ fn other() -> Server {
         Some(("/to", to)) => (302, vec![format!("Location: {to}")], String::new()),
         Some(("/cto", to)) => (302, vec![format!("Location: {to}"), h(ANY)], String::new()),
         _ if path == "/kept" => kept_page(),
+        _ if path == "/jobs" => jobs_page(),
         _ if path == "/cors" => (200, vec![h(ANY), h("Set-Cookie: s=1")], h("shared")),
         _ if path == "/events" => {
             (200, vec![h(ANY), h("Content-Type: text/event-stream")], h("data: 1\n\n"))
@@ -184,6 +254,11 @@ fn kept_page() -> Answer {
     (200, vec![h("Content-Type: text/html")], format!("<body><script>{KEPT}</script>"))
 }
 
+fn jobs_page() -> Answer {
+    let html = format!("<body><div id=d>d</div><script>{JOBS}</script>");
+    (200, vec![h("Content-Type: text/html")], html)
+}
+
 /// What a sandboxed frame gets from its own server.
 const FRAME: &str = "<script>(async () => { const saw = [];\
     await fetch('/own').then(() => saw.push('read'), (e) => saw.push(e.name));\
@@ -208,6 +283,7 @@ fn run(csp: Option<&'static str>, body: &str) -> (Vec<String>, Server, Server) {
             (200, headers, page.clone())
         }
         _ if path == "/kept" => kept_page(),
+        _ if path == "/jobs" => jobs_page(),
         _ if path == "/in" => (200, vec![h("Content-Type: text/html")], h(FRAME)),
         _ if path == "/lib.js" => (200, vec![], h(LIB)),
         _ if path == "/a.js" => (200, vec![], h("window.ran=1")),
@@ -555,6 +631,39 @@ fn nested_frames_that_left_are_read_by_their_own_origin_only() {
         return [read(n, a, b.kept.up), b.eval('read(kept.up)'), b.secret, typeof b.document.body,\
           m.secret, opened.isConnected].join()";
     after_leaving(script, "closed,closed,closed,closed,S,object,S,false");
+}
+
+/// What `script` saw in a page with a frame of its own origin and two of another.
+fn jobs(script: &str) -> Vec<String> {
+    let page = format!(
+        "<body><script src=/lib.js></script><div id=d>d</div><script>{JOBS}\
+         const wait = (ms) => new Promise((r) => setTimeout(r, ms));\
+         </script><iframe src=/jobs></iframe><iframe id=x src=X/jobs></iframe>\
+         <iframe src=X/jobs></iframe><script>onload = async () => {{ {script}; end(); }}</script>"
+    );
+    run(None, &page).0
+}
+
+#[test]
+fn what_a_frame_does_later_is_the_frame_s() {
+    let saw = jobs(
+        "const v = frames[0], from = new URL(x.src).origin;\
+         watch(); v.eval('watch()'); x.contentWindow.postMessage({ start: 1 }, '*');\
+         await wait(60); x.style.width = '200px'; await new Promise((r) => { all = r; });\
+         await wait(50); done.push(heard(from, x.contentWindow));\
+         done.push(v.eval('heard')(from, v.eval('got.get(\"script\")[0][1]')))",
+    );
+    assert_eq!(saw, [";;", ";;"]);
+}
+
+#[test]
+fn what_a_page_does_later_is_the_page_s() {
+    let saw = jobs(
+        "x.contentWindow.postMessage({ watch: 1 }, '*'); start([x.contentWindow]);\
+         await wait(900); const said = new Promise((r) => { told = r; });\
+         x.contentWindow.postMessage({ tell: 1 }, '*'); done.push(await said)",
+    );
+    assert_eq!(saw, [";;"]);
 }
 
 #[test]

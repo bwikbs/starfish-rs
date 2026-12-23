@@ -19,7 +19,6 @@
   const defineProperty = Object.defineProperty;
   const { EventTarget, MessageEvent, DOMException, URL } = g;
   const dispatch = EventTarget.prototype.dispatchEvent;
-  const setTimeout = g.setTimeout;
   const hide = (o, k, v) => defineProperty(o, k, { value: v, writable: true, configurable: true });
   const dataCloneError = (what) => new DOMException(what + ' could not be cloned.', 'DataCloneError');
   const { get: recordOf, set: remember } = native.private;
@@ -53,7 +52,7 @@
   // event loop (`settle`) going and runs in posting order with the timers.
   // shortcut: messages share the timer queue (and its callback cap), give
   // them a task queue of their own if a page floods a port.
-  const task = (f) => { setTimeout(f, 0); };
+  const { task } = native; // E145-M10: this window's, whoever sends
   const fire = (target, type, data, origin, source, ports) => {
     const ev = new MessageEvent(type, { origin, source, ports });
     ev.__sf_data = data; // `undefined` stays undefined (the init dictionary would make it null)

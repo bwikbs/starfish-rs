@@ -991,11 +991,36 @@ pub(crate) fn run_jobs(
     ctx: &mut Context,
     mut report: impl FnMut(&mut Context, &boa_engine::JsError),
 ) {
+    if DRAINING.replace(true) {
+        return; // HTML "performing a microtask checkpoint"
+    }
     for _ in 0..10_000 {
         match ctx.run_jobs() {
             Ok(()) => break,
-            Err(e) => report(ctx, &e),
+            Err(e) => {
+                // E145-M10: it is an error of the window that made the job.
+                let whose = dom::message::threw().map(JsValue::from);
+                let whose = whose.and_then(|w| frames::realm_of(ctx, Some(&w)));
+                let old = whose.map(|realm| frames::enter(ctx, realm));
+                report(ctx, &e);
+                if let Some(old) = old {
+                    frames::leave(ctx, old);
+                }
+            }
         }
+    }
+    DRAINING.set(false);
+}
+
+thread_local! {
+    static DRAINING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// E145-M10: the microtasks after a callback, if no script waits for it (HTML "clean up
+/// after running script").
+pub(crate) fn after_callback(ctx: &mut Context) {
+    if ctx.stack_trace().next().is_none() {
+        run_jobs(ctx, dom::script::record_throw);
     }
 }
 
@@ -1023,20 +1048,33 @@ fn run_microtasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     // E108-M2: listeners for what was not caught make more of them.
     for _ in 0..10 {
         run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
-        let left = dom::report::rejections(ctx);
-        if left.is_empty() {
+        let mut told = false;
+        in_realms(ctx, |ctx| {
+            let left = dom::report::rejections(ctx);
+            told |= left.is_some();
+            let left = left.into_iter().flatten();
+            errors.extend(left.map(|message| ScriptError { message, src: None }));
+        });
+        if !told {
             break;
         }
-        errors.extend(left.into_iter().map(|message| ScriptError { message, src: None }));
     }
     // E106-M2: what waits for the microtasks, and the microtasks it queues.
     for _ in 0..10 {
-        let due = ctx.realm().host_defined().get::<dom::DomState>().map(|s| std::mem::take(&mut *s.after_microtasks.borrow_mut()));
-        let Some(due) = due.filter(|d| !d.is_empty()) else { break };
-        for f in due {
-            if let Err(e) = f.call(&JsValue::undefined(), &[], ctx) {
-                thrown(ctx, &e, errors);
+        let mut any = false;
+        in_realms(ctx, |ctx| {
+            let realm = ctx.realm().clone();
+            let take = |s: &dom::DomState| std::mem::take(&mut *s.after_microtasks.borrow_mut());
+            let due = realm.host_defined().get::<dom::DomState>().map(take);
+            for f in due.unwrap_or_default() {
+                any = true;
+                if let Err(e) = f.call(&JsValue::undefined(), &[], ctx) {
+                    thrown(ctx, &e, errors);
+                }
             }
+        });
+        if !any {
+            break;
         }
         run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
     }
@@ -1044,6 +1082,12 @@ fn run_microtasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     // E99-M3: and what scripts in the page's frames threw.
     let thrown = frames::take_errors(ctx).into_iter();
     errors.extend(thrown.map(|message| ScriptError { message, src: None }));
+}
+
+/// `f` in the current realm and in those of the frames in it, each as its window.
+fn in_realms(ctx: &mut Context, mut f: impl FnMut(&mut Context)) {
+    f(ctx);
+    frames::in_frames(ctx, f);
 }
 
 /// E99-M3: run a document's collected scripts in order in the current
@@ -1256,11 +1300,13 @@ fn load_events(
 /// callbacks may have run.
 fn deliver_observers(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> bool {
     frames::resize_all(ctx); // E108-M4
-    let mut ran = dom::view::update(ctx, false);
-    frames::in_frames(ctx, |ctx| ran |= dom::view::update(ctx, false));
-    if ran {
-        run_microtasks(ctx, errors);
-    }
+    let mut ran = false;
+    in_realms(ctx, |ctx| {
+        if dom::view::update(ctx, false) {
+            ran = true;
+            run_microtasks(ctx, errors);
+        }
+    });
     ran
 }
 
@@ -1274,7 +1320,8 @@ fn run_step(ctx: &mut Context, step: &dom::timer::TimerStep, errors: &mut Vec<Sc
         return;
     }
     let old = frame.then(|| frames::enter(ctx, step.realm.clone()));
-    if let Err(e) = step.callback.call(&JsValue::undefined(), &step.args, ctx) {
+    let call = |ctx: &mut Context| step.callback.call(&JsValue::undefined(), &step.args, ctx);
+    if let Err(e) = frames::run_as(step.by.as_ref(), ctx, call) {
         thrown(ctx, &e, errors);
     }
     run_microtasks(ctx, errors);
@@ -1306,9 +1353,10 @@ fn animation_frame(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
         if TEST_RENDERED.get() {
             dom::animation::note_wait(ctx, |doc| waiting_root(doc).is_some());
         }
-        dom::animation::frame(ctx);
-        frames::in_frames(ctx, dom::animation::frame);
-        run_microtasks(ctx, errors);
+        in_realms(ctx, |ctx| {
+            dom::animation::frame(ctx);
+            run_microtasks(ctx, errors);
+        });
     }
 }
 

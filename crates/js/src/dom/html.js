@@ -439,6 +439,15 @@
     // The stores of an origin, shared by the same-origin windows of the page
     // (kept on the top window), and those windows, for `storage` events.
     let entry = null;
+    // A frame navigated away or removed: its old window hears nothing more.
+    const shown = (w) => {
+      try {
+        const el = w.frameElement;
+        return !el || el.contentWindow === w;
+      } catch (err) {
+        return false;
+      }
+    };
     const shared = () => {
       if (entry) return entry;
       let reg = null;
@@ -451,6 +460,7 @@
       const origin = g.location.origin;
       if (!reg.has(origin)) reg.set(origin, { localStorage: native.localStorage, sessionStorage: native.sessionStorage, windows: [] });
       entry = reg.get(origin);
+      entry.windows = entry.windows.filter(shown); // E145-M10: nor is it kept
       entry.windows.push(g);
       return entry;
     };
@@ -481,15 +491,7 @@
     const announce = (name, key, oldValue, newValue) => {
       const url = g.location.href;
       const e = shared();
-      // A frame navigated away: its old window hears nothing more.
-      e.windows = e.windows.filter((w) => {
-        try {
-          const el = w.frameElement;
-          return !el || el.contentWindow === w;
-        } catch (err) {
-          return false;
-        }
-      });
+      e.windows = e.windows.filter(shown);
       for (const w of e.windows) {
         if (w === g) continue;
         g.setTimeout(() => {

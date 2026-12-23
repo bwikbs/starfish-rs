@@ -653,3 +653,22 @@ fn patterns_and_sets_as_specified() {
     let got = eval(code);
     assert_eq!(got, r"a\/b \/ /a\/b/ [/] true 😀-😀 1 true  true");
 }
+
+/// E145-M10: a realm nobody has any more is freed.
+#[test]
+fn realms_are_collected() {
+    static GONE: AtomicUsize = AtomicUsize::new(0);
+    #[derive(boa_engine::Trace, boa_engine::JsData)]
+    struct Mark;
+    impl boa_engine::Finalize for Mark {
+        fn finalize(&self) {
+            GONE.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+    let mut ctx = Context::default();
+    for _ in 0..5 {
+        ctx.create_realm().unwrap().host_defined_mut().insert(Mark);
+    }
+    boa_gc::force_collect();
+    assert_eq!(GONE.load(Ordering::Relaxed), 5);
+}
