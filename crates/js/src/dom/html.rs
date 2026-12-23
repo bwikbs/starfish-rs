@@ -14,7 +14,8 @@ use super::NodeHandle;
 const SHIM: &str = include_str!("html.js");
 
 /// Evaluate `html.js`. Runs after `interfaces::install`.
-pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
+/// Gives what `options.js` shares.
+pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<JsValue> {
     let shim = ctx.eval(Source::from_bytes(SHIM))?;
     let shim = shim.as_callable().ok_or_else(|| super::type_err("html shim is not a function"))?;
     let handlers = super::handler::names(ctx);
@@ -24,7 +25,8 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         super::storage::maps(ctx).ok_or_else(|| super::type_err("no DOM state"))?;
     let local = super::storage::build_storage_object(local, ctx);
     let session = super::storage::build_storage_object(session, ctx);
-    let native = ObjectInitializer::new(ctx)
+    let mut native = ObjectInitializer::new(ctx);
+    native
         .property(js_string!("localStorage"), local, Attribute::all())
         .property(js_string!("sessionStorage"), session, Attribute::all())
         .function(super::on_arg(submit), js_string!("submit"), 1)
@@ -48,9 +50,13 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
             super::on_arg(indeterminate),
             js_string!("indeterminate"),
             2,
-        )
-        .build();
-    shim.call(&JsValue::undefined(), &[document.clone().into(), native.into()], ctx).map(drop)
+        );
+    let native = native.build();
+    for (name, f) in super::live::NATIVES {
+        let f = NativeFunction::from_fn_ptr(f).to_js_function(ctx.realm());
+        native.create_data_property_or_throw(JsString::from(name), f, ctx)?; // E146-M8
+    }
+    shim.call(&JsValue::undefined(), &[document.clone().into(), native.into()], ctx)
 }
 
 /// E108-M5: `onElement(f)`: `f(details, open)` runs when a `<details>` opens or

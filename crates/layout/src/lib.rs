@@ -8032,6 +8032,31 @@ mod tests {
         assert_eq!(rects, [(0.0, 45.0), (120.0, 45.0)]);
     }
 
+    /// E146-M9: each list is numbered once, whatever is in it.
+    #[test]
+    fn a_list_is_numbered_once() {
+        let numbers = |html: &str, css: &str| {
+            let (doc, t) = build(html, css);
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            let mut out = Vec::new();
+            root.walk(&mut |b| {
+                if b.kind == BoxKind::Marker {
+                    out.push(b.text.clone().unwrap_or_default());
+                }
+            });
+            out.concat()
+        };
+        let html = "<ol start=4><li>a<li value=9>b<div><li>c</div><li class=n>d<li>e<ol reversed>\
+            <li>f<li>g</ol><li class=s>h<li class=i>i<ul class=d><li>j</ul></ol>";
+        let css = ".n{display:none} .s{counter-set:list-item 20} .i{counter-increment:list-item 5} \
+            .d{list-style-type:decimal;counter-reset:list-item 6}";
+        assert_eq!(numbers(html, css), "4.9.10.11.2.1.20.25.7.");
+        let before = crate::boxtree::NUMBERED.get();
+        let html = format!("<ol>{}</ol>", "<li>x</li>".repeat(300));
+        assert!(numbers(&html, "").ends_with("299.300."));
+        assert_eq!(crate::boxtree::NUMBERED.get() - before, 1);
+    }
+
     /// E146-M4
     #[test]
     fn a_box_out_of_the_flow_is_no_rectangle_of_the_inline_around_it() {

@@ -3,7 +3,7 @@
 // `n` holds `get()` (`[anchorNode, anchorOffset, focusNode, focusOffset]` or
 // null), `set(aNode, aOffset, fNode, fOffset)`, `clear()`, `add(range)`,
 // `range()` (the associated Range or null), `cmp(nodeA, offsetA, nodeB,
-// offsetB)`, `text()` and `inDoc(node)`.
+// offsetB)`, `text()`, `inDoc(node)` and `index(node)` (among its siblings).
 // shortcut: no `modify()` and no `getComposedRanges()`; add them with caret
 // movement by word / line and shadow-tree selections.
 (function (n, document) {
@@ -42,7 +42,7 @@
   // shortcut: ranges are not live, so only this range follows the splits and
   // insertions of `insertNode`; make them live when a site keeps ranges over
   // edits.
-  const index = (v) => Array.prototype.indexOf.call(v.parentNode.childNodes, v);
+  const index = (v) => n.index(v);
   const how = { START_TO_START: 0, START_TO_END: 1, END_TO_END: 2, END_TO_START: 3 };
   for (const [k, v] of Object.entries(how)) {
     defineProperty(Range, k, { value: v, enumerable: true });
@@ -227,7 +227,7 @@
       if (!n.inDoc(node(v)) || !r) return false;
       // The boundary points before and after the node.
       const p = v.parentNode;
-      const i = p ? Array.prototype.indexOf.call(p.childNodes, v) : 0;
+      const i = index(v);
       const [a, b] = p ? [[p, i], [p, i + 1]] : [[v, 0], [v, length(v)]];
       const before = n.cmp(a[0], a[1], r.endContainer, r.endOffset);
       const after = n.cmp(b[0], b[1], r.startContainer, r.startOffset);
