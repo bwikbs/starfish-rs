@@ -1931,15 +1931,22 @@ pub(crate) fn patch_box_tree(
 ) -> Option<(std::collections::HashSet<NodeId>, std::collections::HashSet<NodeId>)> {
     use std::collections::HashSet;
     let _numbers = KeepNumbers::new(); // E146-M9
-    // shortcut: E154-M5: a change in a shadow tree, or in what its slots show, builds the
-    // boxes whole; follow the slots when a page needs it.
-    let shadows = || {
-        let mut damaged = damage.nodes.iter().chain(damage.styles.iter().map(|d| &d.0));
-        doc.has_manual_slots() || damaged.any(|&n| n.index() < doc.node_count() && doc.near_shadow(n))
-    };
-    if doc.has_shadow_trees() && shadows() || damage.nodes.contains(&doc.root()) {
+    if doc.has_manual_slots() || damage.nodes.contains(&doc.root()) {
         return None;
     }
+    // E155-M2: the element whose child boxes may be others when `n` is another node. In
+    // a shadow tree a slot may have come or gone with it: what the host has in it shows
+    // somewhere else then.
+    let around = |&n: &NodeId| {
+        let parent = doc.parent(n)?;
+        if !doc.has_shadow_trees() {
+            return Some(parent);
+        }
+        let host = doc.enclosing_shadow_root(n).and_then(|sr| doc.parent(sr));
+        let filled = |h: &NodeId| doc.first_child(*h).is_some();
+        let own = Some(parent).filter(|&p| doc.shadow_root(p).is_some());
+        host.filter(filled).or(own).or_else(|| doc.composed_parent(n))
+    };
     let hidden = |n: NodeId| styled.get(n).is_some_and(|s| s.display == Display::None);
     // The elements whose child boxes are stale.
     // E103-M4: a changed node that is `display: none` counts too. It has no
@@ -1949,7 +1956,7 @@ pub(crate) fn patch_box_tree(
     let nodes = damage.nodes.iter();
     let rebuilt = damage.styles.iter().filter(|d| d.1 == starfish_style::RestyleDamage::Rebuild);
     let starts: HashSet<NodeId> =
-        nodes.chain(rebuilt.map(|d| &d.0)).filter_map(|&n| doc.parent(n)).collect();
+        nodes.filter_map(around).chain(rebuilt.filter_map(|d| doc.composed_parent(d.0))).collect();
     let mut built = HashSet::new(); // E103-M4
     let mut reshaped = HashSet::new();
     if starts.is_empty() {
@@ -2001,7 +2008,7 @@ pub(crate) fn patch_box_tree(
                 {
                     found = Some(cur);
                 }
-                match doc.parent(cur) {
+                match doc.composed_parent(cur) {
                     Some(p) => cur = p,
                     None => continue 'start, // not in the document: no box
                 }
