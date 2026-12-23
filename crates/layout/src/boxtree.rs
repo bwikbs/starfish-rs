@@ -270,6 +270,12 @@ impl LayoutBox {
         d
     }
 
+    /// E151-M18: how much higher than its own border the legend of a fieldset makes the
+    /// top one, which a container that knows only the style takes for content.
+    pub(crate) fn legend_extra(&self) -> f32 {
+        self.legend.map_or(0.0, |l| l.0)
+    }
+
     pub fn new(kind: BoxKind, style: BoxStyleRef) -> LayoutBox {
         LayoutBox {
             kind,

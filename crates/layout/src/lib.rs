@@ -8275,6 +8275,19 @@ mod tests {
         assert_eq!(shrunk(html, "span{display:flex} #a{width:min-content}"), 16.0);
     }
 
+    /// E151-M18: a fieldset in a grid or flex container is as high as its legend and
+    /// content, and so is the container.
+    #[test]
+    fn a_fieldset_in_a_container_has_room_for_its_legend() {
+        let html = "<div id=a><fieldset id=f><legend>x</legend><p>y</p></fieldset></div>";
+        for css in ["display:grid", "display:flex", "display:flex;flex-direction:column"] {
+            let css = format!(
+                "div{{{css};line-height:20px}} fieldset,legend,p{{margin:0;padding:0;border:0}}"
+            );
+            assert_eq!(heights(html, &css, ["a", "f"]), [40.0, 40.0], "{css}");
+        }
+    }
+
     /// E142-M3: the search for the height of the columns ends also where a step is
     /// less than such a number can show, and columns in columns in columns are not
     /// laid out many times for each level.

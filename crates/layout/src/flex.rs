@@ -75,7 +75,7 @@ impl Cx<'_> {
         let compute = || {
             let mut probe = LayoutBox { auto_height: true, ..child.fresh() };
             self.layout(&mut probe, None, None);
-            probe.dimensions.content.height
+            probe.dimensions.content.height + probe.legend_extra()
         };
         self.cache.measure(key, compute)
     }
@@ -86,7 +86,7 @@ impl Cx<'_> {
         let compute = || {
             let mut probe = LayoutBox { auto_height: true, ..child.fresh() };
             self.layout(&mut probe, Some(w), None);
-            probe.dimensions.content.height
+            probe.dimensions.content.height + probe.legend_extra()
         };
         self.cache.measure(key, compute)
     }
@@ -258,7 +258,7 @@ pub(crate) fn layout_flex(
                     continue;
                 }
                 cx.layout(child, Some(it.used), None);
-                cache.measure(key, || child.dimensions.content.height);
+                cache.measure(key, || child.dimensions.content.height + child.legend_extra());
             }
             child.dimensions.content.width = it.used;
             it.cross = child.dimensions.margin_box().height;

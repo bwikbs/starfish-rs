@@ -326,6 +326,7 @@ pub(crate) fn layout_block_sized(
         content_limits(b, style.to_mut(), limits, containing, styled, doc, m, images, cache);
     }
     let legend = take_legend(b, style.to_mut(), styled, doc, m, images, cache);
+    let def_h = def_h.map(|h| (h - b.legend_extra()).max(0.0)); // E151-M18
     if b.replaced_block {
         // The right margin does not absorb the underflow, so this leaf's margin
         // box stays tight for intrinsic measures (`max_content_right`).

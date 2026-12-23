@@ -504,6 +504,7 @@ impl Cx<'_> {
 /// The height `h` its container gives `b`, which is laid out: a table stays as high
 /// as its rows need.
 pub(crate) fn at_least_rows(b: &LayoutBox, style: &ComputedStyle, h: f32) -> f32 {
+    let h = h - b.legend_extra(); // E151-M18
     let rows = b.dimensions.content.height;
     // shortcut: rows that are as high as the table's own `height` count as
     // less than `h`; lay the table out without it when such a page matters.

@@ -889,8 +889,8 @@ pub(crate) fn layout_grid(
         // Pin margins tight (auto → 0).
         item.dimensions.margin.left = rz(&s.margin_left);
         item.dimensions.margin.right = rz(&s.margin_right);
-        let (content_w, content_h) =
-            (item.dimensions.content.width, height.unwrap_or(item.dimensions.content.height));
+        let (content_w, own_h) = (item.dimensions.content.width, item.dimensions.content.height);
+        let content_h = height.unwrap_or(own_h + item.legend_extra());
         let content_h = crate::table::at_least_rows(item, s, content_h);
         item.dimensions.content.height = content_h;
 
@@ -1231,7 +1231,7 @@ fn measure_item_height(
         };
         let mut floats = FloatContext::default();
         layout_block(item, cb, styled, doc, m, images, &mut floats, cache);
-        item.dimensions.content.height
+        item.dimensions.content.height + item.legend_extra()
     };
     cache.measure(key, compute)
 }
