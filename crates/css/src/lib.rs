@@ -1676,7 +1676,7 @@ mod tests {
         for yes in ["a:hover", ":focus-visible", ":has(> p)", "a::before", ":not(.x) > b"] {
             assert!(known(yes), "{yes}");
         }
-        for no in [":nonsense", ":not(:nonsense)", "a >", "", ":has()", "::nonsense"] {
+        for no in [":nonsense", ":not(:nonsense)", "a >", "", ":has()", "::nonsense", "::column"] {
             assert!(!known(no), "{no}");
         }
     }

@@ -278,10 +278,11 @@ impl Selector {
         })?
     }
 
-    /// Whether no pseudo-class in it is unknown, for `@supports selector(…)`.
+    /// Whether no pseudo-class in it is unknown and no pseudo-element never shown, for `@supports selector(…)`.
     // shortcut: one that `:is()` or `:has()` dropped is not seen; keep them when a page asks.
     pub(crate) fn is_known(&self) -> bool {
         self.parts.iter().all(|p| match p {
+            SelectorPart::Compound(c) if c.pseudo_element == Some(PseudoElement::Unshown) => false,
             SelectorPart::Compound(c) => c.pseudos.iter().all(|p| match p {
                 PseudoClass::NeverMatch => false,
                 PseudoClass::Is(l) | PseudoClass::Where(l) | PseudoClass::Not(l) => l.iter().all(Selector::is_known),
