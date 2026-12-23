@@ -610,6 +610,7 @@ impl Set {
             // a. Let thisSize be the number of elements in O.[[SetData]].
             let mut this_size = this.borrow().data().full_len();
             // b. Let index be 0.
+            let _lock = SetLock::new(&this); // starfish: `has` may clear it
             let mut index = this.borrow().data().first_index(); // starfish
             // c. Repeat, while index < thisSize,
             while index < this_size {
@@ -696,6 +697,7 @@ impl Set {
         // 5. Let thisSize be the number of elements in O.[[SetData]].
         let mut this_size = this.borrow().data().full_len();
         // 6. Let index be 0.
+        let _lock = SetLock::new(&this); // starfish: `has` may clear it
         let mut index = this.borrow().data().first_index(); // starfish
 
         // 7. Repeat, while index < thisSize,
@@ -942,6 +944,7 @@ impl Set {
             // a. Let thisSize be the number of elements in O.[[SetData]].
             let mut this_size = this.borrow().data().full_len();
             // b. Let index be 0.
+            let _lock = SetLock::new(&this); // starfish: `has` may clear it
             let mut index = this.borrow().data().first_index(); // starfish
             // c. Repeat, while index < thisSize,
             while index < this_size {
@@ -965,10 +968,10 @@ impl Set {
                     //     b. If SetDataHas(resultSetData, e) is false, then
                     //        i. Append e to resultSetData.
                     result_set.add(e);
-                    //  3. NOTE: The number of elements in O.[[SetData]] may have increased during execution of otherRec.[[Has]].
-                    //  4. Set thisSize to the number of elements in O.[[SetData]].
-                    this_size = this.borrow().data().full_len();
                 }
+                //  3. NOTE: The number of elements in O.[[SetData]] may have increased during execution of otherRec.[[Has]].
+                //  4. Set thisSize to the number of elements in O.[[SetData]].
+                this_size = this.borrow().data().full_len();
             }
 
         // 6. Else,

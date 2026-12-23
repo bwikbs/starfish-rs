@@ -425,6 +425,13 @@ impl RegExp {
                 // (e.g. 𠮷 = [0xD842, 0xDFB7]) are matched correctly by find_from_ucs2.
                 p.iter().map(u32::from).collect()
             };
+            // starfish: `regress` calls itself for each alternative.
+            let alternatives = units.iter().filter(|c| **c == u32::from('|')).count();
+            if alternatives > boa_ast::stack::max_height() {
+                return Err(JsNativeError::syntax()
+                    .with_message("Regular expression too large")
+                    .into());
+            }
             let matcher = Regex::from_unicode(units.iter().copied(), Flags::from(flags))
                 .map_err(|error| {
                     JsNativeError::syntax()
@@ -859,9 +866,24 @@ impl RegExp {
         } else {
             let mut s = Vec::with_capacity(src.len());
             let mut buf = [0; 2];
+            // starfish: a `/` that has its `\` already, or is in a class, stays as it is, and
+            // a line break takes the `\` before it.
+            let (mut escaped, mut in_class) = (false, false);
             for c in src.code_points() {
+                let after_escape = std::mem::take(&mut escaped);
                 match c {
-                    CodePoint::Unicode('/') => s.extend_from_slice(utf16!(r"\/")),
+                    CodePoint::Unicode('\\') => escaped = !after_escape,
+                    CodePoint::Unicode('[') if !after_escape => in_class = true,
+                    CodePoint::Unicode(']') if !after_escape => in_class = false,
+                    CodePoint::Unicode('\n' | '\r' | '\u{2028}' | '\u{2029}') if after_escape => {
+                        s.pop();
+                    }
+                    _ => {}
+                }
+                match c {
+                    CodePoint::Unicode('/') if !after_escape && !in_class => {
+                        s.extend_from_slice(utf16!(r"\/"));
+                    }
                     CodePoint::Unicode('\n') => s.extend_from_slice(utf16!(r"\n")),
                     CodePoint::Unicode('\r') => s.extend_from_slice(utf16!(r"\r")),
                     CodePoint::Unicode('\u{2028}') => s.extend_from_slice(utf16!(r"\u2028")),
@@ -1214,6 +1236,16 @@ impl RegExp {
 
             // ii. Return null.
             return Ok(None);
+        }
+
+        // starfish: in the middle of a character it is that one.
+        if full_unicode
+            && last_index > 0
+            && input.as_str().get(last_index as usize - 1..=last_index as usize).is_some_and(|c| {
+                matches!(c.variant(), JsStrVariant::Utf16([0xD800..=0xDBFF, 0xDC00..=0xDFFF]))
+            })
+        {
+            last_index -= 1;
         }
 
         // 13.b. Let inputIndex be the index into input of the character that was obtained from element lastIndex of S.

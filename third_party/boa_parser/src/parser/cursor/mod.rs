@@ -7,7 +7,7 @@ use crate::{
     parser::{OrAbrupt, ParseResult},
     source::ReadChar,
 };
-use boa_ast::{LinearPosition, PositionGroup, Punctuator, Spanned};
+use boa_ast::{LinearPosition, Position, PositionGroup, Punctuator, Spanned, stack};
 use boa_interner::Interner;
 use buffered_lexer::BufferedLexer;
 
@@ -37,6 +37,11 @@ pub(super) struct Cursor<R> {
 
     /// Tracks the number of tagged templates that are currently being parsed.
     tagged_templates_count: u32,
+
+    /// starfish: how high the syntax tree below what is parsed is, in units of the stack
+    /// the passes over it use for a level: 1 for a binary operator, 2 for a member or a
+    /// call, 4 for all else.
+    height: usize,
 }
 
 impl<R> Cursor<R>
@@ -51,7 +56,37 @@ where
             json_parse: false,
             identifier: 0,
             tagged_templates_count: 0,
+            height: 0,
         }
+    }
+
+    /// starfish: parses what may be nested in itself, within the stack there is.
+    pub(super) fn nested<T>(
+        &mut self,
+        interner: &mut Interner,
+        parse: impl FnOnce(&mut Self, &mut Interner) -> ParseResult<T>,
+    ) -> ParseResult<T> {
+        if stack::is_low() {
+            return Err(Self::too_deep());
+        }
+        let beside = std::mem::take(&mut self.height);
+        let parsed = parse(self, interner)?;
+        self.one_more_level(4)?;
+        self.height = self.height.max(beside);
+        Ok(parsed)
+    }
+
+    /// starfish: what was parsed is now a part of something: `a + b` of `a + b + c`.
+    pub(super) fn one_more_level(&mut self, units: usize) -> ParseResult<()> {
+        self.height += units;
+        if self.height > stack::max_height() {
+            return Err(Self::too_deep());
+        }
+        Ok(())
+    }
+
+    fn too_deep() -> Error {
+        Error::general("too much nesting", Position::new(1, 1))
     }
 
     /// Sets the goal symbol of the cursor to `Module`.

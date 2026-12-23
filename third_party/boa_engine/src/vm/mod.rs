@@ -8,7 +8,6 @@ use crate::{
     Context, JsError, JsExpect, JsNativeError, JsObject, JsResult, JsString, JsValue, Module,
     builtins::promise::{PromiseCapability, ResolvingFunctions},
     environments::EnvironmentStack,
-    error::RuntimeLimitError,
     object::JsFunction,
     realm::Realm,
     script::Script,
@@ -141,6 +140,16 @@ impl Stack {
     /// Set a register value by index, relative to the given frame's `rp`.
     pub(crate) fn set_register(&mut self, frame: &CallFrame, index: usize, value: JsValue) {
         self.stack[frame.rp as usize + index] = value;
+    }
+
+    /// starfish: how many values there are.
+    pub(crate) fn len(&self) -> usize {
+        self.stack.len()
+    }
+
+    /// starfish: drop the values from `len` on.
+    pub(crate) fn truncate(&mut self, len: usize) {
+        self.stack.truncate(len);
     }
 
     /// Truncate the stack to the given frame.
@@ -655,6 +664,13 @@ impl Vm {
         // Go to handler location.
         frame.pc = u32::from(catch_address);
 
+        // starfish: what the expression that threw had left on the stack (`f(1, g())`) and
+        // the names it was to assign (`x = g()`): no code of a handler takes them, and in a
+        // loop they filled the stack.
+        frame.binding_stack.clear();
+        let registers_end = (frame.rp + frame.code_block.register_count) as usize;
+        self.stack.stack.truncate(registers_end);
+
         self.frame_mut()
             .environments
             .truncate(environment_sp as usize);
@@ -1031,15 +1047,29 @@ impl Context {
         // Subtract 1 to exclude the dummy frame at index 0.
         let recursion_depth = (self.vm.frames.len() - 1).saturating_add(self.vm.host_call_depth);
         if self.vm.runtime_limits.recursion_limit() <= recursion_depth {
-            return Err(RuntimeLimitError::Recursion.into());
+            return Err(too_much_recursion());
         }
+        check_stack()?; // starfish: calls out of built-in functions
         // Must throw if the stack size exceeds the defined maximum length.
         if self.vm.runtime_limits.stack_size_limit() <= self.vm.stack.stack.len() {
-            return Err(RuntimeLimitError::StackSize.into());
+            return Err(too_much_recursion());
         }
 
         Ok(())
     }
+}
+
+/// starfish: for functions that call themselves for what a page nests: prototypes, proxies.
+pub(crate) fn check_stack() -> JsResult<()> {
+    if boa_ast::stack::is_low() {
+        return Err(too_much_recursion());
+    }
+    Ok(())
+}
+
+/// starfish: an error a script can catch, as in browsers.
+fn too_much_recursion() -> JsError {
+    JsNativeError::range().with_message("Maximum call stack size exceeded").into()
 }
 
 /// Yields once to the executor.

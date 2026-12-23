@@ -45,7 +45,17 @@ impl ByteCompiler<'_> {
             };
             self.patch_jump(label);
 
+            // starfish: see `case_consts`.
+            let outer = self.case_consts.replace(Vec::new());
             self.compile_statement_list(case.body(), use_expr, true);
+            let consts = std::mem::replace(&mut self.case_consts, outer).unwrap_or_default();
+            for name in &consts {
+                self.const_binding_cache.remove(name);
+            }
+            // Of a `case` in a `case`: those of the outer one, too.
+            if let Some(outer) = &mut self.case_consts {
+                outer.extend(consts);
+            }
         }
 
         if !default_label_set {

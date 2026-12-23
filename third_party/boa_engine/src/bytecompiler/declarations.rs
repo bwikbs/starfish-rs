@@ -1092,9 +1092,11 @@ impl ByteCompiler<'_> {
                 //          visibility of declarations in the function body.
                 // b. Let varEnv be NewDeclarativeEnvironment(env).
                 // c. Set the VariableEnvironment of calleeContext to varEnv.
+                let parameters = self.lexical_scope.clone(); // starfish
                 drop(self.push_declarative_scope(Some(scope)));
 
                 let mut variable_scope = self.lexical_scope.clone();
+                self.variable_scope = variable_scope.clone(); // starfish
 
                 // d. Let instantiatedVarNames be a new empty List.
                 let mut instantiated_var_names = Vec::new();
@@ -1122,7 +1124,9 @@ impl ByteCompiler<'_> {
                         // 4. Else,
                         else {
                             // a. Let initialValue be ! env.GetBindingValue(n, false).
-                            let binding = scope
+                            // starfish: `env` is that of the parameters, not `varEnv`: a
+                            // `var` named as a parameter threw a `ReferenceError`.
+                            let binding = parameters
                                 .get_binding_reference(&n_string)
                                 .expect("must have binding");
                             let index = self.get_binding(&binding);
@@ -1132,8 +1136,6 @@ impl ByteCompiler<'_> {
                         // 5. Perform ! varEnv.InitializeBinding(n, initialValue).
                         let index = self.insert_binding(binding);
 
-                        // TODO: What?
-                        self.bytecode.emit_store_undefined(value.variable());
                         self.emit_binding_access(BindingAccessOpcode::DefInitVar, &index, &value);
                         self.register_allocator.dealloc(value);
 

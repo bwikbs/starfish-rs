@@ -1894,6 +1894,7 @@ impl Array {
         this_arg: &JsValue,
         context: &mut Context,
     ) -> JsResult<u64> {
+        crate::vm::check_stack()?; // starfish
         // 1. Assert target is Object
         // 2. Assert source is Object
 

@@ -72,5 +72,18 @@ Wrong results, found by comparing random programs with another engine (E150):
 - A panic when a collection dropped an iterator while its `Map` or `Set` was
   borrowed, and an endless loop of `for_each_native` over an empty entry.
 
+A page never ends the process, and can catch what goes wrong (E150-M9). The tests are in
+the same file:
+
+- "Too much recursion" is a `RangeError` a script can catch; it also comes of built-in
+  functions, prototypes, proxies and bound functions that lead to one another without end
+  (`vm::check_stack`).
+- A call that did not begin leaves nothing on the stack of the VM, nor does the
+  expression around it: `try { f(1, g()) } catch {}` in a loop filled it.
+- `eval` in a static field; a `var` named as a parameter beside default values; a `const`
+  that a `switch` skipped or that is assigned before it is there: a `ReferenceError`.
+- `/a\/b/.source` had the `\` twice; `split` with `/x|/u` cut characters; `intersection` and
+  `isDisjointFrom` with a set-like that empties the set.
+
 When Boa is updated: run that test without the patch, and drop this directory
 if it passes.
