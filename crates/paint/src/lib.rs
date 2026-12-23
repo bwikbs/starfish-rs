@@ -133,6 +133,7 @@ fn collect_author_sheets(
     let mut stack = vec![doc.root()];
     // DFS; children are pushed reversed so we visit them in document order.
     while let Some(id) = stack.pop() {
+        let from = sheets.len();
         match doc.tag_name(id) {
             Some("style") => {
                 let mut css = String::new();
@@ -174,6 +175,11 @@ fn collect_author_sheets(
                 }
             }
             _ => {}
+        }
+        // E151-M5: with those it imports.
+        if let Some(m) = doc.get_attribute(id, "media").filter(|_| sheets.len() > from) {
+            let sheets = sheets[from..].iter_mut();
+            sheets.for_each(|s| s.media = Some(starfish_css::parse_media_query(m)));
         }
         for c in doc.children(id).into_iter().rev() {
             stack.push(c);
@@ -359,8 +365,7 @@ fn rel_is_stylesheet(rel: Option<&str>) -> bool {
 
 /// E107-M1: push `sheet` after the sheets it `@import`s (fetched against
 /// `url`, the sheet's own URL, recursively). A failed fetch is skipped.
-/// shortcut: an import's media / layer / supports conditions are not kept and
-/// import cycles stop only at the depth cap; honour them when E107-M5 parses them.
+/// shortcut: import cycles stop only at the depth cap.
 /// E98-M2: imports without a charset decode with `encoding` (the document's).
 /// shortcut: the spec falls back to the importing sheet's encoding; pass it
 /// down if a legacy site mixes encodings across `@import`s.
@@ -374,8 +379,8 @@ fn push_with_imports(
     depth: usize,
 ) {
     if depth < 8 {
-        for href in &sheet.imports {
-            let Some(import_url) = url.join(href.trim()).ok() else {
+        for import in &sheet.imports {
+            let Some(import_url) = url.join(import.url.trim()).ok() else {
                 continue;
             };
             if !csp.allows_url("style-src", &import_url, None) {
@@ -385,7 +390,7 @@ fn push_with_imports(
             if let Some(res) = res.filter(|r| !r.blocked_by_nosniff(false)) {
                 let ct = res.content_type.as_deref();
                 let css = starfish_net::decode_subresource(&res.bytes, ct, encoding); // E98-M2
-                let imported = starfish_css::parse_stylesheet(&css);
+                let imported = starfish_css::parse_stylesheet(&css).imported(&sheet, import);
                 let at = res.final_url.unwrap_or(import_url);
                 push_with_imports(sheets, imported, &at, loader, encoding, csp, depth + 1);
             }
@@ -1462,8 +1467,10 @@ impl<'a> Page<'a> {
         let xml = ext.is_some_and(|e| ["xht", "xhtml", "xml", "svg"].contains(&e.as_str()));
         let mut doc = if xml {
             starfish_html::parse_xml(html)
-        } else {
+        } else if cfg!(feature = "js") {
             starfish_html::parse(html)
+        } else {
+            starfish_html::parse_without_scripts(html) // E151-M13
         };
         doc.set_encoding(encoding); // E98-M2
         if let Some((parent, el)) = container {
@@ -4364,6 +4371,22 @@ mod tests {
             has_color(&pm, |r, g, b| b > 120 && r < 80 && g < 80),
             "expected blue text"
         );
+    }
+
+    /// E151-M5: a sheet applies when the `media` of its element matches.
+    #[test]
+    fn a_sheet_for_print_does_not_apply() {
+        let green = |media: &str| {
+            let html = format!(
+                "<style>p{{background:lime}}</style>\
+                 <link rel='stylesheet' media='{media}' href='data:text/css,p{{background:red}}'>\
+                 <style media='{media}'>p{{background:red}}</style><p>hi</p>"
+            );
+            let pm = render_document(&html, &data_base(), 200.0, &RouterLoader::new());
+            px(&pm, 100, 20) == (0, 255, 0, 255)
+        };
+        assert!(green("print") && green("screen and (max-width: 100px)"));
+        assert!(!green("") && !green("all") && !green("(max-width: 300px)"));
     }
 
     #[test]
@@ -8203,7 +8226,13 @@ mod e107_tests {
         let url = file_url_from_path(&dir.join("css/main.css")).unwrap();
         let sheet_with = |css: &str, imports: &[&str]| {
             let mut s = starfish_css::parse_stylesheet(css);
-            s.imports = imports.iter().map(|s| s.to_string()).collect();
+            let import = |url: &&str| starfish_css::Import {
+                url: url.to_string(),
+                gates: Vec::new(),
+                layer: None,
+                layers: 0,
+            };
+            s.imports = imports.iter().map(import).collect();
             s
         };
         let mut sheets = Vec::new();

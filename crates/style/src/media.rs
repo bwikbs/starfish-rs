@@ -21,13 +21,33 @@ fn condition_matches(c: &MediaCondition, vp: Viewport) -> bool {
         MediaType::All | MediaType::Screen => true,
         MediaType::Print => false,
     };
-    let ok = type_ok && c.features.iter().all(|f| feature_matches(f, vp));
     // E121-M2: an unknown feature is neither true nor false, and so is its
     // negation (Media Queries 4 §3.2).
-    if c.negated {
-        !ok && !c.features.contains(&MediaFeature::Unknown)
-    } else {
-        ok
+    let ok = if type_ok { all(&c.features, vp) } else { Some(false) };
+    ok == Some(!c.negated)
+}
+
+/// E151-M5: whether all of `fs` match; `None`: not known.
+fn all(fs: &[MediaFeature], vp: Viewport) -> Option<bool> {
+    let mut each = fs.iter().map(|f| known(f, vp));
+    each.try_fold(true, |ok, f| match f {
+        Some(false) => Err(Some(false)),
+        f => Ok(ok && f.is_some()),
+    })
+    .map_or_else(|no| no, |ok| ok.then_some(true))
+}
+
+pub(crate) fn known(f: &MediaFeature, vp: Viewport) -> Option<bool> {
+    match f {
+        MediaFeature::Unknown => None,
+        MediaFeature::All(fs) => all(fs, vp),
+        MediaFeature::Not(f) => known(f, vp).map(|ok| !ok),
+        MediaFeature::Any(fs) => {
+            let each = || fs.iter().map(|f| known(f, vp));
+            let any = each().any(|f| f == Some(true));
+            (any || each().all(|f| f.is_some())).then_some(any)
+        }
+        f => Some(feature_matches(f, vp)),
     }
 }
 
@@ -53,8 +73,9 @@ fn feature_matches(f: &MediaFeature, vp: Viewport) -> bool {
         MediaFeature::MinResolution(v) => vp.prefs.dpr >= *v,
         MediaFeature::MaxResolution(v) => vp.prefs.dpr <= *v,
         MediaFeature::Fixed(b) => *b, // E107-M5
-        // Unknown / unmodelled feature → never matches.
+        // Unknown / unmodelled feature → never matches. (The others: `known`.)
         MediaFeature::Unknown => false,
+        MediaFeature::All(_) | MediaFeature::Any(_) | MediaFeature::Not(_) => false,
     }
 }
 
@@ -101,6 +122,30 @@ mod e107_tests {
 
     fn m(q: &str) -> bool {
         media_matches(&parse_media_query(q), Viewport::from_width(800.0))
+    }
+
+    /// E151-M5: `or`, `not` and conditions in parentheses; `calc()` lengths.
+    #[test]
+    fn conditions_and_math() {
+        for q in [
+            "(width < 100px) or (width > calc(1rem * 2 + (15rem + 2rem) * 2))",
+            "((width > 1px) and (height > 1px)) or (scan: x)",
+            "(not (width < 100px)) and (min-width: calc(50em))",
+            "not ((width < 100px) or (height < 10px))",
+            "screen and ((width < 1px) or (width >= min(800px, 90rem)))",
+        ] {
+            assert!(m(q), "{q}");
+        }
+        for q in [
+            "(width < 100px) or (height < 10px)",
+            "(width > 1px) and (height > 1px) or (width > 2px)",
+            "not ((scan: x) or (width < 100px))",
+            "(not (scan: x))",
+            "(width > calc(1px * 2px))",
+            "(width > calc(1rem + 2))",
+        ] {
+            assert!(!m(q), "{q}");
+        }
     }
 
     /// E107-M5: the device features of an 8-bit colour screen.

@@ -31,10 +31,9 @@ use starfish_css::{
 };
 use starfish_dom::{Document, Node, NodeId, NodeKind};
 
-use crate::cascade::Origin;
 use crate::matching::{compound_matches, nth_matches};
 use crate::{
-    active_rules, is_auto_direction, restyle_marked, ua, ActiveSheets, RestyleDamage, StyledTree,
+    active_sheets, is_auto_direction, restyle_marked, ua, RestyleDamage, StyledTree,
     Viewport,
 };
 
@@ -188,7 +187,8 @@ impl<'a> Reach<'a> {
                 | PseudoElement::Placeholder
                 | PseudoElement::FirstLetter
                 | PseudoElement::FirstLine
-                | PseudoElement::Selection,
+                | PseudoElement::Selection
+                | PseudoElement::Unshown,
             )
             | None => {}
         }
@@ -329,10 +329,7 @@ pub fn restyle_mutation(
     if changed.keys().any(|n| doc.tag_name(*n) == Some("meta")) {
         return None;
     }
-    let mut active: ActiveSheets = vec![(Origin::UserAgent, active_rules(&ua, vp))];
-    for s in author_sheets {
-        active.push((Origin::Author, active_rules(s, vp)));
-    }
+    let active = active_sheets(&ua, author_sheets, vp);
     let mut reach = Reach::default();
     for (_, rules) in &active {
         for sel in rules.iter().flat_map(|(rule, _)| &rule.selectors) {

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Epic 151: what real sites use</title>
+<style>
+  @layer base, utilities;
+  @layer utilities { .wide { color: crimson } @media (width >= calc(20rem + 10px)) { .wide { color: seagreen } } }
+  @layer base { .wide { color: orange } }
+  @property --own { syntax: "*"; inherits: false }
+  *, ::before, ::backdrop { box-sizing: border-box }
+  body { font: 14px/20px sans-serif; margin: 20px; width: 560px }
+  h2 { font-size: 15px; margin: 16px 0 4px }
+  .cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(calc((100% - 20px) / 3), 1fr)) }
+  .cards > *, .box { background: #dde6ee; padding: 6px }
+  .fields { display: grid; grid-template-columns: fit-content(30%) auto; gap: 0 10px }
+  .fields dd { margin: 0 }
+  .name { float: left; width: 60px; height: 24px; background: steelblue }
+  .menu { position: relative; float: left; background: #dde6ee }
+  .menu > div { min-width: 180px; max-width: 200px }
+  .row::after { content: ""; display: table; clear: both }
+  .row > div { float: left; width: 50%; background: #dde6ee }
+  .query { container: card / inline-size }
+  @container card (width > 25rem) { .query p { color: seagreen } }
+  .set { --own: crimson; color: var(--own) }
+  .set span { color: var(--own, seagreen) }
+  mark { position: absolute; background: #ff08; pointer-events: none }
+</style>
+<style media="print">body { display: none }</style>
+<noscript><style>body { background: crimson }</style></noscript>
+
+<h2>Three cards in a row, whatever the width rounds to</h2>
+<div class="cards"><div>one</div><div>two</div><div>three</div></div>
+
+<h2>A long word beside a float and after an indent</h2>
+<p class="box" style="width: 150px; overflow-wrap: break-word; margin: 0"><i class="name"></i>Installationsanleitungen</p>
+
+<h2>Items that start with details have a number</h2>
+<ol><li><details open><summary>first</summary>text</details><li><details><summary>second</summary></details></ol>
+
+<h2>Green: a layer with a media query, a container by its name, a property that is not inherited</h2>
+<p class="wide">@layer { @media (width &gt;= calc()) }</p>
+<div class="query"><p>@container card (width &gt; 25rem)</p></div>
+<p class="set">red <span>green</span></p>
+
+<h2>fit-content(30%), a menu as wide as its min-width, a clearfix</h2>
+<dl class="fields"><dt>Parameters</dt><dd>obj: what to write</dd><dt>Returns</dt><dd>a string</dd></dl>
+<div style="height: 32px"><div class="menu"><div>menu</div></div></div>
+<div class="row" style="outline: 1px solid"><div style="height: 40px">40px</div><div>20px</div></div>
+
+<h2>The words "of a range" are marked by Range.getClientRects()</h2>
+<p id="text" style="width: 200px">A script finds where the words of a range are in the window.</p>
+<script>
+  const node = text.firstChild, at = node.data.indexOf('of a range');
+  const range = document.createRange();
+  range.setStart(node, at);
+  range.setEnd(node, at + 'of a range'.length);
+  for (const r of range.getClientRects()) {
+    const mark = document.body.appendChild(document.createElement('mark'));
+    Object.assign(mark.style, { left: r.x + scrollX + 'px', top: r.y + scrollY + 'px',
+      width: r.width + 'px', height: r.height + 'px' });
+  }
+</script>

@@ -6903,6 +6903,26 @@ mod e96_tests {
         );
     }
 
+    /// E151-M13: where scripts run a `<noscript>` holds text, in the head too, and
+    /// `innerHTML` gives the text of a `<script>` as it is written.
+    #[test]
+    fn noscript_and_script_hold_text() {
+        let got = lines(
+            "<!DOCTYPE html><head><noscript><style>p{color:red}</style></noscript>\
+             <title>t</title></head>\
+             <body><noscript><img src=x><b>y</b></noscript>\
+             <script type=text/template id=t><b>a & b</b></script><script>\
+             const [a, b] = document.querySelectorAll('noscript');\
+             console.log(a.parentNode.localName, a.innerHTML, b.children.length,\
+               document.images.length);\
+             console.log(document.querySelector('title').parentNode.localName, t.innerHTML,\
+               b.outerHTML)</script>",
+        );
+        let noscript = "<noscript><img src=x><b>y</b></noscript>";
+        assert_eq!(got[0], "head <style>p{color:red}</style> 0 0");
+        assert_eq!(got[1], format!("head <b>a & b</b> {noscript}"));
+    }
+
     /// E96-M2: `getClientRects()` (empty without a box), window scroll offsets,
     /// `nodeValue`, `attributes`, `navigator.platform`, Annex B `substr`.
     #[test]

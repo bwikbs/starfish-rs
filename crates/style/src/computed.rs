@@ -169,9 +169,9 @@ pub enum TrackSize {
     /// `max-content` — sized to the column's widest item's max-content width.
     /// // E50-M2
     MaxContent, // E50-M2
-    /// `fit-content(<len>)` (px limit): `max(min-content, min(max-content,
-    /// len))`. // E50-M2
-    FitContent(f32), // E50-M2
+    /// `fit-content(<len>)`: `max(min-content, min(max-content, len))`. // E50-M2
+    /// E151-M4: the limit is a length, a percentage or a `calc()` of both.
+    FitContent(MinMaxSize), // E50-M2
 }
 
 /// E141-M3: how many sets of line names follow `subgrid`, without those in its
@@ -2671,8 +2671,7 @@ pub struct ComputedStyle {
     // custom properties (E13-M2) — INHERITED. `--name` → its raw component
     // values. Shared via `Rc` so inheritance is a cheap pointer clone; an empty
     // map (the common case) keeps non-`var()` pages byte-identical.
-    pub(crate) custom_props:
-        std::rc::Rc<std::collections::HashMap<String, Vec<starfish_css::Component>>>,
+    pub(crate) custom_props: std::rc::Rc<crate::custom::CustomProps>,
 
     // E42-M3: the resolved custom counter style for THIS element's list marker,
     // set when `list-style-type` names a registered `@counter-style`. Boxed to
@@ -3448,7 +3447,7 @@ impl ComputedStyle {
             table_layout: TableLayout::Auto, // E40-M2
             caption_side: CaptionSide::Top,  // E40-M3
             hide_empty_cells: false,
-            custom_props: std::rc::Rc::new(std::collections::HashMap::new()),
+            custom_props: Default::default(),
             // E42-M3
             list_style_custom: None,
             list_style_image: None, // E53-M1
@@ -3563,7 +3562,7 @@ impl ComputedStyle {
         child.caption_side = self.caption_side;
         child.hide_empty_cells = self.hide_empty_cells;
         // E13-M2 custom properties are inherited (cheap Rc clone).
-        child.custom_props = self.custom_props.clone();
+        child.custom_props = self.custom_props.passed_on(); // E151-M6
         // E15-M1 image-rendering is inherited; object-fit/position are NOT.
         child.image_rendering = self.image_rendering;
         child.image_orientation_none = self.image_orientation_none;
