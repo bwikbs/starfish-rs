@@ -479,7 +479,7 @@ fn load_font_faces(
                         None => continue,
                     },
                 };
-                if fonts.add_face(&ff.family, ff.weight, ff.style, bytes) {
+                if fonts.add_face_with(&ff.family, ff.weight, ff.style, &ff.descriptors, bytes) {
                     break; // registered → stop trying this rule's sources.
                 }
                 // parse failed → fall through to the next src.
@@ -601,7 +601,7 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
     #[cfg(feature = "canvas")]
     for id in subtree(doc, doc.root()) {
         if let Some(ops) = doc.canvas_ops(id) {
-            raster::load_canvas_images(doc, ops, images, 4);
+            raster::load_canvas_images(ops, images);
         }
     }
     images.evict(image_store::IMAGE_CACHE_BYTES); // E104-M3
@@ -1244,6 +1244,9 @@ pub struct Page<'a> {
     /// The focused form control in the last `render`: its content box, the
     /// space it is painted in and its style — for `place_caret` (E84-M2).
     caret_box: std::cell::RefCell<Option<(NodeId, Rect, Space, ComputedStyle)>>,
+    /// E149-M5: whether the colour scheme of the root is dark, and that of the
+    /// `<iframe>` this page is in.
+    dark: (std::cell::Cell<bool>, std::cell::Cell<bool>),
     /// E92-M4: the last frame and what it was rendered from — see `render`.
     /// Cleared by `sync`, the only place the render DOM / sheets change
     /// (besides the interaction state, which reaches the frame via its styles).
@@ -1631,6 +1634,7 @@ impl<'a> Page<'a> {
             animations: Default::default(),
             scroll_max: Default::default(),
             caret_box: Default::default(),
+            dark: Default::default(),
             frame: Default::default(),
             stale: Default::default(), // E103-M1
             sheet_sources,             // E103-M2
@@ -2640,11 +2644,18 @@ impl<'a> Page<'a> {
 
     /// E99-M2: what is under the document: white for a page, transparent for a
     /// child frame — the embedding page shows through — unless its canvas has
-    /// a background (E108-M4: in the display list).
+    /// a background (E108-M4: in the display list). E149-M5: of the colour scheme of the
+    /// root, also in a frame whose element has the other one (CSS Color Adjust 1 §2.5).
     fn canvas(&self) -> tiny_skia::Color {
-        match self.chain.len() > 1 {
-            true => tiny_skia::Color::TRANSPARENT,
-            false => tiny_skia::Color::WHITE,
+        let dark = self.dark.0.get();
+        // (An empty frame is of neither.)
+        let blank = self.chain.last().is_some_and(|url| url.as_str() == "about:blank");
+        if self.chain.len() > 1 && (blank || dark == self.dark.1.get()) {
+            return tiny_skia::Color::TRANSPARENT;
+        }
+        match starfish_css::dark_system_color("canvas").filter(|_| dark) {
+            Some(c) => tiny_skia::Color::from_rgba8(c.r, c.g, c.b, c.a),
+            None => tiny_skia::Color::WHITE,
         }
     }
 
@@ -3162,8 +3173,9 @@ impl<'a> Page<'a> {
         }
         let framed = !boxes.is_empty() || !self.children.borrow().is_empty();
         let frames_animated =
-            framed && frames::render_children(self, doc, &boxes, at_seconds, &mut images);
+            framed && frames::render_children(self, doc, &styled, &boxes, at_seconds, &mut images);
 
+        self.dark.0.set(styled.get(root.style.node()).is_some_and(|s| s.dark)); // E149-M5
         let width = clamp_dimension(viewport_width);
         // E108-M4: the canvas covers the page and the window (`prefs.height`).
         let window = self.prefs.height.unwrap_or(0.0);
@@ -4146,6 +4158,28 @@ mod tests {
             found_grey,
             "expected a grey blurred-shadow pixel right of the box"
         );
+    }
+
+    /// E149-M5: the canvas is of the scheme of the root, also that of a frame when the
+    /// element it is in has the other one.
+    #[test]
+    fn a_dark_canvas() {
+        let at = |html: &str, x: u32| {
+            let base = Url::parse("http://page.test/").unwrap();
+            let pm = render_document(html, &base, 200.0, &RouterLoader::new());
+            let p = pm.pixel(x, 5).unwrap();
+            (p.red(), p.alpha())
+        };
+        let dark = "<style>:root { color-scheme: dark } body { margin: 0; height: 30px } \
+                    iframe { border: 0; width: 100px; height: 20px }</style>";
+        assert_eq!(at(dark, 5), (18, 255));
+        assert_eq!(at("<style>:root { color-scheme: light dark }</style><p>", 5), (255, 255));
+        let light = format!("{dark}<iframe srcdoc='<p>'></iframe>");
+        assert_eq!((at(&light, 5), at(&light, 150)), ((255, 255), (18, 255)));
+        assert_eq!(at(&format!("{dark}<iframe></iframe>"), 5), (18, 255));
+        let same = format!("{dark}<style>iframe {{ background: #505050 }}</style>\
+            <iframe srcdoc='<style>:root {{ color-scheme: dark }}</style>'></iframe>");
+        assert_eq!(at(&same, 5), (0x50, 255));
     }
 
     #[test]

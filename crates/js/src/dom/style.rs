@@ -189,6 +189,10 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     if (prop == "box-shadow" || prop == "text-shadow") && lower != "none" {
         return Some(shadow_order(raw)); // E113-M2: text-shadow too
     }
+    // E149-M4
+    if prop == "object-position" || lower.contains("-gradient(") {
+        return Some(starfish_style::positions_text(prop, raw));
+    }
     // E113-M2: canonical orders.
     let words = starfish_css::split_ws_top(&lower);
     match (prop, words.as_slice()) {

@@ -656,7 +656,7 @@ pub(crate) fn install(
         debug_assert!(false, "blob shim failed: {e}"); // E98-M4
     }
     #[cfg(feature = "canvas")] // E104-M5
-    if let Err(e) = canvas::install(ctx) {
+    if let Err(e) = canvas::install(ctx, &document) {
         debug_assert!(false, "canvas shim failed: {e}"); // E100-M5
     }
     Ok(document)

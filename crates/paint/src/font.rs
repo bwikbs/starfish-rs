@@ -6,7 +6,7 @@
 //! drawn (`glyph.rs`, E104-M3); those of large faces and of synthetic oblique
 //! with tiny-skia (E88-M4).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -15,8 +15,10 @@ use fontdb::{
     Weight as FdbWeight, ID,
 };
 use rustybuzz::ttf_parser::{Face, GlyphId};
-use starfish_css::FontFaceStyle;
+use starfish_css::{FaceDescriptors, FontFaceStyle};
 use starfish_layout::{FontKerning, FontQuery, FontStyle, LineMetrics, TextMeasurer};
+use starfish_layout::{FONT_SLANT, FONT_STRETCH, NO_OBLIQUE, NO_OPTICAL_SIZE};
+use starfish_layout::{SIZE_ADJUST, SMALL_CAPS};
 
 use crate::lru::Lru;
 use crate::shape::ShapedGlyph;
@@ -124,6 +126,9 @@ thread_local! {
 /// Upper bound on the font size (px) glyphs are rasterised at. Sizes are clamped to
 /// this to bound rasterization cost; far above any plausible real glyph size.
 const MAX_FONT_PX: f32 = 4096.0;
+
+/// E149-M2: how many times larger than its font size a page can make a font.
+const MAX_ADJUST: f32 = 100.0;
 
 /// E88-M4: the glyphs of faces larger than this (installed CJK fallback, big
 /// web fonts) are filled by tiny-skia (`outline_bitmap`), those of the others
@@ -264,6 +269,41 @@ struct FaceFacts {
     max_char_width: f32,
     /// Above `LARGE_FACE_BYTES`.
     large: bool,
+    axes: Axes,
+    /// E149-M1: `font-variant-caps` has small capitals in it.
+    small_caps: bool,
+}
+
+/// E149-M2: what a variable font can do; one without axes is not variable.
+#[derive(Clone, Copy, Default, PartialEq)]
+struct Axes {
+    any: bool,
+    slnt: bool,
+    ital: bool,
+}
+
+/// E149-M1: how large the capitals are that stand for small ones, as in Chrome.
+const SMALL_CAPS_SIZE: f32 = 0.7;
+
+/// E149-M2: `tag` among the entries of `FontQuery::variations`.
+fn extra(q: &FontQuery, tag: [u8; 4]) -> Option<f32> {
+    q.variations.iter().find(|v| v.0 == tag).map(|v| v.1)
+}
+
+/// The width class of `percent` (CSS Fonts 4 §2.5).
+fn width_class(percent: f32) -> Stretch {
+    use Stretch::*;
+    let all = [
+        (56.25, UltraCondensed),
+        (68.75, ExtraCondensed),
+        (81.25, Condensed),
+        (93.75, SemiCondensed),
+        (106.25, Normal),
+        (118.75, SemiExpanded),
+        (137.5, Expanded),
+        (175.0, ExtraExpanded),
+    ];
+    all.iter().find(|c| percent < c.0).map_or(UltraExpanded, |c| c.1)
 }
 
 /// The shaped runs of one text, by the font it was asked for.
@@ -297,16 +337,33 @@ pub struct FontDb {
     /// (or `None`), so a page full of CJK scans the system faces once per char.
     system_fallback_cache: RefCell<HashMap<(char, u16, FontStyle), Option<ID>>>,
     /// E88-M4 / E94-M4: every rasterised glyph, kept across frames (the
-    /// `Page` owns this FontDb), per (face, glyph, size bits, synthetic
-    /// oblique) — all `rasterize_indexed_glyph` reads.
-    glyphs: RefCell<Lru<(ID, u16, u32, bool), Rc<GlyphBitmap>>>,
-    /// E108-M8: `glyph_outline` per (face, glyph, size bits): each one reads the
-    /// font file, and underlines ask for those of their text in every frame.
-    outlines: RefCell<Lru<(ID, u16, u32), Option<Rc<tiny_skia::Path>>>>,
-    /// E94-M4: `resolve_id` per (weight, style) then family list — a fontdb
-    /// query scans every installed face. Only `add_face` changes the answer.
-    resolved: RefCell<HashMap<(u16, FontStyle), HashMap<Vec<String>, ID>>>,
+    /// `Page` owns this FontDb), per (face, glyph, size bits, slant bits, `Look`)
+    /// — all `rasterize_indexed_glyph` reads.
+    glyphs: RefCell<Lru<(ID, u16, u32, u32, Look), Rc<GlyphBitmap>>>,
+    /// E108-M8: `glyph_outline` per (face, glyph, size bits, `Look`): each one reads
+    /// the font file, and underlines ask for those of their text in every frame.
+    outlines: RefCell<Lru<(ID, u16, u32, Look), Option<Rc<tiny_skia::Path>>>>,
+    /// E94-M4: `resolve_id` per (weight, style, stretch bits) then family list — a
+    /// fontdb query scans every installed face. Only `add_face` changes the answer.
+    resolved: RefCell<HashMap<(u16, FontStyle, u32), HashMap<Vec<String>, ID>>>,
+    /// E149-M2: the last face seen that is not variable.
+    fixed: Cell<Option<ID>>,
+    /// E149-M2: the descriptors of web faces that have any.
+    descriptors: HashMap<ID, FaceDescriptors>,
+    /// E149-M2: per family with a `unicode-range`, those of its faces, the last
+    /// one first, each with the name its faces are registered under.
+    ranged: Vec<(String, Vec<(CodePoints, String)>)>,
+    /// Which of `ranged` are for a character: a Korean family has some 120.
+    covering: RefCell<HashMap<char, Covering>>,
 }
+
+/// Families and faces of `FontDb::ranged`, by their places.
+type Covering = Rc<[(usize, usize)]>;
+
+type CodePoints = Vec<(u32, u32)>;
+
+/// E149-M2: the coordinates a variable font is drawn at (tag, bits); empty for others.
+type Look = Vec<([u8; 4], u32)>;
 
 impl FontDb {
     /// Runtime DB: system fonts + the vendored fallback faces, generics mapped
@@ -391,6 +448,10 @@ impl FontDb {
             glyphs: RefCell::new(Lru::new(GLYPH_CACHE_BYTES)),
             outlines: RefCell::new(Lru::new(OUTLINE_CACHE_BYTES)),
             resolved: RefCell::new(HashMap::new()),
+            fixed: Cell::new(None),
+            descriptors: HashMap::new(),
+            ranged: Vec::new(),
+            covering: Default::default(),
         }
     }
 
@@ -419,6 +480,18 @@ impl FontDb {
         style: Option<FontFaceStyle>,
         bytes: Vec<u8>,
     ) -> bool {
+        self.add_face_with(family, weight, style, &FaceDescriptors::default(), bytes)
+    }
+
+    /// E149-M2: `add_face` with the other descriptors.
+    pub fn add_face_with(
+        &mut self,
+        family: &str,
+        weight: Option<u16>,
+        style: Option<FontFaceStyle>,
+        more: &FaceDescriptors,
+        bytes: Vec<u8>,
+    ) -> bool {
         // Validate up front so a bad face never shadows a good fallback.
         if Face::parse(&bytes, 0).is_err() {
             return false;
@@ -431,8 +504,24 @@ impl FontDb {
         // CSS family names match case-insensitively (ASCII). fontdb compares
         // family strings byte-exact, so index the @font-face under a normalized
         // (trimmed + ASCII-lowercased) key; `resolve_id` queries that same key.
-        let family = family.trim().to_ascii_lowercase();
-        self.db.push_face_info(FaceInfo {
+        let mut family = family.trim().to_ascii_lowercase();
+        if !more.unicode_range.is_empty() {
+            let at = self.ranged.iter().position(|r| r.0 == family).unwrap_or_else(|| {
+                self.ranged.push((family.clone(), Vec::new()));
+                self.ranged.len() - 1
+            });
+            let of = &mut self.ranged[at].1;
+            family = match of.iter().find(|r| r.0 == more.unicode_range) {
+                Some(same) => same.1.clone(),
+                None => {
+                    let name = format!("{family}\0{}", of.len());
+                    of.insert(0, (more.unicode_range.clone(), name.clone()));
+                    name
+                }
+            };
+        }
+        let width = more.stretch.map_or(100.0, |(from, to)| 100f32.clamp(from, to));
+        let id = self.db.push_face_info(FaceInfo {
             id: ID::dummy(),
             source: Source::Binary(std::sync::Arc::new(bytes)),
             index: 0,
@@ -440,15 +529,19 @@ impl FontDb {
             post_script_name: family,
             style: fdb_style,
             weight: FdbWeight(weight.unwrap_or(400)),
-            stretch: Stretch::Normal,
+            stretch: width_class(width),
             monospaced: false,
         });
+        if *more != FaceDescriptors::default() {
+            self.descriptors.insert(id, more.clone());
+        }
         // A newly added face can change resolution, so any prior shaped runs may
         // be stale; in the real pipeline add_face all happens before shaping, so
         // the cache is empty here — this clear is defensive + keeps @font-face
         // tests correct.
         self.shape_cache.borrow_mut().clear();
         self.resolved.borrow_mut().clear(); // E94-M4
+        self.covering.borrow_mut().clear();
         true
     }
 
@@ -456,7 +549,7 @@ impl FontDb {
     /// fontdb. Falls back to the vendored default on a miss.
     fn resolve_id(&self, q: &FontQuery) -> ID {
         // E94-M4: memoised; the `&[String]` lookup allocates nothing on a hit.
-        let wk = (q.weight.0, q.style);
+        let wk = (q.weight.0, q.style, extra(q, FONT_STRETCH).unwrap_or(100.0).to_bits());
         if let Some(&id) = self
             .resolved
             .borrow()
@@ -495,11 +588,12 @@ impl FontDb {
                 "cursive" => families.push(Family::Cursive),
                 "fantasy" => families.push(Family::Fantasy),
                 _ => {
-                    families.push(Family::Name(name.as_str()));
                     // Paired lowercased copy (built in the same name order).
                     let low = lowered_iter.next().expect("one lowered per name family");
+                    // E149-M2: `@font-face` before an installed font of the name.
+                    families.push(Family::Name(low.as_str()));
                     if low.as_str() != name.as_str() {
-                        families.push(Family::Name(low.as_str()));
+                        families.push(Family::Name(name.as_str()));
                     }
                     families.extend(metric_twin(low).map(Family::Name));
                 }
@@ -512,7 +606,7 @@ impl FontDb {
             .query(&Query {
                 families: &families,
                 weight: FdbWeight(q.weight.0),
-                stretch: Default::default(),
+                stretch: width_class(extra(q, FONT_STRETCH).unwrap_or(100.0)),
                 style: match q.style {
                     FontStyle::Normal => FdbStyle::Normal,
                     FontStyle::Italic => FdbStyle::Italic,
@@ -556,6 +650,15 @@ impl FontDb {
                 f32::from(all.x_max) - f32::from(all.x_min)
             },
             large: f.raw_face().data.len() > LARGE_FACE_BYTES,
+            axes: {
+                let all = f.variation_axes().into_iter();
+                let has = |tag: &[u8; 4]| all.clone().any(|a| a.tag.to_bytes() == *tag);
+                Axes { any: f.is_variable(), slnt: has(b"slnt"), ital: has(b"ital") }
+            },
+            small_caps: {
+                let mut of = f.tables().gsub.into_iter().flat_map(|g| g.features);
+                of.any(|x| matches!(&x.tag.to_bytes(), b"smcp" | b"pcap"))
+            },
         });
         self.facts.borrow_mut().insert(id, facts);
         facts
@@ -585,6 +688,122 @@ impl FontDb {
     fn shape_uncached(&self, text: &str, q: &FontQuery) -> Vec<ShapedGlyph> {
         #[cfg(test)]
         SHAPE_UNCACHED_CALLS.with(|c| c.set(c.get() + 1));
+        if !self.ranged(q) {
+            return self.shape_in(text, q);
+        }
+        // What a generic family has, no family after it is asked for.
+        if q.family.first().is_some_and(|f| is_generic(f)) {
+            let (all, first) = (self.shape_in(text, q), self.resolve_id(q));
+            if all.iter().all(|g| g.face == first && g.glyph_id != 0) {
+                return all;
+            }
+        }
+        // E149-M2: each stretch of characters with the faces that are for them.
+        let mut runs: Vec<(usize, Covering)> = Vec::new();
+        for (at, c) in text.char_indices() {
+            // What modifies the character before it stays with it.
+            let joins = matches!(c, '\u{300}'..='\u{36F}' | '\u{200D}' | '\u{FE00}'..='\u{FE0F}');
+            if runs.is_empty() || !joins {
+                let covering = self.covering(c);
+                if runs.last().is_none_or(|r| r.1 != covering) {
+                    runs.push((at, covering));
+                }
+            }
+        }
+        let ends: Vec<usize> = runs.iter().skip(1).map(|r| r.0).chain([text.len()]).collect();
+        let mut parts: Vec<Vec<ShapedGlyph>> = runs
+            .iter()
+            .zip(ends)
+            .map(|((from, covering), to)| {
+                let q = FontQuery { family: &self.families_for(covering, q.family), ..*q };
+                let mut part = self.shape_in(&text[*from..to], &q);
+                part.iter_mut().for_each(|g| g.cluster += from);
+                part
+            })
+            .collect();
+        if is_rtl_run(text) {
+            parts.reverse();
+        }
+        parts.concat()
+    }
+
+    /// Whether `q` names a family with a `unicode-range`.
+    fn ranged(&self, q: &FontQuery) -> bool {
+        let named = |r: &str| q.family.iter().any(|f| f.trim().eq_ignore_ascii_case(r));
+        self.ranged.iter().any(|r| named(&r.0))
+    }
+
+    fn covering(&self, c: char) -> Covering {
+        let find = || {
+            let each = |(i, of): (usize, &(String, Vec<(CodePoints, String)>))| {
+                let c = u32::from(c);
+                let has = |r: &(CodePoints, _)| r.0.iter().any(|r| (r.0..=r.1).contains(&c));
+                let all = of.1.iter().enumerate().filter(|(_, r)| has(r)).map(|(k, _)| (i, k));
+                all.collect::<Vec<_>>()
+            };
+            self.ranged.iter().enumerate().flat_map(each).collect()
+        };
+        self.covering.borrow_mut().entry(c).or_insert_with(find).clone()
+    }
+
+    /// E149-M2: `family` with the faces of each that `covering` has before it.
+    fn families_for(&self, covering: &Covering, family: &[String]) -> Vec<String> {
+        let mut out = Vec::new();
+        for name in family {
+            let is = |i: usize| self.ranged[i].0.eq_ignore_ascii_case(name.trim());
+            let of = covering.iter().filter(|c| is(c.0));
+            out.extend(of.map(|&(i, k)| self.ranged[i].1[k].1.clone()));
+            out.push(name.clone());
+        }
+        out
+    }
+
+    /// The first available font (CSS Fonts 4 §5.2): the first one for a space.
+    fn first_available(&self, q: &FontQuery) -> ID {
+        match self.ranged(q) {
+            true => {
+                let family = self.families_for(&self.covering(' '), q.family);
+                self.resolve_id(&FontQuery { family: &family, ..*q })
+            }
+            false => self.resolve_id(q),
+        }
+    }
+
+    /// E149-M1: `text` with smaller capitals for its small letters, or, `all`, for
+    /// everything.
+    fn shape_small_caps(&self, text: &str, q: &FontQuery, all: bool) -> Vec<ShapedGlyph> {
+        let features: Vec<_> = q.features.iter().filter(|f| f.0 != SMALL_CAPS).copied().collect();
+        let mut runs: Vec<(bool, String, Vec<usize>)> = Vec::new();
+        for (at, c) in text.char_indices() {
+            let joins = matches!(c, '\u{300}'..='\u{36F}');
+            let small = match runs.last() {
+                Some(last) if joins => last.0,
+                _ => all || c.is_lowercase() && !c.to_uppercase().eq([c]),
+            };
+            if runs.last().is_none_or(|r| r.0 != small) {
+                runs.push((small, String::new(), Vec::new()));
+            }
+            let (_, run, from) = runs.last_mut().expect("just pushed");
+            match small {
+                true => run.extend(c.to_uppercase()),
+                false => run.push(c),
+            }
+            from.resize(run.len(), at);
+        }
+        let mut out = Vec::new();
+        for (small, run, from) in runs {
+            let by = if small { SMALL_CAPS_SIZE } else { 1.0 };
+            let q = FontQuery { size: q.size * by, features: &features, ..*q };
+            out.extend(self.shape_in(&run, &q).into_iter().map(|g| ShapedGlyph {
+                cluster: from.get(g.cluster).copied().unwrap_or(text.len()),
+                scale: g.scale * by,
+                ..g
+            }));
+        }
+        out
+    }
+
+    fn shape_in(&self, text: &str, q: &FontQuery) -> Vec<ShapedGlyph> {
         if text.is_empty() {
             return Vec::new();
         }
@@ -596,9 +815,9 @@ impl FontDb {
         let drawn_control = |c: char| c.is_control() && !matches!(c, '\t' | '\n' | '\r' | '\x0C');
         if let Some(at) = text.find(drawn_control) {
             let next = at + text[at..].chars().next().map_or(1, char::len_utf8);
-            let mut out = self.shape_uncached(&text[..at], q);
+            let mut out = self.shape_in(&text[..at], q);
             for (piece, from) in [("\u{FFFD}", at), (&text[next..], next)] {
-                out.extend(self.shape_uncached(piece, q).into_iter().map(|mut g| {
+                out.extend(self.shape_in(piece, q).into_iter().map(|mut g| {
                     g.cluster += from;
                     g
                 }));
@@ -607,10 +826,17 @@ impl FontDb {
         }
         let size = sane_size(q.size);
         let id = self.resolve_id(q);
+        if let Some(caps) = q.features.iter().find(|f| f.0 == SMALL_CAPS) {
+            if !self.facts(id).small_caps {
+                return self.shape_small_caps(text, q, caps.1 == 2);
+            }
+        }
         // Shape inside the borrowed face bytes; the closure returns an OWNED Vec
         // so no rustybuzz borrow escapes. None ⇒ missing data / parse failure.
+        let adjust = self.adjust(id, q);
+        let axes = self.axes(id, &FontQuery { size: q.size * adjust, ..*q });
         let shaped = self.db.with_face_data(id, |bytes, face_index| {
-            Self::shape_with_bytes(id, bytes, face_index, text, q, size)
+            Self::shape_with_bytes(id, bytes, face_index, text, q, size, &axes, adjust)
         });
         let glyphs = match shaped.flatten() {
             Some(glyphs) => glyphs,
@@ -782,10 +1008,12 @@ impl FontDb {
         if slice.is_empty() {
             return Some(Vec::new());
         }
+        let adjust = self.adjust(id, q);
+        let axes = self.axes(id, &FontQuery { size: q.size * adjust, ..*q });
         let mut shaped = self
             .db
             .with_face_data(id, |b, fi| {
-                Self::shape_with_bytes(id, b, fi, slice, q, size)
+                Self::shape_with_bytes(id, b, fi, slice, q, size, &axes, adjust)
             })
             .flatten()?;
         // Clusters from shaping the slice are slice-relative; shift them to the
@@ -862,7 +1090,7 @@ impl FontDb {
     fn build_features(q: &FontQuery) -> Vec<rustybuzz::Feature> {
         use rustybuzz::ttf_parser::Tag;
         let mut feats = Vec::with_capacity(q.features.len() + 1);
-        for (tag, value) in q.features {
+        for (tag, value) in q.features.iter().filter(|f| f.0 != SMALL_CAPS) {
             feats.push(rustybuzz::Feature::new(Tag::from_bytes(tag), *value, ..));
         }
         if q.kerning == FontKerning::None {
@@ -871,41 +1099,89 @@ impl FontDb {
         feats
     }
 
-    /// E46-M3: translate a `FontQuery`'s `font-variation-settings` into the
-    /// `rustybuzz::Variation` list applied to the face via `set_variations`
-    /// before shaping. The numeric `font-weight` maps to the `wght` axis when
-    /// the author did NOT set `wght` explicitly (MVP: only the wght default is
-    /// synthesized — `font-stretch`/`wdth` isn't modeled in `ComputedStyle`, so
-    /// it's skipped). Empty when there are no explicit axes AND the default
-    /// weight is 400 (the `wght` axis default), so the common case stays
-    /// byte-identical (caller guards `set_variations` on a non-empty list).
-    fn build_variations(q: &FontQuery) -> Vec<rustybuzz::Variation> {
-        use rustybuzz::ttf_parser::Tag;
-        let has_wght = q.variations.iter().any(|(tag, _)| tag == b"wght");
-        let mut vars = Vec::with_capacity(q.variations.len() + 1);
-        for (tag, value) in q.variations {
-            vars.push(rustybuzz::Variation {
-                tag: Tag::from_bytes(tag),
-                value: *value,
+    /// E149-M2: the coordinates of face `id` for `q`; none when it is not variable.
+    fn axes(&self, id: ID, q: &FontQuery) -> Vec<rustybuzz::Variation> {
+        // Asked for each glyph drawn: most are of one face that is not variable.
+        if self.fixed.get() == Some(id) {
+            return Vec::new();
+        }
+        let has = self.facts(id).axes;
+        if !has.any {
+            self.fixed.set(Some(id));
+            return Vec::new();
+        }
+        Self::build_variations(q, has, self.descriptors.get(&id))
+    }
+
+    /// E46-M3 / E149-M2: the coordinates of a variable face with the axes `has`:
+    /// `font-weight`, `font-stretch` and `font-style` within what the face is for,
+    /// then those of `@font-face`, then those of the element; a later one counts.
+    fn build_variations(
+        q: &FontQuery,
+        has: Axes,
+        face: Option<&FaceDescriptors>,
+    ) -> Vec<rustybuzz::Variation> {
+        let within = |v: f32, of: Option<(f32, f32)>| of.map_or(v, |(from, to)| v.clamp(from, to));
+        let stretch = extra(q, FONT_STRETCH).unwrap_or(100.0);
+        let mut all = vec![
+            (*b"wght", within(f32::from(q.weight.0), face.and_then(|f| f.weight))),
+            (*b"wdth", within(stretch, face.and_then(|f| f.stretch))),
+        ];
+        // `font-optical-sizing: auto`
+        if extra(q, NO_OPTICAL_SIZE).is_none() {
+            all.push((*b"opsz", q.size));
+        }
+        let slant = face.and_then(|f| f.slant);
+        if q.style != FontStyle::Normal && slant != Some((0.0, 0.0)) {
+            all.push(match q.style {
+                FontStyle::Italic if has.ital => (*b"ital", 1.0),
+                _ => (*b"slnt", -within(extra(q, FONT_SLANT).unwrap_or(14.0), slant)),
             });
         }
-        // font-weight → wght axis (only when not explicitly set). Numeric weight
-        // 100..900 maps directly to the wght axis coordinate. 400 is the axis
-        // default, so synthesizing it would be a no-op → skip to preserve
-        // byte-identity for default-weight text on variable faces.
-        if !has_wght && q.weight.0 != 400 {
-            vars.push(rustybuzz::Variation {
-                tag: Tag::from_bytes(b"wght"),
-                value: q.weight.0 as f32,
-            });
+        all.extend(face.iter().flat_map(|f| &f.variations));
+        all.extend(q.variations.iter().filter(|v| v.0[0] != 0));
+        let tag = rustybuzz::ttf_parser::Tag::from_bytes;
+        all.iter().map(|(t, value)| rustybuzz::Variation { tag: tag(t), value: *value }).collect()
+    }
+
+    /// How large face `id` is drawn, by the font size: `font-size-adjust` of `q`, else
+    /// `size-adjust`.
+    fn adjust(&self, id: ID, q: &FontQuery) -> f32 {
+        let aspect = |id| {
+            let f = self.facts(id);
+            f.x_height.or(f.x_top).filter(|x| *x > 0.0).map_or(0.5, |x| x / f.units_per_em)
+        };
+        match extra(q, SIZE_ADJUST) {
+            Some(v) if v < 0.0 => aspect(self.first_available(q)) / aspect(id),
+            Some(v) => v / aspect(id),
+            None => self.descriptors.get(&id).and_then(|d| d.size_adjust).unwrap_or(1.0),
         }
-        vars
+        .clamp(0.0, MAX_ADJUST)
+    }
+
+    /// E88-M4: how much an upright face is slanted for `q`, whose font has nothing else.
+    fn skew(&self, id: ID, q: &FontQuery) -> f32 {
+        if q.style == FontStyle::Normal || extra(q, NO_OBLIQUE).is_some() {
+            return 0.0;
+        }
+        let upright = self.db.face(id).is_some_and(|f| f.style == FdbStyle::Normal);
+        let (has, face) = (self.facts(id).axes, self.descriptors.get(&id));
+        // E149-M2: the axis does it, unless the face is said to be upright.
+        let axis = has.slnt || has.ital && q.style == FontStyle::Italic;
+        if !upright || axis && face.is_none_or(|f| f.slant != Some((0.0, 0.0))) {
+            return 0.0;
+        }
+        match extra(q, FONT_SLANT) {
+            Some(deg) if deg != 14.0 => deg.clamp(-60.0, 60.0).to_radians().tan(),
+            _ => OBLIQUE_SKEW,
+        }
     }
 
     /// Build a short-lived rustybuzz face over `bytes` and shape `text` with the
     /// direction/script inferred from the text, scaling design-unit positions to
     /// px and folding in per-cluster spacing. `None` if the bytes don't parse as
     /// a rustybuzz face.
+    #[allow(clippy::too_many_arguments)]
     fn shape_with_bytes(
         id: ID,
         bytes: &[u8],
@@ -913,20 +1189,18 @@ impl FontDb {
         text: &str,
         q: &FontQuery,
         size: f32,
+        axes: &[rustybuzz::Variation],
+        adjust: f32,
     ) -> Option<Vec<ShapedGlyph>> {
         let mut face = rustybuzz::Face::from_slice(bytes, face_index)?;
-        // E46-M3: apply the variable-font axes BEFORE shaping. On a non-variable
-        // face `set_variations` is a no-op, but we still GUARD on a non-empty
-        // list so default text (no font-variation-settings, weight 400) is
-        // byte-identical to the pre-M3 path (never calls set_variations).
-        let variations = Self::build_variations(q);
-        if !variations.is_empty() {
-            face.set_variations(&variations);
+        // E46-M3: apply the variable-font axes BEFORE shaping.
+        if !axes.is_empty() {
+            face.set_variations(axes);
         }
         let upem = face.units_per_em();
         // Same numeric formula as fontdue's advance (px / upem * advance), so
         // forcing this scale keeps measure == paint with the old per-char path.
-        let scale = if upem > 0 { size / upem as f32 } else { 0.0 };
+        let scale = if upem > 0 { size * adjust / upem as f32 } else { 0.0 };
 
         let mut buffer = rustybuzz::UnicodeBuffer::new();
         buffer.push_str(text);
@@ -992,6 +1266,7 @@ impl FontDb {
                 x_offset: pos.x_offset as f32 * scale,
                 y_offset: pos.y_offset as f32 * scale,
                 cluster,
+                scale: adjust,
             });
         }
         Some(out)
@@ -1016,6 +1291,7 @@ impl FontDb {
                     x_offset: 0.0,
                     y_offset: 0.0,
                     cluster: byte,
+                    scale: 1.0,
                 }
             };
             text.char_indices().map(glyph).collect()
@@ -1033,12 +1309,12 @@ impl FontDb {
     /// Ascent/descent (both positive, pointing away from the baseline) for one
     /// line of the resolved face, from its horizontal line metrics.
     pub fn line_metrics(&self, q: &FontQuery) -> LineMetrics {
-        self.face_metrics(self.resolve_id(q), q)
+        self.face_metrics(self.first_available(q), q)
     }
 
     /// E108-M7: see `TextMeasurer::fallback_metrics`.
     fn fallback_metrics(&self, text: &str, q: &FontQuery) -> Vec<LineMetrics> {
-        let mut seen = vec![self.resolve_id(q)];
+        let mut seen = vec![self.first_available(q)];
         for g in self.shape(text, q).iter() {
             if !seen.contains(&g.face) {
                 seen.push(g.face);
@@ -1049,13 +1325,19 @@ impl FontDb {
 
     fn face_metrics(&self, id: ID, q: &FontQuery) -> LineMetrics {
         let facts = self.facts(id);
-        let scale = sane_size(q.size) / facts.units_per_em;
+        let face = self.descriptors.get(&id);
+        let size = sane_size(q.size) * self.adjust(id, q);
+        let scale = size / facts.units_per_em;
+        // E149-M2: `ascent-override` and the like are parts of the font size.
+        let metrics = face.map_or([None; 3], |f| f.metrics);
+        let [ascent, descent, gap] = metrics.map(|v| v.map(|v| v.min(MAX_ADJUST)));
         LineMetrics {
             // E108-M4: whole pixels, as browsers do: lines of `line-height:
             // normal` then start on whole pixels.
-            ascent: (facts.ascender * scale).round(),
-            descent: (-facts.descender * scale).round(), // font descent is negative
-            line_gap: (facts.line_gap * scale).round().max(0.0),
+            ascent: ascent.map_or(facts.ascender * scale, |v| v * size).round(),
+            // font descent is negative
+            descent: descent.map_or(-facts.descender * scale, |v| v * size).round(),
+            line_gap: gap.map_or(facts.line_gap * scale, |v| v * size).round().max(0.0),
             // E108-M4: a font that does not say has its "x" measured, which hinting
             // makes whole pixels high in browsers.
             // shortcut: where it rounds up is that of DejaVu Sans; read the font's
@@ -1064,7 +1346,7 @@ impl FontDb {
                 (Some(v), _) => v * scale,
                 (None, Some(v)) if facts.upright => (v * scale - 0.125).ceil(),
                 (None, Some(v)) => v * scale,
-                (None, None) => 0.5 * sane_size(q.size),
+                (None, None) => 0.5 * size,
             },
             avg_char_width: (facts.avg_char_width * scale).round(),
             max_char_width: (facts.max_char_width * scale).round(),
@@ -1099,19 +1381,21 @@ impl FontDb {
         glyph_id: u16,
         q: &FontQuery,
     ) -> Rc<GlyphBitmap> {
-        let oblique = q.style != FontStyle::Normal
-            && self
-                .db
-                .face(face)
-                .is_some_and(|f| f.style == FdbStyle::Normal);
-        let key = (face, glyph_id, sane_size(q.size).to_bits(), oblique);
+        let (skew, axes) = (self.skew(face, q), self.axes(face, q));
+        let look: Look = axes.iter().map(|v| (v.tag.to_bytes(), v.value.to_bits())).collect();
+        let key = (face, glyph_id, sane_size(q.size).to_bits(), skew.to_bits(), look);
         if let Some(hit) = self.glyphs.borrow_mut().get(&key, Rc::clone) {
             return hit;
         }
-        let bm = Rc::new(if oblique || self.facts(face).large {
-            self.outline_bitmap(face, glyph_id, q, oblique)
+        let bm = Rc::new(if skew != 0.0 || self.facts(face).large {
+            self.outline_bitmap(face, glyph_id, q, skew)
         } else {
-            self.with_face(face, |f| crate::glyph::rasterize(f, glyph_id, sane_size(q.size)))
+            self.with_face(face, |f| {
+                // E149-M2: the outline and the advance of its coordinates.
+                let mut f = f.clone();
+                axes.iter().for_each(|v| _ = f.set_variation(v.tag, v.value));
+                crate::glyph::rasterize(&f, glyph_id, sane_size(q.size))
+            })
         });
         let cost = bm.coverage.len() + GLYPH_ENTRY_BYTES;
         self.glyphs.borrow_mut().insert(key, bm.clone(), cost);
@@ -1119,10 +1403,10 @@ impl FontDb {
     }
 
     /// E88-M4: fill glyph `glyph_id`'s ttf-parser outline with tiny-skia into
-    /// the same mask layout `glyph::rasterize` produces, sheared right by `OBLIQUE_SKEW`
-    /// per px above the baseline when `oblique`. A glyph without an outline
+    /// the same mask layout `glyph::rasterize` produces, sheared right by `skew`
+    /// per px above the baseline. A glyph without an outline
     /// (space) yields an empty mask with its advance.
-    fn outline_bitmap(&self, face: ID, glyph_id: u16, q: &FontQuery, oblique: bool) -> GlyphBitmap {
+    fn outline_bitmap(&self, face: ID, glyph_id: u16, q: &FontQuery, skew: f32) -> GlyphBitmap {
         let size = sane_size(q.size);
         let advance = self
             .db
@@ -1133,7 +1417,6 @@ impl FontDb {
             })
             .flatten()
             .unwrap_or(0.0);
-        let skew = if oblique { OBLIQUE_SKEW } else { 0.0 };
         // Screen y is down, so x' = x - skew * y leans the top to the right.
         let shear = tiny_skia::Transform::from_row(1.0, 0.0, -skew, 1.0, 0.0, 0.0);
         let mask = self
@@ -1181,14 +1464,17 @@ impl FontDb {
     /// canvas text path so glyph runs honour the CTM/clip/gradient uniformly.
     pub fn glyph_outline(&self, face: ID, glyph_id: u16, q: &FontQuery) -> Option<Rc<tiny_skia::Path>> {
         let size = sane_size(q.size);
-        let key = (face, glyph_id, size.to_bits());
+        let axes = self.axes(face, q);
+        let look: Look = axes.iter().map(|v| (v.tag.to_bytes(), v.value.to_bits())).collect();
+        let key = (face, glyph_id, size.to_bits(), look);
         if let Some(hit) = self.outlines.borrow_mut().get(&key, Clone::clone) {
             return hit;
         }
         let path = self
             .db
             .with_face_data(face, |bytes, face_index| {
-                let f = Face::parse(bytes, face_index).ok()?;
+                let mut f = Face::parse(bytes, face_index).ok()?;
+                axes.iter().for_each(|v| _ = f.set_variation(v.tag, v.value));
                 let upem = f.units_per_em();
                 if upem == 0 {
                     return None;
@@ -1271,6 +1557,12 @@ impl TextMeasurer for FontDb {
     fn fallback_metrics(&self, text: &str, font: &FontQuery) -> Vec<LineMetrics> {
         FontDb::fallback_metrics(self, text, font)
     }
+    fn has_ranges(&self, font: &FontQuery) -> bool {
+        self.ranged(font)
+    }
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
 }
 
 impl TextMeasurer for FontMeasurer<'_> {
@@ -1282,6 +1574,9 @@ impl TextMeasurer for FontMeasurer<'_> {
     }
     fn fallback_metrics(&self, text: &str, font: &FontQuery) -> Vec<LineMetrics> {
         self.0.fallback_metrics(text, font)
+    }
+    fn has_ranges(&self, font: &FontQuery) -> bool {
+        self.0.ranged(font)
     }
 }
 
@@ -1931,48 +2226,100 @@ mod tests {
     // `set_variations`, and participates in the shape cache key — rather than
     // asserting axis-driven outline/advance changes (which need a variable face).
 
-    // E46-M3: build_variations translates font-variation-settings into the
-    // rustybuzz::Variation list and synthesizes the font-weight→wght default.
+    // E46-M3 / E149-M2: what the element asks for, within what the face is for, and
+    // the settings of both after it.
     #[test]
-    fn build_variations_translation() {
+    fn coordinates_of_a_variable_face() {
         let sans = fam(&["DejaVu Sans"]);
-        // No settings + weight 400 (the wght axis default) → empty list, so the
-        // set_variations guard keeps default text byte-identical.
-        let default = q(&sans, FontStyle::Normal, 400, 16.0);
-        assert!(FontDb::build_variations(&default).is_empty());
-        // Explicit axes pass through verbatim (negative coords kept).
-        let explicit = FontQuery {
-            variations: &[(*b"wght", 700.0), (*b"slnt", -10.0)],
-            ..default
+        let of = |q: &FontQuery, has: Axes, face: Option<&FaceDescriptors>| {
+            let mut last: Vec<(String, f32)> = Vec::new();
+            for v in FontDb::build_variations(q, has, face) {
+                let tag = v.tag.to_string();
+                last.retain(|l| l.0 != tag);
+                last.push((tag, v.value));
+            }
+            last.sort_by(|a, b| a.0.cmp(&b.0));
+            last.iter().map(|(tag, v)| format!("{tag}{v}")).collect::<Vec<_>>().join(" ")
         };
-        let vars = FontDb::build_variations(&explicit);
-        assert_eq!(vars.len(), 2, "no synthesized wght (author set it)");
-        assert_eq!(vars[0].tag.to_bytes(), *b"wght");
-        assert_eq!(vars[0].value, 700.0);
-        assert_eq!(vars[1].tag.to_bytes(), *b"slnt");
-        assert_eq!(vars[1].value, -10.0);
+        let has = Axes { any: true, slnt: true, ital: false };
+        let bold = q(&sans, FontStyle::Normal, 800, 16.0);
+        assert_eq!(of(&bold, has, None), "opsz16 wdth100 wght800");
+        let own = FontQuery { variations: &[(*b"wght", 300.0), (FONT_STRETCH, 75.0)], ..bold };
+        assert_eq!(of(&own, has, None), "opsz16 wdth75 wght300");
+        let face = FaceDescriptors {
+            weight: Some((100.0, 500.0)),
+            slant: Some((0.0, 10.0)),
+            variations: vec![(*b"wdth", 125.0)],
+            ..Default::default()
+        };
+        let oblique = FontQuery { style: FontStyle::Oblique, ..bold };
+        assert_eq!(of(&oblique, has, Some(&face)), "opsz16 slnt-10 wdth125 wght500");
+        let variations = &[(NO_OPTICAL_SIZE, 1.0)];
+        let italic = FontQuery { style: FontStyle::Italic, variations, ..bold };
+        assert_eq!(of(&italic, Axes { ital: true, ..has }, None), "ital1 wdth100 wght800");
     }
 
-    // E46-M3: a non-400 font-weight synthesizes a wght axis (only when the author
-    // didn't already set wght explicitly).
+    /// E149-M1: a font without small capitals has its own ones, drawn smaller.
     #[test]
-    fn build_variations_font_weight_to_wght() {
+    fn small_capitals_are_made() {
+        let f = db();
         let sans = fam(&["DejaVu Sans"]);
-        // weight 800, no explicit axes → a single synthesized wght=800.
-        let bold = q(&sans, FontStyle::Normal, 800, 16.0);
-        let vars = FontDb::build_variations(&bold);
-        assert_eq!(vars.len(), 1);
-        assert_eq!(vars[0].tag.to_bytes(), *b"wght");
-        assert_eq!(vars[0].value, 800.0);
-        // explicit wght wins → font-weight does NOT also add one.
-        let explicit = FontQuery {
-            weight: FontWeight(800),
-            variations: &[(*b"wght", 300.0)],
-            ..bold
+        let plain = q(&sans, FontStyle::Normal, 400, 20.0);
+        let caps = FontQuery { features: &[(*b"smcp", 1), (SMALL_CAPS, 1)], ..plain };
+        let of = |text: &str, q: &FontQuery| {
+            let all = f.shape(text, q);
+            all.iter().map(|g| (g.glyph_id, g.scale, g.cluster)).collect::<Vec<_>>()
         };
-        let vars = FontDb::build_variations(&explicit);
-        assert_eq!(vars.len(), 1, "explicit wght suppresses the weight default");
-        assert_eq!(vars[0].value, 300.0);
+        let glyph = |c: &str| f.shape(c, &plain)[0].glyph_id;
+        assert_eq!(of("Aéb", &caps), [
+            (glyph("A"), 1.0, 0),
+            (glyph("É"), 0.7, 1),
+            (glyph("B"), 0.7, 3),
+        ]);
+        let s = (glyph("S"), 0.7, 0);
+        assert_eq!(of("ß1", &caps), [s, s, (glyph("1"), 1.0, 2)]);
+        let all = FontQuery { features: &[(SMALL_CAPS, 2)], ..plain };
+        assert_eq!(of("A", &all), [(glyph("A"), 0.7, 0)]);
+        // `font-feature-settings` alone asks the font.
+        let setting = FontQuery { features: &[(*b"smcp", 1)], ..plain };
+        assert_eq!(of("a", &setting), of("a", &plain));
+        let upper = f.advance_width("B", &plain) * 0.7;
+        assert!((f.advance_width("b", &caps) - upper).abs() < 0.01);
+    }
+
+    /// E149-M2: `unicode-range`, `size-adjust`, `ascent-override`, `font-size-adjust`.
+    #[test]
+    fn descriptors_of_a_web_face() {
+        let mut f = db();
+        let ranged = |from, to| FaceDescriptors {
+            unicode_range: vec![(from, to)],
+            size_adjust: Some(2.0),
+            metrics: [Some(0.5), None, None],
+            ..Default::default()
+        };
+        assert!(f.add_face_with("Web", None, None, &ranged(0x61, 0x61), LIB_SERIF.to_vec()));
+        assert!(f.add_face_with("Web", None, None, &ranged(0x62, 0x62), DEJAVU_SERIF.to_vec()));
+        let web = fam(&["web", "DejaVu Sans"]);
+        let query = q(&web, FontStyle::Normal, 400, 10.0);
+        let glyphs = f.shape("abc", &query);
+        let faces: Vec<_> = glyphs.iter().map(|g| g.face).collect();
+        assert!(faces[0] != faces[1] && faces[1] != faces[2] && faces[0] != faces[2]);
+        assert_eq!(glyphs.iter().map(|g| g.cluster).collect::<Vec<_>>(), [0, 1, 2]);
+        let serif = fam(&["Liberation Serif"]);
+        let wide = f.advance_width("a", &q(&serif, FontStyle::Normal, 400, 20.0));
+        assert!((glyphs[0].x_advance - wide).abs() < 0.01 && glyphs[0].scale == 2.0);
+        // The first available font is the one for a space.
+        let sans = fam(&["DejaVu Sans"]);
+        let first = f.line_metrics(&q(&sans, FontStyle::Normal, 400, 10.0));
+        assert_eq!(f.line_metrics(&query).ascent, first.ascent);
+        assert_eq!(f.face_metrics(faces[0], &query).ascent, 10.0);
+        // A generic family that has it is asked alone.
+        let generic = fam(&["sans-serif", "web"]);
+        let q3 = q(&generic, FontStyle::Normal, 400, 10.0);
+        assert!(f.shape("ab", &q3).iter().all(|g| g.face == glyphs[2].face));
+        // An "x" half as high as the font size.
+        let high = FontQuery { variations: &[(SIZE_ADJUST, 0.5)], ..query };
+        assert!((f.face_metrics(faces[0], &high).x_height - 5.0).abs() < 0.01);
     }
 
     // E46-M3: two runs differing ONLY by font-variation-settings must not collide
@@ -2006,8 +2353,8 @@ mod tests {
         let f = db();
         let sans = fam(&["DejaVu Sans"]);
         let default = q(&sans, FontStyle::Normal, 400, 16.0);
-        // build_variations is empty → the shape path never touches set_variations.
-        assert!(FontDb::build_variations(&default).is_empty());
+        // No coordinates → the shape path never touches set_variations.
+        assert!(f.axes(f.resolve_id(&default), &default).is_empty());
         let shaped = f.shape("Hello, world!", &default);
         assert!(shaped.iter().all(|g| g.glyph_id != 0));
         // Advance still equals the run's x_advance sum (unperturbed by M3).
@@ -2445,7 +2792,7 @@ mod tests {
         let query = q(&sans, FontStyle::Normal, 400, 24.0);
         for c in ['g', 'W', '1'] {
             let gid = f.face_by_id(f.default_id).lookup_glyph_index(c);
-            let a = f.outline_bitmap(f.default_id, gid, &query, false);
+            let a = f.outline_bitmap(f.default_id, gid, &query, 0.0);
             let (m, _) = f.face_by_id(f.default_id).rasterize_indexed(gid, 24.0);
             let b = (
                 m.width as i32,
@@ -2479,7 +2826,7 @@ mod tests {
             assert!(bm.width > 0 && bm.coverage.iter().any(|&c| c > 0));
             // The glyph's own advance agrees with the shaped (measured) one.
             assert!((bm.advance - g.x_advance).abs() < 1e-3);
-            let key = (g.face, g.glyph_id, 16f32.to_bits(), false);
+            let key = (g.face, g.glyph_id, 16f32.to_bits(), 0, Look::new());
             assert!(f.glyphs.borrow_mut().get(&key, |_| ()).is_some());
         }
         // As the primary family too, its line metrics come without a parse.
