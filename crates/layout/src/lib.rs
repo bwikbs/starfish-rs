@@ -8208,6 +8208,22 @@ mod tests {
         }
     }
 
+    /// E151-M17: a block in it with its `min-width` and `max-width`.
+    #[test]
+    fn a_shrunk_box_holds_the_limits_of_a_block() {
+        for (css, width) in [
+            ("", 50.0),
+            ("b{min-width:90px}", 100.0),
+            ("b{min-width:90px;box-sizing:border-box}", 90.0),
+            ("b{max-width:30px}", 40.0),
+            ("b{max-width:30px;display:inline-block}", 40.0),
+            ("b{max-width:30px} p{display:flex;flex-direction:column;align-items:center}", 40.0),
+        ] {
+            let css = format!("b{{display:block;padding:5px}} {css}");
+            assert_eq!(shrunk("<p id=a><b>ab cd ef</b></p>", &css), width, "{css}");
+        }
+    }
+
     /// E151-M2: an item that starts with `<details>` has its number beside the
     /// triangle; a number of the `<summary>` is that of the item.
     #[test]

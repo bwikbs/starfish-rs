@@ -577,6 +577,13 @@ pub(crate) fn content_sizes<'a>(
         (s.width, s.min_width, s.max_width) = (Length::Auto, Length::Auto, Length::Auto);
         return style;
     }
+    // E151-M17: for its max-content width a line does not wrap at the `max-width`
+    // (`intrinsic::contribution` limits what comes out of a block).
+    let wide = cache.at_max.get() && cbw > crate::intrinsic::MAX_PROBE / 2.0;
+    let wide = wide && b.kind == BoxKind::BlockContainer;
+    if wide && !auto && style.width == Length::Auto && matches!(style.max_width, Length::Px(_)) {
+        style.to_mut().max_width = Length::Auto;
+    }
     let keyword = |l: &Length| matches!(l, Length::Content(_));
     if ![&style.width, &style.min_width, &style.max_width].into_iter().any(keyword) {
         return style;

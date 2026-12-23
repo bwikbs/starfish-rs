@@ -722,7 +722,14 @@ fn layout_in_column(child: &mut LayoutBox, it: &mut FlexItem, line: Option<f32>,
     let s = &it.style;
     let margins = resolve_or_zero(&s.margin_left, cx.cbw) + resolve_or_zero(&s.margin_right, cx.cbw);
     let pb = it.cross_edges - margins;
-    let clamp = |w: f32| clamp_size(w, &s.min_width, &s.max_width, cx.cbw, s.box_sizing, pb);
+    // E151-M17: (as `content_sizes` does for blocks).
+    let wide = cx.cache.at_max.get() && cx.cbw > crate::intrinsic::MAX_PROBE / 2.0;
+    let wide = wide && child.kind == BoxKind::BlockContainer;
+    let max = match s.max_width {
+        Length::Px(_) if wide => &Length::Auto,
+        _ => &s.max_width,
+    };
+    let clamp = |w: f32| clamp_size(w, &s.min_width, max, cx.cbw, s.box_sizing, pb);
     let width = match line {
         Some(w) => Some(clamp((w - it.cross_edges).max(0.0))),
         None if matches!(s.width, Length::Auto) && !child.replaced_block => {
