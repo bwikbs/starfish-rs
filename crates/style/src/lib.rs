@@ -5876,7 +5876,7 @@ mod tests {
         );
         assert_eq!(
             t.computed(find(&doc, "div")).grid_template_columns,
-            vec![FitContent(60.0), Fr(1.0)]
+            vec![FitContent(MinMaxSize::Px(60.0)), Fr(1.0)]
         );
     }
 

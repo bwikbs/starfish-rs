@@ -425,7 +425,8 @@ fn fixed_size(track: TrackSize, of: f32) -> f32 {
         _ => None,
     };
     match track {
-        TrackSize::Px(v) | TrackSize::FitContent(v) => v,
+        TrackSize::Px(v) => v,
+        TrackSize::FitContent(v) => px(v).unwrap_or(0.0),
         TrackSize::Percent(p) => p / 100.0 * of,
         TrackSize::Calc { px, percent } => (px + percent / 100.0 * of).max(0.0),
         TrackSize::MinMax(min, max) => {

@@ -169,9 +169,9 @@ pub enum TrackSize {
     /// `max-content` — sized to the column's widest item's max-content width.
     /// // E50-M2
     MaxContent, // E50-M2
-    /// `fit-content(<len>)` (px limit): `max(min-content, min(max-content,
-    /// len))`. // E50-M2
-    FitContent(f32), // E50-M2
+    /// `fit-content(<len>)`: `max(min-content, min(max-content, len))`. // E50-M2
+    /// E151-M4: the limit is a length, a percentage or a `calc()` of both.
+    FitContent(MinMaxSize), // E50-M2
 }
 
 /// E141-M3: how many sets of line names follow `subgrid`, without those in its
