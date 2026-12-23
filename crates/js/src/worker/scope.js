@@ -8,7 +8,7 @@
   'use strict';
   const g = globalThis;
   const defineProperty = Object.defineProperty;
-  const { EventTarget, MessageEvent, ErrorEvent, URL } = g;
+  const { EventTarget, MessageEvent, ErrorEvent, PromiseRejectionEvent, URL } = g;
   const dispatch = EventTarget.prototype.dispatchEvent;
 
   // shortcut: a fixed list (plus the HTML* / SVG* interfaces) of window-only
@@ -161,6 +161,13 @@
       const ev = new ErrorEvent('error', { message, filename, lineno, colno, error, cancelable: true });
       const r = fire(ev, [message, filename, lineno, colno, error]);
       return ev.defaultPrevented || r === true;
+    },
+    // Whether the worker canceled it: `unhandledrejection` or `rejectionhandled`.
+    rejection(type, promise, reason) {
+      const cancelable = type === 'unhandledrejection';
+      const ev = new PromiseRejectionEvent(type, { promise, reason, cancelable });
+      const r = fire(ev);
+      return ev.defaultPrevented || r === false;
     },
   };
 })

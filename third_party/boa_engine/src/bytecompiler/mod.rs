@@ -541,6 +541,10 @@ pub struct ByteCompiler<'ctx> {
     /// Avoids repeated `GetName` environment lookups for immutable bindings.
     const_binding_cache: FxHashMap<BindingLocator, u32>,
 
+    /// starfish: those cached in the `case` that is compiled: the next one may be reached
+    /// without them.
+    case_consts: Option<Vec<BindingLocator>>,
+
     jump_info: Vec<JumpControlInfo>,
 
     /// Used to handle exception throws that escape the async function types.
@@ -668,6 +672,7 @@ impl<'ctx> ByteCompiler<'ctx> {
             names_map: FxHashMap::default(),
             bindings_map: FxHashMap::default(),
             const_binding_cache: FxHashMap::default(),
+            case_consts: None,
             jump_info: Vec::new(),
             async_handler: None,
             json_parse,
@@ -833,8 +838,7 @@ impl<'ctx> ByteCompiler<'ctx> {
                     self.emit_binding_access(BindingAccessOpcode::DefInitVar, &index, value);
                 }
                 Err(BindingLocatorError::MutateImmutable) => {
-                    let index = self.get_or_insert_string(name);
-                    self.bytecode.emit_throw_mutate_immutable(index.into());
+                    self.emit_assign_to_const(name);
                 }
                 Err(BindingLocatorError::Silent) => {}
             },
@@ -851,12 +855,22 @@ impl<'ctx> ByteCompiler<'ctx> {
                     self.emit_binding_access(BindingAccessOpcode::SetName, &index, value);
                 }
                 Err(BindingLocatorError::MutateImmutable) => {
-                    let index = self.get_or_insert_string(name);
-                    self.bytecode.emit_throw_mutate_immutable(index.into());
+                    self.emit_assign_to_const(name);
                 }
                 Err(BindingLocatorError::Silent) => {}
             },
         }
+    }
+
+    /// starfish: a `TypeError`, but a `ReferenceError` before the declaration.
+    fn emit_assign_to_const(&mut self, name: JsString) {
+        let binding = self.lexical_scope.get_identifier_reference(name.clone());
+        let binding = self.get_binding(&binding);
+        let value = self.register_allocator.alloc();
+        self.emit_binding_access(BindingAccessOpcode::GetName, &binding, &value);
+        self.register_allocator.dealloc(value);
+        let index = self.get_or_insert_string(name);
+        self.bytecode.emit_throw_mutate_immutable(index.into());
     }
 
     fn next_opcode_location(&mut self) -> Address {
@@ -1576,8 +1590,7 @@ impl<'ctx> ByteCompiler<'ctx> {
                             self.emit_binding_access(BindingAccessOpcode::SetName, &index, value);
                         }
                         Err(BindingLocatorError::MutateImmutable) => {
-                            let index = self.get_or_insert_string(name);
-                            self.bytecode.emit_throw_mutate_immutable(index.into());
+                            self.emit_assign_to_const(name);
                         }
                         Err(BindingLocatorError::Silent) => {}
                     }
@@ -2277,6 +2290,9 @@ impl<'ctx> ByteCompiler<'ctx> {
                                     .emit_move(cache_reg.variable(), value.variable());
                                 self.const_binding_cache
                                     .insert(binding.locator(), cache_reg.index());
+                                if let Some(consts) = &mut self.case_consts {
+                                    consts.push(binding.locator()); // starfish
+                                }
                                 self.register_allocator.dealloc(value);
                             }
                         }
@@ -2409,14 +2425,20 @@ impl<'ctx> ByteCompiler<'ctx> {
 
                     let value = self.register_allocator.alloc();
                     self.emit_binding_access(BindingAccessOpcode::GetName, &index, &value);
-                    match self.variable_scope.set_mutable_binding_var(name.clone()) {
+                    // starfish: the scope of the `var`s of a function with default values is
+                    // no function scope, and was passed over for the global one.
+                    let target = if self.variable_scope.has_binding(&name) {
+                        self.variable_scope.set_mutable_binding(name.clone())
+                    } else {
+                        self.variable_scope.set_mutable_binding_var(name.clone())
+                    };
+                    match target {
                         Ok(binding) => {
                             let index = self.get_binding(&binding);
                             self.emit_binding_access(BindingAccessOpcode::SetName, &index, &value);
                         }
                         Err(BindingLocatorError::MutateImmutable) => {
-                            let index = self.get_or_insert_string(name);
-                            self.bytecode.emit_throw_mutate_immutable(index.into());
+                            self.emit_assign_to_const(name);
                         }
                         Err(BindingLocatorError::Silent) => {}
                     }

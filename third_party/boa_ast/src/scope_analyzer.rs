@@ -12,7 +12,7 @@ use crate::{
     expression::{Identifier, literal::ObjectMethodDefinition},
     function::{
         ArrowFunction, AsyncArrowFunction, AsyncFunctionDeclaration, AsyncFunctionExpression,
-        AsyncGeneratorDeclaration, AsyncGeneratorExpression, ClassDeclaration, ClassElement,
+        AsyncGeneratorDeclaration, AsyncGeneratorExpression, ClassDeclaration, ClassElement, ClassElementName,
         ClassExpression, FormalParameterList, FunctionBody, FunctionDeclaration,
         FunctionExpression, GeneratorDeclaration, GeneratorExpression,
     },
@@ -78,6 +78,7 @@ where
         scope,
         direct_eval: in_eval,
         with: false,
+        skipped: Vec::new(),
         interner,
     };
 
@@ -91,6 +92,9 @@ struct BindingEscapeAnalyzer<'interner> {
     scope: Scope,
     direct_eval: bool,
     with: bool,
+    // starfish: names another `case` of the switches around declares. It may be skipped, so
+    // to use them asks the environment, which knows whether they were declared.
+    skipped: Vec<Sym>,
     interner: &'interner Interner,
 }
 
@@ -99,8 +103,9 @@ impl<'ast> VisitorMut<'ast> for BindingEscapeAnalyzer<'_> {
 
     fn visit_identifier_mut(&mut self, node: &'ast mut Identifier) -> ControlFlow<Self::BreakTy> {
         let name = node.to_js_string(self.interner);
+        let skipped = self.skipped.contains(&node.sym());
         self.scope
-            .access_binding(&name, self.direct_eval || self.with);
+            .access_binding(&name, self.direct_eval || self.with || skipped);
         ControlFlow::Continue(())
     }
 
@@ -133,8 +138,21 @@ impl<'ast> VisitorMut<'ast> for BindingEscapeAnalyzer<'_> {
             }
             std::mem::swap(&mut self.scope, scope);
         }
-        for case in &mut node.cases {
+        // starfish: see `skipped`.
+        let declared: Vec<Vec<Sym>> = node
+            .cases
+            .iter()
+            .map(|case| match node.scope {
+                Some(_) => lexically_declared_names(case.body()),
+                None => Vec::new(),
+            })
+            .collect();
+        let outside = self.skipped.len();
+        for (i, case) in node.cases.iter_mut().enumerate() {
+            let others = declared.iter().enumerate().filter(|(other, _)| *other != i);
+            self.skipped.extend(others.flat_map(|(_, names)| names));
             self.visit_case_mut(case)?;
+            self.skipped.truncate(outside);
         }
         if let Some(scope) = &mut node.scope {
             std::mem::swap(&mut self.scope, scope);
@@ -439,27 +457,41 @@ impl<'ast> VisitorMut<'ast> for BindingEscapeAnalyzer<'_> {
         node: &'ast mut ClassElement,
     ) -> ControlFlow<Self::BreakTy> {
         match node {
-            ClassElement::MethodDefinition(node) => self.visit_function_like(
-                &mut node.parameters,
-                &mut node.body,
-                &mut node.scopes,
-                node.contains_direct_eval,
-            ),
+            ClassElement::MethodDefinition(node) => {
+                // starfish: a function may be in a computed name.
+                if let ClassElementName::PropertyName(name) = &mut node.name {
+                    self.visit_property_name_mut(name)?;
+                }
+                self.visit_function_like(
+                    &mut node.parameters,
+                    &mut node.body,
+                    &mut node.scopes,
+                    node.contains_direct_eval,
+                )
+            }
             ClassElement::FieldDefinition(field) | ClassElement::StaticFieldDefinition(field) => {
                 self.visit_property_name_mut(&mut field.name)?;
                 if let Some(e) = &mut field.initializer {
+                    // starfish: `eval` in there.
+                    let eval = self.direct_eval || contains(&*e, ContainsSymbol::DirectEval);
+                    let direct_eval_old = std::mem::replace(&mut self.direct_eval, eval);
                     std::mem::swap(&mut self.scope, &mut field.scope);
                     self.visit_expression_mut(e)?;
                     std::mem::swap(&mut self.scope, &mut field.scope);
+                    self.direct_eval = direct_eval_old;
                 }
                 ControlFlow::Continue(())
             }
             ClassElement::PrivateFieldDefinition(field)
             | ClassElement::PrivateStaticFieldDefinition(field) => {
                 if let Some(e) = &mut field.initializer {
+                    // starfish: `eval` in there.
+                    let eval = self.direct_eval || contains(&*e, ContainsSymbol::DirectEval);
+                    let direct_eval_old = std::mem::replace(&mut self.direct_eval, eval);
                     std::mem::swap(&mut self.scope, &mut field.scope);
                     self.visit_expression_mut(e)?;
                     std::mem::swap(&mut self.scope, &mut field.scope);
+                    self.direct_eval = direct_eval_old;
                 }
                 ControlFlow::Continue(())
             }
@@ -842,6 +874,10 @@ impl<'ast> VisitorMut<'ast> for BindingCollectorVisitor<'_> {
     ) -> ControlFlow<Self::BreakTy> {
         match node {
             ClassElement::MethodDefinition(node) => {
+                // starfish: a function may be in a computed name.
+                if let ClassElementName::PropertyName(name) = &mut node.name {
+                    self.visit_property_name_mut(name)?;
+                }
                 let strict = node.body.strict();
                 self.visit_function_like(
                     &mut node.body,
@@ -1494,6 +1530,10 @@ impl<'ast> VisitorMut<'ast> for ScopeIndexVisitor {
     ) -> ControlFlow<Self::BreakTy> {
         match node {
             ClassElement::MethodDefinition(node) => {
+                // starfish: a function may be in a computed name.
+                if let ClassElementName::PropertyName(name) = &mut node.name {
+                    self.visit_property_name_mut(name)?;
+                }
                 let contains_direct_eval = node.contains_direct_eval();
                 self.visit_function_like(
                     &mut node.body,

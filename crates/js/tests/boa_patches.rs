@@ -577,3 +577,79 @@ fn block_functions_of_strict_code_are_not_hoisted() {
         return out.join(); })()";
     assert_eq!(eval(code), "4,1,3,5,5,function,5");
 }
+
+/// E150-M9: what a page nests or calls without end is an error it can catch.
+#[test]
+fn depth_is_an_error_a_script_can_catch() {
+    let code = r"
+        const N = 50000, rp = (s) => s.repeat(N), out = [];
+        const name = (f) => { try { f(); return 'ok'; } catch (e) { return e.name; } };
+        for (const code of [rp('(') + '1' + rp(')'), rp('[') + rp(']'), rp('{') + rp('}'),
+          rp('a=>') + '1', rp('if(0);else ') + '1', 'var ' + rp('[') + 'a' + rp(']') + '=[]'])
+          out.push(name(() => (0, eval)(code)));
+        const wrap = (o, f) => { for (let i = 0; i < N; i++) o = f(o); return o; };
+        out.push(name(() => wrap({}, (o) => new Proxy(o, {})).x));
+        out.push(name(() => 'x' in wrap({}, (o) => Object.create(o))));
+        const f = () => f(), g = () => [1].map(g), h = { get a() { return h.a; } };
+        out.push(name(f), name(g), name(() => h.a));
+        out.join()";
+    let (syntax, range) = ("SyntaxError,", "RangeError,");
+    let want = format!("{}{}", syntax.repeat(6), range.repeat(5));
+    assert_eq!(eval(code) + ",", want);
+}
+
+/// E150-M9: what a call that did not begin had pushed stayed on the stack of the VM.
+#[test]
+fn a_throw_among_arguments_leaves_nothing_behind() {
+    let code = "let n = 0; const f = () => {}, g = () => { throw 1; }; let a;
+        for (let i = 0; i < 60000; i++) {
+          try { f(1, g()); } catch { n++; }
+          try { new Map(1, g()); } catch { n++; }
+          try { [a = g()] = []; } catch { n++; }
+        }
+        n";
+    assert_eq!(eval(&format!("String((() => {{ {code}; return n }})())")), "180000");
+}
+
+/// E150-M9: `using` is a name where no declaration starts (RxJS has a function of it).
+#[test]
+fn using_is_a_name() {
+    let code = "function using(a) { return a + 1; } const o = { using: 2 };
+        const out = [using(1), (({ using }) => using)(o)];
+        (() => { let using = 3; using
+          out.push(using); for (using of [4]) out.push(using); })();
+        out.join()";
+    assert_eq!(eval(code), "2,2,3,4");
+}
+
+/// E150-M9: names in a `switch`, a class or beside default values of parameters; `const`.
+#[test]
+fn names_are_those_of_their_scope() {
+    let code = "const out = [], name = (f) => { try { return f(); } catch (e) { return e.name; } };
+        out.push((() => { let a = 1; return (class { static x = eval('a'); }).x; })());
+        for (const k of [0, 1]) switch (k) {
+          case 0: const a = 5; out.push(a); break;
+          default: out.push(name(() => a)); try { a; } catch (e) { out.push(e.name); }
+        }
+        out.push(name(() => { b = 1; const b = 2; }), name(() => { const b = 2; b = 1; }));
+        out.push((function (a, b = () => a) { var a; const x = a; a = 9; return x + '' + a + b(); })(1));
+        out.join()";
+    let want = "1,5,ReferenceError,ReferenceError,ReferenceError,TypeError,191";
+    assert_eq!(eval(code), want);
+}
+
+/// E150-M9: the source of a pattern, whole characters in `split`, sets that change.
+#[test]
+fn patterns_and_sets_as_specified() {
+    let code = r"
+        const out = [/a\/b/.source, new RegExp('/').source, String(new RegExp('a/b')), /[/]/.source];
+        out.push(new RegExp(/a\/b/.source).test('a/b'), '😀x😀'.split(/x|/u).join('-'));
+        for (const answer of [true, false]) {
+          const s = new Set([1, 2, 3]), keys = () => [].values();
+          const like = { size: 9, keys, has() { s.clear(); return answer; } };
+          out.push([...s.intersection(like)].join('+'), s.isDisjointFrom(like));
+        }
+        out.join(' ')";
+    let got = eval(code);
+    assert_eq!(got, r"a\/b \/ /a\/b/ [/] true 😀-😀 1 true  true");
+}

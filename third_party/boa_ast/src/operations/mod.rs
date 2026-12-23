@@ -222,9 +222,8 @@ where
         fn visit_class_element(&mut self, node: &'ast ClassElement) -> ControlFlow<Self::BreakTy> {
             match node {
                 ClassElement::MethodDefinition(m) => {
-                    if self.0 == ContainsSymbol::DirectEval {
-                        return ControlFlow::Continue(());
-                    }
+                    // starfish: `eval` in a method sees the variables around it.
+                    self.visit_contains_eval(m.contains_direct_eval)?;
 
                     if let ClassElementName::PropertyName(name) = m.name() {
                         name.visit_with(self)
@@ -233,8 +232,23 @@ where
                     }
                 }
                 ClassElement::FieldDefinition(field)
-                | ClassElement::StaticFieldDefinition(field) => field.name.visit_with(self),
-                _ => ControlFlow::Continue(()),
+                | ClassElement::StaticFieldDefinition(field) => {
+                    field.name.visit_with(self)?;
+                    // starfish: as above, for the value of a field and a static block.
+                    match field.initializer() {
+                        Some(e) if self.0 == ContainsSymbol::DirectEval => self.visit_expression(e),
+                        _ => ControlFlow::Continue(()),
+                    }
+                }
+                ClassElement::PrivateFieldDefinition(field)
+                | ClassElement::PrivateStaticFieldDefinition(field) => match field.initializer() {
+                    Some(e) if self.0 == ContainsSymbol::DirectEval => self.visit_expression(e),
+                    _ => ControlFlow::Continue(()),
+                },
+                ClassElement::StaticBlock(block) if self.0 == ContainsSymbol::DirectEval => {
+                    block.statements().visit_with(self)
+                }
+                ClassElement::StaticBlock(_) => ControlFlow::Continue(()),
             }
         }
 
@@ -243,9 +257,7 @@ where
             node: &'ast PropertyDefinition,
         ) -> ControlFlow<Self::BreakTy> {
             if let PropertyDefinition::MethodDefinition(m) = node {
-                if self.0 == ContainsSymbol::DirectEval {
-                    return ControlFlow::Continue(());
-                }
+                self.visit_contains_eval(m.contains_direct_eval)?; // starfish: as above
 
                 if self.0 == ContainsSymbol::MethodDefinition {
                     return ControlFlow::Break(());
@@ -2329,6 +2341,15 @@ where
 #[derive(Debug)]
 struct AnnexBFunctionDeclarationNamesVisitor<'a>(&'a mut Vec<Sym>);
 
+impl AnnexBFunctionDeclarationNamesVisitor<'_> {
+    /// starfish: drops those from `from` on that `keep` refuses. A `let` of the same name
+    /// in a block beside took those of the blocks before away, too.
+    fn retain_from(&mut self, from: usize, keep: impl Fn(&Sym) -> bool) {
+        let inside = self.0.split_off(from);
+        self.0.extend(inside.into_iter().filter(keep));
+    }
+}
+
 impl<'ast> Visitor<'ast> for AnnexBFunctionDeclarationNamesVisitor<'_> {
     type BreakTy = Infallible;
 
@@ -2360,6 +2381,7 @@ impl<'ast> Visitor<'ast> for AnnexBFunctionDeclarationNamesVisitor<'_> {
     }
 
     fn visit_block(&mut self, node: &'ast crate::statement::Block) -> ControlFlow<Self::BreakTy> {
+        let from = self.0.len(); // starfish
         self.visit(node.statement_list())?;
         for statement in node.statement_list().statements() {
             if let StatementListItem::Declaration(declaration) = statement
@@ -2372,13 +2394,13 @@ impl<'ast> Visitor<'ast> for AnnexBFunctionDeclarationNamesVisitor<'_> {
 
         let lexically_declared_names = lexically_declared_names_legacy(node.statement_list());
 
-        self.0
-            .retain(|name| !lexically_declared_names.contains(&(*name, false)));
+        self.retain_from(from, |name| !lexically_declared_names.contains(&(*name, false)));
 
         ControlFlow::Continue(())
     }
 
     fn visit_switch(&mut self, node: &'ast crate::statement::Switch) -> ControlFlow<Self::BreakTy> {
+        let from = self.0.len(); // starfish
         for case in node.cases() {
             self.visit(case)?;
             for statement in case.body().statements() {
@@ -2404,21 +2426,21 @@ impl<'ast> Visitor<'ast> for AnnexBFunctionDeclarationNamesVisitor<'_> {
 
         let lexically_declared_names = lexically_declared_names_legacy(node);
 
-        self.0
-            .retain(|name| !lexically_declared_names.contains(&(*name, false)));
+        self.retain_from(from, |name| !lexically_declared_names.contains(&(*name, false)));
 
         ControlFlow::Continue(())
     }
 
     fn visit_try(&mut self, node: &'ast crate::statement::Try) -> ControlFlow<Self::BreakTy> {
         self.visit(node.block())?;
+        let from = self.0.len(); // starfish
         if let Some(catch) = node.catch() {
             self.visit(catch.block())?;
 
             if let Some(Binding::Pattern(pattern)) = catch.parameter() {
                 let bound_names = bound_names(pattern);
 
-                self.0.retain(|name| !bound_names.contains(name));
+                self.retain_from(from, |name| !bound_names.contains(name));
             }
         }
         if let Some(finally) = node.finally() {
@@ -2452,11 +2474,12 @@ impl<'ast> Visitor<'ast> for AnnexBFunctionDeclarationNamesVisitor<'_> {
         &mut self,
         node: &'ast crate::statement::ForLoop,
     ) -> ControlFlow<Self::BreakTy> {
+        let from = self.0.len(); // starfish
         self.visit(node.body())?;
 
         if let Some(ForLoopInitializer::Lexical(node)) = node.init() {
             let bound_names = bound_names(&node.declaration);
-            self.0.retain(|name| !bound_names.contains(name));
+            self.retain_from(from, |name| !bound_names.contains(name));
         }
 
         ControlFlow::Continue(())
@@ -2466,15 +2489,16 @@ impl<'ast> Visitor<'ast> for AnnexBFunctionDeclarationNamesVisitor<'_> {
         &mut self,
         node: &'ast crate::statement::ForInLoop,
     ) -> ControlFlow<Self::BreakTy> {
+        let from = self.0.len(); // starfish
         self.visit(node.body())?;
 
         if let IterableLoopInitializer::Let(node) = node.initializer() {
             let bound_names = bound_names(node);
-            self.0.retain(|name| !bound_names.contains(name));
+            self.retain_from(from, |name| !bound_names.contains(name));
         }
         if let IterableLoopInitializer::Const(node) = node.initializer() {
             let bound_names = bound_names(node);
-            self.0.retain(|name| !bound_names.contains(name));
+            self.retain_from(from, |name| !bound_names.contains(name));
         }
 
         ControlFlow::Continue(())
@@ -2484,15 +2508,16 @@ impl<'ast> Visitor<'ast> for AnnexBFunctionDeclarationNamesVisitor<'_> {
         &mut self,
         node: &'ast crate::statement::ForOfLoop,
     ) -> ControlFlow<Self::BreakTy> {
+        let from = self.0.len(); // starfish
         self.visit(node.body())?;
 
         if let IterableLoopInitializer::Let(node) = node.initializer() {
             let bound_names = bound_names(node);
-            self.0.retain(|name| !bound_names.contains(name));
+            self.retain_from(from, |name| !bound_names.contains(name));
         }
         if let IterableLoopInitializer::Const(node) = node.initializer() {
             let bound_names = bound_names(node);
-            self.0.retain(|name| !bound_names.contains(name));
+            self.retain_from(from, |name| !bound_names.contains(name));
         }
 
         ControlFlow::Continue(())
