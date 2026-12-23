@@ -39,6 +39,11 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
         }
         "gap" | "grid-gap" => Some(matches!(w.as_slice(), [a] if gap(a)) || matches!(w.as_slice(), [a, b] if gap(a) && gap(b))),
         "color-scheme" => Some(color_scheme(&w)),
+        // E156-M6: `auto` alone, or names, of which these are none.
+        "will-change" => Some(
+            lower.trim() == "auto"
+                || list(&lower, |w| matches!(w, [n] if !["auto", "all", "none", "will-change"].contains(n) && !n.starts_with(|c: char| c.is_ascii_digit()))),
+        ),
         "white-space-collapse" => Some(matches!(w.as_slice(), ["collapse" | "discard" | "preserve" | "preserve-breaks" | "preserve-spaces" | "break-spaces"])),
         "text-wrap" => Some(text_wrap(&w)),
         "mask-composite" => Some(list(&lower, |w| matches!(w, ["add" | "subtract" | "intersect" | "exclude"]))),

@@ -159,6 +159,8 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     }
     // E109-M3: math functions as their specified value (`min(1px)` is `calc(1px)`).
     let math = starfish_css::serialize_specified_math(raw)?;
+    // E156-M6
+    let math = if prop == "unicode-range" { math } else { starfish_css::tidy_specified(prop, &math) };
     let raw = math.as_str();
     let lower = raw.to_ascii_lowercase();
     // E110-M5: a math function must have the property's type.
