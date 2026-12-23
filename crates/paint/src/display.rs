@@ -2,7 +2,7 @@
 //! box into background/border fill-rects and each text run into a glyph run, in
 //! correct paint order (parent before child; bg → border → text).
 
-use starfish_dom::{CanvasImageSrc, CanvasOp, Document, NodeId};
+use starfish_dom::{Document, NodeId};
 use starfish_layout::{Map, Place}; // E148-M2
 use starfish_style::TransformBox; // E148-M4
 use starfish_layout::{
@@ -1872,7 +1872,7 @@ fn emit_self(
         BoxKind::TextRun | BoxKind::Marker => emit_text(b, styled, fonts, out),
         BoxKind::Image => emit_image(b, styled, fonts, images, doc, out),
         BoxKind::Svg => emit_svg(b, styled, fonts, images, doc, out),
-        BoxKind::Media => emit_media(b, images, doc, out),
+        BoxKind::Media => emit_media(b, styled, images, doc, out),
         // E104-M5: without `canvas` the box keeps its background and border.
         BoxKind::Canvas if cfg!(feature = "canvas") => emit_canvas(b, doc, out),
         BoxKind::Canvas => {}
@@ -2429,6 +2429,7 @@ fn emit_primitive_gauge(
         let at = [0.0, 0.2, 0.45, 0.55, 1.0];
         let stops = shades.iter().zip(at).map(|(&c, f)| GradientStop {
             color: rgb(c),
+            wide: None,
             pos: Some(GradientStopPos::Frac(f)),
             hint: None,
         });
@@ -2864,7 +2865,7 @@ fn emit_text_control(
     // shortcut: a fixed highlight under the text (no `::selection`, the text
     // keeps its colour); use the pseudo style E101-M2 computes when wanted.
     for rect in selected {
-        let color = Rgba { r: 0xB4, g: 0xD5, b: 0xFE, a: 255 };
+        let color = crate::selection::highlight(style);
         out.push(PaintCmd::FillRect { rect, color, radius: [0.0; 4].into(), blend: BlendMode::Normal });
     }
     for (tx, ty, text) in runs {
@@ -3267,7 +3268,8 @@ fn emit_image(
         };
         let (px, py) = s.object_position;
         let at = Rect { x: x + px.resolve(dest.width - w), y: y + py.resolve(dest.height - h), width: w, height: h };
-        let clips = w > dest.width + 0.01 || h > dest.height + 0.01;
+        // E149-M4: also where `object-position` moves it out.
+        let clips = leaves(dest, at);
         out.extend(clips.then_some(PaintCmd::PushClip { rect: dest, radius: [0.0; 4].into() }));
         emit_svg_into(parsed, fonts, images, at, out);
         out.extend(clips.then_some(PaintCmd::PopClip));
@@ -3387,6 +3389,8 @@ fn emit_image_blit(
         fit_image(dest, iw, ih, s.object_fit, s.object_position)
     };
     let smooth = background::is_smooth(s);
+    let clips = leaves(dest, drect); // E149-M4
+    out.extend(clips.then_some(PaintCmd::PushClip { rect: dest, radius: [0.0; 4].into() }));
     out.push(PaintCmd::ImageBlit {
         dest: drect,
         src: src.to_string(),
@@ -3394,6 +3398,7 @@ fn emit_image_blit(
         smooth,
         blend: BlendMode::Normal,
     });
+    out.extend(clips.then_some(PaintCmd::PopClip));
 }
 
 /// Emit a `<video>`/`<audio>` (E15-M3): a `<video poster>` blits the poster like
@@ -3401,6 +3406,7 @@ fn emit_image_blit(
 /// a dark box + a white play triangle; audio: a dark box).
 fn emit_media(
     b: &LayoutBox,
+    styled: &StyledTree,
     images: &ImageStore,
     doc: &Document,
     out: &mut Vec<PaintCmd>,
@@ -3414,12 +3420,14 @@ fn emit_media(
     let mut poster_painted = false;
     if let Some(poster) = b.text() {
         if let Some(img) = images.peek(poster) {
-            // E61-M3: a `<video>` poster is fitted with `object-fit: contain`
-            // (centered, letterboxed) into the media box rather than stretched —
-            // reuse the E15-M1 `fit_image` Contain math with centered position.
+            // E61-M3: a poster is `object-fit: contain` in the UA sheet; E149-M4: a page
+            // may say otherwise.
             let (iw, ih) = (img.width as f32, img.height as f32);
-            let center = (LengthPct::Percent(50.0), LengthPct::Percent(50.0));
-            let (drect, src_crop) = fit_image(dest, iw, ih, ObjectFit::Contain, center);
+            let initial = ComputedStyle::initial();
+            let s = b.style(styled).unwrap_or(&initial);
+            let (drect, src_crop) = fit_image(dest, iw, ih, s.object_fit, s.object_position);
+            let clips = leaves(dest, drect);
+            out.extend(clips.then_some(PaintCmd::PushClip { rect: dest, radius: [0.0; 4].into() }));
             out.push(PaintCmd::ImageBlit {
                 dest: drect,
                 src: poster.to_string(),
@@ -3427,6 +3435,7 @@ fn emit_media(
                 smooth: false,
                 blend: BlendMode::Normal,
             });
+            out.extend(clips.then_some(PaintCmd::PopClip));
             poster_painted = true;
         }
     }
@@ -3552,55 +3561,16 @@ fn emit_canvas(b: &LayoutBox, doc: &Document, out: &mut Vec<PaintCmd>) {
     if bw <= 0.0 || bh <= 0.0 {
         return;
     }
-    // E20-M3: rewrite any `DrawImage` whose source is another `<canvas>` into a
-    // self-contained `CanvasSnapshot` (its backing size + op stream) so the
-    // rasterizer never has to chase NodeIds. Bounded recursion depth so a cycle
-    // (canvas A draws canvas B draws canvas A) can't loop forever.
-    let ops = flatten_canvas_ops(ops, doc, 4);
     out.push(PaintCmd::Canvas {
         rect: dest,
         backing: (bw, bh),
-        ops,
+        ops: ops.to_vec(),
     });
 }
 
 /// The `width` / `height` attribute of a `<canvas>`.
 fn canvas_side(doc: &Document, id: NodeId, name: &str) -> Option<f32> {
     svg_viewport::length(doc, id, name, doc.get_attribute(id, name)?)
-}
-
-/// Recursively rewrite `DrawImage{ source: Canvas(id) }` ops into
-/// `DrawImage{ source: CanvasSnapshot { backing, ops } }`. `depth` caps the
-/// recursion; at depth 0 a `Canvas(id)` source is left as-is (the rasterizer
-/// no-ops on a bare `Canvas` source) so cycles terminate. Returns an owned op
-/// vec (a plain `to_vec()` clone when no `DrawImage`/canvas-source ops exist —
-/// byte-identical to M1/M2).
-pub(crate) fn flatten_canvas_ops(ops: &[CanvasOp], doc: &Document, depth: u32) -> Vec<CanvasOp> {
-    ops.iter()
-        .map(|op| match op {
-            CanvasOp::DrawImage {
-                source: CanvasImageSrc::Canvas(src_id),
-                src_rect,
-                dst,
-            } if depth > 0 => {
-                let bw = canvas_side(doc, *src_id, "width").unwrap_or(300.0);
-                let bh = canvas_side(doc, *src_id, "height").unwrap_or(150.0);
-                let inner = doc
-                    .canvas_ops(*src_id)
-                    .map(|o| flatten_canvas_ops(o, doc, depth - 1))
-                    .unwrap_or_default();
-                CanvasOp::DrawImage {
-                    source: CanvasImageSrc::CanvasSnapshot {
-                        backing: (bw, bh),
-                        ops: inner,
-                    },
-                    src_rect: *src_rect,
-                    dst: *dst,
-                }
-            }
-            other => other.clone(),
-        })
-        .collect()
 }
 
 /// Paint a media placeholder (E15-M3): a dark fill over `dest`, plus — for video
@@ -3776,15 +3746,7 @@ fn fit_image(
             let (dw, dh) = (iw * s, ih * s);
             let dx = cb.x + pos.0.resolve(cb.width - dw);
             let dy = cb.y + pos.1.resolve(cb.height - dh);
-            (
-                Rect {
-                    x: dx,
-                    y: dy,
-                    width: dw,
-                    height: dh,
-                },
-                full,
-            )
+            (Rect { x: dx, y: dy, width: dw, height: dh }, full)
         }
         ObjectFit::Cover => {
             let s = (cb.width / iw).max(cb.height / ih);
@@ -3792,6 +3754,10 @@ fn fit_image(
             let sh = (cb.height / s).min(ih);
             let sx = pos.0.resolve(iw - sw);
             let sy = pos.1.resolve(ih - sh);
+            if sx < 0.0 || sy < 0.0 || sx + sw > iw || sy + sh > ih {
+                let at = Rect { x: cb.x - sx * s, y: cb.y - sy * s, width: iw * s, height: ih * s };
+                return (at, full);
+            }
             (
                 cb,
                 Rect {
@@ -3814,6 +3780,14 @@ fn fit_image(
             }
         }
     }
+}
+
+/// E149-M4: whether `at` reaches out of the box `cb`, by more than the error of a sum.
+fn leaves(cb: Rect, at: Rect) -> bool {
+    at.x < cb.x - 0.01
+        || at.y < cb.y - 0.01
+        || at.x + at.width > cb.x + cb.width + 0.01
+        || at.y + at.height > cb.y + cb.height + 0.01
 }
 
 /// `object-fit: none` (E15-M1): the image at its intrinsic size, positioned by
@@ -5607,6 +5581,17 @@ pub(crate) fn svg_style_prop(style: Option<&str>, name: &str) -> Option<String> 
 /// E137-M1: the value `id` itself has for the SVG property `name`: of the
 /// cascade, else of its presentation attribute.
 fn svg_prop(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> Option<String> {
+    let value = svg_value(doc, styled, id, name)?;
+    // E149-M5: a system colour is that of the scheme.
+    let color = matches!(name, "fill" | "stroke") && styled.get(id).is_some_and(|s| s.dark);
+    let dark = || starfish_css::dark_system_color(&value.trim().to_ascii_lowercase());
+    Some(match color.then(dark).flatten() {
+        Some(c) => starfish_css::serialize_rgba(c),
+        None => value,
+    })
+}
+
+fn svg_value(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> Option<String> {
     if let Some(s) = styled.get(id) {
         if let Some(SvgValue::Text(v)) = s.svg_property(name) {
             return Some(v.clone());
@@ -5807,6 +5792,7 @@ fn parse_stops(
             .map(starfish_style::GradientStopPos::Frac);
         out.push(starfish_style::GradientStop {
             color: with_alpha(color, so),
+            wide: None,
             pos,
             hint: None,
         });
@@ -8575,6 +8561,25 @@ mod tests {
         );
     }
 
+    /// E149-M4: an image does not leave its box.
+    #[test]
+    fn object_position_out_of_the_box_is_clipped() {
+        let of = |style: &str| {
+            let html = format!("<body><img src='obj.png' width='8' height='4' style='{style}'>");
+            let cmds = list_with_image(2, 2, &html, "body{margin:0}");
+            let clip = cmds.iter().any(|c| {
+                let PaintCmd::PushClip { rect, .. } = c else { return false };
+                (rect.width, rect.height) == (8.0, 4.0)
+            });
+            (blit_of(&cmds).0, clip)
+        };
+        let at = |x, y, width, height| Rect { x, y, width, height };
+        let left = at(-2.0, 0.0, 4.0, 4.0);
+        assert_eq!(of("object-fit:contain;object-position:-50% 0"), (left, true));
+        assert_eq!(of("object-fit:cover;object-position:0 150%"), (at(0.0, -6.0, 8.0, 8.0), true));
+        assert_eq!(of("object-fit:cover"), (at(0.0, 0.0, 8.0, 4.0), false));
+    }
+
     #[test]
     fn image_rendering_selects_smooth() {
         let smooth = list_with_image(
@@ -9618,6 +9623,20 @@ mod tests {
         assert!(matches!(svg_shapes(&cmds)[..], [PaintCmd::SvgShape {
             fill: Some(SvgPaint::Color(f)), stroke: None, ..
         }] if *f == blue()), "{cmds:?}");
+    }
+
+    /// E149-M5: system colours in presentation attributes, on a shape and from its group.
+    #[test]
+    fn svg_attributes_follow_the_scheme() {
+        let page = "<html><body><svg width='50' height='40'><g stroke='CanvasText'>\
+             <rect width='9' height='9' fill='Canvas'/></g></svg></body></html>";
+        for (scheme, canvas, text) in [("light", 255, 0), ("dark", 18, 255)] {
+            let cmds = list(page, &format!(":root {{ color-scheme: {scheme} }}"));
+            let grey = |v| Rgba { r: v, g: v, b: v, a: 255 };
+            assert!(matches!(svg_shapes(&cmds)[..], [PaintCmd::SvgShape {
+                fill: Some(SvgPaint::Color(f)), stroke: Some(SvgPaint::Color(s)), ..
+            }] if (*f, *s) == (grey(canvas), grey(text))), "{scheme} {cmds:?}");
+        }
     }
 
     /// E137-M2: `<textPath>`: its `path`, a shape, the other side, several.

@@ -41,6 +41,9 @@ pub(crate) enum Cloned {
         len: usize,
     },
     Blob(Vec<u8>, String),
+    /// E149-M6
+    #[cfg(feature = "canvas")]
+    Bitmap(crate::dom::canvas::BitmapData),
     /// An `Error` object: its constructor name and message.
     Error(String, String),
     /// E106-M2: a `Boolean` / `Number` / `String` / `BigInt` object.
@@ -102,6 +105,10 @@ fn write_value(v: &JsValue, seen: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
     seen.push(obj.clone());
     if let Some(blob) = blob_data(v) {
         return Ok(Cloned::Blob(blob.bytes.to_vec(), blob.mime));
+    }
+    #[cfg(feature = "canvas")]
+    if let Some(data) = crate::dom::canvas::bitmap_data(v) {
+        return data.map(Cloned::Bitmap).map_err(|()| data_clone_error("This ImageBitmap", ctx));
     }
     if let Ok(buf) = JsArrayBuffer::from_object(obj.clone()) {
         let bytes = buf.data().map(|d| d.to_vec()).unwrap_or_default();
@@ -349,6 +356,12 @@ fn read_value(c: &Cloned, memory: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
                 mime: mime.clone(),
             };
             made(new_blob(data, ctx)?, memory).into()
+        }
+        #[cfg(feature = "canvas")]
+        Cloned::Bitmap(data) => {
+            let bitmap = crate::dom::canvas::new_bitmap(data, ctx)?;
+            bitmap.as_object().map(|o| made(o, memory));
+            bitmap
         }
         Cloned::Error(name, message) => {
             let ctor = ctx

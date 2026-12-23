@@ -358,8 +358,7 @@ pub struct CounterStyleRule {
 }
 
 /// A captured `@font-face` rule (E6-M2). Only the descriptors used for loading
-/// and matching are kept; unknown descriptors (unicode-range, font-display, …)
-/// are ignored.
+/// and matching are kept; unknown descriptors (font-display, …) are ignored.
 #[derive(Debug, PartialEq)]
 pub struct FontFaceRule {
     /// The author-chosen family name (the `font-family` descriptor), unquoted.
@@ -370,6 +369,41 @@ pub struct FontFaceRule {
     pub weight: Option<u16>,
     /// `font-style` descriptor. `None` ⇒ default Normal at match time.
     pub style: Option<FontFaceStyle>,
+    pub descriptors: FaceDescriptors,
+}
+
+/// E149-M2: the descriptors that say what a face is used for and how it is drawn.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct FaceDescriptors {
+    /// The least and the most a variable font is asked for: `font-weight`,
+    /// `font-stretch` in percent, the angles of `font-style: oblique`. `None`: all it has.
+    pub weight: Option<(f32, f32)>,
+    pub stretch: Option<(f32, f32)>,
+    pub slant: Option<(f32, f32)>,
+    /// `font-variation-settings`
+    pub variations: Vec<([u8; 4], f32)>,
+    /// `unicode-range`: the characters it is for; empty: all.
+    pub unicode_range: Vec<(u32, u32)>,
+    /// `size-adjust`; 1 is 100%.
+    pub size_adjust: Option<f32>,
+    /// `ascent-override`, `descent-override`, `line-gap-override`; 1 is 100%.
+    pub metrics: [Option<f32>; 3],
+}
+
+/// E149-M2: a keyword of `font-stretch`, in percent.
+pub fn font_stretch_keyword(word: &str) -> Option<f32> {
+    Some(match word.to_ascii_lowercase().as_str() {
+        "ultra-condensed" => 50.0,
+        "extra-condensed" => 62.5,
+        "condensed" => 75.0,
+        "semi-condensed" => 87.5,
+        "normal" => 100.0,
+        "semi-expanded" => 112.5,
+        "expanded" => 125.0,
+        "extra-expanded" => 150.0,
+        "ultra-expanded" => 200.0,
+        _ => return None,
+    })
 }
 
 /// One `src` entry of an `@font-face` rule.

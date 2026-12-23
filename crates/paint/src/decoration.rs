@@ -94,7 +94,8 @@ impl Run<'_> {
             if ideograph.is_some_and(|c| matches!(c, '\u{2E80}'..='\u{9FFF}' | '\u{AC00}'..='\u{D7AF}' | '\u{F900}'..='\u{FAFF}' | '\u{FF00}'..='\u{FFEF}' | '\u{20000}'..='\u{3FFFF}')) {
                 continue;
             }
-            let Some(path) = self.fonts.glyph_outline(g.face, g.glyph_id, self.q) else { continue };
+            let q = g.query(self.q); // E149-M1
+            let Some(path) = self.fonts.glyph_outline(g.face, g.glyph_id, &q) else { continue };
             if let Some((l, r)) = crossing(&path, top + g.y_offset, bottom + g.y_offset) {
                 out.push((at + l - by, at + r + by));
             }
