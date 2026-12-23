@@ -347,7 +347,7 @@ fn slot_mutation(ctx: &mut Context, rec: &RecordData) {
     };
     let (hosts, fallback) = {
         let doc = shared.borrow();
-        if doc.shadow_hosts().is_empty() {
+        if !doc.has_shadow_trees() {
             return;
         }
         let t = rec.target;

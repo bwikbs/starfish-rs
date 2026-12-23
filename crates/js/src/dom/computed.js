@@ -7,8 +7,12 @@
   const { Element, DOMException } = g;
   const NAMES = native.names;
   const proto = g.CSSStyleDeclaration.prototype;
-  const kebab = (k) => (k === 'cssFloat' ? 'float' : k.replace(/^[wW]ebkit(?=[A-Z])/, '-webkit').replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()));
-  const index = (k) => (typeof k === 'string' && /^(0|[1-9]\d*)$/.test(k) ? +k : -1);
+  // E146-M4: kept: a literal is compiled each time it is reached.
+  const WEBKIT = /^[wW]ebkit(?=[A-Z])/, UPPER = /[A-Z]/g, INDEX = /^(0|[1-9]\d*)$/;
+  const NAME = /^([a-z-]|Webkit[A-Z])/;
+  const kebab = (k) => (k === 'cssFloat' ? 'float'
+    : k.replace(WEBKIT, '-webkit').replace(UPPER, (c) => '-' + c.toLowerCase()));
+  const index = (k) => (typeof k === 'string' && INDEX.test(k) ? +k : -1);
   const readOnly = (name) => new DOMException("Failed to execute 'setProperty' on 'CSSStyleDeclaration': These styles are computed, and therefore the '" + name + "' property is read-only.", 'NoModificationAllowedError');
 
   function getComputedStyle(element, pseudo) {
@@ -40,7 +44,7 @@
         if (Object.prototype.hasOwnProperty.call(methods, k)) return methods[k];
         const i = index(k);
         if (i >= 0) return names[i];
-        if (k !== 'constructor' && /^([a-z-]|Webkit[A-Z])/.test(k)) {
+        if (k !== 'constructor' && NAME.test(k)) {
           const v = get(kebab(k));
           if (v !== undefined) return v;
         }

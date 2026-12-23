@@ -575,13 +575,20 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
     match p {
         PseudoClass::FirstChild => doc.element_index(el) == 1,
         PseudoClass::LastChild => doc.element_index_from_end(el) == 1,
-        PseudoClass::OnlyChild => doc.element_sibling_count(el) == 1,
+        // E146-M5: without counting them all.
+        PseudoClass::OnlyChild => {
+            doc.parent(el).is_some()
+                && doc.prev_element_sibling(el).is_none()
+                && doc.next_element_sibling(el).is_none()
+        }
         PseudoClass::NthChild(nth) => nth_matches(*nth, doc.element_index(el) as i32),
         PseudoClass::NthOfType(nth) => nth_matches(*nth, doc.element_type_index(el) as i32),
         // E29-M1: type-indexed + last structural pseudos.
         PseudoClass::FirstOfType => doc.element_type_index(el) == 1,
         PseudoClass::LastOfType => doc.element_type_index_from_end(el) == 1,
-        PseudoClass::OnlyOfType => doc.element_type_count(el) == 1,
+        PseudoClass::OnlyOfType => {
+            doc.element_type_index(el) == 1 && doc.element_type_index_from_end(el) == 1
+        }
         PseudoClass::NthLastChild(nth) => nth_matches(*nth, doc.element_index_from_end(el) as i32),
         PseudoClass::NthLastOfType(nth) => {
             nth_matches(*nth, doc.element_type_index_from_end(el) as i32)

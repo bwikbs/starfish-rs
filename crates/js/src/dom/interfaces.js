@@ -173,24 +173,12 @@
     return init;
   };
   const isTrusted = function () { return this.__sf_trusted; };
-  function eventState(o, type, init) {
-    hide(o, '__sf_type', type);
-    hide(o, '__sf_bubbles', !!init.bubbles);
-    hide(o, '__sf_cancelable', !!init.cancelable);
-    hide(o, '__sf_composed', !!init.composed);
-    for (const k of ['target', 'current']) hide(o, '__sf_' + k, null);
-    hide(o, '__sf_phase', 0);
-    for (const k of ['stop', 'imm', 'canceled', 'passive', 'dispatch', 'trusted']) hide(o, '__sf_' + k, false);
-    hide(o, '__sf_init', true);
-    hide(o, '__sf_path', []);
-    hide(o, '__sf_ts', g.performance && g.performance.now ? g.performance.now() : 0);
-    defineProperty(o, 'isTrusted', { get: isTrusted, enumerable: true });
-  }
   const Event = iface('Event', null, (nt, a) => {
     if (a.length < 1) throw new TypeError("Failed to construct 'Event': 1 argument required");
-    const o = Object.create(nt.prototype);
-    eventState(o, str(a[0]), dict(a[1]));
-    return o;
+    const proto = nt.prototype, type = str(a[0]), init = dict(a[1]);
+    // E146-M4: made in one go, not a property at a time.
+    return native.event(proto, type, !!init.bubbles, !!init.cancelable, !!init.composed,
+      g.performance && g.performance.now ? g.performance.now() : 0, isTrusted);
   }, 1);
   const phases = { NONE: 0, CAPTURING_PHASE: 1, AT_TARGET: 2, BUBBLING_PHASE: 3 };
   constants([Event, Event.prototype], phases);

@@ -98,8 +98,8 @@ pub(crate) struct Reuse {
     /// The elements whose boxes must be laid out again: their box was built
     /// again, or their style has `Reflow` damage.
     pub(crate) damaged: std::collections::HashSet<NodeId>,
-    /// `damaged` and their ancestors: a box of any other element holds no
-    /// damage.
+    /// `damaged`, the changed nodes and the ancestors of both: a box of any other
+    /// element holds no damage.
     pub(crate) dirty: std::collections::HashSet<NodeId>,
     /// Whether layout has been, so far, what it was in the frame before: the
     /// next box in the flow starts at the same place, beside the same floats.
@@ -110,8 +110,8 @@ pub(crate) struct Reuse {
 }
 
 impl Reuse {
-    /// The children `b` had in the frame before, when they pair up with its
-    /// children now and nothing moves `b`'s subtree after its layout.
+    /// The children `b` had in the frame before, as far as they pair up with its
+    /// children now (E146-M3), when nothing moves `b`'s subtree after its layout.
     pub(crate) fn children_of(
         &self,
         b: &crate::LayoutBox,
@@ -127,29 +127,35 @@ impl Reuse {
             && !matches!(style.display, Display::Table | Display::InlineTable)
             && (style.position != Position::Relative
                 || [&style.top, &style.right, &style.bottom, &style.left].into_iter().all(auto));
-        let same = |(a, p): (&crate::LayoutBox, &crate::LayoutBox)| {
+        let same = |(a, p): &(&crate::LayoutBox, &crate::LayoutBox)| {
             a.kind == p.kind && a.style == p.style && a.replaced_block == p.replaced_block
         };
         let pairs = std::ptr::eq(to, b)
             && stays
             && self.dirty.contains(&node)
             && !self.damaged.contains(&node)
-            && b.children.len() == prev.children.len()
-            && b.collapse.map(|c| c.top) == prev.collapse.map(|c| c.top) // E108-M7
-            && b.children.iter().zip(&prev.children).all(same);
+            && b.collapse.map(|c| c.top) == prev.collapse.map(|c| c.top); // E108-M7
         // The box itself starts where it did (its height is not known yet).
         let mut at = prev.dimensions;
         at.content.height = b.dimensions.content.height;
         if !pairs || !same_bits(&at, &b.dimensions) {
             return None;
         }
-        Some(prev.children.into_iter())
+        let paired = b.children.iter().zip(&prev.children).take_while(same).count();
+        let mut children = prev.children;
+        children.truncate(paired);
+        Some(children.into_iter())
     }
 }
 
 /// E103-M4: equal as `first_difference` compares them (`-0.0` is not `0.0`).
 pub(crate) fn same_bits(a: &crate::Dimensions, b: &crate::Dimensions) -> bool {
-    format!("{a:?}") == format!("{b:?}")
+    let bits = |d: &crate::Dimensions| {
+        let crate::Dimensions { content: r, padding: p, border: o, margin: m } = d;
+        let edges = [p, o, m].map(|e| [e.top, e.right, e.bottom, e.left].map(f32::to_bits));
+        ([r.x, r.y, r.width, r.height].map(f32::to_bits), edges)
+    };
+    bits(a) == bits(b)
 }
 
 /// E103-M4: an `ImageSource` that keeps the answers layout got: a kept

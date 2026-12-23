@@ -2254,6 +2254,33 @@ mod e143_m9_tests {
         }
     }
 
+    /// A page goes to a file only if it is one; the user goes anywhere.
+    #[test]
+    fn a_page_does_not_move_the_window_to_a_file() {
+        let file = "file:///d/two.html";
+        for way in WAYS.into_iter().chain([
+            "<a href=\"RUN\" style='BOX'>x</a>",
+            "<a href=\"RUN\" target=_blank style='BOX'>x</a>",
+            "<form method=post action=\"RUN\"><button style='BOX'>x</button></form>",
+            "<script>location.replace(\"RUN\")</script>",
+            "<script>window.open(\"RUN\", '_top')</script>",
+        ]) {
+            let html = way.replace("RUN", file).replace("BOX", BOX);
+            let pages = [("http://site.test/top.html", false), ("file:///d/top.html", true)];
+            for (page, may) in pages {
+                let body = format!("<body style='margin:0'>{html}");
+                let (mut shell, _) = open(&[(page, &body), (file, "<p>two")], page);
+                idle(&mut shell);
+                click(&mut shell, (50.0, 15.0));
+                idle(&mut shell);
+                assert_eq!(current(&shell) == file, may, "{page} {way}");
+            }
+        }
+        let (mut shell, _) = open(&[("top.html", "<p>x"), (file, "<p>two")], "top.html");
+        shell.navigate(Url::parse(file).unwrap(), None, false, None, None, &mut false);
+        assert_eq!(current(&shell), file);
+    }
+
     /// Nor do the frames of another origin's page go where it says.
     #[test]
     fn a_frame_navigates_no_strangers() {
