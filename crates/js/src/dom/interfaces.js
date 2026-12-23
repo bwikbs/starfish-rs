@@ -299,9 +299,9 @@
         'ctrlKey', 'altKey', 'shiftKey', 'metaKey', 'button', 'relatedTarget']);
     },
   }, modifierState));
-  // x / y / pageX / pageY / offsetX / offsetY alias the client coordinates
-  // (the page never scrolls for scripts; see globals `pageXOffset`).
-  for (const [k, from] of [['x', 'clientX'], ['y', 'clientY'], ['pageX', 'clientX'], ['pageY', 'clientY'], ['offsetX', 'clientX'], ['offsetY', 'clientY']]) {
+  // x / y / pageX / pageY alias the client coordinates: those of a click have their
+  // own, and one a script makes is in no window (as Chrome).
+  for (const [k, from] of [['x', 'clientX'], ['y', 'clientY'], ['pageX', 'clientX'], ['pageY', 'clientY']]) {
     defineProperty(MouseEvent.prototype, k, { get() { return this['__sf_' + from]; }, enumerable: true, configurable: true });
   }
   const KeyboardEvent = eventIface('KeyboardEvent', UIEvent, [['key', ''], ['code', ''],

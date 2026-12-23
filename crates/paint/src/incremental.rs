@@ -73,6 +73,7 @@ pub(crate) fn same_pixels_in(
 pub(crate) fn same_info(ia: &PageInfo, ib: &PageInfo) -> Result<(), String> {
     let lists = [
         ("hit", format!("{:?}", ia.hit) == format!("{:?}", ib.hit)),
+        ("svgs", format!("{:?}", ia.svgs) == format!("{:?}", ib.svgs)),
         ("scrollers", format!("{:?}", ia.scrollers) == format!("{:?}", ib.scrollers)),
         ("links", format!("{:?}", ia.links) == format!("{:?}", ib.links)),
         ("anchors", ia.anchors == ib.anchors),

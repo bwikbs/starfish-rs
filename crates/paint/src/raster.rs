@@ -1602,25 +1602,7 @@ fn draw_svg_shape(
         if stroke_width <= 0.0 {
             return;
         }
-        let sk = tiny_skia::Stroke {
-            width: stroke_width,
-            line_cap: match cap {
-                SvgLineCap::Butt => LineCap::Butt,
-                SvgLineCap::Round => LineCap::Round,
-                SvgLineCap::Square => LineCap::Square,
-            },
-            line_join: match join {
-                SvgLineJoin::Miter => LineJoin::Miter,
-                SvgLineJoin::Round => LineJoin::Round,
-                SvgLineJoin::Bevel => LineJoin::Bevel,
-            },
-            miter_limit: style.miter_limit, // E74-M2
-            // E74-M1: dash pattern in user units (scaled by `t` with the path).
-            dash: style
-                .dash
-                .as_ref()
-                .and_then(|d| StrokeDash::new(d.clone(), style.dash_offset)),
-        };
+        let sk = svg_stroke(stroke_width, cap, join, style);
         if style.non_scaling {
             // E74-M3: `vector-effect: non-scaling-stroke` — map the path to
             // canvas space first and stroke it there untransformed, so the
@@ -1642,6 +1624,30 @@ fn draw_svg_shape(
         draw_stroke(pixmap);
     }
     area
+}
+
+pub(crate) fn svg_stroke(
+    width: f32,
+    cap: SvgLineCap,
+    join: SvgLineJoin,
+    style: &SvgStrokeStyle,
+) -> tiny_skia::Stroke {
+    tiny_skia::Stroke {
+        width,
+        line_cap: match cap {
+            SvgLineCap::Butt => LineCap::Butt,
+            SvgLineCap::Round => LineCap::Round,
+            SvgLineCap::Square => LineCap::Square,
+        },
+        line_join: match join {
+            SvgLineJoin::Miter => LineJoin::Miter,
+            SvgLineJoin::Round => LineJoin::Round,
+            SvgLineJoin::Bevel => LineJoin::Bevel,
+        },
+        miter_limit: style.miter_limit, // E74-M2
+        // E74-M1: dash pattern in user units (scaled with the path).
+        dash: style.dash.as_ref().and_then(|d| StrokeDash::new(d.clone(), style.dash_offset)),
+    }
 }
 
 /// Build a `Paint` for an SVG fill/stroke (E9-M3 §4.4): a solid color or a
@@ -1706,7 +1712,7 @@ fn svg_gradient_shader(g: &SvgGradient, bbox: &Rect) -> Option<Shader<'static>> 
 
 /// Build a tiny-skia path for an SVG shape in user coords. `None` for a
 /// degenerate shape (zero-size rect / non-finite coords).
-fn svg_path(geom: &SvgGeom) -> Option<tiny_skia::Path> {
+pub(crate) fn svg_path(geom: &SvgGeom) -> Option<tiny_skia::Path> {
     let mut pb = PathBuilder::new();
     match geom {
         &SvgGeom::Rect { x, y, w, h, rx, ry } => {

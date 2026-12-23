@@ -49,6 +49,9 @@ impl Select {
         let again = self.presses > 0 && self.since <= 0.5 && near;
         self.presses = if again { self.presses % 3 + 1 } else { 1 };
         (self.since, self.at, self.anchor) = (0.0, point, None);
+        if over.is_some_and(|n| doc.keeps_selection(n)) {
+            return false;
+        }
         let Some(at) = at else {
             return doc.select(None);
         };

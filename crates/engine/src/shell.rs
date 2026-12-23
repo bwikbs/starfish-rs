@@ -96,9 +96,20 @@ pub fn link_at(links: &[(Rect, Url)], x: f32, y: f32) -> Option<&Url> {
 /// The innermost element under page-space point (`x`, `y`), if any: `hit` is
 /// in tree order, so the last containing box wins.
 pub fn node_at(hit: &[(Rect, NodeId)], x: f32, y: f32) -> Option<NodeId> {
-    hit.iter()
-        .rfind(|(r, _)| x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height)
-        .map(|&(_, n)| n)
+    hit.iter().rfind(|(r, _)| holds(r, x, y)).map(|&(_, n)| n)
+}
+
+fn holds(r: &Rect, x: f32, y: f32) -> bool {
+    x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height
+}
+
+/// E156-M3: [`node_at`], or the shape of an SVG painted over that.
+fn over<D: Doc>(doc: &D, info: &PageInfo, x: f32, y: f32) -> Option<NodeId> {
+    let below = info.hit.iter().rposition(|(r, _)| holds(r, x, y));
+    let from = below.map_or(0, |i| i + 1);
+    let svgs = info.svgs.iter().rev().take_while(|s| s.0 >= from);
+    let shape = svgs.filter(|s| holds(&s.1, x, y)).find_map(|s| doc.shape_at(s.2, (x, y)));
+    shape.or(below.map(|i| info.hit[i].1))
 }
 
 /// Page-space y of the fragment target: the first anchor named `fragment`,
@@ -428,6 +439,11 @@ pub trait Doc {
         (false, None, false)
     }
 
+    /// E156-M3: the shape of the `<svg>` `svg` at a page-space point, in the last render.
+    fn shape_at(&self, _svg: NodeId, _page: (f32, f32)) -> Option<NodeId> {
+        None
+    }
+
     // --- E101-M2: the document selection ---
     /// The text position nearest a page-space point, in the last render.
     fn position_at(&self, _page: (f32, f32)) -> Option<starfish_paint::Position> {
@@ -436,6 +452,10 @@ pub trait Doc {
     /// E153-M9: the caret's place for a press on `over`, `at` being the text nearest to it.
     fn caret_place(&self, _over: NodeId, at: Option<starfish_paint::Position>) -> Option<starfish_paint::Position> {
         at
+    }
+    /// E156-M4: whether a press on `node` leaves the selection as it is.
+    fn keeps_selection(&self, _node: NodeId) -> bool {
+        false
     }
     /// The document's selection.
     fn selection(&self) -> Option<starfish_paint::DocSelection> {
@@ -830,6 +850,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.rendered_w = 0;
             // The old document's nodes mean nothing in the new one.
             self.info.hit.clear();
+            self.info.svgs.clear();
             self.info.scrollers.clear();
             self.wheel_target = None;
             self.last_over = None;
@@ -952,7 +973,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         }
         // The hit boxes come from the previous render, so hover lags a frame.
         self.state.hover = match (self.drag, mouse) {
-            (None, Some((x, y))) => node_at(&self.info.hit, x, y + self.scroll),
+            (None, Some((x, y))) => over(&self.doc, &self.info, x, y + self.scroll),
             _ => None,
         };
         let mut mutated = std::mem::take(&mut self.dirty); // E105-M1

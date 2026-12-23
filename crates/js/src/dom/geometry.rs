@@ -21,7 +21,7 @@ use starfish_layout::{
     Dimensions, LayoutBox, Line, Place, Rect, Rects,
     TextMeasurer,
 };
-use starfish_style::{Position, StyledTree, Visibility};
+use starfish_style::{ComputedStyle, PointerEvents, Position, StyledTree, Visibility};
 
 use super::{wrap_opt, DomState, NodeHandle};
 
@@ -33,6 +33,36 @@ thread_local! {
 /// (per thread; a later call replaces it).
 pub fn set_text_measurer(m: Rc<dyn TextMeasurer>) {
     MEASURER.with(|c| c.replace(Some(m)));
+}
+
+/// E156-M2: what paint knows of a page that is laid out.
+#[derive(Clone, Copy)]
+pub struct Painting {
+    /// The boxes in the order they are painted in; without those that show their back.
+    pub order: fn(&LayoutBox, &StyledTree, &Document) -> Vec<*const LayoutBox>,
+    /// The shapes at a point of an `<svg>` with this content box, the topmost last.
+    #[allow(clippy::type_complexity)]
+    pub shapes_at:
+        fn(&Document, &StyledTree, &dyn TextMeasurer, NodeId, Rect, (f32, f32)) -> Vec<NodeId>,
+    /// The box around the text of a `<text>`, or an element in one, in its user space.
+    pub text_box: fn(&Document, &StyledTree, &dyn TextMeasurer, NodeId) -> Option<Rect>,
+}
+
+thread_local! {
+    static PAINTING: std::cell::Cell<Option<Painting>> = const { std::cell::Cell::new(None) };
+}
+
+/// E156-M2: as [`set_text_measurer`]. Without it what is later in the document is on top.
+pub fn set_painting(p: Painting) {
+    PAINTING.set(Some(p));
+}
+
+/// E156-M3: the box around the text of an SVG element.
+pub(super) fn svg_text_box(ctx: &mut Context, id: NodeId) -> JsResult<Option<Rect>> {
+    let Some(p) = PAINTING.get() else { return Ok(None) };
+    let measurer = ctx.realm().host_defined().get::<DomState>().map(|s| s.measurer.borrow().clone());
+    let Some(measurer) = measurer else { return Ok(None) };
+    with_tree(ctx, |root, styled| (p.text_box)(root.doc, styled, &*measurer, id))
 }
 
 pub(super) fn text_measurer() -> Rc<dyn TextMeasurer> {
@@ -401,18 +431,41 @@ pub(crate) fn client_box(ctx: &mut Context, id: NodeId, which: &str) -> JsResult
 
 /// The elements with a box at the point `at` of the window, the last painted
 /// first; the root element is everywhere.
-// shortcut: painted in tree order — no `z-index`, rounded corners
-// or `pointer-events: none`; take them from the display list when a page
-// misses its target.
+// shortcut: rounded corners are not cut off; do that when a page misses its target.
 pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<NodeId>> {
-    let shared = super::doc_state_shared(ctx)?;
-    let window = |s: &DomState| (s.viewport.get(), s.view.scroll.get());
-    let Some((vp, scroll)) = ctx.realm().host_defined().get::<DomState>().map(window) else {
-        return Ok(Vec::new());
-    };
-    if at.0 < 0.0 || at.1 < 0.0 || at.0 >= vp.width || at.1 >= vp.height {
+    let vp = ctx.realm().host_defined().get::<DomState>().map(|s| s.viewport.get());
+    if vp.is_none_or(|vp| at.0 < 0.0 || at.1 < 0.0 || at.0 >= vp.width || at.1 >= vp.height) {
         return Ok(Vec::new());
     }
+    Ok(hits(ctx, at, None)?.0)
+}
+
+/// E156-M1: the point `at` of the window from the padding edge of `id`, in the space
+/// of that; for an inline element, from the block it is in (as Chrome).
+pub(crate) fn offset_in(ctx: &mut Context, id: NodeId, at: (f32, f32)) -> JsResult<Option<(f32, f32)>> {
+    let shared = super::doc_state_shared(ctx)?;
+    let block = with_tree(ctx, |_, styled| {
+        let doc = shared.borrow();
+        let inline = |n: &NodeId| styled.get(*n).is_some_and(|s| s.display == starfish_style::Display::Inline);
+        let replaced = |n: &NodeId| matches!(doc.tag_name(*n), Some("img" | "svg" | "canvas" | "video" | "iframe" | "input" | "select" | "textarea" | "button"));
+        std::iter::successors(Some(id), |&n| doc.parent(n)).find(|n| !inline(n) || replaced(n))
+    })?;
+    Ok(hits(ctx, at, block.map(|b| (b, b == id)))?.1)
+}
+
+/// The elements at a point of the window, and where that is in the box of `target` (from
+/// its padding edge?).
+#[allow(clippy::type_complexity)]
+fn hits(
+    ctx: &mut Context,
+    at: (f32, f32),
+    target: Option<(NodeId, bool)>,
+) -> JsResult<(Vec<NodeId>, Option<(f32, f32)>)> {
+    let shared = super::doc_state_shared(ctx)?;
+    let window = |s: &DomState| (s.view.scroll.get(), s.measurer.borrow().clone());
+    let Some((scroll, measurer)) = ctx.realm().host_defined().get::<DomState>().map(window) else {
+        return Ok(Default::default());
+    };
     /// The point in the boxes there, how near it is, and where they are (E148-M3).
     #[derive(Clone, Copy)]
     struct Hit {
@@ -424,14 +477,22 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
         /// Their parent shows its back, which it hides.
         hidden: bool,
     }
+    struct Page<'a> {
+        at: (f32, f32),
+        rects: Rects<'a>,
+        target: Option<(NodeId, bool)>,
+        in_target: Option<(f32, f32)>,
+    }
     fn walk(
         b: &LayoutBox,
         at: [Hit; 3], // for boxes in the flow, absolute and fixed ones (E108-M8)
-        page: (f32, f32),
-        doc: &Document,
-        styled: &StyledTree,
-        out: &mut Vec<(NodeId, f64)>,
+        page: &mut Page,
+        out: &mut Vec<(NodeId, f64, *const LayoutBox)>,
     ) {
+        if page.in_target.is_some() {
+            return;
+        }
+        let (doc, styled) = (page.rects.doc, page.rects.styled);
         let own = match b.own_style(styled).map(|s| s.position) {
             Some(Position::Absolute) => at[1],
             Some(Position::Fixed) => at[2],
@@ -449,7 +510,7 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
         let mut hit = own;
         if transform_of(b, styled).is_some() || own.place.space.is_some() {
             hit.place = own.place.of(b, styled, Some(doc));
-            let there = hit.place.back(page);
+            let there = hit.place.back(page.at);
             let there = there.filter(|_| !own.at.0.is_nan() && !hit.place.hides(b, styled));
             // Nothing in it is there, but what turns in one space with it; if it is
             // cut away, that neither.
@@ -466,16 +527,39 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
         let inside = |r: Rect| at.0 >= r.x && at.0 < r.x + r.width && at.1 >= r.y && at.1 < r.y + r.height;
         let id = b.style.node();
         let element = matches!(b.style, BoxStyleRef::Node(_)) && doc.tag_name(id).is_some();
-        let seen = b.style(styled).is_some_and(|s| s.visibility == Visibility::Visible);
-        if element && seen && (node || !own.hidden) && inside(b.dimensions().border_box()) {
-            out.push((id, hit.near));
+        if let Some((_, padding)) = page.target.filter(|t| t.0 == id && element && node && page.in_target.is_none()) {
+            let from = if padding { b.dimensions().padding_box() } else { b.dimensions().border_box() };
+            page.in_target = Some((at.0 - from.x, at.1 - from.y));
+        }
+        let taken = |n: NodeId| {
+            let takes = |s: &ComputedStyle| {
+                s.visibility == Visibility::Visible && s.pointer_events != PointerEvents::None
+            };
+            styled.get(n).is_some_and(takes) && !b.ellipsis_hidden && !doc.is_inert(n)
+        };
+        if element && taken(id) && (node || !own.hidden) && inside(b.dimensions().border_box()) {
+            out.push((id, hit.near, b));
+        }
+        // E156-M3: the shapes in it, also out of it.
+        if let Some(p) = PAINTING.get().filter(|_| b.kind() == BoxKind::Svg && at.0.is_finite() && !doc.is_inert(id)) {
+            let content = b.dimensions().content;
+            if inside(content) || b.overflow(styled).visible() {
+                let shapes = (p.shapes_at)(doc, styled, page.rects.measurer, id, content, at);
+                out.extend(shapes.into_iter().map(|n| (n, hit.near, b as *const _)));
+            }
+        }
+        // E156-M2: the space between the parts of an inline element.
+        let line = b.dimensions().border_box();
+        if b.kind() == BoxKind::LineBox && (at.1 - line.y).abs() < 2.0 * line.height && !own.hidden {
+            let there = page.rects.inlines(b).into_iter().filter(|(n, r)| inside(*r) && taken(*n));
+            out.extend(there.map(|(n, _)| (n, hit.near, b as *const _)));
         }
         let mut by = (0.0, 0.0);
         if !b.overflow(styled).visible() && b.kind() != BoxKind::LineBox {
             by = doc.scroll_offset(id);
             let (x, y) = by;
             // Nothing in it is out there, but what is not held by it.
-            let cut = !inside(b.clip_edge(styled)); // E142-M1
+            let cut = page.target.is_none() && !inside(b.clip_edge(styled)); // E142-M1
             hit.at = if cut { (f32::NAN, f32::NAN) } else { (at.0 + x, at.1 + y) };
         }
         let places = hit.place.within(outer.map(|h| h.place), b, styled, by);
@@ -487,7 +571,7 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
             *h = if holds { hit } else { Hit { shared: h.shared && !node, ..*h } };
         }
         outer.iter_mut().zip(places).for_each(|(h, p)| h.place = p);
-        b.children().iter().for_each(|c| walk(c, outer, page, doc, styled, out));
+        b.children().iter().for_each(|c| walk(c, outer, page, out));
         // E148-M3: the nearest is the last one in what is one space.
         if shares && !own.shared {
             out[from..].sort_by_key(|h| (h.1 * 100.0).round() as i64);
@@ -495,16 +579,29 @@ pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<Nod
         }
     }
     let at = (at.0 + scroll.0, at.1 + scroll.1);
-    let mut out = with_tree(ctx, |root, styled| {
-        let mut out = vec![(root.style.node(), 0.0)];
+    let (mut out, in_target) = with_tree(ctx, |root, styled| {
+        let mut out = vec![(root.style.node(), 0.0, std::ptr::from_ref(root.root))];
         let hit = Hit { at, near: 0.0, place: Place::default(), shared: false, hidden: false };
-        walk(root, [hit; 3], at, &shared.borrow(), styled, &mut out);
-        out.into_iter().map(|p| p.0).collect::<Vec<_>>()
+        let doc = shared.borrow();
+        let area = Dimensions::border_box;
+        let rects = Rects { doc: &doc, styled, measurer: &*measurer, area, seen: false };
+        let mut page = Page { at, rects, target, in_target: None };
+        walk(root, [hit; 3], &mut page, &mut out);
+        // What is in another thing is painted after it, but with a negative `z-index`: only
+        // for the rest is the order asked for, which goes over the whole page.
+        let within = |of: NodeId, n: NodeId| std::iter::successors(Some(n), |&n| doc.parent(n)).any(|n| n == of);
+        let below = |n: NodeId| styled.get(n).is_some_and(|s| s.z_index.is_some_and(|z| z < 0));
+        let nested = out.windows(2).all(|h| within(h[0].0, h[1].0) && !below(h[1].0));
+        if let Some(p) = PAINTING.get().filter(|_| target.is_none() && !nested) {
+            let order: HashMap<_, _> = (p.order)(root, styled, &doc).into_iter().zip(0..).collect();
+            out.sort_by_key(|h| order.get(&h.2).copied().unwrap_or(0));
+        }
+        (out.into_iter().map(|p| p.0).collect::<Vec<_>>(), page.in_target)
     })?;
     out.reverse();
     let mut seen = std::collections::HashSet::new();
     out.retain(|n| seen.insert(*n));
-    Ok(out)
+    Ok((out, in_target))
 }
 
 /// `offsetLeft` / `offsetTop`: the border box from the padding edge of the

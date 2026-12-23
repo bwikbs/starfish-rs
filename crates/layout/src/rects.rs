@@ -272,6 +272,42 @@ impl Rects<'_> {
         out
     }
 
+    /// E156-M2: the inline elements on `line` with more in them than a run of text,
+    /// outermost first, and where: they are hit between what is in them, too. Not
+    /// those with a box of their own there.
+    pub fn inlines(&self, line: &LayoutBox) -> Vec<(NodeId, Rect)> {
+        let mut parts: Vec<(NodeId, u32)> = Vec::new();
+        let mut boxed = Vec::new();
+        let mut stack: Vec<&LayoutBox> = line.children.iter().collect();
+        while let Some(b) = stack.pop() {
+            if b.kind == BoxKind::InlineBox {
+                boxed.push(b.style.node());
+                stack.extend(&b.children);
+                continue;
+            }
+            let text = b.kind == BoxKind::TextRun;
+            let up = std::iter::successors(Some(b.style.node()), |&n| self.doc.parent(n));
+            let inline = |n: &NodeId| {
+                *n != line.style.node() && self.styled.get(*n).is_some_and(|s| s.display == Display::Inline)
+            };
+            for n in up.skip(!text as usize).take_while(inline) {
+                let more = if text { 1 } else { 2 };
+                match parts.iter_mut().find(|p| p.0 == n) {
+                    Some(p) => p.1 += more,
+                    None => parts.push((n, more)),
+                }
+            }
+        }
+        let ids: HashSet<NodeId> =
+            parts.into_iter().filter(|p| p.1 > 1 && !boxed.contains(&p.0)).map(|p| p.0).collect();
+        if ids.is_empty() {
+            return Vec::new();
+        }
+        let mut out = self.on_line(line, &ids);
+        out.sort_by_key(|(n, _)| std::iter::successors(Some(*n), |&n| self.doc.parent(n)).count());
+        out
+    }
+
     /// Whether `b` is of the element `id` or something in it.
     fn is_in(&self, b: &LayoutBox, id: NodeId) -> bool {
         std::iter::successors(Some(b.style.node()), |&n| self.doc.parent(n)).any(|n| n == id)

@@ -83,16 +83,7 @@ pub(crate) fn frags(root: &LayoutBox, styled: &StyledTree, doc: &Document) -> Ve
     let mut styles: HashMap<(NodeId, bool), Option<Rc<ComputedStyle>>> = HashMap::new();
     // `user-select: none` on the nearest ancestor that sets it (index 2 of
     // `USER_SELECT_KEYWORDS`; 0 is `auto`).
-    let selectable = |elem: NodeId| {
-        // E108-M6: editable text is always selectable (used value `contain`).
-        if starfish_dom::editing::editing_host(doc, elem).is_some() {
-            return true;
-        }
-        let set = std::iter::successors(Some(elem), |&n| doc.parent(n))
-            .filter_map(|n| styled.get(n))
-            .find(|s| s.user_select != 0);
-        set.is_none_or(|s| s.user_select != 2)
-    };
+    let selectable = |elem: NodeId| selectable(styled, doc, elem);
     order::each(root, styled, doc, &mut |b, sp| {
         // E115-M5: text on a first line is the element's text in its
         // first-line style.
@@ -363,6 +354,10 @@ pub(crate) struct Geometry {
 }
 
 impl Geometry {
+    pub(crate) fn root(&self) -> &LayoutBox {
+        &self.root
+    }
+
     /// E103-M1: the layout, for the next frame to start from.
     pub(crate) fn into_root(self) -> LayoutBox {
         self.root
@@ -374,6 +369,18 @@ impl Geometry {
         let frag = |f: &Frag| std::mem::size_of::<Frag>() + f.bounds.capacity() * 4 + f.text.capacity();
         (&self.root, self.frags.as_ref().map_or(0, |v| v.iter().map(frag).sum()))
     }
+}
+
+/// Whether the text of `elem` can be selected.
+pub(crate) fn selectable(styled: &StyledTree, doc: &Document, elem: NodeId) -> bool {
+    // E108-M6: editable text is always selectable (used value `contain`).
+    if starfish_dom::editing::editing_host(doc, elem).is_some() {
+        return true;
+    }
+    let set = std::iter::successors(Some(elem), |&n| doc.parent(n))
+        .filter_map(|n| styled.get(n))
+        .find(|s| s.user_select != 0);
+    set.is_none_or(|s| s.user_select != 2)
 }
 
 /// `f` over the text fragments of the page's last render. They are built on

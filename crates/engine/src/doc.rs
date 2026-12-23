@@ -124,6 +124,9 @@ impl Doc for PageDoc {
     fn set_interaction(&mut self, i: Interaction) -> bool {
         self.page.set_interaction(i)
     }
+    fn shape_at(&self, svg: NodeId, page: (f32, f32)) -> Option<NodeId> {
+        self.page.shape_at(svg, page)
+    }
     fn focusable_ancestor(&self, node: NodeId) -> Option<NodeId> {
         self.page.focusable_ancestor(node)
     }
@@ -263,6 +266,9 @@ impl Doc for PageDoc {
     // E101-M2: the document selection.
     fn position_at(&self, page: (f32, f32)) -> Option<starfish_paint::Position> {
         self.page.position_at(page)
+    }
+    fn keeps_selection(&self, node: NodeId) -> bool {
+        self.page.keeps_selection(node)
     }
     fn selection(&self) -> Option<starfish_paint::DocSelection> {
         self.page.selection()

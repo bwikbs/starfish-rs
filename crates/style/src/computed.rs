@@ -745,14 +745,22 @@ pub enum TextOrientation {
     Sideways,
 }
 
-/// `pointer-events` (E51-M3). Initial `Auto`; INHERITED. Parse-and-store only —
-/// no hit-testing is performed in a static render. `None` means the element is
-/// not a target for pointer events; all other keywords fold to `Auto`. 1 byte.
+/// `pointer-events` (E51-M3). Initial `Auto`; INHERITED. `None`: the element is not
+/// a target for pointer events; those after it are for the shapes of an SVG (E156-M3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PointerEvents {
     // E51-M3
     Auto,
     None,
+    BoundingBox,
+    Visiblepainted,
+    Visiblefill,
+    Visiblestroke,
+    Visible,
+    Painted,
+    Fill,
+    Stroke,
+    All,
 }
 
 /// E107-M5: the `cursor` keywords, in [`ComputedStyle::cursor`] index order.

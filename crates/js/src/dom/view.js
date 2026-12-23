@@ -303,6 +303,13 @@
     elementFromPoint(x, y) { return elementsAt(arguments)[0] || null; },
     elementsFromPoint(x, y) { return elementsAt(arguments); },
   });
+  // E156-M1: from the padding edge of the target; of a shape, from that of its SVG.
+  ['offsetX', 'offsetY'].forEach((k, i) => getter(g.MouseEvent.prototype, k, function () {
+    let t = this.target;
+    while (t instanceof g.SVGElement && t.ownerSVGElement) t = t.ownerSVGElement;
+    const at = t instanceof g.Element && native.pointIn(t, this.clientX, this.clientY);
+    return at ? at[i] : [this.pageX, this.pageY][i];
+  }));
   // `write.rs`.
   methods(Document.prototype, {
     open(...a) { return native.open.apply(this, a); },

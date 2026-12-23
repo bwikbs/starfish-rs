@@ -2577,3 +2577,104 @@ fn fragments_tell_the_page() {
     assert_eq!(sorted(&got), sorted(want), "{got}");
     assert_eq!(shell.history.len(), 3);
 }
+
+/// E156: where the pointer is, and what is there.
+#[cfg(all(test, feature = "js"))]
+mod e156_tests {
+    use super::*;
+
+    const STYLE: &str = "<style>body { margin: 0; font: 16px/20px sans-serif } p, div { margin: 0 }</style>";
+
+    fn page(body: &str) -> TestShell {
+        logging(&format!("{STYLE}{body}"))
+    }
+
+    /// What a page logs of `script`.
+    fn says(body: &str, script: &str) -> String {
+        let mut shell = page(&format!(
+            "{body}<script>const at = (x, y) => document.elementsFromPoint(x, y).map((e) => e.id).filter(Boolean).join();
+             requestAnimationFrame(() => log({script}))</script>"
+        ));
+        logged(&mut shell).trim_start_matches("- ").to_string()
+    }
+
+    #[test]
+    fn an_offset_is_from_the_padding_edge_of_the_target() {
+        let body = "<div id=a style='margin: 10px; border: 5px solid; width: 100px; height: 50px'><p id=b>x</p></div>\
+            <svg id=s style='position: absolute; left: 200px; top: 20px' width=100 height=100>\
+            <g transform='translate(10 10)'><rect id=r width=50 height=50 /></g></svg>";
+        let script = "((o) => { onmousemove = (e) => o.push(e.offsetX, e.offsetY);\
+            for (const id of ['a', 'b', 'r']) $(id).dispatchEvent(new MouseEvent('mousemove',\
+            { clientX: 220, clientY: 40, bubbles: true })); return o.join() })([])";
+        assert_eq!(says(body, script), "205,25,205,25,20,20");
+    }
+
+    #[test]
+    fn a_point_is_in_what_is_painted_last_there() {
+        let body = "<div id=top style='position: absolute; z-index: 2; width: 50px; height: 50px'></div>\
+            <div id=ghost style='position: absolute; z-index: 3; width: 50px; height: 50px; pointer-events: none'></div>\
+            <div id=low style='position: absolute; z-index: 1; width: 50px; height: 50px'></div>\
+            <div id=inert inert style='position: absolute; z-index: 4; width: 50px; height: 50px'></div>";
+        assert_eq!(says(body, "at(10, 10)"), "top,low");
+    }
+
+    #[test]
+    fn the_gap_in_a_label_is_the_label() {
+        let body = "<label id=l><input id=c type=checkbox style='margin: 0 20px 0 0'>text</label>";
+        let script = "(() => { const c = $('c').getBoundingClientRect(); return at(c.right + 10, c.top + c.height / 2) })()";
+        assert_eq!(says(body, script), "l");
+    }
+
+    #[test]
+    fn a_shape_is_where_it_is_painted() {
+        let body = "<svg id=s width=200 height=100 viewBox='0 0 100 50' style='position: absolute; left: 10px; top: 10px'>\
+            <circle id=c cx=25 cy=25 r=20 /><path id=p d='M60 5h30v30' fill=none stroke=red stroke-width=4 />\
+            <rect id=n x=60 y=20 width=10 height=10 pointer-events=none /></svg>";
+        let script = "[at(60, 60), at(22, 22), at(150, 20), at(150, 40), at(140, 60),\
+            (({ x, y, width, height }) => [x, y, width, height])($('c').getBoundingClientRect())].join('|')";
+        assert_eq!(says(body, script), "c,s|s|p,s|s|s|20,20,80,80");
+    }
+
+    #[test]
+    fn text_in_an_svg_has_a_length() {
+        let body = "<svg id=s width=200 height=100><text id=t x=10 y=40>text</text></svg>";
+        let script = "((n, b) => [n > 5, n === b.width, b.x, $('t').getNumberOfChars(), at(12, 38)])\
+            ($('t').getComputedTextLength(), $('t').getBBox()).join()";
+        assert_eq!(says(body, script), "true,true,10,4,t,s");
+    }
+
+    #[test]
+    fn preserved_spaces_have_rectangles() {
+        let body = "<p id=p style='white-space: pre; tab-size: 4'>ab  \n   \n\tc</p>";
+        let script = "((r, t) => [[2, 4], [5, 8], [9, 10], [6, 6]].map(([a, b]) => { r.setStart(t, a); r.setEnd(t, b);\
+            const q = [...r.getClientRects()]; return q.length + ':' + (q[0].width > 0) + ':' + Math.floor(q[0].top / 20) }))\
+            (document.createRange(), $('p').firstChild).join()";
+        assert_eq!(says(body, script), "1:true:0,1:true:1,1:true:2,1:false:1");
+    }
+
+    #[test]
+    fn a_press_on_a_control_keeps_the_selection() {
+        let mut shell = page(
+            "<p id=h>hello</p><style>.k { position: absolute; left: 0; width: 50px; height: 20px; margin: 0 }</style>\
+             <button class=k style='top: 40px'>b</button><img class=k style='top: 60px'>\
+             <input type=range class=k style='top: 80px'><div class=k style='top: 100px; user-select: none'>n</div>\
+             <div class=k style='top: 120px'>text</div>",
+        );
+        let hello = shell.doc.page.fragment_target("h").and_then(|p| shell.doc.page.document().first_child(p)).unwrap();
+        for y in [50.0, 70.0, 90.0, 110.0, 130.0] {
+            let [anchor, focus] = [0, 5].map(|offset| starfish_paint::Position { node: hello, offset });
+            shell.doc.page.select(Some(starfish_paint::DocSelection { anchor, focus }));
+            click(&mut shell, (10.0, y));
+            let kept = shell.doc.page.selected_text();
+            assert_eq!(kept, if y < 120.0 { "hello" } else { "" }, "{y}");
+        }
+    }
+
+    #[test]
+    fn a_pressed_summary_has_the_focus() {
+        let mut shell = page("<details><summary id=s>s</summary><p>t</p></details>");
+        let at = center(&shell, "s");
+        click(&mut shell, at);
+        assert_eq!(shell.state.focus, shell.doc.page.fragment_target("s"));
+    }
+}
