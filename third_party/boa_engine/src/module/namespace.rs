@@ -81,7 +81,6 @@ impl ModuleNamespace {
         for name in &exports {
             if let Ok(binding) = module.resolve_export(
                 name,
-                &mut rustc_hash::FxHashSet::default(),
                 context.interner(),
             ) {
                 resolved_bindings.insert(name.clone(), binding);
@@ -326,7 +325,6 @@ fn module_namespace_exotic_try_get(
         fallback = module
             .resolve_export(
                 &export_name,
-                &mut rustc_hash::FxHashSet::default(),
                 context.interner(),
             )
             .expect("6. Assert: binding is a ResolvedBinding Record.");
@@ -414,7 +412,6 @@ fn module_namespace_exotic_get(
         fallback = module
             .resolve_export(
                 &export_name,
-                &mut rustc_hash::FxHashSet::default(),
                 context.interner(),
             )
             .expect("6. Assert: binding is a ResolvedBinding Record.");

@@ -120,12 +120,14 @@ fn id_arg(args: &[JsValue], ctx: &mut Context) -> JsResult<u32> {
     Ok(v.to_number(ctx)? as u32)
 }
 
-/// `spawn(url, name, type)`: resolve and check the URL, start the thread,
+/// `spawn(url, name, type, credentials)`: resolve and check the URL, start the thread,
 /// register its task source; the worker's id.
 fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let input = str_arg(args, 0, ctx)?;
     let name = str_arg(args, 1, ctx)?;
     let module = str_arg(args, 2, ctx)? == "module";
+    let credentials = str_arg(args, 3, ctx)?;
+    let module = module.then(|| starfish_net::fetch::Credentials::of(&credentials)); // E147-M5
     let base = match ctx.realm().host_defined().get::<DomState>() {
         Some(state) => state.document_base(),
         None => return Err(type_err("no document")),

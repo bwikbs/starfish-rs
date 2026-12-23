@@ -49,7 +49,9 @@
       return true;
     },
     supports(t) {
-      const known = { rel: ['stylesheet', 'icon', 'noopener', 'noreferrer', 'opener'] }[this[ATTR]];
+      const known = {
+        rel: ['stylesheet', 'icon', 'modulepreload', 'noopener', 'noreferrer', 'opener'],
+      }[this[ATTR]];
       if (!known || this[ATTR] === 'class') throw new TypeError('This DOMTokenList has no supported tokens.');
       return known.includes(String(t).toLowerCase());
     },
@@ -225,6 +227,17 @@
   // `async` is on for a script made by `createElement` until it is set.
   // shortcut: such a script answers `false`; it loads the same either way.
   accessor(g.HTMLScriptElement.prototype, 'async', ...kinds.bool('async'));
+  // E147-M3
+  define(g.HTMLScriptElement, 'supports', {
+    value: function supports(type) {
+      if (!arguments.length) {
+        throw new TypeError("Failed to execute 'supports' on 'HTMLScriptElement': 1 argument "
+          + 'required, but only 0 present.');
+      }
+      return ['classic', 'module', 'importmap'].includes(String(type));
+    },
+    writable: true, enumerable: true, configurable: true,
+  });
   // From the page's corner, without transforms.
   const fromPage = (el, side) => {
     let v = el['offset' + side];
@@ -1473,11 +1486,28 @@
 
   // --- Iteration of the Rust-side pair lists ---
   const Params = g.URLSearchParams.prototype;
-  const pairs = (p) => { const out = []; p.forEach((v, k) => out.push([k, v])); return out; };
+  // E147-M7: an iterator goes over the pairs as they are when it comes to them.
+  const Pairs = Object.setPrototypeOf({
+    next() {
+      const pair = this[PAIRS] && native.param(this[PAIRS], this[AT]++);
+      if (!pair) return this[PAIRS] = null, { value: undefined, done: true };
+      return { value: this[PICK] === undefined ? pair : pair[this[PICK]], done: false };
+    },
+  }, Object.getPrototypeOf(Object.getPrototypeOf([].values())));
+  define(Pairs, Symbol.toStringTag, { value: 'URLSearchParams Iterator', configurable: true });
+  const PAIRS = Symbol('pairs'), AT = Symbol('at'), PICK = Symbol('pick');
+  const over = (params, pick) => {
+    native.param(params, 0); // throws for anything else
+    return Object.create(Pairs, {
+      [PAIRS]: { value: params, writable: true },
+      [AT]: { value: 0, writable: true },
+      [PICK]: { value: pick },
+    });
+  };
   methods(Params, {
-    entries() { return pairs(this).values(); },
-    keys() { return pairs(this).map((p) => p[0]).values(); },
-    values() { return pairs(this).map((p) => p[1]).values(); },
+    entries() { return over(this); },
+    keys() { return over(this, 0); },
+    values() { return over(this, 1); },
   });
   define(Params, Symbol.iterator, { value: Params.entries, writable: true, configurable: true });
 })

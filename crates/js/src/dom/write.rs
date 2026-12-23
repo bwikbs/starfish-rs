@@ -55,6 +55,11 @@ pub(crate) fn set_loading(ctx: &Context, on: bool) {
     with(ctx, |w| w.loading.set(on));
 }
 
+/// E147-M7: do they run?
+pub(crate) fn loading(ctx: &Context) -> bool {
+    with(ctx, |w| w.loading.get()) == Some(true)
+}
+
 /// Did the script that just ran write? It writes no more.
 pub(crate) fn wrote(ctx: &Context) -> bool {
     with(ctx, |w| !w.inline.take().is_empty()).unwrap_or(false)

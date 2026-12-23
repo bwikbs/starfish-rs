@@ -8,7 +8,7 @@
 //! `'none'`, scheme sources (`https:`, `data:`, `blob:`), host sources
 //! (`[scheme://]host[:port][/path]`, `*.` wildcards, `:*`), `'unsafe-inline'`,
 //! `'unsafe-eval'`, `'nonce-…'`, `'sha256-…'` / `'sha384-…'` / `'sha512-…'`.
-// shortcut: no `script-src-elem` / `-attr`, `'strict-dynamic'`,
+// shortcut: no `script-src-elem` / `-attr`,
 // `'unsafe-hashes'` or `'report-sample'` (they are ignored); add them when a page
 // or list needs them.
 
@@ -73,6 +73,26 @@ impl Csp {
         })
     }
 
+    /// E147-M2: may a script of `url` be loaded, or what a module script imports from
+    /// there? As `allows_url`, but with `'strict-dynamic'` (CSP3 §8.2) only the nonce,
+    /// or that no parser made the script that asks (`parser`), counts.
+    pub fn allows_script(
+        &self,
+        directive: &str,
+        (url, redirected): (&Url, bool),
+        nonce: Option<&str>,
+        parser: bool,
+    ) -> bool {
+        let scripts = matches!(directive, "script-src" | "worker-src");
+        self.policies.iter().all(|p| match p.list(directive) {
+            None => true,
+            Some(list) if scripts && is_strict(list) => !parser || has_nonce(list, nonce),
+            Some(list) => {
+                has_nonce(list, nonce) || list.iter().any(|s| self.matches(s, url, redirected))
+            }
+        })
+    }
+
     /// May inline content run (`<script>` / `<style>` text, or with `text`
     /// `None` an `on*` / `style=""` attribute)? CSP3 §6.7.3.3: a matching
     /// nonce or hash, else `'unsafe-inline'` unless a nonce or hash is listed.
@@ -80,7 +100,8 @@ impl Csp {
         self.policies.iter().all(|p| match p.list(directive) {
             None => true,
             Some(list) => {
-                let strict = list.iter().any(|s| is_nonce(s) || hash_of(s).is_some());
+                let strict = is_strict(list) // E147-M7
+                    || list.iter().any(|s| is_nonce(s) || hash_of(s).is_some());
                 (!strict && list.iter().any(|s| keyword(s, "'unsafe-inline'")))
                     || (text.is_some() && has_nonce(list, nonce))
                     || text.is_some_and(|t| list.iter().any(|s| hash_matches(s, t)))
@@ -270,6 +291,10 @@ fn keyword(expr: &str, kw: &str) -> bool {
     expr.eq_ignore_ascii_case(kw)
 }
 
+fn is_strict(list: &[String]) -> bool {
+    list.iter().any(|s| keyword(s, "'strict-dynamic'"))
+}
+
 fn is_nonce(expr: &str) -> bool {
     expr.len() > 8 && expr[..7].eq_ignore_ascii_case("'nonce-") && expr.ends_with('\'')
 }
@@ -428,6 +453,32 @@ mod e102_tests {
         let other = u("http://elsewhere.test/x.js");
         assert!(c.allows_url("script-src", &other, Some("abc")));
         assert!(!c.allows_url("script-src", &other, None));
+    }
+
+    /// E147-M2
+    #[test]
+    fn strict_dynamic_trusts_what_trusted_scripts_load() {
+        let far = u("http://elsewhere.test/x.js");
+        let c = csp(&["script-src 'strict-dynamic' 'nonce-n' 'self' https:"]);
+        let own = u("http://a.test:8000/x.js");
+        assert!(!c.allows_script("script-src", (&own, false), None, true)); // no host, no scheme
+        assert!(c.allows_script("script-src", (&far, false), Some("n"), true));
+        assert!(c.allows_script("script-src", (&far, false), None, false));
+        let c = csp(&["script-src 'self'", "script-src 'strict-dynamic'"]);
+        assert!(!c.allows_script("script-src", (&far, false), None, false)); // each policy has a say
+        assert!(c.allows_script("script-src", (&own, false), None, false));
+        assert!(csp(&["img-src 'none'"]).allows_script("script-src", (&far, false), None, true));
+    }
+
+    /// E147-M2
+    #[test]
+    fn integrity_is_the_strongest_digest() {
+        let sha256 = "sha256-DA60MzBixCYjqVk0k/qdi/IBsFekns6En1L2q5wvNCs=";
+        let bytes = b"console.log('b');";
+        assert!(integrity_matches(sha256, bytes) && !integrity_matches(sha256, b"x"));
+        assert!(integrity_matches(&format!("sha256-AAAA {sha256}?opt"), bytes));
+        assert!(!integrity_matches(&format!("{sha256} sha512-AAAA"), bytes));
+        assert!(integrity_matches("", b"x") && integrity_matches("md5-x sha256", b"x"));
     }
 
     #[test]

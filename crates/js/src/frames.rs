@@ -969,15 +969,25 @@ pub(crate) fn eval(ctx: &mut Context, code: &str) -> JsResult<JsValue> {
 pub(crate) fn eval_from(ctx: &mut Context, code: &str, url: Option<Url>) -> JsResult<JsValue> {
     let clean = match ctx.realm().host_defined().get::<FrameState>() {
         Some(fs) => {
-            *fs.code.borrow_mut() = Some((code.to_string(), url));
+            *fs.code.borrow_mut() = Some((code.to_string(), url.clone()));
             fs.clean.borrow().clone()
         }
         None => None,
     };
     match clean {
         Some((clean, run)) => clean.call(&JsValue::undefined(), &[run.into()], ctx),
-        None => ctx.eval(Source::from_bytes(code.as_bytes())), // a worker
+        None => run_source(ctx, code, url), // a worker
     }
+}
+
+/// E147-M3: with what it keeps for its `import()`s; `url`: what its errors name.
+fn run_source(ctx: &mut Context, code: &str, url: Option<Url>) -> JsResult<JsValue> {
+    let origin = host_origin(ctx);
+    dom::module::run_classic(ctx, code, url.as_ref(), origin)
+}
+
+fn host_origin(ctx: &Context) -> Option<dom::module::Origin> {
+    ctx.realm().host_defined().get::<DomState>()?.scripts.origin.take()
 }
 
 /// The native [`eval`] calls through [`CLEAN`]: evaluate the stored script.
@@ -987,11 +997,7 @@ fn run_code(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
         None => None,
     };
     match code {
-        Some((code, None)) => ctx.eval(Source::from_bytes(code.as_bytes())),
-        Some((code, Some(url))) => {
-            let path = std::path::Path::new(url.as_str());
-            ctx.eval(Source::from_bytes(code.as_bytes()).with_path(path))
-        }
+        Some((code, url)) => run_source(ctx, &code, url),
         None => Ok(JsValue::undefined()),
     }
 }

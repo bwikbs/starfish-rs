@@ -55,6 +55,7 @@ pub(crate) mod parser; // E52-M3
 mod editing; // E101-M4
 pub(crate) mod range; // E57-M3
 pub(crate) mod resource; // E108-M1
+pub(crate) mod module; // E147-M2
 pub(crate) mod script; // E95-M6
 pub(crate) mod selection; // E101-M2
 mod select;
@@ -280,6 +281,8 @@ pub(crate) struct DomState {
     /// E95-M6: scripts inserted by scripts. Plain data → ignored by the GC trace.
     #[unsafe_ignore_trace]
     pub scripts: script::ScriptState,
+    /// E147-M2: the module map and what waits for modules.
+    pub modules: module::Modules,
     /// E108-M1: what images and links load.
     #[unsafe_ignore_trace]
     pub resources: resource::Resources,
@@ -612,6 +615,7 @@ pub(crate) fn install(
         after_microtasks: boa_gc::GcRefCell::new(Vec::new()), // E106-M2
         requests: RefCell::new(Vec::new()), // E81-M2
         scripts: script::ScriptState::default(),
+        modules: Default::default(), // E147-M2
         resources: resource::Resources::default(),
         ifaces: boa_gc::GcRefCell::new(HashMap::new()), // E107-M4
         element_ns: RefCell::new(HashMap::new()),

@@ -19,6 +19,21 @@ workspace's `Cargo.toml`. The changes are marked `// starfish:`.
   the same moment (`builtins/symbol/mod.rs`, `get_or_create_symbol`), so the
   realms of a page could differ in theirs. Test: the same file.
 
+- Modules (`module/source.rs`, E147-M1). Linking and evaluation called themselves
+  for each import, so a long chain of modules overflowed the native stack: they
+  keep a list now, and so does what waits for a top-level `await`. A cycle in
+  which one module fails to link panicked; a cycle with `await` counted what it
+  waits for once for all its modules; a throw after an `await` was told to the
+  wrong module; the promise of a module that runs already for another root never
+  settled; each linked module left its registers on the VM stack. An export is
+  found by an index, once for each module, and a chain of `export *` is gone
+  through with a list as well. Tests: the same file.
+
+- For a host that loads the graphs of modules itself: `Module::requests`,
+  `loaded`, `set_loaded`; `Module::parse_with` and `Script::parse_with` take the
+  host's data; `ModuleLoader::import_call` gets each `import()` first
+  (`module/{mod,loader/mod}.rs`, `script.rs`, `vm/opcode/call/mod.rs`).
+
 Speed (E150). The tests are in the same file:
 
 - `+=`, templates and `concat` use `JsString::append` (`../boa_string`).

@@ -47,9 +47,9 @@ use crate::bytecompiler::ToJsString;
 use crate::object::TypedJsFunction;
 use crate::spanned_source_text::SourceText;
 use crate::{
-    Context, HostDefined, JsError, JsNativeError, JsResult, JsString, JsValue, NativeFunction,
+    Context, HostDefined, JsNativeError, JsResult, JsString, JsValue, NativeFunction,
     builtins,
-    builtins::promise::{PromiseCapability, PromiseState},
+    builtins::promise::PromiseCapability,
     environments::DeclarativeEnvironment,
     object::{JsObject, JsPromise},
     realm::Realm,
@@ -214,7 +214,8 @@ impl ModuleKind {
 /// Return value of the [`Module::resolve_export`] operation.
 ///
 /// Indicates how to access a specific export in a module.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Trace, Finalize)]
+#[boa_gc(unsafe_no_drop)] // starfish: kept with the module
 pub(crate) struct ResolvedBinding {
     module: Module,
     binding_name: BindingName,
@@ -224,7 +225,8 @@ pub(crate) struct ResolvedBinding {
 ///
 /// Note that a resolved binding can resolve to a single binding inside a module (`export var a = 1"`)
 /// or to a whole module namespace (`export * as ns from "mod.js"`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Trace, Finalize)]
+#[boa_gc(unsafe_no_drop)]
 pub(crate) enum BindingName {
     /// A local binding.
     Name(JsString),
@@ -236,6 +238,16 @@ impl ResolvedBinding {
     /// Gets the module from which the export resolved.
     pub(crate) const fn module(&self) -> &Module {
         &self.module
+    }
+
+    /// starfish: whether both are the same binding.
+    pub(crate) fn is(&self, other: &Self) -> bool {
+        self.module == other.module
+            && match (&self.binding_name, &other.binding_name) {
+                (BindingName::Name(a), BindingName::Name(b)) => a == b,
+                (BindingName::Namespace, BindingName::Namespace) => true,
+                _ => false,
+            }
     }
 
     /// Consumes `self` and returns the module from which the export resolved.
@@ -274,6 +286,16 @@ impl Module {
         realm: Option<Realm>,
         context: &mut Context,
     ) -> JsResult<Self> {
+        Self::parse_with(src, realm, HostDefined::default(), context)
+    }
+
+    /// starfish: [`Self::parse`] with what the host keeps with the module.
+    pub fn parse_with<R: ReadChar>(
+        src: Source<'_, R>,
+        realm: Option<Realm>,
+        host_defined: HostDefined,
+        context: &mut Context,
+    ) -> JsResult<Self> {
         let path = src.path().map(Path::to_path_buf);
         let realm = realm.unwrap_or_else(|| context.realm().clone());
 
@@ -290,7 +312,7 @@ impl Module {
                 realm,
                 namespace: GcRefCell::default(),
                 kind: ModuleKind::SourceText(Box::new(src)),
-                host_defined: HostDefined::default(),
+                host_defined,
                 path,
             }),
         })
@@ -374,6 +396,29 @@ impl Module {
     #[must_use]
     pub fn host_defined(&self) -> &HostDefined {
         &self.inner.host_defined
+    }
+
+    /// starfish: what the module imports, each once, for a host that loads the
+    /// graph itself. A synthetic module imports nothing.
+    #[must_use]
+    pub fn requests(&self) -> Vec<ModuleRequest> {
+        let src = self.kind().as_source_text();
+        src.map_or_else(Vec::new, |src| src.requests().cloned().collect())
+    }
+
+    /// starfish: the module `request` of this one was loaded as.
+    #[must_use]
+    pub fn loaded(&self, request: &ModuleRequest) -> Option<Module> {
+        let loaded = self.kind().as_source_text()?.loaded_modules().borrow();
+        loaded.get(request).cloned()
+    }
+
+    /// starfish: `request` of this module is `module`, unless it has one already.
+    /// All requests of a graph need one before [`Module::link`].
+    pub fn set_loaded(&self, request: ModuleRequest, module: Module) {
+        if let Some(src) = self.kind().as_source_text() {
+            src.loaded_modules().borrow_mut().entry(request).or_insert(module);
+        }
     }
 
     /// Gets the kind of this `Module`.
@@ -485,15 +530,8 @@ impl Module {
     /// This must only be called if the [`JsPromise`] returned by [`Module::load`] has fulfilled.
     ///
     /// [spec]: https://tc39.es/ecma262/#table-abstract-methods-of-module-records
-    fn get_exported_names(
-        &self,
-        export_star_set: &mut Vec<Module>,
-        interner: &Interner,
-    ) -> FxHashSet<JsString> {
-        match self.kind() {
-            ModuleKind::SourceText(src) => src.get_exported_names(self, export_star_set, interner),
-            ModuleKind::Synthetic(synth) => synth.get_exported_names(),
-        }
+    fn get_exported_names(&self, interner: &Interner) -> FxHashSet<JsString> {
+        source::exported_names(self, interner)
     }
 
     /// Abstract method [`ResolveExport(exportName [, resolveSet])`][spec].
@@ -507,19 +545,12 @@ impl Module {
     /// This must only be called if the [`JsPromise`] returned by [`Module::load`] has fulfilled.
     ///
     /// [spec]: https://tc39.es/ecma262/#table-abstract-methods-of-module-records
-    #[allow(clippy::mutable_key_type)]
     pub(crate) fn resolve_export(
         &self,
         export_name: &JsString,
-        resolve_set: &mut FxHashSet<(Self, JsString)>,
         interner: &Interner,
     ) -> Result<ResolvedBinding, ResolveExportError> {
-        match self.kind() {
-            ModuleKind::SourceText(src) => {
-                src.resolve_export(self, export_name, resolve_set, interner)
-            }
-            ModuleKind::Synthetic(synth) => synth.resolve_export(self, export_name),
-        }
+        source::resolve_export(self, export_name, interner)
     }
 
     /// Abstract method [`Link() `][spec].
@@ -544,27 +575,6 @@ impl Module {
         }
     }
 
-    /// Abstract operation [`InnerModuleLinking ( module, stack, index )`][spec].
-    ///
-    /// [spec]: https://tc39.es/ecma262/#sec-InnerModuleLinking
-    fn inner_link(
-        &self,
-        stack: &mut Vec<Module>,
-        index: usize,
-        context: &mut Context,
-    ) -> JsResult<usize> {
-        match self.kind() {
-            ModuleKind::SourceText(src) => src.inner_link(self, stack, index, context),
-            // If module is not a Cyclic Module Record, then
-            ModuleKind::Synthetic(synth) => {
-                // a. Perform ? module.Link().
-                synth.link(self, context);
-                // b. Return index.
-                Ok(index)
-            }
-        }
-    }
-
     /// Abstract method [`Evaluate()`][spec].
     ///
     /// Evaluates this module, returning a promise for the result of the evaluation of this module
@@ -582,36 +592,6 @@ impl Module {
         match self.kind() {
             ModuleKind::SourceText(src) => src.evaluate(self, context),
             ModuleKind::Synthetic(synth) => synth.evaluate(self, context),
-        }
-    }
-
-    /// Abstract operation [`InnerModuleLinking ( module, stack, index )`][spec].
-    ///
-    /// [spec]: https://tc39.es/ecma262/#sec-InnerModuleLinking
-    fn inner_evaluate(
-        &self,
-        stack: &mut Vec<Module>,
-        index: usize,
-        context: &mut Context,
-    ) -> JsResult<usize> {
-        match self.kind() {
-            ModuleKind::SourceText(src) => src.inner_evaluate(self, stack, index, None, context),
-            // 1. If module is not a Cyclic Module Record, then
-            ModuleKind::Synthetic(synth) => {
-                // a. Let promise be ! module.Evaluate().
-                let promise: JsPromise = synth.evaluate(self, context)?;
-                let state = promise.state();
-                match state {
-                    PromiseState::Pending => {
-                        unreachable!("b. Assert: promise.[[PromiseState]] is not pending.")
-                    }
-                    // d. Return index.
-                    PromiseState::Fulfilled(_) => Ok(index),
-                    // c. If promise.[[PromiseState]] is rejected, then
-                    //    i. Return ThrowCompletion(promise.[[PromiseResult]]).
-                    PromiseState::Rejected(err) => Err(JsError::from_opaque(err)),
-                }
-            }
         }
     }
 
@@ -695,7 +675,7 @@ impl Module {
             .get_or_insert_with(|| {
                 // a. Let exportedNames be module.GetExportedNames().
                 let exported_names =
-                    self.get_exported_names(&mut Vec::default(), context.interner());
+                    self.get_exported_names(context.interner());
 
                 // b. Let unambiguousNames be a new empty List.
                 let unambiguous_names = exported_names
@@ -704,7 +684,7 @@ impl Module {
                     .filter_map(|name| {
                         // i. Let resolution be module.ResolveExport(name).
                         // ii. If resolution is a ResolvedBinding Record, append name to unambiguousNames.
-                        self.resolve_export(&name, &mut HashSet::default(), context.interner())
+                        self.resolve_export(&name, context.interner())
                             .ok()
                             .map(|_| name)
                     })
