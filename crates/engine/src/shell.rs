@@ -365,9 +365,9 @@ pub trait Doc {
     /// E157-M7: the events of the pointer going from `left` to `entered`. Returns whether
     /// the document changed.
     fn pointer_moved(&mut self, left: Option<NodeId>, entered: Option<NodeId>, client: (f32, f32), scroll_y: f32) -> bool;
-    /// E157-M7: the events of the focus going from `old` to that of `now`, which is set.
+    /// E157-M7: the events of the focus going from `old` to `new`, which has it.
     /// Returns as `pointer_moved`.
-    fn focus_moved(&mut self, old: Option<NodeId>, now: Interaction) -> bool;
+    fn focus_moved(&mut self, old: Option<NodeId>, new: Option<NodeId>) -> bool;
     /// E108-M5: whether `node` is in the document.
     fn connected(&self, _node: NodeId) -> bool {
         true
@@ -1529,7 +1529,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             // is acted on a frame later; fire it where the focus moves when
             // the order matters to a page.
             if old != new {
-                restyle |= self.doc.focus_moved(old, self.state);
+                restyle |= self.doc.focus_moved(old, new);
             }
         }
         let mut title = None;

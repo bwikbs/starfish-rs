@@ -2193,21 +2193,37 @@ fn blur(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
 /// afterwards.
 pub(crate) fn move_focus(ctx: &mut Context, shared: &SharedDoc, to: Option<NodeId>) {
     let old = shared.borrow().interaction().focus;
-    if old == to {
-        return;
+    if old != to && change_focus(ctx, shared, to, None) {
+        super::navigation::request(ctx, crate::HostRequest::Focused(to));
     }
+}
+
+/// [`move_focus`] without telling the embedder, who did it when it gives `errors`, for
+/// those of the listeners (E157-M7).
+/// Returns whether `to` has the focus then: a listener that moved it has the last word.
+pub(crate) fn change_focus(
+    ctx: &mut Context,
+    shared: &SharedDoc,
+    to: Option<NodeId>,
+    mut errors: Option<&mut Vec<String>>,
+) -> bool {
+    let by_user = errors.is_some();
+    let old = shared.borrow().interaction().focus;
     let set = |f| {
         let mut doc = shared.borrow_mut();
         let mut i = doc.interaction();
         i.focus = f;
         // A script moves the focus on: it shows as much as it did.
-        i.by_pointer &= old.is_some();
+        i.by_pointer &= old.is_some() || by_user;
         doc.set_interaction(i);
     };
-    let fire = |ctx: &mut Context, n: NodeId, ty: &str| {
+    let mut fire = |ctx: &mut Context, n: NodeId, ty: &str| {
         let related = if to == Some(n) { old } else { to };
         let init = crate::EventInit { related, ..Default::default() };
-        super::event::dispatch_from_host(n, ty, init, ctx);
+        let thrown = super::event::dispatch_from_host(n, ty, init, ctx).1;
+        if let Some(errors) = &mut errors {
+            errors.extend(thrown);
+        }
     };
     set(None);
     if let Some(o) = old {
@@ -2216,16 +2232,16 @@ pub(crate) fn move_focus(ctx: &mut Context, shared: &SharedDoc, to: Option<NodeI
     }
     // E153-M3: a listener that moved the focus has the last word.
     if shared.borrow().interaction().focus.is_some() {
-        return;
+        return false;
     }
     if let Some(n) = to {
         set(Some(n));
-        super::selection::enter_host(ctx, n); // E153-M9
+        if !by_user {
+            super::selection::enter_host(ctx, n); // E153-M9
+        }
         fire(ctx, n, "focus");
         fire(ctx, n, "focusin");
-        if shared.borrow().interaction().focus != to {
-            return;
-        }
+        return shared.borrow().interaction().focus == to;
     }
-    super::navigation::request(ctx, crate::HostRequest::Focused(to));
+    true
 }

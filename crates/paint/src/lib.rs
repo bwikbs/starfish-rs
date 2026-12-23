@@ -1726,27 +1726,22 @@ impl<'a> Page<'a> {
         self.dispatch(|s| s.dispatch_event_with(target, event_type, init))
     }
 
-    /// E157-M7: the focus went from `old` to that of `now`: the events of it. Nothing has
+    /// E157-M7: the focus went from `old` to `new`: the events of it. Nothing has
     /// it at `blur`, and a listener that moves it then has the last word. Returns whether
     /// the document changed.
-    pub fn focus_moved(&mut self, old: Option<NodeId>, now: Interaction) -> bool {
-        let (new, mut changed) = (now.focus, false);
-        if old.is_some() && new.is_some() {
-            changed |= self.set_interaction(Interaction { focus: None, ..now });
+    pub fn focus_moved(&mut self, old: Option<NodeId>, new: Option<NodeId>) -> bool {
+        let framed = |n: Option<NodeId>| n.is_some_and(|n| frames::node_of(self, n).is_some());
+        if !framed(old) && !framed(new) {
+            return self.dispatch(|s| s.move_focus(old, new)).1;
         }
-        for (node, other, types) in [(old, new, ["blur", "focusout"]), (new, old, ["focus", "focusin"])] {
+        // shortcut: the frame's element has the focus at `blur` already; move it in the
+        // realm of the frame when a page asks there.
+        let mut changed = false;
+        for (node, types) in [(old, ["blur", "focusout"]), (new, ["focus", "focusin"])] {
             for ty in types {
-                self.relate(node, other);
                 changed |= node.is_some_and(|n| self.dispatch_event(n, ty).1);
             }
-            if node == old && old.is_some() && new.is_some() {
-                if self.focused().is_some() {
-                    break;
-                }
-                changed |= self.set_interaction(now);
-            }
         }
-        self.relate(None, None);
         changed
     }
 

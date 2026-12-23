@@ -561,6 +561,29 @@ impl ScriptSession {
         }
     }
 
+    /// E157-M7: the user moved the focus from `old` to `new`: the events of it, with
+    /// nothing in focus at `blur`.
+    pub fn move_focus(&mut self, old: Option<NodeId>, new: Option<NodeId>) -> EventOutcome {
+        let count = self.shared.borrow().node_count();
+        let known = |n: Option<NodeId>| n.filter(|n| n.index() < count);
+        let Some(ctx) = self.ctx.as_mut() else {
+            return EventOutcome::default();
+        };
+        let seen = self.shared.borrow().interaction();
+        let before = starfish_dom::Interaction { focus: known(old), ..seen };
+        self.shared.borrow_mut().set_interaction(before);
+        let mut thrown = Vec::new();
+        dom::node::change_focus(ctx, &self.shared, known(new), Some(&mut thrown));
+        let error = |message| ScriptError { message, src: None };
+        let mut errors: Vec<ScriptError> = thrown.into_iter().map(error).collect();
+        run_microtasks(ctx, &mut errors);
+        dom::timer::reset_budget(ctx);
+        frames::reset_budget(ctx);
+        drain_timers(ctx, &mut errors);
+        self.note_frames();
+        EventOutcome { default_prevented: false, console: self.console.take(), errors }
+    }
+
     /// Fire a mouse event with the standard coordinate/button fields.
     // shortcut: no `offsetX`/`offsetY` (needs layout), add when a page reads them.
     #[allow(clippy::too_many_arguments)]

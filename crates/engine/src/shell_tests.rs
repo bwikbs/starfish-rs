@@ -2715,10 +2715,11 @@ mod e156_tests {
 #[cfg(feature = "js")]
 #[test]
 fn moves_of_the_focus_and_the_pointer() {
-    let page = "<div id=o><p id=p><input id=a></p><p id=q><button id=b>b</button></p></div><script>\
+    let page = "<style>div { transition: opacity 1s } div:focus-within { opacity: .5 }</style><div id=o><p id=p><input id=a></p><p id=q><button id=b>b</button></p></div><script>\
         const log = [], n = (x) => x ? x.id || x.nodeName : '-';\
         for (const t of ['blur', 'focus']) addEventListener(t, (e) => log.push([t, n(e.target), n(e.relatedTarget), n(document.activeElement), e.bubbles, e.cancelable].join(' ')), true);\
         for (const x of [o, p, q, a, b]) for (const t of ['mouseenter', 'mouseleave']) x.addEventListener(t, (e) => log.push([t, n(x), n(e.relatedTarget)].join(' ')));\
+        addEventListener('transitionrun', (e) => log.push(e.type));\
         addEventListener('mousedown', (e) => log.push([e.which, e.view === window, e.clientX % 1].join(' ')));\
         addEventListener('keydown', (e) => { if (e.key === 'Escape') document.title = log.splice(0).join(); else b.disabled = true });\
         </script>";
@@ -2733,7 +2734,7 @@ fn moves_of_the_focus_and_the_pointer() {
     };
     let (a, b) = (center(&shell, "a"), center(&shell, "b"));
     click(&mut shell, a);
-    assert_eq!(said(&mut shell, a), "mouseenter o -,mouseenter p -,mouseenter a -,1 true 0,focus a - a false false");
+    assert_eq!(said(&mut shell, a), "mouseenter o -,mouseenter p -,mouseenter a -,1 true 0,focus a - a false false,transitionrun");
     click(&mut shell, b);
     assert_eq!(
         said(&mut shell, b),
