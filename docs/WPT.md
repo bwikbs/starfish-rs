@@ -53,7 +53,9 @@ passed before fails now; 8,224 reftests that passed look the same.
 | `css_cssom-view` | testharness | 35 → 38 / 41 | 285 → 291 |
 | `css_scrolling` | testdriver | 5 → 6 / 89 | 16 → 17 |
 | `html_interactive-elements` | testdriver | 34 → 34 / 49 | 272 → 273 |
+| `pointerevents` | testdriver | 34 → 37 / 229 | 197 → 201 |
 | `selection` | testdriver | 12 → 13 / 26 | 102 → 103 |
+| `uievents` | testdriver | 25 → 27 / 52 | 114 → 116 |
 
 ## Epic 139–155 — every list (2026-12-23, release, `--jobs 6`, three lists at a time)
 
