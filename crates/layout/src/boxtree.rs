@@ -766,7 +766,7 @@ fn build_node(
             // List-item marker: a synthetic Marker box on its first line.
             if is_list_item(styled, id) {
                 if let Some(marker) = make_marker(doc, styled, id, images) {
-                    insert_marker(id, &mut b.children, marker, styled);
+                    insert_marker(id, &mut b.children, marker, styled, doc);
                 }
             }
             Some(b)
@@ -1286,7 +1286,13 @@ pub(crate) fn is_list_item(styled: &StyledTree, id: NodeId) -> bool {
 /// marker before a block has a line of its own.
 // shortcut: a first block that is not a plain block (flex, table, a
 // nested list item) gets no marker; hang it beside that box when pages need it.
-fn insert_marker(li: NodeId, children: &mut Vec<LayoutBox>, marker: LayoutBox, styled: &StyledTree) {
+fn insert_marker(
+    li: NodeId,
+    children: &mut Vec<LayoutBox>,
+    marker: LayoutBox,
+    styled: &StyledTree,
+    doc: &Document,
+) {
     let inside = style_of(styled, &marker).list_style_position == ListStylePosition::Inside;
     let mut children = children;
     loop {
@@ -1294,14 +1300,18 @@ fn insert_marker(li: NodeId, children: &mut Vec<LayoutBox>, marker: LayoutBox, s
             children.insert(0, marker);
             return;
         }
-        let first = children.iter().position(|c| !(rides_line(c, styled) || !inside && blank(c)));
-        let Some(at) = first else { return };
+        // E151-M2: not in a block without a line, unless there are only such.
+        let place = |c: &LayoutBox| !(rides_line(c, styled) || !inside && blank(c));
+        let first = children.iter().position(|c| place(c) && (inside || !no_line(c, styled)));
+        let Some(at) = first.or_else(|| children.iter().position(place)) else { return };
         let first = &children[at];
         let plain_block = match first.kind {
             BoxKind::AnonymousBlock => first.part.is_none(),
             BoxKind::BlockContainer if !inside => {
                 let s = style_of(styled, first);
-                s.display == Display::Block && !s.list_item
+                // E151-M2: (the marker of a `<summary>` is inside, beside this one).
+                let summary = || doc.tag_name(first.style.node()) == Some("summary");
+                s.display == Display::Block && (!s.list_item || summary())
             }
             _ => false,
         };
@@ -1316,6 +1326,13 @@ fn insert_marker(li: NodeId, children: &mut Vec<LayoutBox>, marker: LayoutBox, s
             return;
         }
     }
+}
+
+/// E151-M2: a block with nothing in it that makes a line.
+fn no_line(b: &LayoutBox, styled: &StyledTree) -> bool {
+    let block = b.kind == BoxKind::BlockContainer && !b.replaced_block;
+    let inside = |c: &LayoutBox| blank(c) || no_line(c, styled);
+    block && !is_list_item(styled, b.style.node()) && b.children.iter().all(inside)
 }
 
 /// E108-M7: an anonymous block of nothing but white space and empty inline boxes.
@@ -1412,7 +1429,7 @@ fn is_list(doc: &Document, id: NodeId) -> bool {
 /// every item changes by 1 (HTML §4.4.5: `start` and `reversed` of an `<ol>`,
 /// `value` of an `<li>`; CSS Lists 3 §4.6).
 // shortcut: only the markers know that counter, `content: counter(list-item)` does
-// not; and an item inside another one is not counted.
+// not; and an item inside another one (a `<summary>`) does not count for those after.
 fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
     // E143-M7: its list owner, else its parent.
     let list = std::iter::successors(doc.parent(li), |&n| doc.parent(n)).find(|&n| is_list(doc, n));
@@ -1432,6 +1449,12 @@ fn ordinal_of(doc: &Document, styled: &StyledTree, li: NodeId) -> i32 {
         let set = styled.get(n).and_then(|s| own(&s.counter_increment));
         set.unwrap_or(if reversed { -1 } else { 1 })
     };
+    // E151-M2: inside another item it counts on from that one's number.
+    let around = std::iter::successors(doc.parent(li), |&n| doc.parent(n));
+    let mut around = around.take_while(|&n| n != parent);
+    if let Some(outer) = around.find(|&n| is_list_item(styled, n)) {
+        return ordinal_of(doc, styled, outer).saturating_add(step(li));
+    }
     let value = |n| {
         let attribute = number(n, "value").filter(|_| doc.tag_name(n) == Some("li"));
         styled.get(n).and_then(|s| own(&s.counter_set)).or(attribute)

@@ -8197,6 +8197,41 @@ mod tests {
         }
     }
 
+    /// E151-M2: an item that starts with `<details>` has its number beside the
+    /// triangle; a number of the `<summary>` is that of the item.
+    #[test]
+    fn an_item_that_starts_with_details_has_a_number() {
+        let markers = |css: &str| {
+            let html = "<ol><li><details><summary>a</summary></details>\
+                        <li><details><summary>b</summary></details></ol>";
+            let (doc, t) = build(html, css);
+            let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+            let mut found = Vec::new();
+            root.walk(&mut |b| {
+                if b.kind == BoxKind::Marker {
+                    found.extend(b.text().map(str::to_string));
+                }
+            });
+            found
+        };
+        assert_eq!(markers(""), ["1.", "\u{25B6} ", "2.", "\u{25B6} "]);
+        let numbers = markers("summary{list-style:decimal inside}");
+        assert_eq!(numbers, ["1.", "1.\u{a0}", "2.", "2.\u{a0}"]);
+        // A block without a line before it does not take the marker.
+        let html = "<ul><li><div id=a><i></i><div></div></div><p id=b>x</p>\
+                    <li id=c><div></div></ul>";
+        let css = "p{margin:0;line-height:20px} div{line-height:20px}";
+        assert_eq!(heights(html, css, ["a", "b", "c"]), [0.0, 20.0, 20.0]);
+    }
+
+    /// The heights of the elements `ids`.
+    fn heights<const N: usize>(html: &str, css: &str, ids: [&str; N]) -> [f32; N] {
+        let (doc, t) = build(html, css);
+        let root = layout(&doc, &t, 400.0, &DefaultMeasurer, &NoImages);
+        let of = |id| box_for(&root, find_id(&doc, id)).unwrap().dimensions.border_box();
+        ids.map(|id| of(id).height)
+    }
+
     /// E142-M3: the search for the height of the columns ends also where a step is
     /// less than such a number can show, and columns in columns in columns are not
     /// laid out many times for each level.
