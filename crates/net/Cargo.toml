@@ -8,8 +8,9 @@ rust-version.workspace = true
 
 # E104-M5: feature gates (docs/design/E104-M5.md); `default` is the full build.
 [features]
-default = ["websocket"]
+default = ["websocket", "brotli"]
 websocket = ["dep:tungstenite", "dep:rustls"]
+brotli = ["ureq/brotli"] # E152-M6: `Content-Encoding: br`, with the crate web fonts need
 
 [dependencies]
 url = "2"

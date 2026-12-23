@@ -5,6 +5,7 @@
 //! CSS/image reuse one client. Never panics — every failure is a `LoadError`
 //! value.
 
+use std::io::Read;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -23,6 +24,9 @@ const MAX_REDIRECTS: u32 = 10;
 
 /// Hard cap on response body bytes read into memory (anti-OOM).
 const MAX_BODY_BYTES: usize = 10 * 1024 * 1024; // 10 MiB
+
+/// E152-M6: and how many times that a compressed one may unpack to.
+const MAX_UNPACKED: usize = 16;
 
 /// Default overall connect/read timeout.
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
@@ -388,12 +392,15 @@ impl HttpLoader {
         });
         let headers = headers.collect();
         // Read the body with a hard byte cap (anti-OOM).
-        let body = resp
-            .body_mut()
-            .with_config()
-            .limit(self.max_body_bytes as u64)
-            .read_to_vec()
-            .map_err(|e| map_body_error(e, url))?;
+        let body = resp.body_mut().with_config().limit(self.max_body_bytes as u64).reader();
+        let most = self.max_body_bytes * MAX_UNPACKED;
+        let (mut unpacked, mut body) = (Vec::new(), body.take(most as u64 + 1));
+        let read = body.read_to_end(&mut unpacked).map_err(ureq::Error::from);
+        let body = read.map(|_| unpacked).and_then(|b| match b.len() > most {
+            true => Err(ureq::Error::BodyExceedsLimit(most as u64)),
+            false => Ok(b),
+        });
+        let body = body.map_err(|e| map_body_error(e, url))?;
         // shortcut: the canonical reason phrase, not the one the server sent
         // (ureq drops it); keep the raw line if a page depends on it.
         let status_text = status.canonical_reason().unwrap_or_default().to_string();
@@ -691,6 +698,32 @@ mod tests {
             Err(LoadError::Network(m)) => assert!(m.contains("cap"), "msg: {m}"),
             other => panic!("expected Network over-cap, got {other:?}"),
         }
+    }
+
+    /// E152-M6: `Content-Encoding: br`, asked for, and not to fill the memory with.
+    #[cfg(feature = "brotli")]
+    #[test]
+    fn brotli_is_unpacked_up_to_a_size() {
+        let server = Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap());
+        let base = format!("http://{}", server.server_addr());
+        let srv = server.clone();
+        let handle = thread::spawn(move || {
+            while let Ok(request) = srv.recv() {
+                let accept = request.headers().iter().find(|h| h.field.equiv("Accept-Encoding"));
+                assert!(accept.unwrap().value.as_str().contains("br"));
+                let body: &[u8] = match request.url() {
+                    // "hello hello hello", and a million times "x".
+                    "/a" => b"\x1b\x10\0\xf8\x8d\x94n\xdeDU\x86\x96l o\x01O\x1c`\x1c",
+                    _ => b"[?B\x8f_\x02/\x1e\x0b\x04\xf2s\x1e\0",
+                };
+                let br = tiny_http::Header::from_bytes("Content-Encoding", "br").unwrap();
+                let _ = request.respond(tiny_http::Response::from_data(body).with_header(br));
+            }
+        });
+        let _g = ServerGuard { server, handle: Some(handle) };
+        let load = |path| HttpLoader::with_max_body(1024).fetch(&url(&base, path));
+        assert_eq!(load("/a").unwrap().bytes, b"hello hello hello");
+        assert!(matches!(load("/bomb"), Err(LoadError::Network(m)) if m.contains("cap")));
     }
 
     #[test]
