@@ -25,7 +25,7 @@ use starfish_dom::{Document, Interaction, NodeId};
 use starfish_layout::{BoxKind, BoxStyleRef, LayoutBox, Rect};
 use starfish_net::csp::{sandbox_policies, Asker, Csp};
 use starfish_net::{Resource, ResourceLoader, Url};
-use starfish_style::MediaPrefs;
+use starfish_style::{MediaPrefs, StyledTree};
 use tiny_skia::Pixmap;
 
 use crate::image_store::{DecodedImage, ImageStore};
@@ -120,6 +120,7 @@ pub(crate) fn frame_key(element: NodeId) -> String {
 pub(crate) fn render_children<'a>(
     page: &Page<'a>,
     doc: &Document,
+    styled: &StyledTree,
     boxes: &[(NodeId, Rect)],
     at_seconds: f32,
     images: &mut ImageStore<'_>,
@@ -148,6 +149,11 @@ pub(crate) fn render_children<'a>(
         let child = children.get_mut(&id).expect("inserted above");
         child.resize((rect.width, rect.height));
         child.place = None; // E99-M5: the hit walk says where it is painted
+        // E149-M5: its canvas depends on it.
+        let dark = styled.get(id).is_some_and(|s| s.dark);
+        if child.page.dark.1.replace(dark) != dark {
+            (child.shown, child.pending) = (None, None);
+        }
         if rect.width < 1.0 || rect.height < 1.0 {
             child.shown = None; // nothing to paint
             continue;

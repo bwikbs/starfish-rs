@@ -5,6 +5,7 @@
 //! the SAME shaped run, so measure == paint holds at the glyph level.
 
 use fontdb::ID;
+use starfish_layout::FontQuery;
 
 /// One shaped glyph: a font glyph index plus its placement, in device pixels.
 /// Advances/offsets are already scaled from font design units (upem) to px and
@@ -25,4 +26,13 @@ pub struct ShapedGlyph {
     pub y_offset: f32,
     /// Byte offset of this glyph's cluster into the source `text`.
     pub cluster: usize,
+    /// E149: how large it is drawn, by the font size: a small capital, `size-adjust`.
+    pub scale: f32,
+}
+
+impl ShapedGlyph {
+    /// `q` at the size of this glyph.
+    pub(crate) fn query<'a>(&self, q: &FontQuery<'a>) -> FontQuery<'a> {
+        FontQuery { size: q.size * self.scale, ..*q }
+    }
 }

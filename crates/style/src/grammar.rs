@@ -86,6 +86,7 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
         "transform-origin" => Some(transform_origin(&w)),
         // E116-M3: an outline has no `hidden` style.
         "outline-style" | "outline" => (w.contains(&"hidden")).then_some(false),
+        "font-kerning" => Some(matches!(w.as_slice(), ["auto" | "normal" | "none"])), // E149-M4
         _ => box_property(prop, &w),
     };
     shape
@@ -353,7 +354,7 @@ fn gap(t: &str) -> bool {
 const CSS_WIDE: &[&str] = &["inherit", "initial", "unset", "revert", "revert-layer", "default"];
 
 /// CSS Color Adjust 1 §2.1: `normal | [light | dark | <custom-ident>]+ && only?`.
-fn color_scheme(w: &[&str]) -> bool {
+pub(crate) fn color_scheme(w: &[&str]) -> bool {
     if w == ["normal"] {
         return true;
     }
@@ -468,9 +469,10 @@ fn position(w: &[&str]) -> bool {
     }
 }
 
-/// The `at <position>` of every radial / conic gradient in `value`.
-fn gradient_positions_valid(value: &str) -> bool {
+/// Where the `at <position>` of every radial / conic gradient in `value` is, after the `at`.
+fn gradient_positions(value: &str) -> Vec<std::ops::Range<usize>> {
     let lower = value.to_ascii_lowercase();
+    let mut out = Vec::new();
     for name in ["radial-gradient(", "conic-gradient("] {
         let mut at = 0;
         while let Some(i) = lower[at..].find(name).map(|i| i + at + name.len()) {
@@ -483,20 +485,53 @@ fn gradient_positions_valid(value: &str) -> bool {
                 }
                 (depth == 0).then_some(i + j)
             });
-            let Some(end) = end else { return true };
+            let Some(end) = end else { return out };
             let first = top_commas(&lower[i..end])[0];
-            let words = split_ws_top(first);
-            if let Some(k) = words.iter().position(|&t| t == "at") {
-                if !position(&words[k + 1..]) {
-                    return false;
-                }
+            if let Some(word) = split_ws_top(first).into_iter().find(|t| *t == "at") {
+                // Both are parts of `lower`.
+                let from = word.as_ptr() as usize - lower.as_ptr() as usize + 2;
+                out.push(from..first.as_ptr() as usize - lower.as_ptr() as usize + first.len());
             }
             at = end;
         }
     }
-    true
+    out
 }
 
+fn gradient_positions_valid(value: &str) -> bool {
+    let lower = value.to_ascii_lowercase();
+    gradient_positions(value).into_iter().all(|at| position(&split_ws_top(&lower[at])))
+}
+
+/// E149-M4: a `<position>` with what is across first (CSS Values 4 §8.3.2).
+fn position_order(value: &str) -> String {
+    let w = split_ws_top(value);
+    let is = |t: &str, of: [&str; 2]| of.iter().any(|k| t.eq_ignore_ascii_case(k));
+    let (a, b) = w.split_at(w.len() / 2);
+    let swap = !a.is_empty() && (is(a[0], ["top", "bottom"]) || is(b[0], ["left", "right"]));
+    if swap { [b, a].concat() } else { w }.join(" ")
+}
+
+/// E149-M4: `value`, valid for `prop`, with its `<position>`s as CSSOM writes them.
+pub fn positions_text(prop: &str, value: &str) -> String {
+    if prop == "object-position" {
+        return match split_ws_top(value)[..] {
+            [y] if y_keyword(&y.to_ascii_lowercase()) && !y.eq_ignore_ascii_case("center") => {
+                format!("center {y}")
+            }
+            [x] => format!("{x} center"),
+            _ => position_order(value),
+        };
+    }
+    let mut out = value.to_string();
+    let mut all = gradient_positions(value);
+    all.sort_by_key(|r| std::cmp::Reverse(r.start));
+    for at in all {
+        let text = position_order(&value[at.clone()]);
+        out.replace_range(at, &format!(" {text}"));
+    }
+    out
+}
 
 // --- CSS Box Alignment 3 §4–6 ---
 
@@ -722,6 +757,7 @@ mod tests {
             ("background-image", "url(\"a.png\" cross-origin())"),
             ("background-image", "url(\"a.png\" foo foo)"),
             ("background-image", "url(a.png integrity(\"x\"))"),
+            ("font-kerning", "normal auto"), // E149-M4
         ] {
             assert!(invalid(p, v), "{p}: {v}");
         }
@@ -750,6 +786,23 @@ mod tests {
         ] {
             assert!(!invalid(p, v), "{p}: {v}");
         }
+    }
+
+    /// E149-M4: what is across comes first.
+    #[test]
+    fn positions_are_written_in_one_order() {
+        let of = |v: &str| super::positions_text("object-position", v);
+        assert_eq!(of("bottom 10% right 20%"), "right 20% bottom 10%");
+        assert_eq!(of("center left"), "left center");
+        assert_eq!(of("top"), "center top");
+        assert_eq!(of("10%"), "10% center");
+        assert_eq!(of("calc(1px + 2%) top"), "calc(1px + 2%) top");
+        let of = |v: &str| super::positions_text("background-image", v);
+        assert_eq!(
+            of("radial-gradient(circle at top center, red), conic-gradient(at bottom right, red)"),
+            "radial-gradient(circle at center top, red), conic-gradient(at right bottom, red)"
+        );
+        assert_eq!(of("linear-gradient(red, blue)"), "linear-gradient(red, blue)");
     }
 
     // E139-M6

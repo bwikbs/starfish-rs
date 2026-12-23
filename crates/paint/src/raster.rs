@@ -1351,7 +1351,7 @@ fn draw_glyph_shadow(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) -> Px 
     let mut placed = Vec::new();
     let mut area = PX_EMPTY;
     for g in glyphs.iter() {
-        let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &q);
+        let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &g.query(&q));
         if bmp.width > 0 && bmp.height > 0 {
             let gx = (pen_x + g.x_offset + bmp.left as f32).round() as i32;
             let gy = (baseline - g.y_offset - bmp.top as f32).round() as i32;
@@ -2084,7 +2084,7 @@ fn composite_text_clip_layer(
         let baseline = run.origin.1 + run.ascent;
         let mut pen_x = run.origin.0;
         for g in fonts.shape(&run.text, &q).iter() {
-            let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &q);
+            let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &g.query(&q));
             if bmp.width > 0 && bmp.height > 0 {
                 let gx = (pen_x + g.x_offset + bmp.left as f32).round() as i32;
                 let gy = (baseline - g.y_offset - bmp.top as f32).round() as i32;
@@ -2891,7 +2891,7 @@ fn draw_glyph_run(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb) -> Px {
     let glyphs = fonts.shape(text, &q);
     let mut area = PX_EMPTY;
     for g in glyphs.iter() {
-        let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &q);
+        let bmp = fonts.rasterize_indexed_glyph(g.face, g.glyph_id, &g.query(&q));
         if bmp.width > 0 && bmp.height > 0 {
             let gx = (pen_x + g.x_offset + bmp.left as f32).round() as i32;
             // y_offset is +up; the baseline grows downward, so subtract it.
@@ -3131,7 +3131,7 @@ fn replay_canvas(
 ) -> Px {
     let bw = backing.0.ceil().max(1.0) as u32;
     let bh = backing.1.ceil().max(1.0) as u32;
-    let Some(mut back) = Pixmap::new(bw, bh) else {
+    let Some(mut back) = canvas_pixmap(bw, bh) else {
         return PX_EMPTY;
     };
     replay_canvas_into_backing(&mut back, ops, fonts, images);
@@ -3277,11 +3277,24 @@ fn replay_canvas_into_backing(
                 src_rect,
                 dst,
             } => canvas_draw(back, &mut st, true, |b, st| {
-                draw_canvas_image(b, st, source, *src_rect, *dst, images, fonts)
+                draw_canvas_image(b, st, source, *src_rect, *dst, images)
             }),
             // --- E100-M5 ---
             CanvasOp::PutImageData { x, y, w, h, data } => {
                 put_canvas_pixels(back, *x, *y, *w, *h, data)
+            }
+            CanvasOp::Bitmap(p) => {
+                back.fill(Color::TRANSPARENT);
+                if let Some(p) = pixels_ref(p) {
+                    let paint = PixmapPaint {
+                        blend_mode: tiny_skia::BlendMode::Source,
+                        ..Default::default()
+                    };
+                    match (p.width(), p.height()) == (bw, bh) {
+                        true => back.data_mut().copy_from_slice(p.data()),
+                        false => back.draw_pixmap(0, 0, p, &paint, Transform::identity(), None),
+                    }
+                }
             }
             CanvasOp::SetComposite(m) => st.composite = canvas_blend(m),
             CanvasOp::SetLineDashOffset(o) => st.dash_offset = *o,
@@ -3294,7 +3307,7 @@ fn replay_canvas_into_backing(
             } => st.shadow = (*color, *blur, *offset),
             CanvasOp::SetFilter(css) => st.filter = canvas_filter(css),
             CanvasOp::SetFillStylePattern(p) | CanvasOp::SetStrokeStylePattern(p) => {
-                let src = canvas_pattern(p, fonts, images);
+                let src = canvas_pattern(p, images);
                 if matches!(op, CanvasOp::SetFillStylePattern(_)) {
                     st.fill = src;
                 } else {
@@ -3658,12 +3671,8 @@ fn canvas_filter(css: &str) -> Vec<FilterFn> {
 
 /// E100-M5: materialize a pattern's source into pixels (a broken / missing
 /// image paints nothing, like an empty gradient).
-fn canvas_pattern(
-    p: &starfish_dom::CanvasPattern,
-    fonts: &FontDb,
-    images: &ImageStore,
-) -> CanvasPaintSrc {
-    let pix = canvas_source_pixmap(&p.source, images, fonts)
+fn canvas_pattern(p: &starfish_dom::CanvasPattern, images: &ImageStore) -> CanvasPaintSrc {
+    let pix = canvas_source_pixmap(&p.source, images)
         .or_else(|| Pixmap::new(1, 1))
         .expect("1×1 pixmap");
     let [a, b, c, d, e, f] = p.transform;
@@ -3695,6 +3704,11 @@ fn canvas_pattern_band(src: &CanvasPaintSrc, st: &CanvasState, w: u32, h: u32) -
     Some(mask)
 }
 
+/// E149-M6: the pixels of `CanvasPixels` as tiny-skia has them.
+fn pixels_ref(p: &starfish_dom::CanvasPixels) -> Option<tiny_skia::PixmapRef<'_>> {
+    tiny_skia::PixmapRef::from_bytes(&p.data, p.width, p.height)
+}
+
 /// E100-M5: `putImageData` — straight RGBA written over the backing's pixels.
 fn put_canvas_pixels(back: &mut Pixmap, x: i32, y: i32, w: u32, h: u32, data: &[u8]) {
     let (bw, bh) = (back.width() as i32, back.height() as i32);
@@ -3714,70 +3728,41 @@ fn put_canvas_pixels(back: &mut Pixmap, x: i32, y: i32, w: u32, h: u32, data: &[
     }
 }
 
-/// E100-M5: the canvas `id`'s bitmap so far as straight RGBA (backing
-/// width × height): the js crate's rasterizer for `getImageData`,
-/// `toDataURL` and `createPattern`. `res` fetches `<img>` sources.
-// shortcut: text uses the vendored fonts only (no system or @font-face
-// faces), so text pixels can differ from the page render; pass the page's
-// FontDb in when a test compares text pixels.
+/// E100-M5: what `ops` make of a blank canvas of `width` × `height`: the js crate's
+/// rasterizer. Text is drawn with the fonts of `m`, those of the page (E149-M6).
 #[cfg(all(feature = "js", feature = "canvas"))] // E104-M5
 pub fn rasterize_canvas(
-    doc: &starfish_dom::Document,
-    id: starfish_dom::NodeId,
-    res: Option<(&dyn starfish_net::ResourceLoader, &starfish_net::Url)>,
-) -> Option<(u32, u32, Vec<u8>)> {
+    ops: &[CanvasOp],
+    (width, height): (u32, u32),
+    m: &dyn starfish_layout::TextMeasurer,
+) -> Option<starfish_dom::CanvasPixels> {
     thread_local! {
         static FONTS: FontDb = FontDb::vendored_only();
     }
-    let dim = |k: &str, d: f32| {
-        doc.get_attribute(id, k)
-            .and_then(|s| s.trim().parse::<f32>().ok())
-            .filter(|n| n.is_finite() && *n >= 0.0)
-            .unwrap_or(d)
-    };
-    let (w, h) = (dim("width", 300.0) as u32, dim("height", 150.0) as u32);
-    if w == 0 || h == 0 {
-        return Some((w, h, Vec::new()));
+    // Nothing is loaded: the ops hold their images.
+    let base = starfish_net::Url::parse("file:///").ok()?;
+    let mut images = ImageStore::new(base, &starfish_net::LocalLoader);
+    load_canvas_images(ops, &mut images);
+    let mut back = canvas_pixmap(width, height)?;
+    let mut draw = |fonts: &FontDb| replay_canvas_into_backing(&mut back, ops, fonts, &images);
+    match m.as_any().and_then(|m| m.downcast_ref::<FontDb>()) {
+        Some(fonts) => draw(fonts),
+        None => FONTS.with(|fonts| draw(fonts)),
     }
-    let ops = crate::display::flatten_canvas_ops(doc.canvas_ops(id).unwrap_or_default(), doc, 4);
-    let file = starfish_net::Url::parse("file:///").ok()?;
-    let (loader, base) = res.unwrap_or((&starfish_net::LocalLoader, &file));
-    let mut images = ImageStore::new(base.clone(), loader);
-    load_canvas_images(doc, &ops, &mut images, 0);
-    let mut back = Pixmap::new(w, h)?;
-    FONTS.with(|fonts| replay_canvas_into_backing(&mut back, &ops, fonts, &images));
-    let mut out = Vec::with_capacity((w * h * 4) as usize);
-    for p in back.pixels() {
-        let c = p.demultiply();
-        out.extend([c.red(), c.green(), c.blue(), c.alpha()]);
-    }
-    Some((w, h, out))
+    Some(starfish_dom::CanvasPixels { width, height, data: back.take() })
 }
 
-/// Decode every image an op list of `doc` (or a canvas it draws, `depth` of them
-/// deep at most) draws.
+/// Decode every image an op list draws.
 #[cfg(feature = "canvas")] // E104-M5
-pub(crate) fn load_canvas_images(
-    doc: &starfish_dom::Document,
-    ops: &[CanvasOp],
-    images: &mut ImageStore,
-    depth: u32,
-) {
+pub(crate) fn load_canvas_images(ops: &[CanvasOp], images: &mut ImageStore) {
     for op in ops {
         let src = match op {
             CanvasOp::DrawImage { source, .. } => source,
             CanvasOp::SetFillStylePattern(p) | CanvasOp::SetStrokeStylePattern(p) => &p.source,
             _ => continue,
         };
-        match src {
-            CanvasImageSrc::Image(image) => images.get_drawn(image), // E143-M10
-            CanvasImageSrc::CanvasSnapshot { ops, .. } => {
-                load_canvas_images(doc, ops, images, depth)
-            }
-            CanvasImageSrc::Canvas(id) if depth > 0 => {
-                load_canvas_images(doc, doc.canvas_ops(*id).unwrap_or_default(), images, depth - 1)
-            }
-            CanvasImageSrc::Canvas(_) => {}
+        if let CanvasImageSrc::Image(image) = src {
+            images.get_drawn(image); // E143-M10
         }
     }
 }
@@ -4156,7 +4141,7 @@ fn draw_canvas_text(
     let mut combined = PathBuilder::new();
     let mut pen = 0.0_f32;
     for g in glyphs.iter() {
-        if let Some(path) = fonts.glyph_outline(g.face, g.glyph_id, &q) {
+        if let Some(path) = fonts.glyph_outline(g.face, g.glyph_id, &g.query(&q)) {
             // Translate the glyph outline (baseline at 0) to its pen x + y_offset.
             let t = Transform::from_translate(pen + g.x_offset, -g.y_offset);
             if let Some(path) = (*path).clone().transform(t) {
@@ -4201,14 +4186,15 @@ fn draw_canvas_text(
     }
 }
 
+/// E149-M6: the bitmap of a canvas; one larger than browsers make has none.
+fn canvas_pixmap(w: u32, h: u32) -> Option<Pixmap> {
+    let fits = u64::from(w) * u64::from(h) <= 1 << 28 && w.max(h) <= 1 << 24;
+    fits.then(|| Pixmap::new(w, h)).flatten()
+}
+
 /// The pixels of a `drawImage` / pattern source: the decoded `<img>`
-/// (premultiplied), or a fresh backing replayed from a canvas snapshot.
-/// `None` when the image isn't loaded (or a bare `Canvas(id)` slipped through).
-fn canvas_source_pixmap(
-    source: &CanvasImageSrc,
-    images: &ImageStore,
-    fonts: &FontDb,
-) -> Option<Pixmap> {
+/// (premultiplied), or those a canvas had. `None` when the image isn't loaded.
+fn canvas_source_pixmap(source: &CanvasImageSrc, images: &ImageStore) -> Option<Pixmap> {
     Some(match source {
         CanvasImageSrc::Image(image) => {
             let img = images.peek_drawn(image)?;
@@ -4232,23 +4218,13 @@ fn canvas_source_pixmap(
             }
             p
         }
-        CanvasImageSrc::CanvasSnapshot { backing, ops } => {
-            let iw = backing.0.ceil().max(1.0) as u32;
-            let ih = backing.1.ceil().max(1.0) as u32;
-            let mut p = Pixmap::new(iw, ih)?;
-            replay_canvas_into_backing(&mut p, ops, fonts, images);
-            p
-        }
-        // A bare Canvas(id) should have been flattened to a snapshot by emit;
-        // if one reaches here, no-op (documented).
-        CanvasImageSrc::Canvas(_) => return None,
+        CanvasImageSrc::Pixels(p) => pixels_ref(p)?.to_owned(),
     })
 }
 
 /// E20-M3: draw an image (decoded `<img>` or a `<canvas>` snapshot) into the
 /// backing, honouring the CTM, global alpha, and clip. The image is first
-/// materialized into a source `Pixmap` (the decoded RGBA, or a fresh backing
-/// replayed from the snapshot's ops), then composited through `st.transform`:
+/// materialized into a source `Pixmap`, then composited through `st.transform`:
 /// the source crop `(sx,sy,sw,sh)` maps onto the dest rect `(dx,dy,dw,dh)` (dw/dh
 /// default to the intrinsic size). Routed through a temp layer so alpha + CTM +
 /// clip apply uniformly.
@@ -4259,25 +4235,36 @@ fn draw_canvas_image(
     src_rect: Option<(f32, f32, f32, f32)>,
     dst: (f32, f32, Option<f32>, Option<f32>),
     images: &ImageStore,
-    fonts: &FontDb,
 ) {
     // Materialize the source into a Pixmap of (iw, ih) intrinsic pixels.
-    let Some(src_pix) = canvas_source_pixmap(source, images, fonts) else {
-        return;
+    let owned;
+    let src_pix = match source {
+        CanvasImageSrc::Pixels(p) => pixels_ref(p),
+        _ => {
+            owned = canvas_source_pixmap(source, images);
+            owned.as_ref().map(Pixmap::as_ref)
+        }
     };
+    let Some(src_pix) = src_pix else { return };
     let iw = src_pix.width() as f32;
     let ih = src_pix.height() as f32;
-    // Source crop (default = whole image), clamped to the image bounds.
+    // Source crop (default = whole image).
     let (cx, cy, cw, ch) = src_rect.unwrap_or((0.0, 0.0, iw, ih));
-    let (cx, cy) = (cx.clamp(0.0, iw), cy.clamp(0.0, ih));
-    let cw = cw.clamp(0.0, iw - cx);
-    let ch = ch.clamp(0.0, ih - cy);
-    if cw <= 0.0 || ch <= 0.0 {
+    let (dx, dy, dw, dh) = dst;
+    // E149-M6: of what is outside of the image nothing is drawn where it would be.
+    let inside = |at: f32, len: f32, size: f32, to: f32, to_len: f32| {
+        if at >= 0.0 && at + len <= size {
+            return (at, len, to, to_len);
+        }
+        let (from, end) = (at.max(0.0), (at + len).min(size));
+        let by = to_len / len;
+        (from, end - from, to + (from - at) * by, (end - from) * by)
+    };
+    let (cx, cw, dx, dw) = inside(cx, cw, iw, dx, dw.unwrap_or(cw));
+    let (cy, ch, dy, dh) = inside(cy, ch, ih, dy, dh.unwrap_or(ch));
+    if !(cw > 0.0 && ch > 0.0) {
         return;
     }
-    let (dx, dy, dw, dh) = dst;
-    let dw = dw.unwrap_or(cw);
-    let dh = dh.unwrap_or(ch);
     if dw <= 0.0 || dh <= 0.0 {
         return;
     }
@@ -4301,7 +4288,7 @@ fn draw_canvas_image(
     // the image outside the dst box) intersected with the active canvas clip.
     // The dest-rect mask is built under the CTM so it follows transforms.
     let clip = dest_rect_clip(back.width(), back.height(), dx, dy, dw, dh, st);
-    back.draw_pixmap(0, 0, src_pix.as_ref(), &paint, full, clip.as_ref());
+    back.draw_pixmap(0, 0, src_pix, &paint, full, clip.as_ref());
 }
 
 /// Build the clip mask for a `drawImage` dest rect `(dx,dy,dw,dh)` under the
@@ -5609,21 +5596,11 @@ mod tests {
 
     #[cfg(feature = "canvas")] // E104-M5
     #[test]
-    fn canvas_draw_image_canvas_snapshot_composites() {
-        // A CanvasSnapshot (a red fillRect over its whole 10×10 backing) drawn into
-        // the parent canvas at (2,2) size 10×10 → red there.
-        let snapshot = CanvasImageSrc::CanvasSnapshot {
-            backing: (10.0, 10.0),
-            ops: vec![
-                CanvasOp::SetFillStyle(CanvasColor {
-                    r: 255,
-                    g: 0,
-                    b: 0,
-                    a: 255,
-                }),
-                CanvasOp::FillRect(0.0, 0.0, 10.0, 10.0),
-            ],
-        };
+    fn canvas_draw_image_of_pixels_composites() {
+        // Red pixels of another canvas drawn into this one at (2,2) size 10×10 → red there.
+        let data = [255, 0, 0, 255].repeat(100);
+        let pixels = starfish_dom::CanvasPixels { width: 10, height: 10, data };
+        let snapshot = CanvasImageSrc::Pixels(pixels.into());
         let pm = render_canvas(
             vec![CanvasOp::DrawImage {
                 source: snapshot,
@@ -5805,6 +5782,7 @@ mod tests {
     fn stop(color: Rgba, pos: f32) -> GradientStop {
         GradientStop {
             color,
+            wide: None,
             pos: Some(starfish_style::GradientStopPos::Frac(pos)),
             hint: None,
         }
@@ -5814,6 +5792,7 @@ mod tests {
     fn stop_px(color: Rgba, px: f32) -> GradientStop {
         GradientStop {
             color,
+            wide: None,
             pos: Some(starfish_style::GradientStopPos::Px(px)),
             hint: None,
         }
@@ -6444,6 +6423,7 @@ mod e92_tests {
         let fonts = FontDb::load().unwrap();
         let images = ImageStore::new(Url::parse("file:///").unwrap(), &LocalLoader);
         let stop = |a: u8, f: f32| GradientStop {
+            wide: None,
             color: Rgba {
                 r: 0,
                 g: 0,

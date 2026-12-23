@@ -13,20 +13,22 @@
 //! paint's [`set_canvas_rasterizer`] hook.
 
 use std::cell::{Cell, RefCell};
-use std::rc::{Rc, Weak};
+use std::rc::Rc;
+use std::sync::Arc;
 
 use boa_engine::class::{Class, ClassBuilder};
 use boa_engine::object::builtins::{JsArray, JsArrayBuffer, JsUint8ClampedArray};
 use boa_engine::object::ObjectInitializer;
+use boa_engine::property::Attribute;
 use boa_engine::{
-    js_string, Context, Finalize, JsData, JsResult, JsValue, NativeFunction, Source, Trace,
+    js_string, Context, Finalize, JsData, JsObject, JsResult, JsValue, NativeFunction, Source,
+    Trace,
 };
 use starfish_dom::{
     CanvasColor, CanvasGradient, CanvasGradientKind, CanvasImage, CanvasImageSrc, CanvasLineCap,
-    CanvasLineJoin, CanvasOp, CanvasPattern, CanvasTextAlign, CanvasTextBaseline, Document, NodeId,
+    CanvasLineJoin, CanvasOp, CanvasPattern, CanvasPixels, CanvasTextAlign, CanvasTextBaseline,
 };
-use starfish_layout::FontQuery;
-use starfish_net::{ResourceLoader, Url};
+use starfish_layout::{FontQuery, TextMeasurer};
 use starfish_style::{FontKerning, FontStyle, FontWeight};
 
 use super::{type_err, NodeHandle};
@@ -37,21 +39,14 @@ use super::{type_err, NodeHandle};
 #[path = "../../../paint/src/svg_path.rs"]
 mod svg_path;
 
-/// E100-M5: paint's canvas rasterizer — the canvas's straight-alpha RGBA
-/// pixels (backing width × height) for its op list so far; the loader and
-/// document base fetch `<img>` sources. js can't call paint directly.
+/// E100-M5: paint's canvas rasterizer: what these ops make of a blank canvas of this
+/// size, with the fonts of the measurer; `None` for one too large. js can't call paint
+/// directly.
 pub type CanvasRasterizer =
-    fn(&Document, NodeId, Option<(&dyn ResourceLoader, &Url)>) -> Option<(u32, u32, Vec<u8>)>;
-
-/// The last rasterized canvas: its document (E143-M10) and NodeId, the ops it
-/// was built from, and the pixels. A `getImageData` loop with no drawing in
-/// between hits this.
-type PixelCache =
-    Option<(Weak<RefCell<Document>>, NodeId, Vec<CanvasOp>, Rc<(u32, u32, Vec<u8>)>)>;
+    fn(&[CanvasOp], (u32, u32), &dyn TextMeasurer) -> Option<CanvasPixels>;
 
 thread_local! {
     static RASTERIZER: Cell<Option<CanvasRasterizer>> = const { Cell::new(None) };
-    static PIXELS: RefCell<PixelCache> = const { RefCell::new(None) };
 }
 
 /// E100-M5: install paint's rasterizer (per thread; a later call replaces
@@ -83,13 +78,14 @@ const SHIM: &str = include_str!("canvas.js");
 
 /// E100-M5: register `CanvasPattern` and evaluate `canvas.js` with its natives.
 /// Runs after `interfaces::install` (it extends `HTMLCanvasElement`).
-pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
+pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
     ctx.register_global_class::<CanvasPatternObj>()?;
+    ctx.register_global_class::<ImageBitmap>()?; // E149-M6
     let shim = ctx.eval(Source::from_bytes(SHIM))?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("canvas shim is not a function"))?;
-    let natives: [(&str, super::NativeFn, usize); 11] = [
+    let natives: [(&str, super::NativeFn, usize); 17] = [
         ("measure", measure, 2), // E105-M3c
         ("op", op, 2),
         ("color", color, 1),
@@ -101,11 +97,19 @@ pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
         ("gradient", gradient, 6),
         ("pattern", pattern, 2),
         ("patternTransform", pattern_transform, 7),
+        // E149-M6
+        ("bitmapSize", bitmap_size, 1),
+        ("bitmap", make_bitmap, 5),
+        ("bitmapOf", bitmap_of, 3),
+        ("decode", decode, 1),
+        ("take", take, 1),
+        ("show", show, 2),
     ];
     let mut init = ObjectInitializer::new(ctx);
     for (name, f, len) in natives {
         init.function(NativeFunction::from_fn_ptr(f), js_string!(name), len);
     }
+    init.property(js_string!("document"), document.clone(), Attribute::all()); // E149-M6
     let native = init.build();
     shim.call(&JsValue::undefined(), &[native.into()], ctx)?;
     Ok(())
@@ -341,7 +345,7 @@ fn op(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
             for (i, slot) in n.iter_mut().enumerate() {
                 *slot = num(a, i + 1, ctx)?;
             }
-            let Some((source, taints)) = image_source(a.first(), Some(&h), ctx) else {
+            let Some((source, taints)) = image_source(a.first(), ctx) else {
                 return Ok(JsValue::undefined());
             };
             tainted = taints;
@@ -399,23 +403,30 @@ fn op(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
         }
         _ => return Ok(JsValue::undefined()),
     };
-    let mut doc = h.shared.borrow_mut();
-    doc.canvas_push(h.id, op);
-    if tainted {
-        doc.canvas_taint(h.id);
+    let full = {
+        let mut doc = h.shared.borrow_mut();
+        doc.canvas_push(h.id, op);
+        if tainted {
+            doc.canvas_taint(h.id);
+        }
+        doc.canvas_is_full(h.id)
+    };
+    if full {
+        bitmap(&h, ctx); // E149-M6: its ops become pixels
     }
     Ok(JsValue::undefined())
 }
 
-/// An `<img>` or `<canvas>` element as an image source, drawn on the canvas `on`
-/// (`None`: for a pattern). E143-M10: and whether it taints what it is drawn on;
-/// the image is taken now, so what is checked is what is painted.
-fn image_source(
-    v: Option<&JsValue>,
-    on: Option<&NodeHandle>,
-    ctx: &mut Context,
-) -> Option<(CanvasImageSrc, bool)> {
-    let h = v?.as_object()?.downcast_ref::<NodeHandle>()?.clone();
+/// An `<img>`, a `<canvas>` or (E149-M6) an `ImageBitmap` as an image source. E143-M10:
+/// and whether it taints what it is drawn on; the image is taken now, so what is
+/// checked is what is painted.
+fn image_source(v: Option<&JsValue>, ctx: &mut Context) -> Option<(CanvasImageSrc, bool)> {
+    let object = v?.as_object()?;
+    if let Some(b) = object.downcast_ref::<ImageBitmap>() {
+        let pixels = b.pixels.borrow().clone()?;
+        return Some((CanvasImageSrc::Pixels(pixels), b.tainted));
+    }
+    let h = object.downcast_ref::<NodeHandle>()?.clone();
     let tag = h.shared.borrow().tag_name(h.id).map(str::to_string);
     match tag.as_deref()? {
         "img" => {
@@ -424,13 +435,7 @@ fn image_source(
         }
         "canvas" => {
             let tainted = h.shared.borrow().canvas_tainted(h.id);
-            // A canvas of another document has no id in this one: its bitmap.
-            if on.is_some_and(|on| !Rc::ptr_eq(&on.shared, &h.shared)) {
-                let bm = bitmap(&h, ctx);
-                let png = CanvasImage::new(encode_png(bm.0, bm.1, &bm.2));
-                return Some((CanvasImageSrc::Image(png), tainted));
-            }
-            Some((CanvasImageSrc::Canvas(h.id), tainted))
+            Some((CanvasImageSrc::Pixels(bitmap(&h, ctx)), tainted))
         }
         _ => None,
     }
@@ -510,31 +515,12 @@ fn gradient(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVal
     Ok(CanvasGradientObj::from_data(CanvasGradientObj::new(kind), ctx)?.into())
 }
 
-/// `pattern(image, repetition)` → a `CanvasPattern`. A `<canvas>` source is
-/// snapshotted now (its size and op list), as the spec copies its bitmap.
-// shortcut: a snapshot whose ops draw yet another canvas leaves that inner
-// draw unflattened (paint skips it); flatten here if a test nests them.
+/// `pattern(image, repetition)` → a `CanvasPattern`.
 fn pattern(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let rep = text(args, 1, ctx)?; // E143-M10: before the source, as in `op`
-    let Some((mut source, tainted)) = image_source(args.first(), None, ctx) else {
+    let Some((source, tainted)) = image_source(args.first(), ctx) else {
         return Ok(JsValue::null());
     };
-    if let CanvasImageSrc::Canvas(id) = source {
-        let h = node(args, 0)?;
-        let doc = h.shared.borrow();
-        let dim = |k: &str, d: f32| {
-            doc.get_attribute(id, k)
-                .and_then(|s| s.trim().parse::<f32>().ok())
-                .unwrap_or(d)
-        };
-        source = CanvasImageSrc::CanvasSnapshot {
-            backing: (dim("width", 300.0), dim("height", 150.0)),
-            ops: doc
-                .canvas_ops(id)
-                .map(<[CanvasOp]>::to_vec)
-                .unwrap_or_default(),
-        };
-    }
     let p = CanvasPattern {
         source,
         repeat_x: rep == "repeat" || rep == "repeat-x",
@@ -561,52 +547,55 @@ fn pattern_transform(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
     Ok(JsValue::undefined())
 }
 
-/// The canvas's whole bitmap so far (width, height, straight RGBA), through
-/// paint's rasterizer, reusing the last result while the op list is unchanged.
-fn bitmap(h: &NodeHandle, ctx: &mut Context) -> Rc<(u32, u32, Vec<u8>)> {
-    let res = super::loader_and_base(ctx);
-    let doc = h.shared.borrow();
-    let ops = doc.canvas_ops(h.id).unwrap_or_default();
+/// The canvas's whole bitmap so far, through paint's rasterizer. E149-M6: its ops are
+/// that bitmap from then on, so each of them is drawn once.
+fn bitmap(h: &NodeHandle, ctx: &mut Context) -> Arc<CanvasPixels> {
+    let realm = crate::frames::realm_with(ctx, &h.shared).unwrap_or(ctx.realm().clone());
+    let state = realm.host_defined().get::<super::DomState>().map(|s| s.measurer.borrow().clone());
+    let fonts = state.unwrap_or_else(super::geometry::text_measurer);
+    let mut doc = h.shared.borrow_mut();
     let dim = |k: &str, d: u32| {
         doc.get_attribute(h.id, k)
             .and_then(|s| s.trim().parse::<f64>().ok())
             .filter(|n| n.is_finite() && *n >= 0.0)
             .map_or(d, |n| n as u32)
     };
-    let (w, ht) = (dim("width", 300), dim("height", 150));
-    let hit = PIXELS.with(|c| match &*c.borrow() {
-        Some((of, id, o, px))
-            if std::ptr::eq(of.as_ptr(), Rc::as_ptr(&h.shared))
-                && (*id, px.0, px.1) == (h.id, w, ht)
-                && o == ops =>
-        {
-            Some(px.clone())
+    let size = (dim("width", 300), dim("height", 150));
+    let ops = doc.canvas_ops(h.id).unwrap_or_default();
+    if let Some(CanvasOp::Bitmap(p)) = ops.last() {
+        if (p.width, p.height) == size {
+            return p.clone();
         }
-        _ => None,
-    });
-    if let Some(px) = hit {
-        return px;
     }
-    let res = res.as_ref().map(|(l, b)| (*l, b));
-    let px = RASTERIZER
-        .with(Cell::get)
-        .and_then(|f| f(&doc, h.id, res))
-        .unwrap_or_else(|| (w, ht, vec![0; (w * ht * 4) as usize]));
-    let px = Rc::new(px);
-    PIXELS.with(|c| {
-        *c.borrow_mut() = Some((Rc::downgrade(&h.shared), h.id, ops.to_vec(), px.clone()));
-    });
-    px
+    let draw = RASTERIZER.with(Cell::get);
+    match draw.and_then(|f| f(ops, size, &*fonts)) {
+        Some(p) => {
+            let p = Arc::new(p);
+            doc.canvas_settle(h.id, p.clone());
+            p
+        }
+        None => Arc::new(CanvasPixels { width: 0, height: 0, data: Vec::new() }),
+    }
 }
 
 /// E143-M10: every reader of a canvas's pixels starts here: a `SecurityError`
 /// for a tainted one.
-fn readable(h: &NodeHandle, ctx: &mut Context) -> JsResult<Rc<(u32, u32, Vec<u8>)>> {
+fn readable(h: &NodeHandle, ctx: &mut Context) -> JsResult<Arc<CanvasPixels>> {
     if h.shared.borrow().canvas_tainted(h.id) {
         let message = "The canvas has been tainted by cross-origin data.";
         return Err(super::interfaces::dom_err(ctx, "SecurityError", message));
     }
     Ok(bitmap(h, ctx))
+}
+
+/// Premultiplied RGBA to straight, as tiny-skia does it.
+fn straight(data: &mut [u8]) {
+    for p in data.chunks_exact_mut(4).filter(|p| p[3] != 255) {
+        let a = f64::from(p[3]) / 255.0;
+        for c in &mut p[..3] {
+            *c = (f64::from(*c) / a + 0.5) as u8;
+        }
+    }
 }
 
 /// `pixels(canvas, x, y, w, h)`: a `Uint8ClampedArray` of the `w`×`h` rect at
@@ -615,8 +604,12 @@ fn pixels(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
     let h = node(args, 0)?;
     let (x, y) = (num(args, 1, ctx)? as i64, num(args, 2, ctx)? as i64);
     let (w, ht) = (num(args, 3, ctx)? as i64, num(args, 4, ctx)? as i64);
+    if w.saturating_mul(ht) > 1 << 28 {
+        let e = boa_engine::JsNativeError::range().with_message("getImageData: too large");
+        return Err(e.into()); // E149-M7
+    }
     let bm = readable(&h, ctx)?;
-    let (bw, bh, src) = (bm.0 as i64, bm.1 as i64, &bm.2);
+    let (bw, bh, src) = (bm.width as i64, bm.height as i64, &bm.data);
     let mut out = vec![0u8; (w * ht * 4).max(0) as usize];
     for row in 0..ht {
         let sy = y + row;
@@ -629,6 +622,7 @@ fn pixels(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
         let n = ((x1 - x0) * 4) as usize;
         out[d..d + n].copy_from_slice(&src[s..s + n]);
     }
+    straight(&mut out);
     let buf = JsArrayBuffer::from_object(super::blob::array_buffer(&out, ctx)?)?;
     Ok(JsUint8ClampedArray::from_array_buffer(buf, ctx)?.into())
 }
@@ -637,7 +631,9 @@ fn pixels(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
 fn png(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = node(args, 0)?;
     let bm = readable(&h, ctx)?;
-    Ok(super::blob::array_buffer(&encode_png(bm.0, bm.1, &bm.2), ctx)?.into())
+    let mut data = bm.data.clone();
+    straight(&mut data);
+    Ok(super::blob::array_buffer(&encode_png(bm.width, bm.height, &data), ctx)?.into())
 }
 
 /// A minimal PNG encoder: 8-bit RGBA, no filtering, zlib "stored" blocks — any
@@ -814,6 +810,213 @@ impl Class for CanvasPatternObj {
     fn init(_class: &mut ClassBuilder<'_>) -> JsResult<()> {
         Ok(())
     }
+}
+
+// --- E149-M6: ImageBitmap native class ---
+
+/// An `ImageBitmap`. It may say it is larger than its pixels: the rest is transparent.
+#[derive(Clone, Trace, Finalize, JsData)]
+pub(crate) struct ImageBitmap {
+    /// `None` once closed.
+    #[unsafe_ignore_trace]
+    pixels: Rc<RefCell<Option<Arc<CanvasPixels>>>>,
+    #[unsafe_ignore_trace]
+    size: (f64, f64),
+    /// Made of what scripts may not read (HTML: its "origin-clean flag" is false).
+    #[unsafe_ignore_trace]
+    tainted: bool,
+}
+
+/// An `ImageBitmap` on its way to another realm or thread.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct BitmapData {
+    pixels: Arc<CanvasPixels>,
+    size: (f64, f64),
+    tainted: bool,
+}
+
+impl Class for ImageBitmap {
+    const NAME: &'static str = "ImageBitmap";
+    const LENGTH: usize = 0;
+
+    fn data_constructor(_nt: &JsValue, _args: &[JsValue], _ctx: &mut Context) -> JsResult<Self> {
+        Err(type_err("Illegal constructor"))
+    }
+
+    fn init(class: &mut ClassBuilder<'_>) -> JsResult<()> {
+        super::accessor(class, "width", |this, _, _| Ok(size_of(this)?.0.into()), None);
+        super::accessor(class, "height", |this, _, _| Ok(size_of(this)?.1.into()), None);
+        super::method(class, "close", 0, |this, _, _| {
+            size_of(this)?;
+            close(this);
+            Ok(JsValue::undefined())
+        });
+        Ok(())
+    }
+}
+
+impl ImageBitmap {
+    fn object(d: BitmapData, ctx: &mut Context) -> JsResult<JsValue> {
+        let pixels = Rc::new(RefCell::new(Some(d.pixels)));
+        let b = ImageBitmap { pixels, size: d.size, tainted: d.tainted };
+        Ok(ImageBitmap::from_data(b, ctx)?.into())
+    }
+}
+
+/// `None`: `v` is no `ImageBitmap`.
+fn image_bitmap(v: &JsValue) -> Option<ImageBitmap> {
+    Some(v.as_object()?.downcast_ref::<ImageBitmap>()?.clone())
+}
+
+fn size_of(this: &JsValue) -> JsResult<(f64, f64)> {
+    let b = image_bitmap(this).ok_or_else(|| type_err("not an ImageBitmap"))?;
+    let open = b.pixels.borrow().is_some();
+    Ok(if open { b.size } else { (0.0, 0.0) })
+}
+
+/// Its pixels go with the last canvas that shows them. Whether `v` was one.
+pub(crate) fn close(v: &JsValue) -> bool {
+    image_bitmap(v).map(|b| b.pixels.take()).is_some()
+}
+
+/// Whether `v` is a closed `ImageBitmap`; `None`: it is none at all.
+pub(crate) fn closed(v: &JsValue) -> Option<bool> {
+    image_bitmap(v).map(|b| b.pixels.borrow().is_none())
+}
+
+/// What a structured clone takes of `v`; `Err`: it is closed, or made of what scripts may
+/// not read (HTML §4.12.5.1.21). `None`: no `ImageBitmap`.
+pub(crate) fn bitmap_data(v: &JsValue) -> Option<Result<BitmapData, ()>> {
+    let b = image_bitmap(v)?;
+    let pixels = b.pixels.borrow().clone().filter(|_| !b.tainted);
+    Some(pixels.map(|pixels| BitmapData { pixels, size: b.size, tainted: false }).ok_or(()))
+}
+
+#[cfg(feature = "idb")]
+impl BitmapData {
+    /// Its size, that of its pixels, and these.
+    pub(crate) fn parts(&self) -> ([f64; 2], [u32; 2], &[u8]) {
+        let p = &self.pixels;
+        (self.size.into(), [p.width, p.height], &p.data)
+    }
+
+    pub(crate) fn of(size: [f64; 2], [width, height]: [u32; 2], data: Vec<u8>) -> Option<Self> {
+        let pixels = CanvasPixels { width, height, data };
+        let whole = width as usize * height as usize * 4 == pixels.data.len();
+        whole.then(|| BitmapData { pixels: pixels.into(), size: size.into(), tainted: false })
+    }
+}
+
+pub(crate) fn new_bitmap(d: &BitmapData, ctx: &mut Context) -> JsResult<JsValue> {
+    ImageBitmap::object(d.clone(), ctx)
+}
+
+/// `bitmapSize(v)`: `[width, height]` of an `ImageBitmap`, `null` of anything else.
+fn bitmap_size(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let v = args.first().cloned().unwrap_or_default();
+    if closed(&v).is_none() {
+        return Ok(JsValue::null());
+    }
+    let (w, h) = size_of(&v)?;
+    Ok(JsArray::from_iter([w.into(), h.into()], ctx).into())
+}
+
+/// `bitmap(source, [width, height], [pixels across, down], [sx, sy, sw, sh, dw, dh],
+/// flip, smooth)`: an `ImageBitmap` of a part of an image source, scaled.
+fn make_bitmap(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let list = |i: usize, ctx: &mut Context| -> JsResult<Vec<f64>> {
+        let a = args.get(i).and_then(JsValue::as_object).ok_or_else(|| type_err("no numbers"))?;
+        let a = JsArray::from_object(a.clone())?;
+        (0..a.length(ctx)?).map(|k| a.at(k as i64, ctx)?.to_number(ctx)).collect()
+    };
+    let (size, part, r) = (list(1, ctx)?, list(2, ctx)?, list(3, ctx)?);
+    let flag = |i: usize| args.get(i).is_some_and(JsValue::to_boolean);
+    let r: Vec<f32> = r.into_iter().map(|v| v as f32).collect();
+    let all = (&size[..], &part[..], &r[..]);
+    let (&[w, h], &[across, down], &[sx, sy, sw, sh, dw, dh]) = all else {
+        return Err(type_err("not a part of an image"));
+    };
+    let Some((source, tainted)) = image_source(args.first(), ctx) else {
+        return Ok(JsValue::null());
+    };
+    let mut ops = vec![CanvasOp::SetImageSmoothing(flag(5))];
+    if flag(4) {
+        ops.push(CanvasOp::SetTransform(1.0, 0.0, 0.0, -1.0, 0.0, dh));
+    }
+    let dst = (0.0, 0.0, Some(dw), Some(dh));
+    ops.push(CanvasOp::DrawImage { source, src_rect: Some((sx, sy, sw, sh)), dst });
+    let fonts = super::geometry::text_measurer();
+    let draw = RASTERIZER.with(Cell::get);
+    let blank = || CanvasPixels { width: 0, height: 0, data: Vec::new() };
+    let pixels = draw.and_then(|f| f(&ops, (across as u32, down as u32), &*fonts));
+    let pixels = pixels.unwrap_or_else(blank).into();
+    ImageBitmap::object(BitmapData { pixels, size: (w, h), tainted }, ctx)
+}
+
+/// `bitmapOf(rgba, width, height)`: an `ImageBitmap` of an `ImageData`.
+fn bitmap_of(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let data = super::blob::bytes_of(args.first().unwrap_or(&JsValue::undefined()), ctx)?;
+    let mut data = data.unwrap_or_default();
+    let (w, h) = (num(args, 1, ctx)? as u32, num(args, 2, ctx)? as u32);
+    data.resize(w as usize * h as usize * 4, 0);
+    for p in data.chunks_exact_mut(4).filter(|p| p[3] != 255) {
+        let a = u32::from(p[3]);
+        // As tiny-skia rounds.
+        let by = |c: u8| {
+            let v = u32::from(c) * a + 128;
+            ((v + (v >> 8)) >> 8) as u8
+        };
+        p[..3].iter_mut().for_each(|c| *c = by(*c));
+    }
+    let pixels = CanvasPixels { width: w, height: h, data }.into();
+    let size = (f64::from(w), f64::from(h));
+    ImageBitmap::object(BitmapData { pixels, size, tainted: false }, ctx)
+}
+
+/// `decode(bytes)`: an `ImageBitmap` of the file of an image, `null` for a broken one.
+fn decode(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let file = super::blob::bytes_of(args.first().unwrap_or(&JsValue::undefined()), ctx)?;
+    let file = file.unwrap_or_default();
+    let Some((w, h)) = super::resource::size_of_file(&file) else {
+        return Ok(JsValue::null());
+    };
+    let source = CanvasImageSrc::Image(CanvasImage::new(file));
+    let ops = [CanvasOp::DrawImage { source, src_rect: None, dst: (0.0, 0.0, None, None) }];
+    let fonts = super::geometry::text_measurer();
+    let draw = RASTERIZER.with(Cell::get);
+    let Some(pixels) = draw.and_then(|f| f(&ops, (w, h), &*fonts)) else {
+        return Ok(JsValue::null());
+    };
+    let size = (f64::from(w), f64::from(h));
+    ImageBitmap::object(BitmapData { pixels: pixels.into(), size, tainted: false }, ctx)
+}
+
+/// `take(canvas)`: its bitmap as an `ImageBitmap`; the canvas is blank after it, in the
+/// state it was in. It stays tainted: that may come from its fill style.
+fn take(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = node(args, 0)?;
+    let pixels = bitmap(&h, ctx);
+    let mut doc = h.shared.borrow_mut();
+    doc.canvas_clear(h.id);
+    let (size, tainted) = ((pixels.width.into(), pixels.height.into()), doc.canvas_tainted(h.id));
+    drop(doc);
+    ImageBitmap::object(BitmapData { pixels, size, tainted }, ctx)
+}
+
+/// `show(canvas, bitmap)`: the canvas shows the bitmap, which is closed then.
+fn show(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = node(args, 0)?;
+    let mut doc = h.shared.borrow_mut();
+    doc.canvas_reset(h.id);
+    if let Some(b) = args.get(1).and_then(image_bitmap) {
+        if let Some(pixels) = b.pixels.take() {
+            doc.canvas_push(h.id, CanvasOp::Bitmap(pixels));
+        }
+        if b.tainted {
+            doc.canvas_taint(h.id);
+        }
+    }
+    Ok(JsValue::undefined())
 }
 
 // --- E20-M2: CanvasGradient native class ---
