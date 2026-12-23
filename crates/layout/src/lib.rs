@@ -29,7 +29,7 @@ mod table;
 pub use pin::{pin, unpin}; // E108-M8
 pub use space::{moves_svg, svg_transform}; // E148-M4
 pub use space::{has_plane, in_inline, invert3, lens, preserves_3d, Map, Place}; // E148-M1
-pub use rects::{transform_matrix, transform_of, untransform, Rects}; // E108-M7
+pub use rects::{transform_matrix, transform_of, untransform, Line, Rects}; // E108-M7
 pub use table::BorderLine; // E108-M7
 mod tracks;
 
@@ -301,7 +301,7 @@ fn lay_out(
     viewport_width: f32,
     measurer: &dyn TextMeasurer,
     images: &dyn ImageSource,
-    prev: Option<(LayoutBox, std::collections::HashSet<NodeId>)>,
+    prev: Option<(LayoutBox, std::collections::HashSet<NodeId>, &[NodeId])>,
     measures: cache::Measures,
 ) -> (LayoutBox, cache::Measures) {
     let vp = styled.viewport(viewport_width);
@@ -325,10 +325,12 @@ fn lay_out(
         measures: measures.into(),
         ..Default::default()
     };
-    if let Some((prev, damaged)) = prev {
+    if let Some((prev, damaged, nodes)) = prev {
         // E103-M4
         let mut dirty = std::collections::HashSet::new();
-        for &n in &damaged {
+        // E146-M7: and to every changed node: layout reads the document for what no box
+        // says, the options of a select or a `colspan`.
+        for &n in damaged.iter().chain(nodes) {
             let mut cur = Some(n);
             while let Some(c) = cur.filter(|&c| dirty.insert(c)) {
                 cur = doc.parent(c);
@@ -431,6 +433,33 @@ pub struct LayoutDamage<'a> {
     pub styles: &'a [(NodeId, starfish_style::RestyleDamage)],
 }
 
+/// E146-M3: what to list in [`LayoutDamage::nodes`] for `n`, which was `old`
+/// (`None`: created since). A new `class` or `style` is in the damage of the
+/// styles alone, and where only the child list changed a child stands for it, so
+/// the boxes beside it stay.
+pub fn damaged_node(doc: &Document, n: NodeId, old: Option<&starfish_dom::Node>) -> Option<NodeId> {
+    let Some(old) = old else { return Some(n) };
+    let now = doc.node(n);
+    let ([parent, first, last, prev, next], links) = (old.links(), now.links());
+    let same = match (&old.kind, &now.kind) {
+        (NodeKind::Element(a), NodeKind::Element(b)) => {
+            let read = |a: &&starfish_dom::Attr| {
+                !matches!(&*a.name, "class" | "id" | "style" | "title")
+                    && !a.name.starts_with("data-")
+                    && !a.name.starts_with("aria-")
+            };
+            a.name == b.name
+                && a.state == b.state
+                && a.attrs.iter().filter(read).eq(b.attrs.iter().filter(read))
+        }
+        (a, b) => a == b,
+    };
+    if !same || (parent, prev, next) != (links[0], links[3], links[4]) {
+        return Some(n);
+    }
+    ((first, last) != (links[1], links[2])).then(|| links[1].unwrap_or(n))
+}
+
 /// E103-M1: whether [`relayout`] makes use of `prev` / `damage`. While
 /// false a caller need not work the damage out (a style comparison of the
 /// whole tree). E103-M3: `relayout` uses them, but saves 0.3 ms on the
@@ -480,7 +509,7 @@ pub fn relayout(
     // E103-M4: the frame before is laid out again only where the damage is
     // (and where that moves things), while the images are what they were.
     let reflow = |d: &&(NodeId, starfish_style::RestyleDamage)| {
-        d.1 == starfish_style::RestyleDamage::Reflow
+        d.1 >= starfish_style::RestyleDamage::Reflow
     };
     let seen = cache::SeenImages { inner: images, seen: Default::default() };
     let mut measures = cache::Measures::default();
@@ -504,10 +533,8 @@ pub fn relayout(
             known.retain(|src, _| !resized.contains(src));
             seen.seen.replace(known);
             // What was measured stands for an element with no change inside.
-            let styles = damage.styles.iter().filter(|d| d.1 >= starfish_style::RestyleDamage::Reflow);
-            let changed = damaged.iter().chain(damage.nodes).chain(styles.map(|d| &d.0));
             let mut touched = std::collections::HashSet::new();
-            for &n in changed {
+            for &n in damaged.iter().chain(damage.nodes) {
                 let mut cur = Some(n);
                 while let Some(c) = cur.filter(|&c| touched.insert(c)) {
                     cur = doc.parent(c);
@@ -538,12 +565,15 @@ pub fn relayout(
     };
     let (mut root, measures) = match from {
         // Nothing to lay out again.
-        Some((prev, damaged)) if damaged.is_empty() => (prev, measures),
+        Some((prev, damaged)) if damaged.is_empty() && damage.nodes.is_empty() => (prev, measures),
         // shortcut: the whole kept tree is cloned and the clones of the
         // boxes taken from `prev` are dropped (the clone alone is 0.3 ms of
         // a 1.6 ms partial layout on the Wikipedia copy); upgrade by cloning
         // a block when it is laid out.
-        from => lay_out(tree.clone(), doc, styled, viewport_width, measurer, &seen, from, measures),
+        from => {
+            let from = from.map(|(prev, damaged)| (prev, damaged, damage.nodes));
+            lay_out(tree.clone(), doc, styled, viewport_width, measurer, &seen, from, measures)
+        }
     };
     if check_incremental() {
         let full = layout(doc, styled, viewport_width, measurer, images);
@@ -7997,6 +8027,28 @@ mod tests {
         let rects = rects.of(&root, find_id(&doc, "a"));
         let rects: Vec<_> = rects.iter().map(|r| (r.x, r.height)).collect();
         assert_eq!(rects, [(0.0, 45.0), (120.0, 45.0)]);
+    }
+
+    /// E146-M4
+    #[test]
+    fn a_box_out_of_the_flow_is_no_rectangle_of_the_inline_around_it() {
+        let (doc, t) = build(
+            "<p>one <span id='s'>two<b id='b'>out</b></span></p>",
+            "body, p {margin:0} b{display:block;position:absolute;top:90px}",
+        );
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        let (measurer, area) = (&DefaultMeasurer, Dimensions::border_box);
+        let rects = Rects { doc: &doc, styled: &t, measurer, area, seen: true };
+        assert_eq!(rects.of(&root, find_id(&doc, "s")).len(), 1);
+        assert_eq!(rects.of(&root, find_id(&doc, "b"))[0].y, 90.0);
+        // E146-M7: its own box is one.
+        for css in ["position:absolute", "position:fixed", "float:left"] {
+            let (doc, t) = build("<p>one <span id='s'>two</span></p>", &format!("#s{{{css}}}"));
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            let rects = Rects { doc: &doc, styled: &t, measurer, area, seen: true };
+            let found = rects.of(&root, find_id(&doc, "s"));
+            assert!(found.len() == 1 && found[0].width > 0.0, "{css}: {found:?}");
+        }
     }
 
     #[test]

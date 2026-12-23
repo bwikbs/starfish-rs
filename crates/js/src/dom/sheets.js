@@ -9,7 +9,9 @@
   if (!g.Document || !g.HTMLElement) return; // a worker
   const { DOMException } = g;
   const KEY = Symbol('cssom');
-  const index = (k) => (typeof k === 'string' && /^(0|[1-9]\d*)$/.test(k) ? +k : -1);
+  // E146-M4: kept: a literal is compiled each time it is reached.
+  const INDEX = /^(0|[1-9]\d*)$/;
+  const index = (k) => (typeof k === 'string' && INDEX.test(k) ? +k : -1);
   const syntax = (m) => new DOMException(m, 'SyntaxError');
   const define = (o, props) => {
     for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(props))) {

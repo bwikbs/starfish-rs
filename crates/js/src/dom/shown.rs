@@ -12,7 +12,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use starfish_dom::{Document, NodeId};
-use starfish_layout::{relayout, LayoutBox, LayoutDamage, Rect};
+use starfish_layout::{damaged_node, relayout, LayoutBox, LayoutDamage, Rect};
 use starfish_style::{apply_overrides, restyle_interaction, Changes, Restyled}; // E139-M2, M10
 use starfish_style::{restyle_mutation, style_tree_vp, RestyleDamage, StyledTree};
 
@@ -53,21 +53,21 @@ impl Shown {
     /// The styles of `doc` from those of its earlier state. False: it takes a
     /// full cascade.
     fn restyle(&mut self, doc: &Document, state: &DomState) -> bool {
-        let old = self.doc.interaction();
+        let (before, now) = (self.doc.interaction(), doc.interaction());
         let was: std::collections::HashMap<_, _> = self.doc.copy_from(doc).into_iter().collect();
         let vp = state.viewport.get();
-        // E139-M2: a page with transitions follows the pointer.
-        let run = if doc.interaction() != old {
-            let styled = &mut self.styled;
-            let run = was.is_empty()
-                .then(|| restyle_interaction(doc, &self.sheets, vp, styled, old, None, None));
-            run.flatten().map(|restyled| (Vec::new(), restyled))
-        } else {
-            restyle_mutation(doc, &self.sheets, vp, &mut self.styled, &was, None, None)
-        };
-        let Some((mut damage, restyled)) = run else {
-            return false;
-        };
+        let (sheets, styled) = (&self.sheets, &mut self.styled);
+        // E146-M3: first the nodes, then the focus and the like. (E139-M2: a page
+        // with transitions follows the pointer.)
+        self.doc.set_interaction(before);
+        let run = restyle_mutation(&self.doc, sheets, vp, styled, &was, None, None);
+        let Some((mut damage, mut restyled)) = run else { return false };
+        self.doc.set_interaction(now);
+        if before != now {
+            let run = restyle_interaction(&self.doc, sheets, vp, styled, before, None, None);
+            let Some(more) = run else { return false };
+            restyled.extend(more);
+        }
         if starfish_layout::check_incremental() {
             let full = style_tree_vp(doc, &self.sheets, vp);
             if let Some(d) = self.styled.first_difference(&full) {
@@ -85,7 +85,8 @@ impl Shown {
             damage.retain(|d| !known.contains(&d.0));
             self.changed(restyled);
             let (nodes, styles, _) = self.stale.get_or_insert_with(Default::default);
-            nodes.extend(was.into_keys());
+            let damaged = |(&n, old): (_, &Option<_>)| damaged_node(doc, n, old.as_ref());
+            nodes.extend(was.iter().filter_map(damaged)); // E146-M3
             nodes.sort_unstable_by_key(|n| n.index());
             nodes.dedup();
             styles.extend(damage);

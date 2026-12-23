@@ -49,6 +49,9 @@ pub fn pin(
     scrolled: &dyn Fn(&LayoutBox) -> (f32, f32),
 ) -> bool {
     unpin(root);
+    if !styled.has_pinned() {
+        return false; // E146-M3: the common case
+    }
     let mut p = Pin { styled, window, scrolled, pins: Vec::new(), path: Vec::new(), follows: false };
     let content = root.dimensions.content;
     let at = Around { block: content, table: content, scroller: [None; 3], held: false, moved: None };
