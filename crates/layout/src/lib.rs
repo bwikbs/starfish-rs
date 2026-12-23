@@ -1624,6 +1624,11 @@ mod tests {
             .iter()
             .flatten()
             .all(|f| ["안녕하세요", "반갑습니다", "세계"].contains(&f.0.as_str())));
+        // E151-M11: and after U+3000 and closing punctuation.
+        let css = "body{margin:0} p{margin:0;font-size:10px;word-break:keep-all}";
+        let lines = cjk_lines("審判　国会側が、証人「申請」する", css, 40.0, &m);
+        let texts: Vec<String> = lines.iter().map(|l| line_text(l)).collect();
+        assert_eq!(texts, ["審判　", "国会側が、", "証人", "「申請」", "する"]);
         // `normal` breaks Korean between syllables: line 1 fills to 80px.
         let lines = cjk_lines(s, "body{margin:0} p{margin:0;font-size:10px}", 80.0, &m);
         assert_eq!(line_text(&lines[0]), "안녕하세요반갑");

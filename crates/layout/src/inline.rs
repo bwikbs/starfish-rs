@@ -660,7 +660,7 @@ fn break_opportunities(
                 _ => LineBreak::Normal,
             };
             let strict = line_break == LineBreak::Strict;
-            !keep_all && cjk_break(p, c, line_break)
+            cjk_break(p, c, line_break) && !(keep_all && letters(p, c))
                 // E140-M5: as within a word.
                 || p == '\u{ad}'
                 || word_break(ta.chars().rev().nth(1), p, c)
@@ -989,8 +989,8 @@ fn collect_segment(
     }
 }
 
-/// E88-M2: split `word` at its CJK break opportunities. Only `word-break:
-/// normal` splits: `keep-all` keeps CJK runs whole (breaks at spaces only) and
+/// E88-M2: split `word` at its CJK break opportunities: `keep-all` keeps CJK
+/// letters together and
 /// `break-all` is split char by char by the breaker. Non-CJK words stay whole.
 // shortcut: `text-align: justify` stretches only spaces, not the gaps between
 // these units; add inter-character gaps when justified CJK text is needed.
@@ -1003,7 +1003,8 @@ fn cjk_units(word: String, word_break: WordBreak, line_break: LineBreak) -> Vec<
     let anywhere = line_break == LineBreak::Anywhere;
     let attached =
         |c: char| matches!(c, '\u{300}'..='\u{36F}' | '\u{200D}' | '\u{FE00}'..='\u{FE0F}');
-    let split_cjk = matches!(word_break, WordBreak::Normal | WordBreak::BreakWord);
+    let keep_all = word_break == WordBreak::KeepAll;
+    let split_cjk = keep_all || matches!(word_break, WordBreak::Normal | WordBreak::BreakWord);
     let breakable = |c: char| is_cjk(c) || loose && matches!(c, '‥' | '…');
     if !(anywhere || split_cjk && word.chars().any(breakable)) {
         return vec![word];
@@ -1012,7 +1013,11 @@ fn cjk_units(word: String, word_break: WordBreak, line_break: LineBreak) -> Vec<
     let mut start = 0;
     let mut prev: Option<char> = None;
     for (i, ch) in word.char_indices() {
-        let split = if anywhere { !attached(ch) } else { prev.is_some_and(|p| cjk_break(p, ch, line_break)) };
+        let split = match prev {
+            _ if anywhere => !attached(ch),
+            Some(p) => cjk_break(p, ch, line_break) && !(keep_all && letters(p, ch)),
+            None => false,
+        };
         if prev.is_some() && split {
             units.push(word[start..i].to_string());
             start = i;
@@ -1021,6 +1026,12 @@ fn cjk_units(word: String, word_break: WordBreak, line_break: LineBreak) -> Vec<
     }
     units.push(word[start..].to_string());
     units
+}
+
+/// E151-M11: `word-break: keep-all` keeps letters together, not what is around
+/// punctuation and U+3000 (CSS Text 3 §5.2).
+fn letters(p: char, c: char) -> bool {
+    p.is_alphanumeric() && c.is_alphanumeric()
 }
 
 /// E88-M2: a line may break between `p` and `c` — two CJK characters, or a CJK
