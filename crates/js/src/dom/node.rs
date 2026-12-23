@@ -1654,6 +1654,7 @@ fn clone_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
             doc.clone_node_shallow(h.id)
         }
     };
+    super::script::cloned(ctx, &h.shared, h.id, new_id); // E154-M1
     super::custom_elements::react_cloned(ctx, new_id, Some(h.id)); // E144-M2
     Ok(wrap_node(new_id, ctx)?.into())
 }

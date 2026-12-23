@@ -183,6 +183,18 @@ impl Error {
     pub(crate) const fn lex(e: LexError) -> Self {
         Self::Lex { err: e }
     }
+
+    // starfish: E154-M1: where it is, for a host that names the file.
+    /// The position of the error, if it has one.
+    #[must_use]
+    pub fn position(&self) -> Option<Position> {
+        match self {
+            Self::Expected { span, .. } | Self::Unexpected { span, .. } => Some(span.start()),
+            Self::General { position, .. } => Some(*position),
+            Self::Lex { err: LexError::Syntax(_, position) } => Some(*position),
+            Self::Lex { .. } | Self::AbruptEnd | Self::ScopeAnalysis { .. } => None,
+        }
+    }
 }
 
 impl fmt::Display for Error {

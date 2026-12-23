@@ -440,7 +440,8 @@ fn import_scripts(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
     for url in urls {
         let msg = format!("Failed to execute 'importScripts': The script at '{url}' failed.");
         // E145-M2: CSP, `nosniff` and the like.
-        let ask = Load::plain(&client, &csp, "script-src", &url);
+        // E154-M1: no parser asks for it.
+        let ask = Load { parser: false, ..Load::plain(&client, &csp, "script-src", &url) };
         let res = starfish_net::fetch::load(loader, &ask).ok();
         let Some((res, readable)) = res.filter(|(r, _)| !r.blocked_by_nosniff(true)) else {
             if ask.was_blocked() {

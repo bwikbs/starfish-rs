@@ -10,6 +10,7 @@ without its tests, used through `[patch.crates-io]` in the workspace's
 - Modules as minifiers write them (E147-M7): `export { a }` at the end of a file
   without a semicolon, `export default async () => {}`, `async` as the name of an
   import or as the last word of a file. Test: the same file.
+- `Error::position` says where an error is (E154-M1).
 - Speed only: a parenthesised expression is moved into its node, not copied
   (the cost doubled with each nesting level), and ASCII identifiers skip the
   Unicode tables.

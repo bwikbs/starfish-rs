@@ -43,7 +43,7 @@ pub(crate) fn describe(err: &JsError, url: String, ctx: &mut Context) -> Descrip
         m => format!("{}: {m}", native.kind()),
     };
     let full = native.to_string();
-    let at = full.strip_prefix(head.as_str()).and_then(position);
+    let at = full.strip_prefix(head.as_str()).and_then(|at| position(at.lines().next()?));
     // Code run by `eval` (an imported script) has no URL of its own.
     let named = |(file, _, _): &(String, u32, u32)| file.contains(':');
     // E145-M4: thrown where it was not made, or made without a position.
@@ -135,8 +135,9 @@ fn frames(err: &JsError) -> Vec<(String, u32, u32)> {
 fn position(s: &str) -> Option<(String, u32, u32)> {
     let inner = s.trim().strip_prefix('(')?.strip_suffix(')')?;
     let mut parts = inner.rsplitn(3, ':');
-    let col = parts.next()?.parse().ok()?;
-    let line = parts.next()?.parse().ok()?;
+    let number = |n: &str| if n == "?" { Some(0) } else { n.parse().ok() }; // E154-M1
+    let col = number(parts.next()?)?;
+    let line = number(parts.next()?)?;
     Some((parts.next()?.to_string(), line, col))
 }
 

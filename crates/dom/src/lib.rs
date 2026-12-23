@@ -1660,6 +1660,11 @@ impl Document {
         c
     }
 
+    /// E154-M1: the content of `t` if it is a `<template>` whose content was made.
+    pub fn template_content_of(&self, t: NodeId) -> Option<NodeId> {
+        self.template_contents.get(&t).copied()
+    }
+
     /// E112-M3: what the parser put in each `<template>` becomes its content
     /// (HTML §4.12.3): out of the tree, so selectors and scripts do not see it.
     pub fn move_template_contents(&mut self) {

@@ -29,6 +29,11 @@ workspace's `Cargo.toml`. The changes are marked `// starfish:`.
   found by an index, once for each module, and a chain of `export *` is gone
   through with a list as well. Tests: the same file.
 
+- An error of parsing or linking has the file and the place that are wrong for its
+  position, not the native function that parsed, when the source has a path; the message
+  does not repeat the place (`error/mod.rs`, `in_file`; `Error::position` in
+  `../boa_parser`; E154-M1). Test: `crates/js/tests/e147_modules.rs`.
+
 - For a host that loads the graphs of modules itself: `Module::requests`,
   `loaded`, `set_loaded`; `Module::parse_with` and `Script::parse_with` take the
   host's data; `ModuleLoader::import_call` gets each `import()` first

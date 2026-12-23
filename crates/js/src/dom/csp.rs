@@ -170,7 +170,8 @@ pub(crate) fn allows_inline(
     text: Option<&str>,
 ) -> bool {
     let csp = policies(ctx);
-    if csp.is_empty() || csp.allows_inline(directive, nonce(ctx, el).as_deref(), text) {
+    let parser = el.is_none_or(|el| !super::script::by_script(ctx, el)); // E154-M1
+    if csp.is_empty() || csp.allows_inline(directive, nonce(ctx, el).as_deref(), text, parser) {
         return true;
     }
     violation(ctx, el, directive, "inline");

@@ -165,6 +165,21 @@ fn host<R>(realm: &Realm, f: impl FnOnce(&FrameState, &DomState) -> R) -> Option
     Some(f(host.get::<FrameState>()?, host.get::<DomState>()?))
 }
 
+/// E154-M1: `f` with what the document `doc` of a frame of the page has.
+pub(crate) fn with_owner(
+    ctx: &Context,
+    doc: &Rc<RefCell<Document>>,
+    f: impl FnOnce(&DomState),
+) {
+    let owns = |r: &Realm| host(r, |_, ds| Rc::ptr_eq(&ds.doc, doc)) == Some(true);
+    let here = ctx.realm();
+    let owner = match owns(here) {
+        true => Some(here.clone()), // the common case
+        false => subtree(&top_of(here)).into_iter().find(owns),
+    };
+    owner.and_then(|r| host(&r, |_, ds| f(ds)));
+}
+
 /// `url`'s origin as a comparison key. An opaque origin is unique.
 // shortcut: every `file:` document is one origin (so local pages can script
 // their frames); tighten when `file:` pages need isolating.

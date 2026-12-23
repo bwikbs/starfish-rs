@@ -145,7 +145,7 @@ fn collect_author_sheets(
                     }
                 }
                 let nonce = doc.get_attribute(id, "nonce");
-                if !csp.allows_inline("style-src", nonce, Some(&text)) {
+                if !csp.allows_inline("style-src", nonce, Some(&text), true) {
                     continue; // E102-M5 (a <style> has only text children)
                 }
                 // E108-M3: rules the CSSOM changed, while the text is the same.
@@ -220,7 +220,7 @@ fn apply_csp(
         }
     }
     doc.set_csp(url.to_string(), policies);
-    if !Csp::of(doc.csp()).allows_inline("style-src", None, None) {
+    if !Csp::of(doc.csp()).allows_inline("style-src", None, None, true) {
         for n in subtree(doc, doc.root()) {
             doc.remove_attribute(n, "style");
         }

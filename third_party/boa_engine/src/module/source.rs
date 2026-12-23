@@ -1010,16 +1010,19 @@ impl SourceTextModule {
                                 ReExportImportName::Name(name) => name,
                                 ReExportImportName::Star => e.export_name(),
                             };
-                            JsNativeError::syntax().with_message(not_found(
-                                &e.module_request().to_js_string(context.interner()),
-                                &name.to_js_string(context.interner()),
-                            ))
+                            JsNativeError::syntax()
+                                .with_message(not_found(
+                                    &e.module_request().to_js_string(context.interner()),
+                                    &name.to_js_string(context.interner()),
+                                ))
+                                .in_file(self.code.path.clone(), None) // starfish: E154-M1
                         }
                         ResolveExportError::Ambiguous => {
                             JsNativeError::syntax().with_message(format!(
                                 "could not resolve ambiguous export `{}`",
                                 context.interner().resolve_expect(e.export_name())
                             ))
+                            .in_file(self.code.path.clone(), None) // starfish: E154-M1
                         }
                     })?;
                 // c. Assert: resolution is a ResolvedBinding Record.
@@ -1079,12 +1082,14 @@ impl SourceTextModule {
                         // ii. If resolution is either null or ambiguous, throw a SyntaxError exception.
                         .map_err(|err| match err {
                             ResolveExportError::NotFound => JsNativeError::syntax()
-                                .with_message(not_found(module_request.specifier(), &name)),
+                                .with_message(not_found(module_request.specifier(), &name))
+                                .in_file(self.code.path.clone(), None), // starfish: E154-M1
                             ResolveExportError::Ambiguous => {
                                 JsNativeError::syntax().with_message(format!(
                                     "could not resolve ambiguous export `{}`",
                                     name.to_std_string_escaped()
                                 ))
+                                .in_file(self.code.path.clone(), None) // starfish: E154-M1
                             }
                         })?;
 

@@ -4,7 +4,7 @@
 mod tests;
 
 use crate::{
-    Context, JsResult, JsString, JsValue,
+    Context, JsResult, JsString, JsValue, SpannedSourceText,
     builtins::{
         Array,
         error::{Error, ErrorKind},
@@ -16,10 +16,12 @@ use crate::{
     vm::{
         NativeSourceInfo,
         shadow_stack::{Backtrace, ErrorStack, ShadowEntry},
+        source_info::{Entry, SourceInfo, SourceMap}, // starfish: E154-M1
     },
 };
 use boa_gc::{Finalize, Trace, custom_trace};
-use std::{borrow::Cow, error, fmt};
+use boa_ast::Position;
+use std::{borrow::Cow, error, fmt, path::PathBuf}; // starfish: E154-M1
 use thiserror::Error;
 
 /// Create an error object from a value or string literal. Optionally the
@@ -1386,6 +1388,29 @@ impl JsNativeError {
             .expect("The spec guarantees this succeeds for a newly created object ");
         }
         o
+    }
+
+    // starfish: E154-M1
+    /// The error is in the file `path` at `position`, not where the engine made it.
+    pub(crate) fn in_file(mut self, path: Option<PathBuf>, position: Option<Position>) -> Self {
+        if path.is_some() {
+            let map = SourceMap::new(Box::new([Entry { pc: 0, position }]), path.into());
+            let none = SpannedSourceText::new_empty();
+            let source_info = SourceInfo::new(map, JsString::default(), none);
+            let entry = ShadowEntry::Bytecode { pc: 0, source_info };
+            self.stack = IgnoreEq(ErrorStack::Position(entry));
+        }
+        self
+    }
+
+    /// As `from`, in the file `path`.
+    pub(crate) fn from_parser(err: &boa_parser::Error, path: Option<PathBuf>) -> Self {
+        let (mut message, position) = (err.to_string(), err.position());
+        if let (Some(_), Some(at)) = (&path, position) {
+            let end = format!(" at line {}, col {}", at.line_number(), at.column_number());
+            message.truncate(message.strip_suffix(&end).map_or(message.len(), str::len));
+        }
+        Self::syntax().with_message(message).in_file(path, position)
     }
 
     /// Sets the realm of this error.

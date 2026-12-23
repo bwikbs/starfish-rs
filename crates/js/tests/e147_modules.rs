@@ -717,3 +717,65 @@ fn classic_scripts_of_others() {
     assert_eq!(run(&format!("<script src={far}></script>"), strict), [""; 0]);
     assert_eq!(run(&format!("<script src={far}></script>"), ""), ["far", "TypeError"]);
 }
+
+/// E154-M1: with `'strict-dynamic'` the scripts no parser started run: made, cloned, out
+/// of a template or a contextual fragment. What a policy refuses fires no event.
+#[test]
+fn strict_dynamic_trusts_what_scripts_make() {
+    let site = Site::new(|_, _| vec![js("/app/x.js", "console.log('x' + location.search);")]);
+    let run = |code: &str, policy: &str| {
+        let html = format!(
+            "<template id=t><script>console.log('t')</script></template>\
+            <script nonce=n>const mk = (code, o) => Object.assign(\
+              document.createElement('script'), {{ text: code,\
+              onload() {{ console.log('load'); }}, onerror() {{ console.log('error'); }} }}, o);\
+              const add = (s) => document.head.append(s); {code}</script>"
+        );
+        lines(&site.run(&html, policy))
+    };
+    let strict = "script-src 'strict-dynamic' 'nonce-n'";
+    let all = "add(mk(\"console.log('made')\")); add(mk(\"console.log('clone')\").cloneNode(true));\
+        add(t.content.cloneNode(true)); add(document.importNode(t.content, true)); add(t.content);\
+        add(document.createRange().createContextualFragment(\"<script>console.log('f')</\" + \
+          \"script>\")); add(document.currentScript.cloneNode(true));\
+        const d = document.createElement('div'); d.innerHTML = '<script>alert(1)</' + 'script>';\
+        add(d.cloneNode(true)); add(mk('', { src: 'x.js' }).cloneNode());\
+        add(mk(\"console.log('module')\", { type: 'module' }));";
+    let ran = ["made", "clone", "t", "t", "t", "f", "x", "module"];
+    assert_eq!(run(all, strict), ran);
+    let nonces = "script-src 'self' 'nonce-n'";
+    assert_eq!(run(all, nonces), ["x"]);
+}
+
+/// E154-M1: an error of a script that cannot be parsed or linked names its file.
+#[test]
+fn errors_of_parsing_and_linking_name_the_file() {
+    let site = Site::new(|_, _| {
+        vec![
+            js("/app/m.js", "export const a = 1;"),
+            js("/app/bad.js", "export const a = 1;\nlet x = ;"),
+            js("/app/up.js", "import './bad.js';"),
+            js("/app/link.js", "\nimport { b } from './m.js';"),
+            js("/app/old.js", "var a;\n\n  let = = 2;"),
+        ]
+    });
+    let html = "<script>onerror = (m, file, line, col) => console.log(\
+        /at line/.test(m), file.split('/').pop(), line, col);</script>\
+        <script type=module src=up.js></script><script type=module src=link.js></script>\
+        <script src=old.js></script>";
+    let want = ["false old.js 3 9", "false bad.js 2 9", "false link.js 0 0"];
+    assert_eq!(site.lines(html), want);
+}
+
+/// E154-M1: no parser asks for what a worker imports.
+#[cfg(feature = "workers")]
+#[test]
+fn a_worker_imports_with_strict_dynamic() {
+    let site = Site::new(|_, _| {
+        let policy = "Content-Security-Policy: script-src 'strict-dynamic' 'nonce-n'";
+        let code = "importScripts('x.js'); postMessage(self.x)".to_string();
+        vec![("/app/w.js", policy, code), js("/app/x.js", "self.x = 'imported'")]
+    });
+    let html = "<script>new Worker('w.js').onmessage = (e) => console.log(e.data)</script>";
+    assert_eq!(site.lines(html), ["imported"]);
+}
