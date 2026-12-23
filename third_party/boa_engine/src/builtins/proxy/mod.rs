@@ -144,6 +144,7 @@ impl Proxy {
     ///
     /// It returns the (target, handler) of the proxy.
     pub(crate) fn try_data(&self) -> JsResult<(JsObject, JsObject)> {
+        crate::vm::check_stack()?; // starfish: a proxy of a proxy of a proxy
         self.data.clone().ok_or_else(|| {
             JsNativeError::typ()
                 .with_message("Proxy object has empty handler and target")

@@ -278,7 +278,13 @@ fn closing(ctx: &Context) -> bool {
 /// source is still live.
 fn settle(ctx: &mut Context) -> bool {
     loop {
-        crate::run_jobs(ctx, report); // E150-M8
+        // Listeners for what nobody handled make more microtasks, as in the page.
+        for _ in 0..10 {
+            crate::run_jobs(ctx, report); // E150-M8
+            if !rejections(ctx) {
+                break;
+            }
+        }
         if closing(ctx) {
             return false;
         }
@@ -297,6 +303,23 @@ fn settle(ctx: &mut Context) -> bool {
             task(ctx);
         }
     }
+}
+
+/// Rejected promises nobody handles, after the microtasks: `unhandledrejection` at the
+/// scope, else the console. Whether there were any (their listeners make microtasks).
+fn rejections(ctx: &mut Context) -> bool {
+    let left = dom::report::rejections_to(ctx, |ctx, ty, promise, reason| {
+        let ty = JsString::from(ty).into();
+        hook(ctx, "rejection", &[ty, promise.clone(), reason.clone()]).to_boolean()
+    });
+    let any = left.is_some();
+    let tx = ctx.realm().host_defined().get::<Scope>().map(|s| s.tx.clone());
+    for text in left.into_iter().flatten() {
+        let level = crate::ConsoleLevel::Error;
+        let said = FromWorker::Console(crate::ConsoleMessage { level, text });
+        let _ = tx.as_ref().map(|tx| tx.send(said));
+    }
+    any
 }
 
 /// Call `scope.js`'s hook `name` with `args`.

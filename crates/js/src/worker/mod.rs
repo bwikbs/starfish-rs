@@ -457,6 +457,27 @@ mod e102_tests {
         assert_eq!(console.join(", "), want);
     }
 
+    /// `unhandledrejection` in a worker, and the console when nothing cancels it.
+    #[test]
+    fn rejections_in_a_worker_are_told() {
+        let page = r#"<script>
+            const w = new Worker('w.js');
+            w.onmessage = (e) => console.log(e.data);
+            w.onerror = (e) => console.log('onerror');
+        </script>"#;
+        let worker = "Promise.reject(1).catch(() => {}); Promise.reject('mine');\
+             onunhandledrejection = (e) => { postMessage(e.type + ' ' + e.reason);\
+               if (e.reason === 'mine') e.preventDefault(); };\
+             setTimeout(() => { const late = Promise.reject('late'); setTimeout(() => {\
+               addEventListener('rejectionhandled', (e) => postMessage(e.type + ' ' + e.reason));\
+               late.catch(() => {}); }); });";
+        let mut console = render("rejections", &[("index.html", page), ("w.js", worker)]);
+        console.sort();
+        let want = "Uncaught (in promise) \"late\", rejectionhandled late, \
+                    unhandledrejection late, unhandledrejection mine";
+        assert_eq!(console.join(", "), want);
+    }
+
     #[test]
     fn terminate_stops_messages() {
         let page = r#"<script>

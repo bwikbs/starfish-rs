@@ -210,6 +210,14 @@ impl From<Numeric> for TokenKind {
 }
 
 impl TokenKind {
+    /// starfish: the word `using`, which starts a declaration if a name follows in its line.
+    pub(crate) fn is_using(&self) -> bool {
+        matches!(
+            self,
+            Self::IdentifierName((Sym::USING, ContainsEscapeSequence(false)))
+        )
+    }
+
     /// Creates a `BooleanLiteral` token kind.
     #[inline]
     #[must_use]
