@@ -12,7 +12,7 @@ use super::NodeHandle;
 const SHIM: &str = include_str!("options.js");
 
 /// Evaluate `options.js`. Runs after `html::install`.
-pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
+pub(crate) fn install(ctx: &mut Context, document: &JsObject, shared: JsValue) -> JsResult<()> {
     let shim = ctx.eval(Source::from_bytes(SHIM))?;
     let shim = shim
         .as_callable()
@@ -51,7 +51,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .build();
     shim.call(
         &JsValue::undefined(),
-        &[document.clone().into(), native.into()],
+        &[document.clone().into(), native.into(), shared],
         ctx,
     )
     .map(drop)

@@ -44,6 +44,7 @@ pub(crate) mod interfaces; // E107-M4
 pub(crate) mod message; // E99-M4
 pub(crate) mod media; // E143-M2
 mod members; // E107-M4
+pub(crate) mod live; // E146-M8
 mod options; // E114-M1
 mod svg; // E117-M1
 pub use svg::{set_smil_sampler, SmilSampler}; // E117-M3
@@ -240,9 +241,10 @@ pub(crate) struct DomState {
     pub attr_maps: boa_gc::GcRefCell<(std::collections::HashSet<u32>, Option<JsObject>)>,
     #[unsafe_ignore_trace]
     pub named: RefCell<html::NameIndex>, // E144-M11
-    /// E146-M2: `(node, elements only)` -> how often its long child list was asked
-    /// for while it is the same, and the list given out since.
-    pub child_lists: boa_gc::GcRefCell<HashMap<(u32, bool), (u8, Option<JsObject>)>>,
+    /// E146-M8: `(node, elements only)` -> its `childNodes` or `children`, and how
+    /// lists are made.
+    pub child_lists: boa_gc::GcRefCell<HashMap<(u32, bool), JsObject>>,
+    pub list_maker: boa_gc::GcRefCell<Option<live::Maker>>,
 
     // --- E52-M2: NodeIterator / TreeWalker registry ---
     /// All live `NodeIterator`/`TreeWalker`s. Each may hold a traced filter
@@ -603,7 +605,8 @@ pub(crate) fn install(
         custom: Default::default(), // E33-M3
         attr_maps: Default::default(),
         named: Default::default(),
-        child_lists: Default::default(), // E146-M2
+        child_lists: Default::default(),
+        list_maker: Default::default(), // E146-M8
         walkers: boa_gc::GcRefCell::new(traversal::WalkerRegistry::default()), // E52-M2
         ranges: boa_gc::GcRefCell::new(range::RangeRegistry::default()), // E57-M3
         selection: Default::default(), // E101-M2
@@ -636,10 +639,11 @@ pub(crate) fn install(
     if let Err(e) = members::install_attrs(ctx, &document) {
         debug_assert!(false, "attrs shim failed: {e}"); // E144-M3
     }
-    if let Err(e) = html::install(ctx, &document) {
+    let shared = html::install(ctx, &document).unwrap_or_else(|e| {
         debug_assert!(false, "html shim failed: {e}"); // E108-M1
-    }
-    if let Err(e) = options::install(ctx, &document) {
+        JsValue::undefined()
+    });
+    if let Err(e) = options::install(ctx, &document, shared) {
         debug_assert!(false, "options shim failed: {e}"); // E114-M1
     }
     if let Err(e) = svg::install(ctx) {
