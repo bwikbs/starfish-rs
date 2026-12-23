@@ -120,6 +120,7 @@ fn svg_names_keep_their_case() {
 }
 
 /// E153-M9: a matrix of a CSS transform.
+#[cfg(feature = "canvas")]
 #[test]
 fn matrices_of_transforms() {
     let js = "const m = (t) => { try { return String(new DOMMatrix(t)); } catch (e) { return e.name; } };\
