@@ -1440,7 +1440,7 @@ impl<'a> Parser<'a> {
                     match self.toks.get(i + 1).map(|s| &s.tok) {
                         Some(Token::Ident(name)) => {
                             // Legacy single-colon pseudo-element `:before`/`:after`.
-                            match pseudo_element(name) {
+                            match pseudo_element(name).filter(|pe| *pe != PseudoElement::Unshown) {
                                 Some(pe) => b.set_pseudo_element(pe),
                                 None => b.push_pseudo(bare_pseudo(name)),
                             }

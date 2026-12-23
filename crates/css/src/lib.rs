@@ -1464,6 +1464,18 @@ mod tests {
         assert!(c.features.contains(&MediaFeature::Unknown));
     }
 
+    /// E151-M10: a pseudo-element without a box here takes nothing from the others in
+    /// its list (`*, ::before, ::backdrop`), one nobody knows the whole rule.
+    #[test]
+    fn a_pseudo_element_without_a_box_is_valid() {
+        let rules = |css| parse_stylesheet(css).rules.len();
+        assert_eq!(rules("*,::backdrop{margin:0} a,::-webkit-file-upload-button{x:1}"), 2);
+        assert_eq!(rules("a,::foo{x:1} a,::-moz-focus-inner{x:1} a,:backdrop{x:1}"), 1);
+        let old = parse_stylesheet("::-webkit-input-placeholder{color:red}");
+        let is = Some(&PseudoElement::Placeholder);
+        assert_eq!(old.rules[0].selectors[0].pseudo_element(), is);
+    }
+
     #[test]
     fn media_unknown_feature() {
         // `scan` is not modeled → Unknown (E107-M5 made `monochrome` real).

@@ -188,7 +188,8 @@ impl<'a> Reach<'a> {
                 | PseudoElement::Placeholder
                 | PseudoElement::FirstLetter
                 | PseudoElement::FirstLine
-                | PseudoElement::Selection,
+                | PseudoElement::Selection
+                | PseudoElement::Unshown,
             )
             | None => {}
         }

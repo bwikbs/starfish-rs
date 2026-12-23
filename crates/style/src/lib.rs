@@ -400,7 +400,7 @@ impl StyledTree {
             PseudoElement::FirstLine => self.first_line_of.get(&id),
             // E33-M3: `::slotted` is not a generated-content pseudo.
             // E101-M2: nor is `::selection`.
-            PseudoElement::Slotted(..) | PseudoElement::Selection => None,
+            PseudoElement::Slotted(..) | PseudoElement::Selection | PseudoElement::Unshown => None,
         };
         boxed.map(|b| &**b)
     }
@@ -1625,7 +1625,10 @@ fn style_node(
                 PseudoElement::FirstLetter => tree.first_letter.insert(node, entry),
                 PseudoElement::FirstLine => tree.first_line.insert(node, entry),
                 // E101-M2: `Selection` is not cascaded.
-                PseudoElement::After | PseudoElement::Slotted(..) | PseudoElement::Selection => {
+                PseudoElement::After
+                | PseudoElement::Slotted(..)
+                | PseudoElement::Selection
+                | PseudoElement::Unshown => {
                     unreachable!("::after resolved after the subtree; only B/M/P/F iterated")
                 }
             };
