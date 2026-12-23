@@ -2447,6 +2447,22 @@ mod tests {
         assert!((f.face_metrics(faces[0], &high).x_height - 5.0).abs() < 0.01);
     }
 
+    /// E152-M1: the edges of large letters go round, without corners: they are those that
+    /// tiny-skia draws from the curves.
+    #[test]
+    fn large_letters_are_smooth() {
+        let f = db();
+        let sans = fam(&["DejaVu Sans"]);
+        let q = q(&sans, FontStyle::Normal, 400, 600.0);
+        let g = f.shape("o", &q)[0];
+        let ours = f.rasterize_indexed_glyph(g.face, g.glyph_id, &q);
+        let exact = f.outline_bitmap(g.face, g.glyph_id, &q, 0.0, false);
+        assert_eq!((ours.width, ours.height), (exact.width, exact.height));
+        let off = ours.coverage.iter().zip(&exact.coverage).filter(|(a, b)| a.abs_diff(**b) > 128);
+        let off = off.count();
+        assert!(off < 20, "{off}");
+    }
+
     /// E152-M1: a family without a bold face has its letters made bold, as wide as they
     /// were; and a feature its `@font-face` turns off is off.
     #[test]

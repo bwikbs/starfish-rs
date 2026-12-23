@@ -16,6 +16,9 @@ use crate::font::GlyphBitmap;
 /// chord may be off: `fontdue`'s default `FontSettings::scale`.
 const FLATTEN_PX: f32 = 40.0;
 const FLATTEN_ERROR: f32 = 3.0;
+/// E152-M1: above this size (px per em) the chords would be seen: they are closer to the
+/// curve by as much as the pixels are smaller then.
+const SMOOTH_PX: f32 = 64.0;
 
 /// E152-M2: the most lines an outline is made into; the largest mask of a glyph, and
 /// the most pixels its lines go through. (4096px high text is far below.) A font of a
@@ -274,7 +277,7 @@ pub(crate) fn rasterize(face: &Face, id: u16, px: f32) -> GlyphBitmap {
         start: Point::default(),
         at: Point::default(),
         area: 0.0,
-        max_area: FLATTEN_ERROR * 2.0 * (upem / FLATTEN_PX),
+        max_area: FLATTEN_ERROR * 2.0 * (upem / FLATTEN_PX) * (SMOOTH_PX / px).min(1.0).powi(2),
     };
     face.outline_glyph(GlyphId(id), &mut outline);
     outline.place();
