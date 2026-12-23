@@ -1569,15 +1569,7 @@ fn cascade_animated(
         }
     }
     let ua = crate::ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
-    let mut active = vec![(
-        crate::cascade::Origin::UserAgent,
-        crate::active_rules(&ua, vp),
-    )];
-    active.extend(
-        sheets
-            .iter()
-            .map(|s| (crate::cascade::Origin::Author, crate::active_rules(s, vp))),
-    );
+    let active = crate::active_sheets(&ua, sheets, vp);
     let dirty = decls.keys().copied().collect();
     let mut changed = Vec::new();
     // shortcut: where one element cannot be cascaded alone (counters, `@scope`,

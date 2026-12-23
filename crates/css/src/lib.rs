@@ -13,7 +13,7 @@ pub use color::{split_ws_top, ColorMix, parse_color, serialize_rgba, serialize_s
 mod math;
 pub use math::{math_types, media_px, serialize_specified_math}; // E109-M3, E110-M5
 pub mod parser;
-pub use parser::parse_media_query;
+pub use parser::{parse_media_query, register_layer};
 pub mod selector;
 pub mod tokenizer;
 
@@ -1426,7 +1426,8 @@ mod tests {
             [Gate::Media(_)]
         ));
         assert!(sheet.supports_blocks[1].gates.is_empty());
-        assert!(sheet.media_blocks[0].at_ordinal < sheet.supports_blocks[0].at_ordinal);
+        // E151-M16: in source order (`q` comes after `p`).
+        assert!(sheet.supports_blocks[0].at_ordinal < sheet.media_blocks[0].at_ordinal);
     }
 
     /// E121-M3: error recovery as CSS Syntax 3 does it.
@@ -1665,19 +1666,46 @@ mod tests {
     }
 
     #[test]
-    fn layer_anonymous_multi_dotted_skipped() {
-        // Anonymous, multi-name and dotted blocks are skipped (deferred); the
-        // stream resyncs and the following rule survives.
-        for css in [
-            "@layer { p { x: 1 } }",
-            "@layer a, b { p { x: 1 } }",
-            "@layer a.b { p { x: 1 } }",
+    fn layers_in_layers_and_without_a_name() {
+        // E151-M16. (A block of two names is invalid.)
+        for (css, blocks, order) in [
+            ("@layer { p { x: 1 } }", 1, "(0)"),
+            ("@layer a, b { p { x: 1 } }", 0, ""),
+            ("@layer a.b { p { x: 1 } }", 1, "a.b a"),
+            (
+                "@layer a { @layer c, b; q { x: 1 } @layer b { p { x: 1 } } } @layer a.d;",
+                2,
+                "a.c a.b a.d a",
+            ),
         ] {
             let sheet = parse_stylesheet(&format!("{css} div {{ color: blue }}"));
-            assert!(sheet.layer_blocks.is_empty(), "{css}");
+            assert_eq!(sheet.layer_blocks.len(), blocks, "{css}");
+            assert_eq!(sheet.layer_order.join(" "), order, "{css}");
             assert_eq!(sheet.rules.len(), 1, "{css}");
             assert_eq!(fmt_selector(&sheet.rules[0].selectors[0]), "div", "{css}");
         }
+    }
+
+    /// E151-M16: a layer, a `@media` and a `@supports` in one another, in order, and
+    /// what else is in them.
+    #[test]
+    fn at_rules_in_layers_and_layers_in_them() {
+        let sheet = parse_stylesheet(
+            "@layer u { a{x:1} @media (width>1px) { b{x:1} @supports (x:1) { c{x:1} } d{x:1} }\
+               e{x:1;@media print{y:1}}\
+               @keyframes k { from{x:1} } @container (width>1px) { f{x:1} } }\
+             @media (width>2px) { @layer u { g{x:1} } @keyframes l { to{x:1} }\
+               @container n (width>1px) { h{x:1} } i{x:1} }",
+        );
+        let blocks: Vec<_> = sheet.layer_blocks.iter().map(|b| {
+            let names: Vec<_> = b.rules.iter().map(|r| fmt_selector(&r.selectors[0])).collect();
+            (names.join(" "), b.gates.len())
+        }).collect();
+        let want = [("a", 0), ("b", 1), ("c", 2), ("d", 1), ("e", 0), ("e", 1), ("g", 1)];
+        assert_eq!(blocks, want.map(|(n, g)| (n.to_string(), g)));
+        assert_eq!((sheet.keyframes.len(), sheet.container_blocks.len()), (2, 2));
+        assert_eq!(sheet.container_blocks[1].gates.len(), 1);
+        assert_eq!((sheet.media_blocks.len(), sheet.layer_order.len()), (1, 1));
     }
 
     #[test]

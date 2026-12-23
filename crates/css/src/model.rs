@@ -107,6 +107,8 @@ pub struct LayerBlock {
     pub rules: Vec<Rule>,
     pub source_index: usize,
     pub at_ordinal: usize,
+    /// E151-M16: the conditions of the blocks around it and in it.
+    pub gates: Vec<Gate>,
 }
 
 /// A captured `@keyframes` rule (E17-M1): its name and its ordered keyframes. A
@@ -269,6 +271,8 @@ pub struct MediaBlock {
 /// its nearest query container, not the viewport.
 #[derive(Debug)]
 pub struct ContainerBlock {
+    /// E151-M16: the conditions of the blocks it is in.
+    pub gates: Vec<Gate>,
     pub name: Option<String>,
     pub condition: ContainerCondition,
     pub rules: Vec<Rule>,

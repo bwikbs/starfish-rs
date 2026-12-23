@@ -47,6 +47,7 @@ pub(crate) fn parse_component_values(s: &str) -> Vec<Component> {
         toks,
         pos: 0,
         namespaces: HashMap::new(),
+        layers: Vec::new(),
     };
     p.classify_components(0, hi)
 }
@@ -66,14 +67,13 @@ pub(crate) fn parse(css: &str) -> Stylesheet {
         }
     }
 
-    let mut p = Parser { css, toks, pos: 0, namespaces: HashMap::new() };
+    let mut p = Parser { css, toks, pos: 0, namespaces: HashMap::new(), layers: Vec::new() };
     let mut rules = Vec::new();
     let mut font_faces = Vec::new();
     let mut media_blocks = Vec::new();
     let mut keyframes = Vec::new();
     let mut supports_blocks = Vec::new();
     let mut layer_blocks = Vec::new();
-    let mut layer_order = Vec::new();
     let mut container_blocks = Vec::new();
     let mut scope_blocks = Vec::new(); // E62-M1
     let mut property_rules = Vec::new();
@@ -87,7 +87,6 @@ pub(crate) fn parse(css: &str) -> Stylesheet {
         &mut keyframes,
         &mut supports_blocks,
         &mut layer_blocks,
-        &mut layer_order,
         &mut container_blocks,
         &mut scope_blocks,
         &mut property_rules,
@@ -103,7 +102,7 @@ pub(crate) fn parse(css: &str) -> Stylesheet {
         keyframes,
         supports_blocks,
         layer_blocks,
-        layer_order,
+        layer_order: p.layers,
         container_blocks,
         scope_blocks,
         property_rules,
@@ -120,6 +119,8 @@ struct Parser<'a> {
     // shortcut: selectors of nested rules are parsed again without them (none
     // is limited by a default one); hand them down when a page nests such a rule.
     namespaces: HashMap<String, String>,
+    /// The names of the layers in order (`Stylesheet::layer_order`).
+    layers: Vec<String>,
 }
 
 impl<'a> Parser<'a> {
@@ -153,7 +154,6 @@ impl<'a> Parser<'a> {
         keyframes: &mut Vec<KeyframesRule>,
         supports_blocks: &mut Vec<SupportsBlock>,
         layer_blocks: &mut Vec<LayerBlock>,
-        layer_order: &mut Vec<String>,
         container_blocks: &mut Vec<ContainerBlock>,
         scope_blocks: &mut Vec<ScopeBlock>, // E62-M1
         property_rules: &mut Vec<PropertyRule>,
@@ -186,11 +186,15 @@ impl<'a> Parser<'a> {
                         }
                     } else if name.eq_ignore_ascii_case("media")
                         || name.eq_ignore_ascii_case("supports")
+                        || name.eq_ignore_ascii_case("layer")
                     {
                         // source_index = number of top-level rules parsed so far.
                         // E121-M2: the blocks inside it follow it.
                         let mut nested = Vec::new();
-                        self.parse_conditional(Vec::new(), &mut nested);
+                        match name.eq_ignore_ascii_case("layer") {
+                            true => self.parse_layer(&Place::default(), &mut nested),
+                            false => self.parse_conditional(Place::default(), &mut nested),
+                        }
                         for n in nested {
                             match n {
                                 Nested::Media(mut b) => {
@@ -201,17 +205,24 @@ impl<'a> Parser<'a> {
                                     (b.source_index, b.at_ordinal) = (out.len(), at_ordinal);
                                     supports_blocks.push(b);
                                 }
+                                Nested::Layer(mut b) => {
+                                    (b.source_index, b.at_ordinal) = (out.len(), at_ordinal);
+                                    layer_blocks.push(b);
+                                }
+                                Nested::Container(mut b) => {
+                                    (b.source_index, b.at_ordinal) = (out.len(), at_ordinal);
+                                    container_blocks.push(b);
+                                }
+                                Nested::Keyframes(k) => {
+                                    keyframes.push(k);
+                                    continue;
+                                }
                             }
                             at_ordinal += 1;
                         }
                     } else if matches!(name.to_ascii_lowercase().as_str(), "keyframes" | "-webkit-keyframes") {
                         if let Some(kf) = self.parse_keyframes() {
                             keyframes.push(kf);
-                        }
-                    } else if name.eq_ignore_ascii_case("layer") {
-                        if let Some(lb) = self.parse_layer(out.len(), at_ordinal, layer_order) {
-                            layer_blocks.push(lb);
-                            at_ordinal += 1;
                         }
                     } else if name.eq_ignore_ascii_case("container") {
                         if let Some(cb) = self.parse_container(out.len(), at_ordinal) {
@@ -447,16 +458,10 @@ impl<'a> Parser<'a> {
 
     // --- E13-M3: @media capture ---
 
-    /// Parse a `@media` block. The cursor is on the `@media` keyword. Collects
-    /// the prelude tokens up to the `{`, parses them with the never-panicking
-    /// `parse_media_query` mini-parser, then parses the inner qualified rules up
-    /// to the matching `}`. Nested at-rules inside the block are skipped.
-    /// Returns `None` (recovering) when there is no block before EOF.
     /// E121-M2: a `@media` or `@supports` block (cursor on its keyword) and
-    /// those inside it, each with `gates` and the conditions of the blocks
-    /// around it, into `out`: itself first. An at-rule whose prelude ends at
-    /// a `;` (or at the end) is dropped there.
-    fn parse_conditional(&mut self, gates: Vec<Gate>, out: &mut Vec<Nested>) {
+    /// those inside it, each `at` what the blocks around it say, into `out`. An
+    /// at-rule whose prelude ends at a `;` (or at the end) is dropped there.
+    fn parse_conditional(&mut self, mut at: Place, out: &mut Vec<Nested>) {
         let media = matches!(self.peek(), Token::AtKeyword(n) if n.eq_ignore_ascii_case("media"));
         self.bump(); // the keyword
         let prelude_start = self.pos;
@@ -476,57 +481,81 @@ impl<'a> Parser<'a> {
             self.bump();
         }
         let prelude_end = self.pos; // index of the `{`
-        let gate = if media {
+        at.gates.push(if media {
             let prelude: Vec<Token> =
                 self.toks[prelude_start..prelude_end].iter().map(|s| s.tok.clone()).collect();
             Gate::Media(parse_media_query_tokens(&prelude))
         } else {
             Gate::Supports(self.parse_supports_condition(prelude_start, prelude_end))
-        };
-        let at = out.len();
-        out.push(Nested::Media(MediaBlock {
-            query: MediaQuery {
-                conditions: Vec::new(),
-            },
-            rules: Vec::new(),
-            source_index: 0,
-            at_ordinal: 0,
-            gates: Vec::new(),
-        }));
-        let mut inner = gates.clone();
-        inner.push(gate.clone());
-        let rules = self.parse_block_rules_in(Some((&inner, out)));
-        out[at] = match gate {
-            Gate::Media(query) => Nested::Media(MediaBlock {
-                query,
-                rules,
-                source_index: 0,
-                at_ordinal: 0,
-                gates,
-            }),
-            Gate::Supports(condition) => Nested::Supports(SupportsBlock {
-                condition,
-                rules,
-                source_index: 0,
-                at_ordinal: 0,
-                gates,
-            }),
-        };
+        });
+        self.parse_block(at, out);
+    }
+
+    /// E151-M16: what is in the `{ … }` of a `@media`, `@supports` or `@layer` (cursor
+    /// on the `{`; leaves it past the matching `}`), in source order: its rules in
+    /// one block or, where others are between them, in several.
+    // shortcut: a `@scope`, `@font-face` or `@property` in there is dropped, and a
+    // `@container` in a layer applies as one outside of it.
+    fn parse_block(&mut self, at: Place, out: &mut Vec<Nested>) {
+        self.bump(); // `{`
+        let first = out.len();
+        let mut rules = Vec::new();
+        loop {
+            self.skip_whitespace();
+            let name = match self.peek() {
+                Token::Eof => break, // unbalanced at EOF → close.
+                Token::RightBrace => {
+                    self.bump();
+                    break;
+                }
+                Token::Semicolon => {
+                    self.bump();
+                    continue;
+                }
+                Token::AtKeyword(n) => n.to_ascii_lowercase(),
+                _ => {
+                    let parsed = self.parse_qualified_rule();
+                    rules.extend(parsed.rules);
+                    for b in parsed.media {
+                        out.extend(at.block(&mut rules));
+                        let mut inside = at.clone();
+                        inside.gates.extend(b.gates);
+                        inside.gates.push(Gate::Media(b.query));
+                        out.push(inside.wrap(b.rules));
+                    }
+                    continue;
+                }
+            };
+            match name.as_str() {
+                "media" | "supports" | "layer" | "container" => {
+                    out.extend(at.block(&mut rules));
+                    match name.as_str() {
+                        "layer" => self.parse_layer(&at, out),
+                        "container" => {
+                            let block = self.parse_container(0, 0);
+                            let gates = at.gates.clone();
+                            let block = block.map(|b| ContainerBlock { gates, ..b });
+                            out.extend(block.map(Nested::Container));
+                        }
+                        _ => self.parse_conditional(at.clone(), out),
+                    }
+                }
+                "keyframes" | "-webkit-keyframes" => {
+                    out.extend(self.parse_keyframes().map(Nested::Keyframes));
+                }
+                _ => self.skip_at_rule(),
+            }
+        }
+        match out.len() == first {
+            true => out.push(at.wrap(rules)),
+            false => out.extend(at.block(&mut rules)),
+        }
     }
 
     /// Parse the qualified rules inside an at-rule's `{ … }` block (cursor on
     /// the `{`; leaves it past the matching `}`). Nested at-rules inside the
-    /// block are out of scope: skipped. Shared by `@media`/`@supports`/`@layer`.
+    /// block are skipped. Shared by `@container` and `@scope`.
     fn parse_block_rules(&mut self) -> Vec<Rule> {
-        self.parse_block_rules_in(None)
-    }
-
-    /// E121-M2: [`Self::parse_block_rules`]; with `cond`, the `@media` and
-    /// `@supports` blocks inside go to its list with its gates.
-    fn parse_block_rules_in(
-        &mut self,
-        mut cond: Option<(&Vec<Gate>, &mut Vec<Nested>)>,
-    ) -> Vec<Rule> {
         self.bump(); // `{`
         let mut rules = Vec::new();
         loop {
@@ -539,14 +568,6 @@ impl<'a> Parser<'a> {
                 }
                 Token::Semicolon => {
                     self.bump();
-                }
-                Token::AtKeyword(n)
-                    if cond.is_some()
-                        && (n.eq_ignore_ascii_case("media")
-                            || n.eq_ignore_ascii_case("supports")) =>
-                {
-                    let (gates, out) = cond.as_mut().unwrap();
-                    self.parse_conditional(gates.to_vec(), out);
                 }
                 Token::AtKeyword(_) => self.skip_at_rule(),
                 _ => {
@@ -951,6 +972,7 @@ impl<'a> Parser<'a> {
             rules,
             source_index,
             at_ordinal,
+            gates: Vec::new(),
         })
     }
 
@@ -1068,73 +1090,55 @@ impl<'a> Parser<'a> {
 
     // --- E24-M2: @layer capture ---
 
-    /// Parse a `@layer` rule. The cursor is on the `@layer` keyword. Statement
-    /// form (`@layer a, b;`) registers each name in `layer_order` on first
-    /// appearance and returns `None`. Block form with exactly one plain name
-    /// (`@layer a { … }`) registers the name and captures a [`LayerBlock`].
-    /// Anonymous / multi-name / dotted (nested) blocks are skipped (deferred).
-    fn parse_layer(
-        &mut self,
-        source_index: usize,
-        at_ordinal: usize,
-        layer_order: &mut Vec<String>,
-    ) -> Option<LayerBlock> {
+    /// `@layer a, b;` puts the names in order, `@layer a { … }` puts its rules into
+    /// `out` (cursor on the keyword). E151-M16: a name in a layer or with a dot is
+    /// that of a layer in another, one without a name is its own.
+    // shortcut: the layers of two sheets without a name at the same place are one.
+    fn parse_layer(&mut self, at: &Place, out: &mut Vec<Nested>) {
+        let unnamed = format!("({})", self.pos);
         self.bump(); // @layer
         let mut names: Vec<String> = Vec::new();
-        let mut malformed = false; // dotted name / unexpected prelude token
+        let mut joins = false; // after a dot
         loop {
             self.skip_whitespace();
             match self.peek().clone() {
-                Token::Eof => return None,
-                Token::Semicolon => {
-                    self.bump();
-                    // Ordering statement: register on first appearance.
-                    if !malformed {
-                        for n in names {
-                            if !layer_order.contains(&n) {
-                                layer_order.push(n);
-                            }
-                        }
-                    }
-                    return None;
-                }
-                Token::LeftBrace => {
-                    if malformed || names.len() != 1 {
-                        // anonymous / multi-name / dotted block → deferred.
-                        self.skip_block();
-                        return None;
-                    }
-                    let name = names.pop().unwrap();
-                    if !layer_order.contains(&name) {
-                        layer_order.push(name.clone());
-                    }
-                    let rules = self.parse_block_rules();
-                    return Some(LayerBlock {
-                        name,
-                        rules,
-                        source_index,
-                        at_ordinal,
-                    });
-                }
+                Token::Eof => return,
+                Token::Semicolon | Token::LeftBrace => break,
                 Token::Ident(n) => {
                     self.bump();
-                    names.push(n);
+                    match names.last_mut().filter(|_| joins) {
+                        Some(outer) => *outer += &format!(".{n}"),
+                        None => names.push(n),
+                    }
+                    joins = false;
                 }
                 Token::Comma => {
                     self.bump();
                 }
                 Token::Delim('.') => {
-                    // dotted (nested) layer name — deferred.
                     self.bump();
-                    malformed = true;
+                    joins = true;
                 }
-                _ => {
-                    // Unexpected token → behave like a skipped at-rule.
-                    self.recover_at_rule_tail();
-                    return None;
-                }
+                // Unexpected token → behave like a skipped at-rule.
+                _ => return self.recover_at_rule_tail(),
             }
         }
+        let inside = |n: String| match &at.layer {
+            Some(outer) => format!("{outer}.{n}"),
+            None => n,
+        };
+        let mut names: Vec<String> = names.into_iter().map(inside).collect();
+        if matches!(self.peek(), Token::Semicolon) {
+            self.bump();
+            names.iter().for_each(|n| register_layer(&mut self.layers, n));
+            return;
+        }
+        if names.len() > 1 {
+            return self.skip_block();
+        }
+        let name = names.pop().unwrap_or_else(|| inside(unnamed));
+        register_layer(&mut self.layers, &name);
+        self.parse_block(Place { layer: Some(name), ..at.clone() }, out);
     }
 
     // --- E17-M1: @keyframes capture ---
@@ -2446,7 +2450,19 @@ fn pseudo_element(name: &str) -> Option<PseudoElement> {
         // E33-M3: bare `::slotted` (no parens) → matches nothing useful.
         Some(PseudoElement::Slotted(Vec::new(), None))
     } else {
-        None
+        // E151-M10
+        const UNSHOWN: &[&str] = &[
+            "backdrop", "file-selector-button", "cue", "target-text", "grammar-error",
+            "spelling-error", "details-content", "checkmark", "picker-icon", "search-text",
+        ];
+        let name = name.to_ascii_lowercase();
+        match name.strip_prefix("-webkit-") {
+            Some("input-placeholder") => Some(PseudoElement::Placeholder),
+            // (`hidden_scrollbar_rule` has those that are no selector.)
+            Some(part) if part.starts_with("scrollbar") => None,
+            Some(_) => Some(PseudoElement::Unshown), // Compatibility §3.2
+            None => UNSHOWN.contains(&&*name).then_some(PseudoElement::Unshown),
+        }
     }
 }
 
@@ -2609,6 +2625,62 @@ struct RawMedia {
 enum Nested {
     Media(MediaBlock),
     Supports(SupportsBlock),
+    Layer(LayerBlock),
+    Container(ContainerBlock),
+    Keyframes(KeyframesRule),
+}
+
+/// E151-M16: what the at-rules around a rule say: their conditions and its layer.
+#[derive(Clone, Default)]
+struct Place {
+    gates: Vec<Gate>,
+    layer: Option<String>,
+}
+
+impl Place {
+    /// The block of `rules` here, if there are any; they are taken.
+    fn block(&self, rules: &mut Vec<Rule>) -> Option<Nested> {
+        (!rules.is_empty()).then(|| self.wrap(std::mem::take(rules)))
+    }
+
+    fn wrap(&self, rules: Vec<Rule>) -> Nested {
+        let mut gates = self.gates.clone();
+        let (source_index, at_ordinal) = (0, 0);
+        if let Some(name) = self.layer.clone() {
+            return Nested::Layer(LayerBlock { name, rules, source_index, at_ordinal, gates });
+        }
+        match gates.pop() {
+            Some(Gate::Supports(condition)) => {
+                Nested::Supports(SupportsBlock {
+                    condition,
+                    rules,
+                    source_index,
+                    at_ordinal,
+                    gates,
+                })
+            }
+            Some(Gate::Media(query)) => {
+                Nested::Media(MediaBlock { query, rules, source_index, at_ordinal, gates })
+            }
+            None => unreachable!("a block has a condition or a layer"),
+        }
+    }
+}
+
+/// E151-M16: add a layer to those in order, if it is a new one: at the end, or in
+/// another layer before the rules that this has itself (CSS Cascade 5 §6.4.3).
+pub fn register_layer(order: &mut Vec<String>, name: &str) {
+    if order.iter().any(|n| n == name) {
+        return;
+    }
+    match name.rsplit_once('.') {
+        Some((outer, _)) => {
+            register_layer(order, outer);
+            let at = order.iter().position(|n| n == outer).expect("registered");
+            order.insert(at, name.to_string());
+        }
+        None => order.push(name.to_string()),
+    }
 }
 
 /// The result of parsing a (possibly nested) qualified rule (E28): flattened
@@ -2750,6 +2822,7 @@ fn selector_parser(s: &str) -> Parser<'_> {
         toks,
         pos: 0,
         namespaces: HashMap::new(),
+        layers: Vec::new(),
     }
 }
 

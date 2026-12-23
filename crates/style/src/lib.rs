@@ -100,7 +100,7 @@ type ScopedActive<'a> = HashMap<NodeId, ActiveSheets<'a>>;
 
 /// Layer rank for rules outside any `@layer` (E24-M2): unlayered styles beat
 /// every layered style (for normal declarations), so they get the largest rank.
-/// Layered rules rank by their layer's position in the sheet's `layer_order`
+/// Layered rules rank by their layer's position in the order of all layers
 /// (later-declared = larger = wins among normal declarations).
 pub(crate) const UNLAYERED: u32 = u32::MAX;
 
@@ -621,11 +621,7 @@ fn style_tree_impl(
     // sheet is pre-flattened to its viewport-active rules (top-level rules with
     // matching @media blocks interleaved at their source_index) ONCE here, so
     // every per-element cascade and the match cache see the same rule sequence.
-    let mut active: Vec<(Origin, Vec<(&Rule, u32)>)> =
-        vec![(Origin::UserAgent, active_rules(&ua, vp))];
-    for s in author_sheets {
-        active.push((Origin::Author, active_rules(s, vp)));
-    }
+    let active = active_sheets(&ua, author_sheets, vp);
 
     // E25-M1: gather every `@container` block (UA + author) in precedence order.
     // Empty on pages without `@container`, so the per-element loop stays on the
@@ -634,8 +630,8 @@ fn style_tree_impl(
     for cb in &ua.container_blocks {
         container_blocks.push((Origin::UserAgent, cb));
     }
-    for s in author_sheets {
-        for cb in &s.container_blocks {
+    for s in author_sheets.iter().filter(|s| applies(s, vp)) {
+        for cb in s.container_blocks.iter().filter(|b| gates_match(&b.gates, vp)) {
             container_blocks.push((Origin::Author, cb));
         }
     }
@@ -679,10 +675,7 @@ fn style_tree_impl(
     let mut scoped_active: ScopedActive = HashMap::new();
     let mut scoped_caches: HashMap<NodeId, CascadeCache> = HashMap::new();
     for (sr, sheets) in &shadow_owned {
-        let mut sa: ActiveSheets = vec![(Origin::UserAgent, active_rules(&ua, vp))];
-        for s in sheets {
-            sa.push((Origin::Author, active_rules(s, vp)));
-        }
+        let sa = active_sheets(&ua, sheets, vp);
         scoped_caches.insert(*sr, CascadeCache::new(&sa, Vec::new()));
         scoped_active.insert(*sr, sa);
     }
@@ -775,10 +768,7 @@ pub fn restyle_interaction(
     {
         return None;
     }
-    let mut active: ActiveSheets = vec![(Origin::UserAgent, active_rules(&ua, vp))];
-    for s in author_sheets {
-        active.push((Origin::Author, active_rules(s, vp)));
-    }
+    let active = active_sheets(&ua, author_sheets, vp);
     let (mut reach, mut used) = (Vec::new(), 0);
     for (_, rules) in &active {
         for (rule, _) in rules {
@@ -1260,6 +1250,21 @@ fn counter_style_map(author_sheets: &[Stylesheet]) -> HashMap<String, CounterSty
     counter_styles
 }
 
+/// The active rules of the UA sheet and of `sheets`. E151-M16: a layer of the same
+/// name in two sheets is one, in the order of all of them.
+fn active_sheets<'a>(
+    ua: &'a Stylesheet,
+    sheets: &'a [Stylesheet],
+    vp: Viewport,
+) -> ActiveSheets<'a> {
+    let mut layers = Vec::new();
+    for name in sheets.iter().flat_map(|s| &s.layer_order) {
+        starfish_css::register_layer(&mut layers, name);
+    }
+    let author = sheets.iter().map(|s| (Origin::Author, active_rules(s, vp, &layers)));
+    std::iter::once((Origin::UserAgent, active_rules(ua, vp, &[]))).chain(author).collect()
+}
+
 /// Flatten one stylesheet to its viewport-active rules in TRUE source order,
 /// each paired with its layer rank (E24-M2; `UNLAYERED` outside `@layer`): a
 /// k-way merge of the top-level `rules` with the captured `@media`/`@supports`/
@@ -1268,7 +1273,14 @@ fn counter_style_map(author_sheets: &[Stylesheet]) -> HashMap<String, CounterSty
 /// ordered by `at_ordinal`. Non-matching media/supports blocks are excluded.
 /// With no captured blocks this yields the top-level rules in identical order
 /// (byte-identical regression path).
-fn active_rules(sheet: &Stylesheet, vp: Viewport) -> Vec<(&Rule, u32)> {
+fn active_rules<'a>(
+    sheet: &'a Stylesheet,
+    vp: Viewport,
+    layers: &[String],
+) -> Vec<(&'a Rule, u32)> {
+    if !applies(sheet, vp) {
+        return Vec::new();
+    }
     if sheet.media_blocks.is_empty()
         && sheet.supports_blocks.is_empty()
         && sheet.layer_blocks.is_empty()
@@ -1313,10 +1325,12 @@ fn active_rules(sheet: &Stylesheet, vp: Viewport) -> Vec<(&Rule, u32)> {
             } else {
                 let b = &lb[li];
                 li += 1;
+                if !gates_match(&b.gates, vp) {
+                    continue; // E151-M16
+                }
                 // Blocks register their name in layer_order, so position()
                 // always finds it; UNLAYERED is a defensive fallback.
-                let rank = sheet
-                    .layer_order
+                let rank = layers
                     .iter()
                     .position(|n| *n == b.name)
                     .map(|p| p as u32)
@@ -8659,6 +8673,27 @@ mod tests {
     }
 
     // --- E24-M2: @layer ---
+
+    /// E151-M16: `@media` in a layer applies (Tailwind's `md:`), a layer has one place
+    /// among those of all sheets, and what a layer has itself wins over layers in it.
+    #[test]
+    fn layers_hold_conditions_and_span_sheets() {
+        let color = |sheets: &[&str]| {
+            let doc = parse("<p>x</p>");
+            let sheets: Vec<_> = sheets.iter().map(|s| starfish_css::parse_stylesheet(s)).collect();
+            let t = style_tree_vp(&doc, &sheets, Viewport::from_width(800.0));
+            t.computed(find(&doc, "p")).color
+        };
+        let blue = Rgba { r: 0, g: 0, b: 255, a: 255 };
+        let css = "@layer u { p{color:blue} @media (width >= 700px) { p{color:red} }\
+                   @media print { p{color:blue} } }";
+        assert_eq!(color(&[css]), red());
+        let (b, a) = ("@layer b { p{color:red} }", "@layer a { p{color:blue} }");
+        assert_eq!(color(&[&format!("@media screen {{ @layer a, b; {b} {a} }}")]), red());
+        assert_eq!(color(&["@layer a, b;", b, a]), red());
+        assert_eq!(color(&["@layer a { p{color:red} @layer b { p{color:blue} } }"]), red());
+        assert_eq!(color(&["@layer a { p{color:red} } @layer { p{color:blue} }"]), blue);
+    }
 
     #[test]
     fn layer_order_beats_source_order() {
