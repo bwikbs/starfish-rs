@@ -1,6 +1,6 @@
-The bundled LiberationSerif-*.ttf files are part of the Liberation fonts
+The bundled LiberationSerif-*.ttf and LiberationSans-*.ttf files are part of the Liberation fonts
 project (https://github.com/liberationfonts/liberation-fonts), metric-
-compatible with Times New Roman, and are licensed under the SIL Open Font
+compatible with Times New Roman and Arial, and are licensed under the SIL Open Font
 License, Version 1.1, reproduced in full below.
 
 Copyright (c) Red Hat, Inc. and contributors.

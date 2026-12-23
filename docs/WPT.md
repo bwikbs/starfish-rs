@@ -40,6 +40,27 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 158 — text as wide as in Chrome (2026-12-24, release, `--jobs 6`, three lists at a time)
+
+All testdriver, testharness and reftest lists. The first two are as before (448 and 2,189 tests).
+Reftests are 8,523 → 8,519 of 8,967: 12 won, 16 lost. Of the lost ones 14 differ from their references
+in Chrome, too, when text is in Liberation Serif: a line of it is 18px high and its letters 17px
+(`block-in-inline-001`, `-002`, `display-008`, `-009`, `inline-formatting-context-005`,
+`first-letter-001`), a space is 4px wide (four `css1/c55*-003`), or letters are kerned in one of the two
+pages only (`color-applies-to-005`, `-006`, `text-transform-capitalize-034`, `text-underline-offset-calc`).
+The other two, `floats-036` and `li-insert-child`, have one to four pixels where letters of two texts
+overlap.
+
+| List | Reftests |
+|---|---|
+| `css_CSS2` | 2,869 → 2,862 / 2,936 |
+| `css_css-lists` | 37 → 36 / 43 |
+| `css_css-pseudo` | 80 → 81 / 96 |
+| `css_css-text` | 557 → 556 / 607 |
+| `css_css-text-decor` | 72 → 71 / 78 |
+| `css_css-writing-modes` | 55 → 57 / 67 |
+| `html` | 415 → 418 / 471 |
+
 ## Epic 157 — what library apps ask for (2026-12-24, release, `--jobs 6`, three lists at a time)
 
 The 14 testdriver lists and 79 testharness lists of CSS, DOM, SVG, selection and events, and a new one

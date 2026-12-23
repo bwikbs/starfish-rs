@@ -242,7 +242,7 @@ fn web_family(rule: &FontFaceRule) -> String {
 fn is_generic(name: &str) -> bool {
     matches!(
         name.to_ascii_lowercase().as_str(),
-        "serif" | "sans-serif" | "monospace" | "cursive" | "fantasy" | "system-ui"
+        "serif" | "sans-serif" | "monospace" | "cursive" | "fantasy" | "system-ui" | "sans"
     )
 }
 
@@ -442,12 +442,18 @@ impl FontDb {
         for bytes in VENDORED {
             db.load_font_source(Source::Binary(std::sync::Arc::new(bytes)));
         }
+        // E158-M1: the font of the desktop, in the place of `fantasy`, which is `serif` in
+        // Chrome. The last of these is vendored.
+        // shortcut: the order of fontconfig's `60-latin.conf`; read the settings of the
+        // desktop when another font matters.
+        let desktop = ["Adwaita Sans", "Cantarell", "Noto Sans UI", "Segoe UI", "Noto Sans", "DejaVu Sans"];
+        let installed = |n: &&&str| db.faces().any(|f| f.families.iter().any(|f| f.0 == **n));
+        let ui = desktop.iter().find(installed).copied();
+        db.set_fantasy_family(ui.unwrap_or("DejaVu Sans"));
         // Map generics deterministically to vendored families.
         db.set_sans_serif_family("Liberation Sans");
         db.set_serif_family("Liberation Serif");
         db.set_monospace_family("DejaVu Sans Mono");
-        db.set_cursive_family("Liberation Serif");
-        db.set_fantasy_family("Liberation Serif");
         db
     }
 
@@ -647,12 +653,11 @@ impl FontDb {
         let mut families: Vec<Family> = Vec::with_capacity(q.family.len() * 2);
         for name in q.family {
             match name.to_ascii_lowercase().as_str() {
-                "serif" => families.push(Family::Serif),
-                // shortcut: that of the desktop is another; ask fontconfig when it matters.
-                "sans-serif" | "system-ui" => families.push(Family::SansSerif),
+                "serif" | "cursive" | "fantasy" => families.push(Family::Serif),
+                "sans-serif" => families.push(Family::SansSerif),
+                // (fontconfig knows "sans", too, which pages take for a generic family.)
+                "system-ui" | "sans" => families.push(Family::Fantasy),
                 "monospace" => families.push(Family::Monospace),
-                "cursive" => families.push(Family::Cursive),
-                "fantasy" => families.push(Family::Fantasy),
                 _ => {
                     // Paired lowercased copy (built in the same name order).
                     let (low, installed) = lowered_iter.next().expect("one lowered per name family");
@@ -1866,6 +1871,7 @@ mod tests {
         assert_eq!(id("sans-serif"), id("Liberation Sans"));
         assert_eq!(id("monospace"), id("DejaVu Sans Mono"));
         assert_eq!(id("ui-sans-serif"), id("serif"), "no such family");
+        assert_eq!(id("system-ui"), id("DejaVu Sans"), "nothing is installed");
     }
 
     #[test]
