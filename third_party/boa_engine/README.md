@@ -34,6 +34,10 @@ workspace's `Cargo.toml`. The changes are marked `// starfish:`.
   host's data; `ModuleLoader::import_call` gets each `import()` first
   (`module/{mod,loader/mod}.rs`, `script.rs`, `vm/opcode/call/mod.rs`).
 
+- No realm was ever freed: the root shape, which all realms share, kept the prototypes
+  it was changed to, and each holds its realm. They are found by address
+  (`object/shape/shared_shape/forward_transition.rs`). Test: the same file.
+
 Speed (E150). The tests are in the same file:
 
 - `+=`, templates and `concat` use `JsString::append` (`../boa_string`).
