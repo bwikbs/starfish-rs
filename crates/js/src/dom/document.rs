@@ -319,7 +319,7 @@ pub(crate) fn descendants(doc: &Document, root: NodeId) -> impl Iterator<Item = 
 
 /// The first element below `h` that matches `sel`, or all of them. `:scope`
 /// is `h`, or the root element for a document.
-fn select(ctx: &Context, h: &NodeHandle, sel: &str, all: bool) -> JsResult<Vec<NodeId>> {
+fn select(ctx: &mut Context, h: &NodeHandle, sel: &str, all: bool) -> JsResult<Vec<NodeId>> {
     // E146-M2: `#id` alone. (Quirks mode ignores its case.)
     let document = h.id == h.shared.borrow().root();
     if let Some(id) = sel.strip_prefix('#').filter(|_| document) {
@@ -329,7 +329,7 @@ fn select(ctx: &Context, h: &NodeHandle, sel: &str, all: bool) -> JsResult<Vec<N
             return Ok(super::html::by_id(ctx, h, id, all));
         }
     }
-    let selectors = selectors_or_throw(sel)?; // E96-M2
+    let selectors = selectors_or_throw(sel, ctx)?; // E96-M2
     let doc = h.shared.borrow();
     let found = descendants(&doc, h.id).filter(|&n| {
         doc.tag_name(n).is_some() && selectors.iter().any(|s| matches_selector(&doc, n, s))

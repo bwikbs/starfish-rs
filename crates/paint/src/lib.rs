@@ -908,7 +908,7 @@ fn labeled(doc: &Document, node: NodeId) -> Option<NodeId> {
         return None;
     }
     let is_control =
-        |n: &NodeId| matches!(doc.tag_name(*n), Some("input" | "textarea" | "select" | "button"));
+        |n: &NodeId| matches!(doc.tag_name(*n), Some("input" | "textarea" | "select" | "button")) || doc.is_form_custom(*n);
     let control = match doc.get_attribute(label, "for") {
         Some(id) => {
             let root = up(label).find(|&n| doc.shadow_mode(n).is_some());

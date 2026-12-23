@@ -3,7 +3,7 @@
 //! `starfish_style::matches` so `querySelector` and the cascade stay at exact
 //! parity over the full selector subset (E7-M1 §6).
 
-use boa_engine::{JsNativeError, JsResult};
+use boa_engine::{Context, JsResult};
 use starfish_css::Selector;
 
 /// Parse a selector string into a selector list. `None` for an empty,
@@ -22,15 +22,13 @@ fn parse_selector_list(sel: &str) -> Option<Vec<Selector>> {
 /// a `SyntaxError` when it does not parse or names a pseudo-class CSS does not
 /// define (`:first`, `:visible`, …), so jQuery falls back to its own engine
 /// instead of trusting an empty result.
-pub(crate) fn selectors_or_throw(sel: &str) -> JsResult<Vec<Selector>> {
+pub(crate) fn selectors_or_throw(sel: &str, ctx: &mut Context) -> JsResult<Vec<Selector>> {
     match parse_selector_list(sel) {
         // E151-M10: (no element is a pseudo-element.)
         Some(list) if !has_non_css_pseudo(sel) => {
             Ok(list.into_iter().filter(|s| s.pseudo_element().is_none()).collect())
         }
-        _ => Err(JsNativeError::syntax()
-            .with_message(format!("'{sel}' is not a valid selector"))
-            .into()),
+        _ => Err(super::interfaces::dom_err(ctx, "SyntaxError", &format!("'{sel}' is not a valid selector"))),
     }
 }
 

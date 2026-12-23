@@ -41,6 +41,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<JsValu
         .function(super::on_arg(inert), js_string!("inert"), 1)
         .function(super::on_arg(super::view::boxes_of), js_string!("boxes"), 1) // E153-M2
         .function(super::on_arg(reset), js_string!("reset"), 1) // E114-M3
+        .function(NativeFunction::from_fn_ptr(super::custom_elements::forms), js_string!("customForms"), 0) // E154-M3
         .function(super::on_arg(list_version), js_string!("listVersion"), 2) // E146-M2
         .function(NativeFunction::from_fn_ptr(named), js_string!("named"), 2) // E144-M6
         .function(super::on_arg(tokens), js_string!("tokens"), 2) // E146-M4

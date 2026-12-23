@@ -214,6 +214,16 @@ impl<'a> Reach<'a> {
                 | PseudoClass::Visited
                 | PseudoClass::NeverMatch => {}
                 PseudoClass::Empty => self.content = self.content.max(Some(level)),
+                // E154-M3: a form's follows the controls in it.
+                // shortcut: only where the selector names it, not `.x:invalid`.
+                PseudoClass::Valid | PseudoClass::Invalid
+                    if matches!(c.tag.as_deref(), Some("form" | "fieldset")) =>
+                {
+                    self.has = true;
+                    if level > 0 {
+                        self.has_left.push((bare(c), level));
+                    }
+                }
                 PseudoClass::PlaceholderShown
                 | PseudoClass::Valid
                 | PseudoClass::Invalid
@@ -227,6 +237,8 @@ impl<'a> Reach<'a> {
                 | PseudoClass::Default
                 | PseudoClass::Lang(_)
                 | PseudoClass::Dir(_) // E108-M5
+                | PseudoClass::Defined // E154-M3
+                | PseudoClass::State(_)
                 | PseudoClass::Modal // E108-M5: `open` changes with it
                 | PseudoClass::Indeterminate // E114-M3
                 | PseudoClass::Checked

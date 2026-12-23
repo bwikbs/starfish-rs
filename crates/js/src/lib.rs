@@ -6443,6 +6443,52 @@ el.remove();\
         );
     }
 
+    /// E154-M3: a custom element that belongs to a form.
+    #[test]
+    fn element_internals_make_a_control_of_a_custom_element() {
+        let lines = lines_of(
+            "<form id=f><label id=l>L <x-a name=n id=a></x-a></label><fieldset id=s><x-a id=b name=m></x-a></fieldset><input required id=i></form><x-b id=c></x-b>\
+             <script>const $ = (id) => document.getElementById(id), log = [];\
+             console.log(document.querySelectorAll(':defined').length === document.querySelectorAll('*').length - 3);\
+             class A extends HTMLElement { static formAssociated = true;\
+               constructor() { super(); this.i = this.attachInternals(); this.attachShadow({ mode: 'closed' }); }\
+               formAssociatedCallback(f) { log.push(this.id + ':' + (f && f.id)); }\
+               formDisabledCallback(d) { log.push(this.id + ':' + d); }\
+               formResetCallback() { log.push(this.id + ':reset'); } }\
+             customElements.define('x-a', A); const a = $('a'), b = $('b'), f = $('f');\
+             console.log(log.splice(0).join(), a.matches(':defined'), $('c').matches(':defined'), a.i.shadowRoot.mode, a.i.form === f, a.i.labels[0] === $('l'), $('l').control === a);\
+             a.i.states.add('on'); console.log(a.matches(':state(on)'), a.i.states.delete('on'), a.matches(':state(on)'), a.i.states.size);\
+             a.i.setFormValue('v'); const d = new FormData(); d.append('p', '1'); d.append('q', new File(['z'], 'z.txt')); b.i.setFormValue(d);\
+             console.log([...new FormData(f)].map(([k, v]) => k + '=' + (v.name || v)).join('&'), [...f.elements].map((e) => e.id).join());\
+             $('s').disabled = true; console.log(log.splice(0).join(), b.matches(':disabled'), a.matches(':enabled'), b.i.willValidate, [...new FormData(f)].length); $('s').disabled = false;\
+             a.addEventListener('invalid', () => log.push('invalid')); a.i.setValidity({ customError: true }, 'no', a.i.shadowRoot.appendChild(document.createElement('p')));\
+             console.log(a.matches(':invalid'), a.i.validity.customError, a.i.validity.valid, a.i.validationMessage, a.i.checkValidity(), f.checkValidity(), log.splice(0).join());\
+             a.i.setValidity({}); $('i').value = 'x'; console.log(a.matches(':valid'), f.checkValidity());\
+             f.reset(); console.log(log.splice(0).join()); a.remove(); console.log(log.splice(0).join(), a.i.form);\
+             class B extends HTMLElement {} customElements.define('x-b', B);\
+             for (const t of [() => a.attachInternals(), () => document.body.attachInternals(), () => $('c').attachInternals().form, () => a.i.setValidity({ badInput: true }), () => new ElementInternals()]) try { t(); console.log('no'); } catch (e) { console.log(e.name); }</script>",
+        );
+        assert_eq!(
+            lines,
+            [
+                "true",
+                "a:f,b:f true false closed true true true",
+                "true true false 0",
+                "n=v&p=1&q=z.txt a,s,b,i",
+                "b:true true true false 1",
+                "true true false no false false b:false,invalid,invalid",
+                "true true",
+                "a:reset,b:reset",
+                "a:null null",
+                "NotSupportedError",
+                "NotSupportedError",
+                "NotSupportedError",
+                "TypeError",
+                "TypeError",
+            ]
+        );
+    }
+
     /// E109-M1: `innerText` follows `white-space`, `display` and
     /// `text-transform`, and trims collapsible spaces at line ends.
     #[test]

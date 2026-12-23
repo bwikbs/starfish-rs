@@ -12,7 +12,7 @@ mod memory; // E104-M2
 mod sanitize; // E114-M1
 mod select; // E114-M1
 
-pub use forms::ControlState; // E114-M1
+pub use forms::{ControlState, CustomState}; // E114-M1
 
 /// E104-M1: what a subsystem holds, for `starfish bench --memory`: named
 /// byte counts (heap bytes it owns, estimated where the allocator's are not
@@ -1123,7 +1123,9 @@ impl Document {
             Some("option" | "optgroup") => return own(el) || self.in_disabled_select(el),
             Some("button" | "input" | "select" | "textarea" | "fieldset") if own(el) => return true,
             Some("button" | "input" | "select" | "textarea" | "fieldset") => {}
-            _ => return false,
+            _ if !self.is_form_custom(el) => return false,
+            _ if own(el) => return true, // E154-M3
+            _ => {}
         }
         let mut child = el;
         while let Some(p) = self.parent(child) {
@@ -1922,7 +1924,7 @@ impl Document {
         let top = std::iter::successors(Some(form), |&n| self.parent(n)).last().unwrap_or(form);
         let control = |n: &NodeId| matches!(self.tag_name(*n), Some("input" | "select" | "textarea" | "button"));
         let mut all = self.subtree(top);
-        all.retain(|n| control(n) && self.form_owner(*n) == Some(form));
+        all.retain(|n| (control(n) || self.is_form_custom(*n)) && self.form_owner(*n) == Some(form));
         all
     }
 

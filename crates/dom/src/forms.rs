@@ -33,6 +33,23 @@ pub struct ControlState {
     pub dirty_selected: bool,
     /// `<input>`: its `indeterminate` IDL flag (`:indeterminate`).
     pub indeterminate: bool,
+    /// What a custom element with a definition says of itself.
+    pub custom: Option<Box<CustomState>>,
+}
+
+/// E154-M3: what a custom element says of itself through its `ElementInternals`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
+pub struct CustomState {
+    /// Its constructor has run.
+    pub defined: bool,
+    /// Its class is form-associated: it belongs to a form, as a control does.
+    pub form: bool,
+    /// Its submission value; without a name: the one of its `name`. `None` is a file.
+    pub entries: Vec<(Option<String>, Option<String>)>,
+    /// What `:state()` matches.
+    pub states: Vec<String>,
+    /// It is a candidate for validation that `setValidity()` gave a flag.
+    pub invalid: bool,
 }
 
 impl Document {
@@ -187,6 +204,16 @@ impl Document {
                     && self.form_owner(n) == owner
         });
         group
+    }
+
+    /// E154-M3: what custom element `id` said of itself; `None` without a definition.
+    pub fn custom_state(&self, id: NodeId) -> Option<&CustomState> {
+        self.control_state(id)?.custom.as_deref()
+    }
+
+    /// E154-M3: whether `id` is a custom element that belongs to forms.
+    pub fn is_form_custom(&self, id: NodeId) -> bool {
+        self.custom_state(id).is_some_and(|c| c.form)
     }
 
     /// `<input>` `id`'s `indeterminate` flag.

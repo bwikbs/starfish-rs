@@ -240,6 +240,8 @@ fn pseudo_is_position_dependent(pc: &PseudoClass) -> bool {
         // cache key captures those via `collect_attr_names`), so position-
         // INDEPENDENT — the cache stays ON.
         PseudoClass::Checked
+        | PseudoClass::Defined // E154-M3: the element's name and state are in the key
+        | PseudoClass::State(_)
         | PseudoClass::Disabled
         | PseudoClass::Enabled
         | PseudoClass::Required
@@ -297,6 +299,7 @@ fn collect_attr_names(c: &Compound, names: &mut Vec<String>) {
                 names.push("selected".into());
                 names.push("type".into());
             }
+            PseudoClass::Defined => names.push("is".into()),
             PseudoClass::Disabled | PseudoClass::Enabled => {
                 names.push("disabled".into());
                 names.push("type".into());
@@ -399,6 +402,8 @@ struct ElementKey {
     /// E114-M1: the form control state (`:checked`, the validity pseudos and
     /// `:placeholder-shown` read it, not the attributes).
     state: Option<starfish_dom::ControlState>,
+    /// E154-M3: what `:invalid` reads beyond the element: a radio's group, a form's controls.
+    around: Option<bool>,
 }
 
 /// E36-M3: whether any sheet selector references `:popover-open` (recursing into
@@ -571,6 +576,7 @@ impl CascadeCache {
                 .collect(),
             popover_open: self.facts.uses_popover_open && doc.is_popover_open(element),
             disabled: doc.form_disabled(element),
+            around: crate::matching::invalid_around(doc, element),
             modal: doc.is_modal(element),
             state: doc.control_state(element).cloned(),
         }

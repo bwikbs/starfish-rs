@@ -269,7 +269,7 @@
     return v === 'true' || (v !== 'false' && (this.localName === 'img' || (this.localName === 'a' && hasAttribute.call(this, 'href'))));
   }, function (v) { setAttribute.call(this, 'draggable', String(!!v)); });
   // ARIA (`element.ariaLabel`): null without the attribute.
-  for (const n of ('role ariaAtomic ariaAutoComplete ariaBusy ariaChecked ariaColCount ariaColIndex ariaColSpan ariaCurrent ariaDescription ariaDisabled '
+  for (const n of ('role ariaAtomic ariaAutoComplete ariaBrailleLabel ariaBrailleRoleDescription ariaBusy ariaChecked ariaColCount ariaColIndex ariaColSpan ariaCurrent ariaDescription ariaDisabled '
     + 'ariaExpanded ariaHasPopup ariaHidden ariaInvalid ariaKeyShortcuts ariaLabel ariaLevel ariaLive ariaModal ariaMultiLine ariaMultiSelectable '
     + 'ariaOrientation ariaPlaceholder ariaPosInSet ariaPressed ariaReadOnly ariaRequired ariaRoleDescription ariaRowCount ariaRowIndex ariaRowSpan '
     + 'ariaSelected ariaSetSize ariaSort ariaValueMax ariaValueMin ariaValueNow ariaValueText').split(' ')) {
@@ -805,8 +805,14 @@
   for (const k of Object.keys(formOwner)) accessor(g[k].prototype, 'form', function () { return owner(this); });
   accessor(g.HTMLOptionElement.prototype, 'form', function () { const s = this.closest('select'); return s ? owner(s) : null; });
   accessor(g.HTMLLegendElement.prototype, 'form', function () { const f = this.parentNode; return f && f.localName === 'fieldset' ? owner(f) : null; });
-  live('HTMLFormElement', 'elements', (f) => within(getRootNode.call(f), LISTED).filter((e) => owner(e) === f && !(localName(e) === 'input' && typeOf(e) === 'image')), 'HTMLFormControlsCollection');
-  live('HTMLFieldSetElement', 'elements', (f) => within(f, LISTED));
+  // E154-M3: the listed elements below `root`, with the form-associated custom ones.
+  const listed = (root, sel = LISTED) => {
+    const custom = native.customForms();
+    if (!custom || !custom.names.length) return within(root, sel);
+    return within(root, [sel, ...custom.names].join()).filter((e) => !localName(e).includes('-') || custom.has(e));
+  };
+  live('HTMLFormElement', 'elements', (f) => listed(getRootNode.call(f)).filter((e) => owner(e) === f && !(localName(e) === 'input' && typeOf(e) === 'image')), 'HTMLFormControlsCollection');
+  live('HTMLFieldSetElement', 'elements', (f) => listed(f));
   live('HTMLDataListElement', 'options', (d) => within(d, 'option'));
   live('HTMLMapElement', 'areas', (m) => within(m, 'area'));
   accessor(g.HTMLFormElement.prototype, 'length', function () { return this.elements.length; });
@@ -816,7 +822,16 @@
   // is; when a test list needs `output.defaultValue`.
   const resetting = new WeakSet();
   const method = getter('HTMLFormElement', 'method'), formMethod = getter('HTMLButtonElement', 'formMethod');
-  const { reportValidity, checkValidity } = g.HTMLFormElement.prototype;
+  const { checkValidity } = g.HTMLFormElement.prototype, barred = (e) => hasAttribute.call(e, 'readonly') || matches.call(e, ':disabled');
+  // E154-M3: the controls of `form` that are not valid and whose `invalid` event no one
+  // stopped; null when all are valid.
+  const refused = (form) => {
+    const custom = native.customForms();
+    const bad = listed(getRootNode.call(form)).filter((e) => owner(e) === form
+      && !(localName(e).includes('-') ? custom.valid(e) : barred(e) || checkValidity.call(e)));
+    return bad.length ? bad.filter(tellInvalid) : null;
+  };
+  const tellInvalid = (e) => fire(e, Object.assign(new Event('invalid', { cancelable: true }), { __sf_trusted: true }));
   const FORM = {
     reset() {
       if (resetting.has(this)) return;
@@ -825,7 +840,10 @@
         const ev = new Event('reset', { bubbles: true, cancelable: true });
         ev.__sf_trusted = true;
         if (!fire(this, ev)) return;
-        for (const e of within(getRootNode.call(this), 'input,select,textarea')) if (owner(e) === this) native.reset(e);
+        const own = listed(getRootNode.call(this), 'input,select,textarea').filter((e) => owner(e) === this);
+        const custom = own.filter((e) => localName(e).includes('-'));
+        for (const e of own) if (!custom.includes(e)) native.reset(e);
+        for (const e of custom) native.customForms().reset(e);
       } finally { resetting.delete(this); }
     },
     submit() { if (connected(this)) native.submit(this); },
@@ -848,10 +866,8 @@
     try {
       const unchecked = hasAttribute.call(form, 'novalidate') || (by && hasAttribute.call(by, 'formnovalidate'));
       if (!unchecked) {
-        const told = within(getRootNode.call(form), LISTED).filter((e) => owner(e) === form && !checkValidity.call(e))
-          .filter((e) => fire(e, Object.assign(new Event('invalid', { cancelable: true }), { __sf_trusted: true })));
-        if (told.length) { focus.call(told[0]); return false; }
-        if (!reportValidity.call(form)) return false;
+        const told = refused(form);
+        if (told) { if (told.length) focus.call(told[0]); return false; }
       }
       const ev = new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: by });
       ev.__sf_trusted = true;
@@ -863,13 +879,28 @@
     if (box) close(box, by && hasAttribute.call(by, 'value') ? valueOf(by) : undefined);
     return false;
   };
+  Object.assign(FORM, {
+    checkValidity() { return !refused(this); },
+    reportValidity() { const told = refused(this); if (told && told.length) focus.call(told[0]); return !told; },
+  });
   methods(g.HTMLFormElement.prototype, FORM);
+  for (const k of ['Button', 'FieldSet', 'Input', 'Object', 'Output', 'Select', 'TextArea']) {
+    methods(g['HTML' + k + 'Element'].prototype, {
+      checkValidity() { return barred(this) || checkValidity.call(this) || (tellInvalid(this), false); },
+      reportValidity() {
+        if (barred(this) || checkValidity.call(this)) return true;
+        if (tellInvalid(this)) focus.call(this);
+        return false;
+      },
+    });
+  }
   const LABELABLE = 'button,input:not([type=hidden i]),meter,output,progress,select,textarea';
   const controlOf = (l) => {
     const id = getAttribute.call(l, 'for');
-    if (id === null) return querySelector.call(l, LABELABLE);
+    const custom = native.customForms();
+    if (id === null) return listed(l, LABELABLE)[0] || null;
     const root = getRootNode.call(l), e = root.getElementById ? getElementById.call(root, id) : null;
-    return e && matches.call(e, LABELABLE) ? e : null;
+    return e && (matches.call(e, LABELABLE) || (custom && custom.has(e))) ? e : null;
   };
   accessor(g.HTMLLabelElement.prototype, 'control', function () { return controlOf(this); });
   accessor(g.HTMLLabelElement.prototype, 'form', function () { const c = controlOf(this); return c && localName(c) in { meter: 0, progress: 0 } ? null : c && owner(c); });

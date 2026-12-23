@@ -43,7 +43,7 @@
     'captureEvents', 'releaseEvents', 'BarProp', 'locationbar', 'menubar', 'personalbar', 'scrollbars', 'statusbar', 'toolbar',
     'status', 'opener', 'originAgentCluster', 'clientInformation', 'event', 'IdleDeadline', 'requestIdleCallback', 'cancelIdleCallback',
     'Navigator', 'PluginArray', 'MimeTypeArray', 'ScreenOrientation', 'PerformanceTiming', 'PerformanceNavigation',
-    'PerformanceNavigationTiming', 'CustomElementRegistry', 'History', 'Location', // E108-M2: `window.js`
+    'PerformanceNavigationTiming', 'CustomElementRegistry', 'ElementInternals', 'CustomStateSet', 'ValidityState', 'History', 'Location', // E108-M2: `window.js`
     'frameElement', 'name', 'length', 'closed']; // E99-M3: the window's own (`frames.js`)
   for (const k of WINDOW_ONLY) Reflect.deleteProperty(g, k);
   for (const k of Object.getOwnPropertyNames(g)) {

@@ -377,6 +377,21 @@ fn is_form_control(doc: &Document, el: NodeId) -> bool {
     )
 }
 
+/// E154-M3: whether a definition can give elements of the name `tag` (HTML §4.13.2).
+fn is_custom_name(tag: &str) -> bool {
+    const OTHERS: [&str; 8] = [
+        "annotation-xml",
+        "color-profile",
+        "font-face",
+        "font-face-src",
+        "font-face-uri",
+        "font-face-format",
+        "font-face-name",
+        "missing-glyph",
+    ];
+    tag.contains('-') && tag.starts_with(|c: char| c.is_ascii_lowercase()) && !OTHERS.contains(&tag)
+}
+
 /// Whether `el` is a text-editable control: a `<textarea>`, or an `<input>` of a
 /// text-entry type (text/search/email/url/tel/number/password/empty).
 fn is_text_editable(doc: &Document, el: NodeId) -> bool {
@@ -402,7 +417,7 @@ fn is_validation_candidate(doc: &Document, el: NodeId) -> bool {
             input_type(doc, el).as_deref(),
             Some("hidden" | "button" | "submit" | "reset" | "image")
         ),
-        _ => false,
+        _ => doc.is_form_custom(el), // E154-M3
     }
 }
 
@@ -449,13 +464,57 @@ fn range_limits(doc: &Document, el: NodeId) -> (Option<f64>, Option<f64>) {
     (parse("min"), parse("max"))
 }
 
+/// Whether control `el` is `required` and has no value: a checkbox is not checked, no
+/// radio of a group with a required one is.
+fn value_missing(doc: &Document, el: NodeId, value: &str) -> bool {
+    let required = |n| doc.get_attribute(n, "required").is_some();
+    match doc.input_kind(el) {
+        Some("checkbox") => required(el) && !doc.checkedness(el),
+        Some("radio") => {
+            let group = doc.radio_group(el);
+            group.iter().any(|r| required(*r)) && !group.iter().any(|r| doc.checkedness(*r))
+        }
+        _ => required(el) && value.trim().is_empty(),
+    }
+}
+
+/// E154-M3: whether other elements make `el` invalid; `None`: it is of no such kind.
+pub(crate) fn invalid_around(doc: &Document, el: NodeId) -> Option<bool> {
+    let radio = || (doc.input_kind(el) == Some("radio")).then(|| value_missing(doc, el, ""));
+    holds_invalid(doc, el).or_else(radio)
+}
+
+/// E154-M3: a form or fieldset holds a control that is not valid; `None`: not one of them.
+fn holds_invalid(doc: &Document, el: NodeId) -> Option<bool> {
+    let bad = |&n: &NodeId| {
+        let barred = doc.form_disabled(n) || doc.get_attribute(n, "readonly").is_some();
+        !barred && is_validation_candidate(doc, n) && is_invalid_control(doc, n)
+    };
+    match doc.tag_name(el) {
+        Some("form") => Some(doc.form_controls(el).iter().any(bad)),
+        Some("fieldset") => {
+            let mut stack = doc.children(el);
+            while let Some(n) = stack.pop() {
+                if bad(&n) {
+                    return Some(true);
+                }
+                stack.extend(doc.children(n));
+            }
+            Some(false)
+        }
+        _ => None,
+    }
+}
+
 /// Whether a validation candidate is currently INVALID (E39-M3): empty while
 /// `required`; or malformed `type=email`/`url`; or a numeric value outside
 /// `min`/`max`.
 fn is_invalid_control(doc: &Document, el: NodeId) -> bool {
+    if let Some(custom) = doc.custom_state(el) {
+        return custom.invalid; // E154-M3
+    }
     let value = control_value(doc, el);
-    // `required` + empty.
-    if doc.get_attribute(el, "required").is_some() && value.trim().is_empty() {
+    if value_missing(doc, el, &value) {
         return true;
     }
     // Type-specific format checks (only when non-empty).
@@ -541,9 +600,7 @@ pub fn validity(doc: &Document, el: NodeId) -> Validity {
     }
     v.candidate = true;
     let value = control_value(doc, el);
-    if doc.get_attribute(el, "required").is_some() && value.trim().is_empty() {
-        v.value_missing = true;
-    }
+    v.value_missing = value_missing(doc, el, &value);
     if !value.is_empty() {
         match input_type(doc, el).as_deref() {
             Some("email") if !email_ok(&value) => v.type_mismatch = true,
@@ -614,6 +671,8 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         // E108-M4: the element a query started from, else the root.
         PseudoClass::Scope => SCOPE.get().map_or_else(|| doc.is_root_element(el), |s| s == el),
         PseudoClass::Lang(want) => lang_matches(doc, el, want),
+        PseudoClass::Defined => doc.custom_state(el).is_some_and(|c| c.defined) || !has("is") && !tag.is_some_and(is_custom_name),
+        PseudoClass::State(want) => doc.custom_state(el).is_some_and(|c| c.states.contains(want)),
         // E108-M5: the element's directionality.
         PseudoClass::Dir(want) => crate::directionality(doc, el) == want,
         PseudoClass::Not(list) => !list.iter().any(|s| matches_memo(doc, el, s, hm)),
@@ -638,7 +697,7 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         // changes; restyle its subtree when a page toggles one.
         PseudoClass::Disabled => doc.form_disabled(el),
         PseudoClass::Enabled => {
-            (is_form_control(doc, el) || matches!(tag, Some("option" | "optgroup" | "fieldset")))
+            (is_form_control(doc, el) || doc.is_form_custom(el) || matches!(tag, Some("option" | "optgroup" | "fieldset")))
                 && !doc.form_disabled(el)
         }
         PseudoClass::Required => {
@@ -656,8 +715,11 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         PseudoClass::ReadOnly => is_text_editable(doc, el) && (has("readonly") || doc.form_disabled(el)),
         PseudoClass::ReadWrite => is_text_editable(doc, el) && !has("readonly") && !doc.form_disabled(el),
         // E39-M3: constraint-validation pseudo-classes (own-attribute based).
-        PseudoClass::Valid => is_validation_candidate(doc, el) && !is_invalid_control(doc, el),
-        PseudoClass::Invalid => is_validation_candidate(doc, el) && is_invalid_control(doc, el),
+        // shortcut: a radio's match changes with the rest of its group, as `:indeterminate`.
+        PseudoClass::Valid | PseudoClass::Invalid => {
+            let invalid = holds_invalid(doc, el).or_else(|| is_validation_candidate(doc, el).then(|| is_invalid_control(doc, el)));
+            invalid == Some(*p == PseudoClass::Invalid)
+        }
         PseudoClass::InRange => {
             is_validation_candidate(doc, el) && range_state(doc, el) == Some(true)
         }
@@ -1327,6 +1389,21 @@ mod tests {
         assert!(!matches_id(&doc, "opt", ":required"));
         assert!(!matches_id(&doc, "req", ":optional"));
         assert!(matches_id(&doc, "req", ":required"));
+    }
+
+    /// E154-M3
+    #[test]
+    fn a_custom_element_is_undefined_until_it_has_its_state() {
+        let mut doc = parse("<x-a id='a'></x-a><b id='b' is='x-b'></b><p id='p'></p><font-face id='f'></font-face>");
+        let defined = |doc: &Document| ["a", "b", "p", "f"].map(|id| matches_id(doc, id, ":defined"));
+        assert_eq!(defined(&doc), [false, false, true, true]);
+        let a = find_id(&doc, "a");
+        let state = starfish_dom::CustomState { defined: true, form: true, states: vec!["On".into()], ..Default::default() };
+        doc.update_control_state(a, |s| s.custom = Some(Box::new(state)));
+        assert_eq!(defined(&doc), [true, false, true, true]);
+        for (sel, hit) in [(":state(On)", true), (":state(on)", false), (":valid", true), (":enabled", true), (":not(:state(x))", true)] {
+            assert_eq!(matches_id(&doc, "a", sel), hit, "{sel}");
+        }
     }
 
     #[test]

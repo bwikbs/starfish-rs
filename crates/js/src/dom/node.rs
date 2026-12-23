@@ -1497,7 +1497,8 @@ fn set_inner_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
         }
         (target, removed, added)
     };
-    super::observer::record_childlist(ctx, target, added, removed);
+    super::observer::record_childlist(ctx, target, added.clone(), removed);
+    super::custom_elements::react_parsed(ctx, &added);
     Ok(JsValue::undefined())
 }
 
@@ -1528,7 +1529,8 @@ fn set_outer_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
         }
         added
     };
-    super::observer::record_childlist(ctx, parent, added, vec![h.id]);
+    super::observer::record_childlist(ctx, parent, added.clone(), vec![h.id]);
+    super::custom_elements::react_parsed(ctx, &added);
     Ok(JsValue::undefined())
 }
 
@@ -1591,7 +1593,8 @@ fn insert_adjacent_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
         }
     };
     if let Some((parent, added)) = inserted {
-        super::observer::record_childlist(ctx, parent, added, Vec::new());
+        super::observer::record_childlist(ctx, parent, added.clone(), Vec::new());
+        super::custom_elements::react_parsed(ctx, &added);
     }
     Ok(JsValue::undefined())
 }
@@ -1891,7 +1894,7 @@ fn replace_with(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
 fn matches(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let sel = arg_str(args, 0, ctx)?;
-    let sels = selectors_or_throw(&sel)?; // E96-M2
+    let sels = selectors_or_throw(&sel, ctx)?; // E96-M2
     let doc = h.shared.borrow();
     if doc.tag_name(h.id).is_none() {
         return Ok(JsValue::from(false));
@@ -1904,7 +1907,7 @@ fn matches(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
 fn closest(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let sel = arg_str(args, 0, ctx)?;
-    let sels = selectors_or_throw(&sel)?; // E96-M2
+    let sels = selectors_or_throw(&sel, ctx)?; // E96-M2
     let found = {
         let doc = h.shared.borrow();
         let mut cur = Some(h.id);
