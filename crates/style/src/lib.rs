@@ -66,7 +66,7 @@ pub use computed::{
     TextTransform, TextWrap,
     TrackSize, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak, LineBreak,
     TextSpacingTrim, // E140-M2
-    FONT_SLANT, FONT_STRETCH, NO_OBLIQUE, NO_OPTICAL_SIZE, SIZE_ADJUST, SMALL_CAPS, // E149
+    FONT_SLANT, FONT_STRETCH, NO_BOLD, NO_OBLIQUE, NO_OPTICAL_SIZE, SIZE_ADJUST, SMALL_CAPS, // E149
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 pub use computed::RestyleDamage; // E103-M1
@@ -4189,6 +4189,8 @@ mod tests {
         assert_eq!(of("", "font-style"), "oblique 10deg");
         assert_eq!(of("", "font-size-adjust"), "0.5");
         assert_eq!(of("", "font-synthesis-style"), "none");
+        assert_eq!(of("", "font-synthesis-weight"), "none");
+        assert_eq!(of("font-synthesis-weight: auto", "font-synthesis-weight"), "auto");
         assert_eq!(of("font: 10px Y", "font-synthesis-style"), "none");
         assert_eq!(of("font: 10px Y", "font-stretch"), "100%");
         assert_eq!(of("font-style: italic", "font-style"), "italic");

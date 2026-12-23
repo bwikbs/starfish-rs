@@ -952,6 +952,8 @@ pub const SIZE_ADJUST: [u8; 4] = *b"\0adj";
 pub const NO_OPTICAL_SIZE: [u8; 4] = *b"\0ops";
 /// 1: `font-synthesis-style: none`.
 pub const NO_OBLIQUE: [u8; 4] = *b"\0syn";
+/// E152-M1: 1: `font-synthesis-weight: none`.
+pub const NO_BOLD: [u8; 4] = *b"\0nbo";
 /// 1: `font-synthesis-small-caps: none`.
 pub const NO_SMALL_CAPS: [u8; 4] = *b"\0nsc";
 /// E149-M1: a feature: capitals to draw smaller when the font has no small ones;
