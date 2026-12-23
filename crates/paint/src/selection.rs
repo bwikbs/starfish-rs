@@ -28,8 +28,14 @@ use starfish_style::{BlendMode, ComputedStyle, Display, PseudoElement, Rgba, Sty
 use crate::display::{self, PaintCmd};
 use crate::{caret_font, order, FontDb, Page, Space};
 
-/// The highlight behind selected text when no `::selection` rule gives one.
-const HIGHLIGHT: Rgba = Rgba { r: 0xb4, g: 0xd5, b: 0xfe, a: 0xff };
+/// The highlight behind selected text when no `::selection` rule gives one: light
+/// text of a dark scheme (E149-M5) is to be read on it.
+pub(crate) fn highlight(style: &ComputedStyle) -> Rgba {
+    match style.dark {
+        true => Rgba { r: 0x1f, g: 0x43, b: 0x78, a: 0xff },
+        false => Rgba { r: 0xb4, g: 0xd5, b: 0xfe, a: 0xff },
+    }
+}
 
 /// A laid-out piece of a Text node: one `TextRun` box of a line.
 pub(crate) struct Frag {
@@ -256,7 +262,7 @@ impl Painted {
             let (color, background) = *colors.entry(f.elem).or_insert_with(|| {
                 let author = starfish_style::selection_colors(doc, author, f.elem);
                 let (color, background) = author.unwrap_or_default();
-                (color, background.unwrap_or(HIGHLIGHT))
+                (color, background.unwrap_or_else(|| highlight(&f.style)))
             });
             let x = f.x_at(first, fonts);
             let width = f.x_at(last, fonts) - x;

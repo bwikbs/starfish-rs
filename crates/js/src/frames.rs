@@ -146,6 +146,20 @@ pub(crate) struct FrameState {
     code: RefCell<Option<(String, Option<Url>)>>,
 }
 
+/// E145-M9: what a global object is made with (`dom::csp::Hooks`): its realm, for as
+/// long as anyone has the window, in the page or not. Scripts cannot reach it.
+#[derive(Default, Trace, Finalize, JsData)]
+pub(crate) struct Window(boa_gc::GcRefCell<Option<Realm>>);
+
+/// Give the current realm its place, and its window the way back to it.
+fn place(ctx: &Context, state: FrameState) {
+    let realm = ctx.realm().clone();
+    if let Some(window) = state.global.downcast_ref::<Window>() {
+        *window.0.borrow_mut() = Some(realm.clone());
+    }
+    realm.host_defined_mut().insert(state);
+}
+
 fn host<R>(realm: &Realm, f: impl FnOnce(&FrameState, &DomState) -> R) -> Option<R> {
     let host = realm.host_defined();
     Some(f(host.get::<FrameState>()?, host.get::<DomState>()?))
@@ -575,7 +589,7 @@ fn create(
     FRAMES.set(true);
     let shared = Rc::new(RefCell::new(doc));
     let old = ctx.enter_realm(realm.clone());
-    realm.host_defined_mut().insert(FrameState {
+    place(ctx, FrameState {
         global: ctx.global_object(),
         parent: Some(parent.clone()),
         element: Some(element),
@@ -644,15 +658,15 @@ fn window_of(realm: &Realm) -> JsValue {
     host(realm, |fs, _| fs.global.clone().into()).unwrap_or(JsValue::null())
 }
 
-/// The realm of the page whose window is `win`.
+/// The realm whose window is `win`, also when it left the page.
 fn realm_of(ctx: &Context, win: Option<&JsValue>) -> Option<Realm> {
     let win = win?.as_object()?;
-    let is = |r: &Realm| host(r, |fs, _| JsObject::equals(&fs.global, &win)).unwrap_or(false);
-    let current = ctx.realm().clone();
-    if is(&current) {
-        return Some(current);
+    if JsObject::equals(&win, &ctx.global_object()) {
+        return Some(ctx.realm().clone());
     }
-    subtree(&top_of(&current)).into_iter().find(is)
+    let window = win.downcast_ref::<Window>()?;
+    let realm = window.0.borrow().clone();
+    realm
 }
 
 // --- the natives of `frames.js` ---
@@ -736,14 +750,12 @@ fn top(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     Ok(window_of(&top_of(ctx.realm())))
 }
 
-/// `cross(window)`: whether it is cross-origin to this realm. A window that
-/// is no longer in the page (a discarded frame) is not.
+/// `cross(window)`: whether it is cross-origin to this realm. E145-M9: by the origins
+/// the two were made with, wherever the window is now; one without a realm is.
 fn cross(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let origin = |r: &Realm| host(r, |fs, _| fs.origin.clone());
     let other = realm_of(ctx, args.first()).and_then(|r| origin(&r));
-    Ok(JsValue::from(
-        other.is_some() && other != origin(ctx.realm()),
-    ))
+    Ok(JsValue::from(other.is_none() || other != origin(ctx.realm())))
 }
 
 /// E144-M10: `navigate(window, url)`: `window.location = url` for a window of
@@ -756,7 +768,7 @@ fn navigate_window(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
     let url = base.and_then(|b| b.join(&url).ok());
     let bad = |ctx: &mut Context| dom::interfaces::dom_err(ctx, "SyntaxError", "Invalid URL");
     let Some(url) = url else { return Err(bad(ctx)) };
-    if let Some(realm) = realm_of(ctx, args.first()) {
+    if let Some(realm) = realm_of(ctx, args.first()).filter(attached) {
         go(ctx, place_of(&realm), url, None);
     }
     Ok(JsValue::undefined())
@@ -810,7 +822,7 @@ fn origin(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
     Ok(JsString::from(own_origin(ctx)).into())
 }
 
-/// `originOf(window)`: that of its document; `"null"` for one that left the page.
+/// `originOf(window)`: that of its document.
 pub(crate) fn origin_of_window(
     _t: &JsValue,
     args: &[JsValue],
@@ -883,7 +895,7 @@ pub(crate) fn install(ctx: &mut Context) {
         let origin = KNOWN_ORIGIN.take(); // E143-M9
         let origin = origin.or_else(|| host_doc(ctx, |doc| window_origin(&url, doc)));
         let origin = origin.unwrap_or_else(|| origin_of(&url));
-        realm.host_defined_mut().insert(FrameState {
+        place(ctx, FrameState {
             global: ctx.global_object(),
             parent: None,
             element: None,

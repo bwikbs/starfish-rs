@@ -642,6 +642,37 @@ fn monospace_size(style: &mut ComputedStyle, parent: &ComputedStyle) {
     }
 }
 
+/// E149-M5: the initial `color`.
+pub(crate) fn canvas_text(dark: bool) -> starfish_css::Rgba {
+    match dark {
+        true => starfish_css::dark_system_color("canvastext").expect("a system colour"),
+        false => ComputedStyle::initial().color,
+    }
+}
+
+/// E149-M5: the `color-scheme` of an element, which the colours of all its declarations
+/// depend on, also those before it.
+fn apply_scheme(
+    style: &mut ComputedStyle,
+    matched: &[MatchedDecl],
+    ctx: EmContext<'_>,
+    custom: &HashMap<String, Vec<starfish_css::Component>>,
+    parent: &ComputedStyle,
+) {
+    for m in matched {
+        match m.declaration.name.as_str() {
+            "color-scheme" => {
+                apply_cascaded(style, m.declaration, ctx, custom, parent, &mut [false; 4]);
+            }
+            "all" => {
+                let initial = css_wide_keyword(m.declaration) == Some("initial");
+                style.dark = if initial { style.normal_dark } else { parent.dark };
+            }
+            _ => {}
+        }
+    }
+}
+
 /// Apply one cascaded declaration onto `style`, noting in `border_color_set`
 /// whether each side's border color is explicit. A CSS-wide keyword value
 /// (E84-M3) is not parsed: the property is copied from `parent` (`inherit`),
@@ -677,7 +708,13 @@ fn apply_cascaded(
         let src = match kw {
             "inherit" => parent,
             "initial" => {
-                owned = ComputedStyle::initial();
+                // E149-M5
+                owned = ComputedStyle {
+                    color: canvas_text(style.dark),
+                    dark: style.normal_dark,
+                    normal_dark: style.normal_dark,
+                    ..ComputedStyle::initial()
+                };
                 &owned
             }
             _ => {
@@ -703,6 +740,10 @@ fn apply_cascaded(
     // property unset (invalid at computed-value time), not as cascaded before.
     if crate::properties::has_var(&decl.value.components) {
         copy_property(style, &parent.inherit_from(), &decl.name);
+    }
+    // E149-M5: `currentColor` in a `color` is the parent's, also the second time.
+    if decl.name == "color" && crate::properties::uses_current_color(&decl.value.components) {
+        style.color = parent.color;
     }
     let explicit = apply_declaration(style, decl, ctx, custom);
     // A shorthand without a color resets it to currentColor.
@@ -1159,6 +1200,16 @@ fn apply_rules(
     }
     let custom = style.custom_props.clone();
 
+    // E149-M5: the initial `color` is CanvasText, which the scheme of the root decides.
+    let of_scheme;
+    let mut parent = parent;
+    apply_scheme(style, &matched, ctx, &custom, parent);
+    if style.dark && doc.parent(element) == Some(doc.root()) {
+        of_scheme = ComputedStyle { color: canvas_text(true), ..parent.clone() };
+        style.color = of_scheme.color;
+        parent = &of_scheme;
+    }
+
     // E116-M1: an author `revert` takes the property's value from the UA
     // origin: the style of the UA declarations alone, computed only then.
     // shortcut: `revert-layer` reverts to the UA origin too (not to the layer
@@ -1227,7 +1278,8 @@ fn apply_rules(
     monospace_size(style, parent);
     for m in matched
         .iter()
-        .filter(|m| m.declaration.name != "font-size" && !m.declaration.name.starts_with("--"))
+        .filter(|m| !matches!(m.declaration.name.as_str(), "font-size" | "color-scheme"))
+        .filter(|m| !m.declaration.name.starts_with("--"))
     {
         if revert(style, m, &mut border_color_set) {
             continue;
@@ -1433,6 +1485,8 @@ pub(crate) fn cascade_pseudo(
     }
     let custom = style.custom_props.clone();
 
+    apply_scheme(&mut style, &matched, pctx, &custom, element_style); // E149-M5
+
     // font-size first (so `em` resolves), then the rest; `content` resolved from
     // the winning (last) `content` declaration.
     let mut content = Content::Normal;
@@ -1454,7 +1508,8 @@ pub(crate) fn cascade_pseudo(
     monospace_size(&mut style, element_style);
     for m in matched
         .iter()
-        .filter(|m| m.declaration.name != "font-size" && !m.declaration.name.starts_with("--"))
+        .filter(|m| !matches!(m.declaration.name.as_str(), "font-size" | "color-scheme"))
+        .filter(|m| !m.declaration.name.starts_with("--"))
     {
         if m.declaration.name == "content" {
             // E127-M3: its `var()`s substituted; one that does not resolve

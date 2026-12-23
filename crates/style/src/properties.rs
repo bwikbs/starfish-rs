@@ -30,6 +30,9 @@ use crate::computed::{
     TextSpacingTrim, EAST_ASIAN, // E140-M2
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
+// E149-M2
+use crate::computed::{FONT_SLANT, FONT_STRETCH, NO_OBLIQUE, NO_OPTICAL_SIZE};
+use crate::computed::{NO_SMALL_CAPS, SIZE_ADJUST};
 use crate::counters::{parse_counter_args, parse_counters_args, CounterState, QuoteOp};
 use crate::Viewport;
 
@@ -487,6 +490,8 @@ pub(crate) fn apply_declaration(
         &decl.value.components
     };
     let with_color;
+    let schemed = resolve_scheme(comps, style.dark, &decl.name); // E149-M5
+    let comps = schemed.as_deref().unwrap_or(comps);
     let comps = match resolve_current_color(comps, style.color) {
         Some(v) => {
             with_color = v;
@@ -618,6 +623,11 @@ pub(crate) fn apply_declaration(
             }
         }
 
+        // E149-M5: what `light-dark()` is.
+        "color-scheme" => {
+            let value = components_text(comps);
+            style.dark = dark_scheme(&value, vp.prefs, style.normal_dark).unwrap_or(style.dark);
+        }
         "color" => {
             if let Some(c) = as_color(comps) {
                 style.color = c;
@@ -877,6 +887,50 @@ pub(crate) fn apply_declaration(
         "font-style" => {
             if let Some(s) = font_style_of(comps) {
                 style.font_style = s;
+                style.set_font_extra(FONT_SLANT, comps.get(1).and_then(oblique_angle)); // E149-M2
+            }
+        }
+        // E149-M2
+        "font-stretch" => {
+            let math = |c| match (c, comp_length_pct(c, em_basis, rem, vp)) {
+                (Component::Function { .. }, Some(LengthPct::Percent(p))) => Some(p.max(0.0)),
+                _ => None,
+            };
+            if let [c] = comps {
+                if let Some(w) = font_stretch_of(c).or_else(|| math(c)) {
+                    style.set_font_extra(FONT_STRETCH, (w != 100.0).then_some(w));
+                }
+            }
+        }
+        // shortcut: `ex-height` alone, the initial metric; read the others from the font
+        // when a page asks for them.
+        "font-size-adjust" => {
+            match &comps[usize::from(comps.first().is_some_and(|c| is_kw(c, "ex-height")))..] {
+                [c] if is_kw(c, "none") => style.set_font_extra(SIZE_ADJUST, None),
+                [c] if is_kw(c, "from-font") => style.set_font_extra(SIZE_ADJUST, Some(-1.0)),
+                [Component::Number(n)] if *n >= 0.0 => style.set_font_extra(SIZE_ADJUST, Some(*n)),
+                _ => {}
+            }
+        }
+        "font-synthesis-style" | "font-synthesis-small-caps" | "font-optical-sizing" => {
+            let tag = match decl.name.as_str() {
+                "font-synthesis-style" => NO_OBLIQUE,
+                "font-synthesis-small-caps" => NO_SMALL_CAPS,
+                _ => NO_OPTICAL_SIZE,
+            };
+            match comps {
+                [c] if is_kw(c, "auto") => style.set_font_extra(tag, None),
+                [c] if is_kw(c, "none") => style.set_font_extra(tag, Some(1.0)),
+                _ => {}
+            }
+        }
+        "font-synthesis" => {
+            let known = ["none", "weight", "style", "small-caps", "position"];
+            if !comps.is_empty() && comps.iter().all(|c| known.iter().any(|k| is_kw(c, k))) {
+                for (tag, word) in [(NO_OBLIQUE, "style"), (NO_SMALL_CAPS, "small-caps")] {
+                    let off = !comps.iter().any(|c| is_kw(c, word));
+                    style.set_font_extra(tag, off.then_some(1.0));
+                }
             }
         }
         "line-height" => {
@@ -956,11 +1010,7 @@ pub(crate) fn apply_declaration(
         // E46-M3
         "font-variation-settings" => {
             if let Some(vars) = font_variation_settings_of(comps) {
-                style.font_variation_settings = if vars.is_empty() {
-                    None
-                } else {
-                    Some(Box::new(vars))
-                };
+                style.set_font_axes(&vars);
             }
         }
 
@@ -2257,6 +2307,11 @@ pub(crate) fn css_wide_keyword(decl: &Declaration) -> Option<&'static str> {
         .map(|w| if w.starts_with("revert") { "unset" } else { w })
 }
 
+/// E149-M2
+fn copy_extra(dst: &mut ComputedStyle, src: &ComputedStyle, tags: &[[u8; 4]]) {
+    tags.iter().for_each(|&tag| dst.set_font_extra(tag, src.font_extra(tag)));
+}
+
 /// E84-M3: copy every field property `name` controls from `src` to `dst` — how
 /// a CSS-wide keyword is applied (`src` = the parent style for `inherit`, the
 /// initial style for `initial`, `parent.inherit_from()` for `unset`). Returns
@@ -2302,6 +2357,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
                 dst.direction,
                 dst.unicode_bidi,
                 dst.text_decoration_propagated,
+                (dst.dark, dst.normal_dark), // E149-M5: `cascade::apply_scheme`
             );
             dst.clone_from(src);
             (
@@ -2309,6 +2365,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
                 dst.direction,
                 dst.unicode_bidi,
                 dst.text_decoration_propagated,
+                (dst.dark, dst.normal_dark),
             ) = keep;
         }
         "display" => c!(display, list_item, webkit_box),
@@ -2340,6 +2397,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "padding-left" => c!(padding_left),
         "padding" => c!(padding_top, padding_right, padding_bottom, padding_left),
         "color" => c!(color),
+        "color-scheme" => c!(dark, normal_dark),
         "background-color" => c!(background_color),
         "background-image" => c!(background_layers, background_lists),
         "background" => c!(background_color, background_layers, background_lists, background_color_clip),
@@ -2364,7 +2422,10 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "outline" => c!(outline.width, outline.style, outline.color, outline.auto),
         "opacity" => c!(opacity),
         "font-size" => c!(font_size, font_size_absolute),
-        "font" => c!(
+        "font" => {
+            // E149-M2: it does not reset `font-synthesis`.
+            let keep = [NO_OBLIQUE, NO_SMALL_CAPS].map(|tag| (tag, dst.font_extra(tag)));
+            c!(
             font_size,
             font_size_absolute,
             font_weight,
@@ -2377,9 +2438,20 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             font_variant_ligatures,
             font_variant_numeric,
             font_variation_settings
-        ),
+            );
+            keep.into_iter().for_each(|(tag, v)| dst.set_font_extra(tag, v));
+        }
         "font-weight" => c!(font_weight),
-        "font-style" => c!(font_style),
+        "font-style" => {
+            c!(font_style);
+            copy_extra(dst, src, &[FONT_SLANT]);
+        }
+        "font-stretch" => copy_extra(dst, src, &[FONT_STRETCH]),
+        "font-size-adjust" => copy_extra(dst, src, &[SIZE_ADJUST]),
+        "font-optical-sizing" => copy_extra(dst, src, &[NO_OPTICAL_SIZE]),
+        "font-synthesis-style" => copy_extra(dst, src, &[NO_OBLIQUE]),
+        "font-synthesis-small-caps" => copy_extra(dst, src, &[NO_SMALL_CAPS]),
+        "font-synthesis" => copy_extra(dst, src, &[NO_OBLIQUE, NO_SMALL_CAPS]),
         "line-height" => c!(line_height),
         "text-align" => c!(text_align),
         "text-indent" => c!(text_indent),
@@ -2397,7 +2469,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             font_variant_numeric,
             font_variant_east_asian
         ),
-        "font-variation-settings" => c!(font_variation_settings),
+        "font-variation-settings" => dst.set_font_axes(src.font_variations()),
         "direction" => c!(direction),
         "unicode-bidi" => c!(unicode_bidi),
         "letter-spacing" => c!(letter_spacing),
@@ -3637,17 +3709,129 @@ pub(crate) fn var_wide_keyword(
     css_wide_keyword(&d)
 }
 
+/// E149-M5: whether a `color-scheme` is dark here (CSS Color Adjust 1 §2.2), `normal`
+/// being so when `normal` says; `None`: it is invalid.
+pub(crate) fn dark_scheme(value: &str, prefs: crate::MediaPrefs, normal: bool) -> Option<bool> {
+    let words: Vec<String> = value.split_ascii_whitespace().map(str::to_ascii_lowercase).collect();
+    if !crate::grammar::color_scheme(&words.iter().map(String::as_str).collect::<Vec<_>>()) {
+        return None;
+    }
+    let has = |word: &str| words.iter().any(|w| w == word);
+    let night = prefs.color_scheme == starfish_css::ColorScheme::Dark;
+    Some(if has("normal") { normal } else { has("dark") && (night || !has("light")) })
+}
+
+/// Whether a word in the value of `name` may be a colour, not a name of the page's own.
+fn takes_color(name: &str) -> bool {
+    let all = [
+        "background", "border", "outline", "box-shadow", "text-shadow", "column-rule",
+        "text-decoration", "text-emphasis", "list-style-image", "mask", "filter", "fill", "stroke",
+    ];
+    name.contains("color") || all.iter().any(|p| name.starts_with(p))
+}
+
+/// `comps` in a dark scheme with each system colour replaced by its colour there.
+fn dark_colors(comps: Vec<Component>) -> Vec<Component> {
+    let dark = |word: &str| starfish_css::dark_system_color(&word.to_ascii_lowercase());
+    let mut out = Vec::with_capacity(comps.len());
+    for c in comps {
+        match &c {
+            Component::Keyword(k) => out.push(dark(k).map_or(c.clone(), Component::Color)),
+            Component::Function { name, raw_args } if name != "url" => {
+                let word = |c: char| c.is_ascii_alphanumeric() || "-_".contains(c);
+                // Each run of letters is a word, each other character is one of its own.
+                let mut text = String::new();
+                let mut rest = raw_args.as_str();
+                while let Some(first) = rest.chars().next() {
+                    let end = match word(first) {
+                        true => rest.find(|c| !word(c)).unwrap_or(rest.len()),
+                        false => first.len_utf8(),
+                    };
+                    let (one, after) = rest.split_at(end);
+                    match dark(one) {
+                        Some(color) => text.push_str(&starfish_css::serialize_rgba(color)),
+                        None => text.push_str(one),
+                    }
+                    rest = after;
+                }
+                match text == *raw_args {
+                    true => out.push(c.clone()),
+                    false => {
+                        let text = format!("{name}({text})");
+                        out.extend(starfish_css::parse_component_values(&text));
+                    }
+                }
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+/// E149-M5: `comps` with each `light-dark()`, also inside a function, replaced by the
+/// one of its colours that is for the scheme, and in a dark one the system colours;
+/// `None`: there is none.
+fn resolve_scheme(comps: &[Component], dark: bool, name: &str) -> Option<Vec<Component>> {
+    const NAME: &str = "light-dark(";
+    let find = |s: &str| s.as_bytes().windows(NAME.len()).position(|w| w.eq_ignore_ascii_case(NAME.as_bytes()));
+    let uses = |c: &Component| match c {
+        Component::Function { name, raw_args } => {
+            name == "light-dark" || name != "url" && find(raw_args).is_some()
+        }
+        _ => false,
+    };
+    if !comps.iter().any(uses) {
+        return (dark && takes_color(name)).then(|| dark_colors(comps.to_vec()));
+    }
+    let mut out = Vec::with_capacity(comps.len());
+    for c in comps {
+        let Component::Function { name, raw_args } = c else {
+            out.push(c.clone());
+            continue;
+        };
+        if !uses(c) {
+            out.push(c.clone());
+            continue;
+        }
+        let mut text = format!("{name}({raw_args})");
+        while let Some(i) = find(&text) {
+            let mut depth = 0;
+            let end = text[i..].find(|c| {
+                depth += i32::from(c == '(') - i32::from(c == ')');
+                c == ')' && depth == 0
+            })?;
+            let of = split_top_level_commas(&text[i + NAME.len()..i + end]);
+            let [light, night] = &of[..] else { return None };
+            let color = if dark { night } else { light }.trim().to_string();
+            text.replace_range(i..=i + end, &color);
+        }
+        out.extend(starfish_css::parse_component_values(&text));
+    }
+    Some(if dark && takes_color(name) { dark_colors(out) } else { out })
+}
+
+fn current_color_at(s: &str) -> Option<usize> {
+    const NAME: &[u8] = b"currentcolor";
+    s.as_bytes().windows(NAME.len()).position(|w| w.eq_ignore_ascii_case(NAME))
+}
+
+pub(crate) fn uses_current_color(comps: &[Component]) -> bool {
+    comps.iter().any(|c| match c {
+        Component::Keyword(k) => k.eq_ignore_ascii_case("currentcolor"),
+        Component::Function { name, raw_args } => {
+            name != "url" && current_color_at(raw_args).is_some()
+        }
+        _ => false,
+    })
+}
+
 /// E108-M4: `comps` with each `currentColor`, also inside a function, replaced
 /// by `color` (the cascade applies `color` first); `None`: there is none.
 fn resolve_current_color(comps: &[Component], color: Rgba) -> Option<Vec<Component>> {
     const NAME: &str = "currentcolor";
-    let find = |s: &str| s.as_bytes().windows(NAME.len()).position(|w| w.eq_ignore_ascii_case(NAME.as_bytes()));
-    let uses = |c: &Component| match c {
-        Component::Keyword(k) => k.eq_ignore_ascii_case(NAME),
-        Component::Function { name, raw_args } => name != "url" && find(raw_args).is_some(),
-        _ => false,
-    };
-    if !comps.iter().any(uses) {
+    let find = current_color_at;
+    let uses = |c: &Component| uses_current_color(std::slice::from_ref(c));
+    if !uses_current_color(comps) {
         return None;
     }
     let mut out = Vec::with_capacity(comps.len());
@@ -3725,14 +3909,51 @@ pub(crate) fn substitute_vars(
             // E127-M2: a var() in the arguments: substituted, then the
             // function parsed again.
             Component::Function { name, raw_args } if holds_var(raw_args) => {
-                let args = starfish_css::parse_component_values(raw_args);
-                let text = components_text(&substitute_vars(&args, custom, stack)?);
+                let text = substitute_text(raw_args, custom, stack)?;
                 out.extend(starfish_css::parse_component_values(&format!("{name}({text})")));
             }
             other => out.push(other.clone()),
         }
     }
     Some(out)
+}
+
+/// E149-M3: the arguments of a function with each `var()` and `env()` replaced; the
+/// rest stays as it is written, a colour that is outside of sRGB, too.
+fn substitute_text(
+    raw: &str,
+    custom: &HashMap<String, Vec<Component>>,
+    stack: &mut Vec<String>,
+) -> Option<String> {
+    let (bytes, mut out, mut from, mut i) = (raw.as_bytes(), String::new(), 0, 0);
+    let mut quote = None;
+    while i < bytes.len() {
+        let name = i > 0 && (bytes[i - 1].is_ascii_alphanumeric() || b"-_".contains(&bytes[i - 1]));
+        let func = raw.get(i..i + 4).filter(|f| matches!(*f, "var(" | "env("));
+        match bytes[i] {
+            b'\\' => i += 1,
+            b if quote.is_some() => quote = quote.filter(|q| *q != b),
+            b @ (b'"' | b'\'') => quote = Some(b),
+            _ if func.is_some() && !name => {
+                let mut depth = 0;
+                let end = raw[i..].find(|c| {
+                    depth += i32::from(c == '(') - i32::from(c == ')');
+                    c == ')' && depth == 0
+                });
+                let end = end.map_or(raw.len(), |n| i + n + 1);
+                let comps = starfish_css::parse_component_values(&raw[i..end]);
+                out.push_str(&raw[from..i]);
+                out.push_str(&components_text(&substitute_vars(&comps, custom, stack)?));
+                (from, i) = (end, end);
+                continue;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    out.push_str(&raw[from..]);
+    // As when each value on its way was looked at.
+    (out.len() <= 1_000_000).then_some(out)
 }
 
 // --- value helpers ---
@@ -4138,6 +4359,10 @@ fn image_set_pick(raw_args: &str, u: grid::Units) -> Option<BgImage> {
                 _ => None,
             })
             .unwrap_or(1.0);
+        // E149-M4: one below zero is invalid, and the declaration with it.
+        if res < 0.0 {
+            return None;
+        }
         // Prefer the smallest resolution >= 1; otherwise the lowest available.
         let better = match &best {
             None => true,
@@ -5875,13 +6100,31 @@ fn font_weight_of(comps: &[Component]) -> Option<u16> {
             "normal" | "lighter" => Some(400),
             _ => None,
         },
-        [Component::Number(n)] => Some(*n as u16),
+        [Component::Number(n)] if (1.0..=1000.0).contains(n) => Some(*n as u16),
         _ => None,
     }
 }
 
-/// `font-style: normal | italic | oblique [<angle>]`. `oblique` with any
-/// trailing angle folds to `Oblique` (angle ignored).
+fn is_kw(c: &Component, word: &str) -> bool {
+    matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case(word))
+}
+
+/// E149-M2: a value of `font-stretch`, in percent.
+fn font_stretch_of(c: &Component) -> Option<f32> {
+    match c {
+        Component::Keyword(k) => starfish_css::font_stretch_keyword(k),
+        Component::Dimension { value, unit } if unit == "%" && *value >= 0.0 => Some(*value),
+        _ => None,
+    }
+}
+
+/// E149-M2: the `<angle>` of `oblique <angle>`, in degrees.
+fn oblique_angle(c: &Component) -> Option<f32> {
+    let Component::Dimension { value, unit } = c else { return None };
+    parse_angle_rad(&format!("{value}{unit}")).map(f32::to_degrees)
+}
+
+/// `font-style: normal | italic | oblique [<angle>]`.
 fn font_style_of(comps: &[Component]) -> Option<FontStyle> {
     match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
@@ -5922,13 +6165,14 @@ fn font_size_of(comps: &[Component], ctx: EmContext<'_>) -> Option<f32> {
     }
     if let [Component::Function { name, raw_args }] = comps {
         if crate::calc::is_math_fn(name) {
-            return match crate::calc::eval_math_fn(name, raw_args, parent, rem, vp)? {
-                Length::Px(v) => Some(v),
-                Length::Percent(p) => Some(p / 100.0 * parent),
-                Length::Calc { px, percent } => Some(px + percent / 100.0 * parent),
-                Length::Math(m) => Some(m.resolve(parent)),
-                Length::Auto | Length::Content(_) => None,
+            let px = match crate::calc::eval_math_fn(name, raw_args, parent, rem, vp)? {
+                Length::Px(v) => v,
+                Length::Percent(p) => p / 100.0 * parent,
+                Length::Calc { px, percent } => px + percent / 100.0 * parent,
+                Length::Math(m) => m.resolve(parent),
+                Length::Auto | Length::Content(_) => return None,
             };
+            return Some(px.max(0.0)); // E149-M4
         }
     }
     as_px_with(comps, parent, rem, vp).or_else(|| single_percent(comps).map(|p| parent * p / 100.0))
@@ -5971,17 +6215,17 @@ fn apply_font_shorthand(style: &mut ComputedStyle, comps: &[Component], ctx: EmC
         match c {
             Component::Keyword(k) => match k.to_ascii_lowercase().as_str() {
                 "normal" => {}
-                // shortcut: no font-stretch field — accepted and ignored.
-                "ultra-condensed" | "extra-condensed" | "condensed" | "semi-condensed"
-                | "semi-expanded" | "expanded" | "extra-expanded" | "ultra-expanded" => {}
+                _ if font_stretch_of(c).is_some() => {
+                    // E149-M2
+                    f.set_font_extra(FONT_STRETCH, font_stretch_of(c));
+                }
                 "small-caps" => f.font_variant_caps = FontVariantCaps::SmallCaps,
                 _ => {
                     if let Some(s) = font_style_of(one) {
                         f.font_style = s;
-                        // `oblique <angle>`: the angle is ignored, as in `font-style`.
-                        if matches!(comps.get(i + 1), Some(Component::Dimension { unit, .. })
-                            if matches!(unit.as_str(), "deg" | "grad" | "rad" | "turn"))
-                        {
+                        let angle = comps.get(i + 1).and_then(oblique_angle);
+                        if s == FontStyle::Oblique && angle.is_some() {
+                            f.set_font_extra(FONT_SLANT, angle);
                             i += 1;
                         }
                     } else if let Some(w) = font_weight_of(one) {
@@ -7180,6 +7424,8 @@ fn font_variant_caps_of(comps: &[Component]) -> Option<FontVariantCaps> {
             "all-small-caps" => Some(FontVariantCaps::AllSmallCaps),
             "petite-caps" => Some(FontVariantCaps::PetiteCaps),
             "all-petite-caps" => Some(FontVariantCaps::AllPetiteCaps),
+            "unicase" => Some(FontVariantCaps::Unicase),
+            "titling-caps" => Some(FontVariantCaps::TitlingCaps),
             _ => None,
         },
         _ => None,

@@ -112,6 +112,22 @@ fn collapsed_whitespace_and_wrapped_lines_map_to_dom_offsets() {
     assert_eq!(select(&mut page, line2, last), "beta   gamma delta");
 }
 
+/// E149-M5: the white text of a dark page is to be read on the highlight.
+#[test]
+fn the_highlight_of_a_dark_page_is_dark() {
+    let mut page = load(":root { color-scheme: dark }", LINES);
+    let (_, info) = render(&page);
+    let b = hit(&info, page.fragment_target("b").unwrap());
+    let from = page.position_at((b.x + 1.0, 5.0)).unwrap();
+    let to = page.position_at((b.x + b.width - 1.0, 5.0)).unwrap();
+    assert_eq!(select(&mut page, from, to), "big");
+    let (selected, _) = render(&page);
+    assert_eq!(count(&selected, b, |c| c == HIGHLIGHT), 0);
+    let filled = count(&selected, b, |c| c == (0x1f, 0x43, 0x78));
+    assert!(filled > (b.width * b.height) as usize * 2 / 5, "{filled}");
+    assert!(count(&selected, b, |c| c == (255, 255, 255)) > 0);
+}
+
 #[test]
 fn the_selected_text_is_highlighted() {
     let mut page = load("", LINES);

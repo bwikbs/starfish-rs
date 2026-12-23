@@ -480,12 +480,22 @@
       s[k] = v;
     });
   }
-  defineProperty(proto, 'canvas', { get() { return this.__sf.canvas; }, enumerable: true, configurable: true });
+  defineProperty(proto, 'canvas', {
+    get() { return this.__sf.of || this.__sf.canvas; }, enumerable: true, configurable: true,
+  });
 
   // Multiply the transform by `m` and record it.
   function xf(c, m) {
     c.__sf.s.m = mul(c.__sf.s.m, m);
     rec(c, 'transform', ...m);
+  }
+  // E149-M6: what stands behind `v`: `{ source, w, h }` for the natives, for an
+  // OffscreenCanvas `{ el, w, h }`, of any frame of the page; else null.
+  function behind(v) {
+    const size = n.bitmapSize(v);
+    if (size) return { source: v, w: size[0], h: size[1] };
+    const own = v !== null && typeof v === 'object' ? v.__sf_off : undefined;
+    return own ? { source: own.el, w: own.w, h: own.h } : null;
   }
   const isImage = (v) => v instanceof g.HTMLImageElement || v instanceof g.HTMLCanvasElement;
   const otherImage = (v) => ['SVGImageElement', 'HTMLVideoElement', 'ImageBitmap', 'OffscreenCanvas', 'VideoFrame']
@@ -601,6 +611,14 @@
     drawImage(image) {
       const k = arguments.length;
       if (k !== 3 && k !== 5 && k !== 9) throw new TypeError('drawImage: 3, 5 or 9 arguments');
+      const own = behind(image); // E149-M6
+      if (own) {
+        const { source, w, h } = own;
+        if (!w || !h) throw err('InvalidStateError');
+        const a = nums(Array.prototype.slice.call(arguments, 1), k - 1);
+        if (a) rec(this, 'drawImage', source, ...(k === 5 ? [0, 0, w, h] : []), ...a);
+        return;
+      }
       if (!isImage(image)) {
         if (otherImage(image)) return;
         throw new TypeError('drawImage: not an image source');
@@ -621,7 +639,10 @@
       return n.gradient(...a);
     },
     createPattern(image, repetition) {
-      if (!isImage(image)) {
+      const own = behind(image); // E149-M6
+      if (own && (!own.w || !own.h)) throw err('InvalidStateError');
+      if (own) image = own.source;
+      if (!own && !isImage(image)) {
         if (otherImage(image)) return null;
         throw new TypeError('createPattern: not an image source');
       }
@@ -706,22 +727,31 @@
     for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
     return g.btoa(s);
   }
+  function context(el, of) {
+    n.init(el);
+    const c = Object.create(of ? OffscreenC2D.prototype : proto);
+    hide(c, '__sf', { canvas: el, of });
+    clearState(c);
+    hide(el, '__sf_ctx2d', c);
+    return c;
+  }
   methods(CP, {
     getContext(type) {
       // E143-M1
       if (arguments.length < 1) {
         throw new TypeError("Failed to execute 'getContext': 1 argument required");
       }
-      if (String(type) !== '2d') return null;
-      let c = this.__sf_ctx2d;
-      if (!c) {
-        n.init(this);
-        c = Object.create(proto);
-        hide(c, '__sf', { canvas: this });
-        clearState(c);
-        hide(this, '__sf_ctx2d', c);
+      type = String(type);
+      const shown = this.__sf_shown;
+      if (type === 'bitmaprenderer' && (shown || !this.__sf_ctx2d)) {
+        if (shown) return shown;
+        const r = Object.create(ImageBitmapRenderingContext.prototype);
+        hide(r, '__sf', { canvas: this });
+        hide(this, '__sf_shown', r);
+        return r;
       }
-      return c;
+      if (type !== '2d' || shown) return null;
+      return this.__sf_ctx2d || context(this);
     },
     // shortcut: always PNG (the spec's fallback for any other type).
     toDataURL() {
@@ -734,4 +764,140 @@
       g.setTimeout(() => callback(blob), 0);
     },
   });
+
+  // --- E149-M6: OffscreenCanvas, ImageBitmap ---
+  // An OffscreenCanvas has a canvas element behind it that is in no document; an
+  // ImageBitmap is native (`canvas.rs`): what a page may read back is decided there.
+  // shortcut: not in workers (`scope.js`), whose thread has no rasterizer, and none can
+  // be sent there; hand them paint's when a page draws in one.
+  const doc = n.document;
+  const create = doc.createElement;
+  const toBlob = CP.toBlob;
+  const ImageBitmap = g.ImageBitmap;
+  const dimension = (v) => {
+    v = Math.trunc(Number(v));
+    if (!(v >= 0 && v <= Number.MAX_SAFE_INTEGER)) throw new TypeError('not a canvas dimension');
+    return v;
+  };
+  const MOST = 2 ** 28; // pixels
+  class OffscreenCanvas extends g.EventTarget {
+    constructor(width, height) {
+      if (arguments.length < 2) throw new TypeError('OffscreenCanvas: 2 arguments required');
+      const [w, h] = [dimension(width), dimension(height)];
+      super();
+      const el = create.call(doc, 'canvas');
+      el.width = w;
+      el.height = h;
+      hide(this, '__sf_off', { el, w, h });
+      hide(this, '__sf_opaque', true); // no structured clone
+    }
+    get width() { return this.__sf_off.w; }
+    set width(v) { const t = this.__sf_off; t.el.width = t.w = dimension(v); }
+    get height() { return this.__sf_off.h; }
+    set height(v) { const t = this.__sf_off; t.el.height = t.h = dimension(v); }
+    getContext(type) {
+      const { el } = this.__sf_off;
+      return String(type) === '2d' ? el.__sf_ctx2d || context(el, this) : null;
+    }
+    convertToBlob() {
+      return new Promise((resolve, reject) => {
+        const { el, w, h } = this.__sf_off;
+        if (!w || !h) throw err('IndexSizeError');
+        if (w * h > MOST) throw err('EncodingError');
+        toBlob.call(el, (b) => (b ? resolve(b) : reject(err('EncodingError'))));
+      });
+    }
+    transferToImageBitmap() {
+      const { el, w, h } = this.__sf_off;
+      if (!el.__sf_ctx2d || !w || !h) throw err('InvalidStateError');
+      return n.take(el);
+    }
+  }
+  function OffscreenC2D() { throw new TypeError('Illegal constructor'); }
+  Object.defineProperties(OffscreenC2D.prototype, Object.getOwnPropertyDescriptors(proto));
+  hide(OffscreenC2D.prototype, 'constructor', OffscreenC2D);
+  class ImageBitmapRenderingContext {
+    constructor() { throw new TypeError('Illegal constructor'); }
+    get canvas() { return this.__sf.canvas; }
+    transferFromImageBitmap(bitmap) {
+      const { canvas } = this.__sf;
+      if (bitmap === null) return void n.show(canvas, null);
+      const size = n.bitmapSize(bitmap);
+      if (!size) throw new TypeError('transferFromImageBitmap: not an ImageBitmap');
+      if (!size[0]) throw err('InvalidStateError');
+      // The bitmap is the whole of the canvas from now on.
+      [canvas.width, canvas.height] = size;
+      n.show(canvas, bitmap);
+    }
+  }
+  // What `createImageBitmap` takes: `{ source, w, h }`.
+  async function decoded(source) {
+    if (source instanceof g.Blob) {
+      source = n.decode(await source.arrayBuffer());
+      if (!source) throw err('InvalidStateError');
+    } else if (source instanceof ImageData) {
+      source = n.bitmapOf(source.data, source.width, source.height);
+    }
+    const own = behind(source);
+    if (own) {
+      if (!own.w || !own.h) throw err('InvalidStateError');
+      return own;
+    }
+    if (!isImage(source)) throw new TypeError('createImageBitmap: not an image source');
+    const canvas = source instanceof g.HTMLCanvasElement;
+    const [w, h] = canvas ? [source.width, source.height]
+      : [source.naturalWidth, source.naturalHeight];
+    if (!canvas && !source.complete || !w || !h) throw err('InvalidStateError');
+    return { source, w, h };
+  }
+  const OPTIONS = {
+    imageOrientation: ['from-image', 'flipY', 'none'],
+    premultiplyAlpha: ['default', 'none', 'premultiply'],
+    colorSpaceConversion: ['default', 'none'],
+    resizeQuality: ['low', 'pixelated', 'medium', 'high'],
+  };
+  async function createImageBitmap(source, sx, sy, sw, sh, options) {
+    const k = arguments.length;
+    if (!k || k === 3 || k === 4) throw new TypeError('createImageBitmap: 1, 2, 5 or 6 arguments');
+    const crop = k > 4;
+    if (!crop) options = sx;
+    const o = options === undefined || options === null ? {} : options;
+    const chosen = {};
+    for (const name of Object.keys(OPTIONS)) {
+      const v = o[name];
+      chosen[name] = v === undefined ? OPTIONS[name][0] : String(v);
+      if (!OPTIONS[name].includes(chosen[name])) throw new TypeError(name + ': ' + chosen[name]);
+    }
+    if (crop) {
+      [sx, sy, sw, sh] = [sx, sy, sw, sh].map((v) => Math.trunc(Number(v)) || 0);
+      if (!sw || !sh) throw new RangeError('createImageBitmap: an empty part of the image');
+    }
+    const { source: from, w: W, h: H } = await decoded(source);
+    if (!crop) [sx, sy, sw, sh] = [0, 0, W, H];
+    if (sw < 0) { sx += sw; sw = -sw; }
+    if (sh < 0) { sy += sh; sh = -sh; }
+    const size = (v, other, a, b) => (v !== undefined ? Math.trunc(Number(v))
+      : other !== undefined ? Math.ceil(Number(other) * a / b) : a);
+    const w = size(o.resizeWidth, o.resizeHeight, sw, sh);
+    const h = size(o.resizeHeight, o.resizeWidth, sh, sw);
+    const flips = chosen.imageOrientation === 'flipY';
+    const whole = w !== sw || h !== sh || flips;
+    if (!(w > 0 && h > 0) || whole && w * h > MOST) throw err('InvalidStateError');
+    // As much of it as has a part of the image.
+    const part = (s, size, all) => Math.max(1, Math.min(size, all - s));
+    const pixels = whole ? [w, h] : [part(sx, sw, W), part(sy, sh, H)];
+    const smooth = chosen.resizeQuality !== 'pixelated';
+    return n.bitmap(from, [w, h], pixels, [sx, sy, sw, sh, w, h], flips, smooth);
+  }
+  const all = { OffscreenCanvas, ImageBitmapRenderingContext, createImageBitmap };
+  for (const k of Object.keys(all)) hide(g, k, all[k]);
+  hide(g, 'OffscreenCanvasRenderingContext2D', OffscreenC2D);
+  const names = [
+    [OffscreenC2D, 'OffscreenCanvasRenderingContext2D'], [OffscreenCanvas, 'OffscreenCanvas'],
+    [ImageBitmap, 'ImageBitmap'], [ImageBitmapRenderingContext, 'ImageBitmapRenderingContext'],
+  ];
+  for (const [c, name] of names) {
+    defineProperty(c, 'name', { value: name, configurable: true });
+    defineProperty(c.prototype, Symbol.toStringTag, { value: name, configurable: true });
+  }
 });

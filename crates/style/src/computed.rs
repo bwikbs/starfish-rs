@@ -940,6 +940,24 @@ pub enum TabSize {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FontWeight(pub u16);
 
+/// E149-M2: what a font is asked for besides the axes of `font-variation-settings`
+/// (no page can write a tag with a zero): it goes to the font along with them.
+/// `font-stretch`, in percent, when it is not 100.
+pub const FONT_STRETCH: [u8; 4] = *b"\0wid";
+/// The angle of `font-style: oblique <angle>`, in degrees.
+pub const FONT_SLANT: [u8; 4] = *b"\0sla";
+/// `font-size-adjust`: how high an "x" is, by the font size; -1: `from-font`.
+pub const SIZE_ADJUST: [u8; 4] = *b"\0adj";
+/// 1: `font-optical-sizing: none`.
+pub const NO_OPTICAL_SIZE: [u8; 4] = *b"\0ops";
+/// 1: `font-synthesis-style: none`.
+pub const NO_OBLIQUE: [u8; 4] = *b"\0syn";
+/// 1: `font-synthesis-small-caps: none`.
+pub const NO_SMALL_CAPS: [u8; 4] = *b"\0nsc";
+/// E149-M1: a feature: capitals to draw smaller when the font has no small ones;
+/// 1: those of small letters, 2: all.
+pub const SMALL_CAPS: [u8; 4] = *b"\0cap";
+
 /// `font-style`. Initial `Normal`; inherited. `oblique <angle>` folds to
 /// `Oblique` (the angle is not modeled). Matched like italic at font selection.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -973,6 +991,12 @@ pub enum FontVariantCaps {
     PetiteCaps,
     /// `pcap` + `c2pc`
     AllPetiteCaps,
+    /// `unic`
+    // shortcut: not made up when the font has none of these two; draw the capitals smaller
+    // for `unicase` when a page uses it.
+    Unicase,
+    /// `titl`
+    TitlingCaps,
 }
 
 /// `font-variant-ligatures` (E46-M2). Initial `Normal`; INHERITED. Maps to the
@@ -1590,6 +1614,8 @@ pub struct LinearGradient {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GradientStop {
     pub color: Rgba,
+    /// E149-M3: the colour itself when it is outside of sRGB, where `color` ends.
+    pub wide: Option<starfish_css::WideColor>,
     /// Stop position; `None` = auto-spaced.
     pub pos: Option<GradientStopPos>,
     /// E108-M9: where, between the stop before and this one, their colours are
@@ -2148,6 +2174,10 @@ pub struct ComputedStyle {
     /// E138-M1: it names one that would make the box a Backdrop Root (`opacity`,
     /// `mask`…): it is a group now.
     pub will_change_root: bool,
+    /// E149-M5: `color-scheme` is dark here — INHERITED.
+    pub dark: bool,
+    /// What `color-scheme: normal` is on this page — INHERITED.
+    pub(crate) normal_dark: bool,
     /// It has a `view-transition-name`, which makes it one too.
     pub view_transition_named: bool,
 
@@ -3109,6 +3139,26 @@ impl ComputedStyle {
         }
     }
 
+    /// E149-M2: an entry of `font_variations` that is not an axis: `FONT_STRETCH` …
+    pub(crate) fn font_extra(&self, tag: [u8; 4]) -> Option<f32> {
+        self.font_variations().iter().find(|v| v.0 == tag).map(|v| v.1)
+    }
+
+    pub(crate) fn set_font_extra(&mut self, tag: [u8; 4], value: Option<f32>) {
+        let mut all = self.font_variations().to_vec();
+        all.retain(|v| v.0 != tag);
+        all.extend(value.map(|v| (tag, v)));
+        self.font_variation_settings = (!all.is_empty()).then(|| Box::new(all));
+    }
+
+    /// E149-M2: the axes of `font-variation-settings`, in place of those there are.
+    pub(crate) fn set_font_axes(&mut self, axes: &[([u8; 4], f32)]) {
+        let (own, axis) = (self.font_variations(), |v: &&([u8; 4], f32)| v.0[0] != 0);
+        let extra = own.iter().filter(|v| !axis(v));
+        let all: Vec<_> = axes.iter().filter(axis).chain(extra).copied().collect();
+        self.font_variation_settings = (!all.is_empty()).then(|| Box::new(all));
+    }
+
     /// E46-M2: the effective OpenType feature list fed to shaping, merging the
     /// `font-variant-*` longhands with `font-feature-settings`. Variant-derived
     /// pairs are pushed FIRST and the explicit `font-feature-settings` pairs
@@ -3136,6 +3186,16 @@ impl ComputedStyle {
                 out.push((*b"pcap", 1));
                 out.push((*b"c2pc", 1));
             }
+            FontVariantCaps::Unicase => out.push((*b"unic", 1)),
+            FontVariantCaps::TitlingCaps => out.push((*b"titl", 1)),
+        }
+        // E149-M1
+        let made = self.font_extra(NO_SMALL_CAPS).is_none();
+        use FontVariantCaps::{AllPetiteCaps, AllSmallCaps, PetiteCaps, SmallCaps};
+        let small = [SmallCaps, AllSmallCaps, PetiteCaps, AllPetiteCaps];
+        if small.contains(&self.font_variant_caps) && made {
+            let all = matches!(self.font_variant_caps, AllSmallCaps | AllPetiteCaps);
+            out.push((SMALL_CAPS, 1 + u32::from(all)));
         }
         match self.font_variant_ligatures {
             FontVariantLigatures::Normal => {}
@@ -3197,6 +3257,8 @@ impl ComputedStyle {
             aspect_ratio_auto: false,
             will_change_cb: false,
             will_change_root: false,
+            dark: false,
+            normal_dark: false,
             view_transition_named: false,
             box_sizing: BoxSizing::ContentBox,
             vertical_align: VerticalAlign::Baseline,
@@ -3429,6 +3491,7 @@ impl ComputedStyle {
         // E46-M1 font-feature-settings + font-kerning are inherited.
         child.font_feature_settings = self.font_feature_settings.clone();
         child.font_kerning = self.font_kerning;
+        (child.dark, child.normal_dark) = (self.dark, self.normal_dark);
         // E46-M2 font-variant-* longhands are inherited.
         child.font_variant_caps = self.font_variant_caps;
         child.font_variant_ligatures = self.font_variant_ligatures;

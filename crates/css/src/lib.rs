@@ -10,6 +10,7 @@ mod color;
 pub mod model;
 
 pub use color::{split_ws_top, ColorMix, parse_color, serialize_rgba, serialize_specified_color}; // E107-M6
+pub use color::{dark_system_color, parse_wide_color, WideColor}; // E149
 mod math;
 pub use math::{math_types, media_px, serialize_specified_math}; // E109-M3, E110-M5
 pub mod parser;
@@ -18,7 +19,7 @@ pub mod selector;
 pub mod tokenizer;
 
 pub use model::{
-    property_name, PREFIXED,
+    font_stretch_keyword, property_name, FaceDescriptors, PREFIXED,
     ColorScheme, Component, ContainerBlock, Contrast, CounterStyleRule, Declaration,
     FontFaceRule, FontFaceStyle, FontSrc, Gate, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, PointerKind, PropertyRule, RangeAxis,
@@ -1257,6 +1258,30 @@ mod tests {
         let ff = &sheet.font_faces[0];
         assert_eq!(ff.weight, Some(700));
         assert_eq!(ff.style, Some(FontFaceStyle::Italic));
+    }
+
+    /// E149-M2
+    #[test]
+    fn font_face_descriptors() {
+        let of = |css: &str| {
+            let css = format!("@font-face {{ font-family: F; src: url(a.ttf); {css} }}");
+            parse_stylesheet(&css).font_faces.remove(0).descriptors
+        };
+        let f = of(
+            "font-weight: 900 100; font-stretch: condensed 125%; font-style: oblique 0deg 12deg; \
+             font-variation-settings: 'wght' 500, \"wdth\" 80; size-adjust: 90%; \
+             unicode-range: U+26, U+0-7F, u+4??; ascent-override: 80%; line-gap-override: normal",
+        );
+        assert_eq!((f.weight, f.stretch), (Some((100.0, 900.0)), Some((75.0, 125.0))));
+        assert_eq!(f.slant, Some((0.0, 12.0)));
+        assert_eq!(f.variations, [(*b"wght", 500.0), (*b"wdth", 80.0)]);
+        assert_eq!(f.unicode_range, [(0x26, 0x26), (0, 0x7F), (0x400, 0x4FF)]);
+        assert_eq!((f.size_adjust, f.metrics), (Some(0.9), [Some(0.8), None, None]));
+        assert_eq!(of("font-style: normal").slant, Some((0.0, 0.0)));
+        let bad = ["unicode-range: U+7F-26", "unicode-range: 26", "size-adjust: 2"];
+        for bad in bad.into_iter().chain(["font-weight: auto"]) {
+            assert_eq!(of(bad), FaceDescriptors::default(), "{bad}");
+        }
     }
 
     #[test]

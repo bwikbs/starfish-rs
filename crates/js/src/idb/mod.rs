@@ -249,6 +249,16 @@ fn put(c: &Cloned, out: &mut Vec<u8>) {
             out.push(17);
             put(v, out);
         }
+        // E149-M7
+        #[cfg(feature = "canvas")]
+        Cloned::Bitmap(b) => {
+            let (size, [w, h], data) = b.parts();
+            out.push(18);
+            size.iter().for_each(|v| out.extend_from_slice(&v.to_le_bytes()));
+            put_len(w as usize, out);
+            put_len(h as usize, out);
+            put_bytes(data, out);
+        }
     }
 }
 
@@ -309,6 +319,12 @@ fn take(b: &mut &[u8]) -> Option<Cloned> {
         15 => Cloned::Blob(bytes(b)?, text(b)?),
         16 => Cloned::Error(text(b)?, text(b)?),
         17 => Cloned::Wrapper(Box::new(take(b)?)),
+        #[cfg(feature = "canvas")]
+        18 => {
+            let size = [f64::from_le_bytes(n::<8>(b)?), f64::from_le_bytes(n::<8>(b)?)];
+            let of = [u32::try_from(len(b)?).ok()?, u32::try_from(len(b)?).ok()?];
+            Cloned::Bitmap(crate::dom::canvas::BitmapData::of(size, of, bytes(b)?)?)
+        }
         _ => return None,
     })
 }
@@ -405,5 +421,14 @@ mod tests {
         super::put(&value, &mut bytes);
         assert_eq!(super::take(&mut bytes.as_slice()), Some(value));
         assert_eq!(super::take(&mut &bytes[..bytes.len() - 1]), None);
+        #[cfg(feature = "canvas")]
+        {
+            let of = |n| crate::dom::canvas::BitmapData::of([3.0, 1.0], [2, 1], vec![7; n]);
+            assert!(of(7).is_none());
+            let mut bytes = Vec::new();
+            super::put(&Cloned::Bitmap(of(8).unwrap()), &mut bytes);
+            let Some(Cloned::Bitmap(b)) = super::take(&mut bytes.as_slice()) else { panic!() };
+            assert_eq!(b.parts(), ([3.0, 1.0], [2, 1], &[7; 8][..]));
+        }
     }
 }

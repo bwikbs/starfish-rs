@@ -325,6 +325,10 @@ pub fn restyle_mutation(
     {
         return None;
     }
+    // E149-M5: it may be the `color-scheme` of the page.
+    if changed.keys().any(|n| doc.tag_name(*n) == Some("meta")) {
+        return None;
+    }
     let active = active_sheets(&ua, author_sheets, vp);
     let mut reach = Reach::default();
     for (_, rules) in &active {

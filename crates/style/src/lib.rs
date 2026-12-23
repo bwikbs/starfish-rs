@@ -67,6 +67,7 @@ pub use computed::{
     TextTransform, TextWrap,
     TrackSize, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak, LineBreak,
     TextSpacingTrim, // E140-M2
+    FONT_SLANT, FONT_STRETCH, NO_OBLIQUE, NO_OPTICAL_SIZE, SIZE_ADJUST, SMALL_CAPS, // E149
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 pub use computed::RestyleDamage; // E103-M1
@@ -83,6 +84,7 @@ pub use memory::sheets_memory; // E104-M2
 pub use selection::selection_colors; // E101-M2
 pub use matching::{validity, Validity}; // E58-M3
 pub use properties::declaration_valid; // E107-M7
+pub use grammar::positions_text; // E149-M4
 pub use media::media_matches;
 pub use starfish_css::{ColorScheme, Contrast, PointerKind, PseudoElement, Rgba};
 pub use starfish_dom::NodeId;
@@ -682,7 +684,7 @@ fn style_tree_impl(
 
     let mut tree = StyledTree { viewport: Some(vp), ..StyledTree::default() };
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
-    let parent_initial = Rc::new(root_parent_style(author_sheets));
+    let parent_initial = Rc::new(root_parent_style(doc, author_sheets, vp));
     let counter_styles = counter_style_map(author_sheets);
     let root_font_size = parent_initial.font_size;
 
@@ -900,7 +902,7 @@ fn restyle_marked(
         out: Vec::new(),
         changed: false,
     };
-    let parent = Rc::new(root_parent_style(author_sheets));
+    let parent = Rc::new(root_parent_style(doc, author_sheets, vp));
     for child in doc.children(doc.root()) {
         walk.node(child, &parent, parent.font_size, false).ok()?;
     }
@@ -1186,8 +1188,11 @@ impl Restyle<'_> {
 
 /// The style the root element inherits from (E95-M2: shared with
 /// `restyle_interaction`).
-fn root_parent_style(author_sheets: &[Stylesheet]) -> ComputedStyle {
+fn root_parent_style(doc: &Document, author_sheets: &[Stylesheet], vp: Viewport) -> ComputedStyle {
     let mut parent_initial = ComputedStyle::initial();
+    // E149-M5: what `color-scheme: normal` is on this page.
+    parent_initial.normal_dark = meta_scheme(doc, vp);
+    parent_initial.dark = parent_initial.normal_dark;
     // E30-M2: seed the root's custom properties with every @property's
     // initial-value, so an unresolved `var(--registered)` falls back to it
     // (inherited down the tree). A real `--x` declaration overrides it.
@@ -1201,6 +1206,22 @@ fn root_parent_style(author_sheets: &[Stylesheet]) -> ComputedStyle {
         parent_initial.custom_props = std::rc::Rc::new(custom::CustomProps::initial(registered));
     }
     parent_initial
+}
+
+/// Whether `<meta name=color-scheme>` makes the page dark (HTML §4.2.5.1).
+// shortcut: one in the `<head>`; look at the whole document when a page has it elsewhere.
+fn meta_scheme(doc: &Document, vp: Viewport) -> bool {
+    let child = |of, tag| doc.children(of).into_iter().find(|&c| doc.tag_name(c) == Some(tag));
+    let head = child(doc.root(), "html").and_then(|html| child(html, "head"));
+    let named = |&n: &NodeId| {
+        let name = doc.get_attribute(n, "name").filter(|_| doc.tag_name(n) == Some("meta"));
+        name.is_some_and(|v| v.eq_ignore_ascii_case("color-scheme"))
+    };
+    head.into_iter()
+        .flat_map(|head| doc.children(head))
+        .filter(named)
+        .find_map(|n| properties::dark_scheme(doc.get_attribute(n, "content")?, vp.prefs, false))
+        .unwrap_or(false)
 }
 
 /// E42-M3: gather every `@counter-style` (author sheets, last wins) into a
@@ -4136,6 +4157,106 @@ mod tests {
     fn font_p(css: &str) -> ComputedStyle {
         let (doc, t) = style("<div><p>x</p></div>", css);
         t.computed(find(&doc, "p")).clone()
+    }
+
+    /// E149-M5: `light-dark()` follows `color-scheme`; `currentColor` in `color` is the
+    /// parent's.
+    #[test]
+    fn colours_of_the_scheme() {
+        let color = |css: &str| starfish_css::serialize_rgba(font_p(css).color);
+        let (red, blue, lime) = ("rgb(255, 0, 0)", "rgb(0, 0, 255)", "rgb(0, 255, 0)");
+        let with = |css: &str| color(&format!("p {{ color: light-dark(red, blue) }} {css}"));
+        assert_eq!(with(""), red);
+        assert_eq!(with("div { color-scheme: dark }"), blue);
+        assert_eq!(with("p { color-scheme: only dark }"), blue);
+        assert_eq!(with("p { color-scheme: light dark }"), red);
+        assert_eq!(with("div { color-scheme: dark } p { color-scheme: normal }"), red);
+        let dark = "div { color-scheme: dark; color: lime }";
+        let night = |p: &str| font_p(&format!("{dark} p {{ {p} }}"));
+        let color_of = |p: &str| starfish_css::serialize_rgba(night(p).color);
+        assert_eq!(color_of("color: light-dark(red, light-dark(red, currentColor))"), lime);
+        assert_eq!(color_of("color: color-mix(in srgb, light-dark(red, blue), blue)"), blue);
+        let g = night("background: linear-gradient(light-dark(red, blue), red)");
+        let BgImage::Gradient(g) = &g.background_layers[0].image else { panic!() };
+        assert_eq!(g.stops[0].color.b, 255);
+        let half = "p { color: color-mix(in srgb, currentColor, black) }";
+        assert_eq!(color(&format!("div {{ color: rgb(200, 0, 0) }} {half}")), "rgb(100, 0, 0)");
+        // A var() in the arguments leaves the others as they are.
+        let g = font_p(
+            "p { --a: 5px; background: linear-gradient(oklch(0.8 0.4 150) var(--a), red) }",
+        );
+        let BgImage::Gradient(g) = &g.background_layers[0].image else { panic!() };
+        assert!(g.stops[0].wide.is_some() && g.stops[0].pos == Some(GradientStopPos::Px(5.0)));
+        let set = "background-image: image-set(url(b.png) -1x)";
+        let bg = font_p(&format!("p {{ background-image: url(a.png); {set} }}"));
+        assert!(matches!(&bg.background_layers[0].image, BgImage::Url(u) if u == "a.png"));
+    }
+
+    /// E149-M5: what a dark scheme changes: the initial `color`, that of links, the system
+    /// colours, and what `normal` is after a `<meta>`.
+    #[test]
+    fn a_dark_scheme() {
+        let rgb = starfish_css::serialize_rgba;
+        let page = |head: &str, css: &str| {
+            let html = format!("<html><head>{head}</head><body><a href=x>a</a></body></html>");
+            let (doc, t) = style(&html, css);
+            let of = |tag| t.computed(find(&doc, tag)).clone();
+            (of("html"), of("body"), of("a"))
+        };
+        let (html, body, a) = page("", ":root { color-scheme: dark }");
+        assert!(html.dark && body.dark);
+        assert_eq!(rgb(body.color), "rgb(255, 255, 255)");
+        assert_eq!(rgb(a.color), "rgb(158, 158, 255)");
+        let (_, body, a) = page("", ":root { color-scheme: only light }");
+        let link = "rgb(0, 0, 238)".to_string();
+        assert_eq!((rgb(body.color), rgb(a.color)), ("rgb(0, 0, 0)".into(), link));
+        let (_, _, a) = page("", "a { color: CanvasText; border-color: currentColor; \
+            color-scheme: dark } * { color-scheme: light }");
+        assert_eq!(rgb(a.color), "rgb(255, 255, 255)");
+        let (_, _, a) = page("", "a { all: initial; color-scheme: dark }");
+        assert!(a.dark && rgb(a.color) == "rgb(255, 255, 255)");
+        // The colour of a page is its own, before or after the scheme.
+        let (html, ..) = page("", ":root { color: red; color-scheme: dark }");
+        assert_eq!(rgb(html.color), "rgb(255, 0, 0)");
+        let dark = "<meta name=Color-Scheme content='x y,'><meta name=color-scheme content=dark>";
+        let (_, body, _) = page(dark, "body { background: Canvas; border-color: Field }");
+        assert_eq!(rgb(body.color), "rgb(255, 255, 255)");
+        assert_eq!(rgb(body.background_color), "rgb(18, 18, 18)");
+        let (_, body, _) = page(dark, "body { color-scheme: light; color: initial }");
+        assert_eq!(rgb(body.color), "rgb(0, 0, 0)");
+        let (_, body, a) = page(dark, "body { color-scheme: light } a { color-scheme: normal }");
+        assert!(!body.dark && a.dark);
+        let (_, body, _) = page("<meta name=color-scheme content='light dark'>", "");
+        assert!(!body.dark);
+        // A word that is no colour stays, and so does one in a string.
+        let (_, body, _) = page(dark, "body { grid-row: field; background: \
+            linear-gradient(color-mix(in srgb, canvas, canvas), LinkText) }");
+        assert_eq!(serialize::value(&body, None, "grid-row-start").unwrap(), "field");
+        let BgImage::Gradient(g) = &body.background_layers[0].image else { panic!() };
+        assert_eq!((g.stops[0].color.r, g.stops[1].color.r), (18, 158));
+    }
+
+    /// E149-M2: they go to the font with the axes, and each is a property of its own.
+    #[test]
+    fn what_a_font_is_asked_for() {
+        let css = "div { font-synthesis: none; font: condensed oblique 10deg 20px X; \
+                   font-size-adjust: 0.5; font-variation-settings: 'wght' 300 } ";
+        let of = |more: &str, name: &str| {
+            serialize::value(&font_p(&format!("{css} p {{ {more} }}")), None, name).unwrap()
+        };
+        assert_eq!(of("", "font-stretch"), "75%");
+        assert_eq!(of("", "font-style"), "oblique 10deg");
+        assert_eq!(of("", "font-size-adjust"), "0.5");
+        assert_eq!(of("", "font-synthesis-style"), "none");
+        assert_eq!(of("font: 10px Y", "font-synthesis-style"), "none");
+        assert_eq!(of("font: 10px Y", "font-stretch"), "100%");
+        assert_eq!(of("font-style: italic", "font-style"), "italic");
+        assert_eq!(of("font-stretch: calc(50% + 10%)", "font-stretch"), "60%");
+        assert_eq!(of("font-stretch: initial", "font-stretch"), "100%");
+        let p = font_p(&format!("{css} p {{ font-variation-settings: initial }}"));
+        assert!(p.font_variations().iter().all(|v| v.0[0] == 0));
+        assert_eq!(p.font_extra(FONT_STRETCH), Some(75.0));
+        assert_eq!(font_p("p { font-weight: 9000 }").font_weight, FontWeight(400));
     }
 
     /// E108-M7: the default size of `monospace` text is 13px, not 16.

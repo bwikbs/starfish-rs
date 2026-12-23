@@ -3324,7 +3324,8 @@ pub(crate) fn layout_inline(
         let lead = match line.first() {
             // (A soft wrap drops the spaces: the word is at the line's start.)
             Some(PlacedItem::Word { spaces_before, space_w, x, .. }) => {
-                (x - l_start).clamp(0.0, *spaces_before as f32 * space_w)
+                // E149-M2: a negative `word-spacing` can make them narrower than nothing.
+                (x - l_start).clamp(0.0, (*spaces_before as f32 * space_w).max(0.0))
             }
             _ => 0.0,
         };
@@ -4227,10 +4228,13 @@ impl<'a> Aligner<'a> {
                     let p = self.pos(style_ref);
                     let at = (p.subtree.clone(), p.baseline - p.ascent);
                     let style = lookup_style(style_ref, self.styled, self.style);
-                    if !text.is_ascii() && style.line_height == LineHeight::Normal {
+                    if style.line_height == LineHeight::Normal {
                         // Each font of the text counts (CSS 2.1 §10.6.1).
                         let features = style.effective_font_features();
-                        for lm in self.m.fallback_metrics(text, &font_query(style, &features)) {
+                        let q = font_query(style, &features);
+                        let others = !text.is_ascii() || self.m.has_ranges(&q);
+                        let others = others.then(|| self.m.fallback_metrics(text, &q));
+                        for lm in others.into_iter().flatten() {
                             let height = used_line_height(style, &lm);
                             let top = p.baseline - above_baseline(&lm, height);
                             include(&mut extents, &p.subtree, top, top + height);
