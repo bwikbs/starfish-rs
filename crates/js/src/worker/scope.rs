@@ -124,7 +124,7 @@ pub(super) fn run(job: Job) {
     match parse(ctx, &code, &url, module) {
         Ok(script) => {
             if let Err(e) = evaluate(ctx, script) {
-                report(ctx, e);
+                report(ctx, &e);
             }
         }
         // A script that does not parse fires a plain `error` at the Worker.
@@ -197,7 +197,7 @@ fn evaluate(ctx: &mut Context, script: Parsed) -> JsResult<()> {
     // shortcut: a module worker runs one module; `import` of another fails
     // (no module loader), add one over the worker's loader when needed.
     let done = m.load_link_evaluate(ctx);
-    ctx.run_jobs()?;
+    crate::run_jobs(ctx, report); // E150-M8
     match done.state() {
         PromiseState::Rejected(e) => Err(JsError::from_opaque(e)),
         _ => Ok(()),
@@ -263,36 +263,19 @@ fn closing(ctx: &Context) -> bool {
         .is_some_and(|s| s.closing.get())
 }
 
-/// Run what is ready now: microtasks, the listener throws they left, due
-/// (virtual-time) timers and nested sources' tasks, until nothing is left
-/// or the worker is closing. Whether a nested source is still live.
+/// Run what is ready now: microtasks, due (virtual-time) timers and nested
+/// sources' tasks, until nothing is left or the worker is closing. Whether a nested
+/// source is still live.
 fn settle(ctx: &mut Context) -> bool {
     loop {
-        if let Err(e) = ctx.run_jobs() {
-            report(ctx, e);
-        }
-        let thrown = match ctx.realm().host_defined().get::<DomState>() {
-            Some(state) => state.event_errors.take(),
-            None => Vec::new(),
-        };
-        for t in thrown {
-            let url = scope_url(ctx);
-            report_parts(
-                ctx,
-                format!("Uncaught {t}"),
-                url,
-                0,
-                0,
-                JsValue::undefined(),
-            );
-        }
+        crate::run_jobs(ctx, report); // E150-M8
         if closing(ctx) {
             return false;
         }
         // Bounded like the page's timers (`dom::timer` budgets).
         if let Some(step) = dom::timer::next_due_timer(ctx) {
             if let Err(e) = step.callback.call(&JsValue::undefined(), &step.args, ctx) {
-                report(ctx, e);
+                report(ctx, &e);
             }
             continue;
         }
@@ -334,10 +317,20 @@ fn scope_url(ctx: &Context) -> String {
         .unwrap_or_default()
 }
 
+/// E150-M8: `err`, thrown by a listener, if this is a worker's scope: at once, with its
+/// place, and muted where it came from a script the page may not read.
+pub(crate) fn report_throw(ctx: &mut Context, err: &JsError) -> bool {
+    let worker = ctx.realm().host_defined().get::<Scope>().is_some();
+    if worker {
+        report(ctx, err);
+    }
+    worker
+}
+
 /// Report an uncaught exception (HTML §8.1.4.6 "report the exception").
-fn report(ctx: &mut Context, err: JsError) {
+fn report(ctx: &mut Context, err: &JsError) {
     let url = scope_url(ctx);
-    let (message, filename, lineno, colno, value) = dom::report::describe(&err, url, ctx);
+    let (message, filename, lineno, colno, value) = dom::report::describe(err, url, ctx);
     report_parts(ctx, message, filename, lineno, colno, value);
 }
 
@@ -369,10 +362,6 @@ fn report_parts(
         let host = ctx.realm().host_defined();
         if let Some(s) = host.get::<Scope>() {
             s.reporting.set(false);
-        }
-        // What error listeners threw is not reported again (no loop).
-        if let Some(state) = host.get::<DomState>() {
-            state.event_errors.take();
         }
     }
     if canceled {
@@ -415,7 +404,7 @@ fn close(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
 /// `report(e)`: an exception `scope.js` caught from an event handler.
 fn report_value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let e = args.first().cloned().unwrap_or_default();
-    report(ctx, JsError::from_opaque(e));
+    report(ctx, &JsError::from_opaque(e));
     Ok(JsValue::undefined())
 }
 

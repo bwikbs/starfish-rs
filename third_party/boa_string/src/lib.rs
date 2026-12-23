@@ -969,7 +969,6 @@ impl Ord for JsString {
 impl PartialEq for JsString {
     #[inline]
     fn eq(&self, other: &Self) -> bool {
-        // starfish: the same string, as a property key mostly is.
         self.as_str() == other.as_str()
     }
 }

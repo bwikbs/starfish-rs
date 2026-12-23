@@ -6,8 +6,12 @@ use boa_gc::GcRefCell;
 use boa_macros::{Finalize, Trace};
 
 use crate::{
-    JsString,
-    object::shape::{Shape, WeakShape, slot::Slot},
+    JsObject, JsString,
+    object::shape::{
+        Shape, WeakShape,
+        slot::{Slot, SlotAttributes},
+    },
+    property::PropertyKey,
 };
 
 #[cfg(test)]
@@ -20,6 +24,9 @@ pub(crate) const PIC_CAPACITY: usize = 4;
 pub(crate) struct CacheEntry {
     /// A weak reference is kept to the shape to avoid the shape preventing deallocation.
     pub(crate) shape: WeakShape,
+    /// starfish: the shape of the prototype, if the property is one of it: `slot` is only
+    /// right as long as it has that one.
+    pub(crate) prototype: Option<WeakShape>,
     #[unsafe_ignore_trace]
     pub(crate) slot: Slot,
 }
@@ -62,21 +69,40 @@ impl InlineCache {
         }
     }
 
-    pub(crate) fn set(&self, shape: &Shape, slot: Slot) {
+    // starfish: `object` is where the property was looked for. What was found may be gone
+    // since: a getter ran, which often puts a value in its own place.
+    pub(crate) fn set(&self, object: &JsObject, slot: Slot) {
         if self.megamorphic.get() {
             return;
         }
 
+        let key = PropertyKey::from(self.name.clone());
+        let shape = object.borrow().shape().clone();
+        let own = shape.lookup(&key);
+        let (found, prototype) = if !slot.attributes.contains(SlotAttributes::PROTOTYPE) {
+            (own, None)
+        } else if own.is_none()
+            && let Some(prototype) = shape.prototype()
+        {
+            let prototype = prototype.borrow().shape().clone();
+            (prototype.lookup(&key), Some(prototype))
+        } else {
+            return;
+        };
+        let attributes = slot.attributes & !SlotAttributes::INLINE_CACHE_BITS;
+        if found.is_none_or(|now| now.index != slot.index || now.attributes != attributes) {
+            return;
+        }
+
+        let entry = CacheEntry {
+            shape: (&shape).into(),
+            prototype: prototype.as_ref().map(Into::into),
+            slot,
+        };
         let mut entries = self.entries.borrow_mut();
 
         // Add a new entry if there's space.
-        if entries
-            .try_push(CacheEntry {
-                shape: shape.into(),
-                slot,
-            })
-            .is_err()
-        {
+        if entries.try_push(entry).is_err() {
             // Polymorphic cache is full, transition to megamorphic.
             self.megamorphic.set(true);
             entries.clear();
@@ -99,6 +125,11 @@ impl InlineCache {
         while i < entries.len() {
             if let Some(upgraded) = entries[i].shape.upgrade() {
                 if upgraded.to_addr_usize() == shape_addr {
+                    // starfish: another shape of the prototype, another place there.
+                    if !self.is_current(&upgraded, &entries[i]) {
+                        entries.swap_remove(i);
+                        break;
+                    }
                     result = Some((upgraded, entries[i].slot));
                     break;
                 }
@@ -110,5 +141,18 @@ impl InlineCache {
         }
 
         result
+    }
+
+    /// starfish: is a property found on the prototype of `shape` still where it was?
+    fn is_current(&self, shape: &Shape, entry: &CacheEntry) -> bool {
+        let Some(cached) = &entry.prototype else {
+            return !entry.slot.attributes.contains(SlotAttributes::PROTOTYPE);
+        };
+        shape.prototype().is_some_and(|prototype| {
+            prototype.borrow().shape().to_addr_usize() == cached.to_addr_usize()
+        })
+            // A unique shape stays the same when a property is added, which may be this one.
+            && (shape.is_shared()
+                || shape.lookup(&PropertyKey::from(self.name.clone())).is_none())
     }
 }

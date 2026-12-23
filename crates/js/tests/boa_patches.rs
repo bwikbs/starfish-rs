@@ -332,3 +332,62 @@ fn iterators_left_behind_are_collected_at_any_time() {
         n";
     assert_eq!(eval(code), "120000");
 }
+
+/// E150-M8: `clear` while an iterator nobody finished still counts.
+#[test]
+fn clearing_with_an_iterator_left_behind_is_not_quadratic() {
+    for (what, run) in [
+        ("Map", "const m = new Map(); for (let r = 0; r < n; r++) {
+            for (let i = 0; i < 20; i++) m.set(i, r); for (const [k] of m) break; m.clear(); }"),
+        ("Set", "const s = new Set(); for (let r = 0; r < n; r++) {
+            for (let i = 0; i < 20; i++) s.add(i); s.values().next(); s.clear(); }"),
+        ("forEach", "const m = new Map(); for (let r = 0; r < n; r++) {
+            m.set(1, r); m.keys().next(); m.clear(); m.forEach(() => 0); }"),
+    ] {
+        assert_not_quadratic(what, 500, &format!("function run(n) {{ {run} }}"));
+    }
+}
+
+/// E150-M8: an inline cache keeps where a method is on the prototype: that may move, go,
+/// be hidden by an own property, or be replaced by the getter that was called. It gave
+/// another method, or ended the process.
+#[test]
+fn inline_caches_follow_the_prototype() {
+    let code = "
+        const out = [], b = (o) => o.b, last = (o) => o.z, set = (o, v) => { o.s = v; };
+        const make = (n) => { const p = { a: 1, b: 2, c: 3, z: 4 };
+          for (let i = 0; i < n; i++) p['p' + i] = i; return p; };
+        for (const n of [0, 30, 1200]) {
+          const p = make(n), o = Object.create(p); b(o); out.push(b(o)); last(o); last(o);
+          delete p.a; out.push(b(o), last(o)); delete p.z; out.push(last(o));
+          p.z = 5; out.push(last(o));
+          delete p.b; p.b = 6; out.push(b(o)); Object.defineProperty(p, 'b', { get: () => 7 });
+          out.push(b(o)); Object.defineProperty(o, 'b', { value: 8 }); out.push(b(o), '');
+          const big = Object.setPrototypeOf({ ...make(n) }, p); delete big.z;
+          last(big); out.push(last(big)); big.z = 9; out.push(last(big), '');
+        }
+        const lazy = { get b() {
+          Object.defineProperty(this, 'b', { value: 'once' }); return 'made'; } };
+        const l = Object.create(lazy); out.push(b(l), b(l), b(l));
+        const p = { q: 1, set s(v) { out.push('set' + v); } }, o = Object.create(p);
+        set(o, 1); set(o, 2); delete p.q; set(o, 3); delete p.s; set(o, 4); out.push(o.s);
+        class A {} class B extends A {} Object.setPrototypeOf(B, null);
+        try { new B(); } catch (e) { out.push(e.name); }
+        out.join()";
+    let one = "2,2,4,,5,6,7,8,,5,9,,";
+    let want = format!("{one}{one}{one}made,once,once,set1,set2,set3,4,TypeError");
+    assert_eq!(eval(code), want);
+}
+
+/// E150-M8: a `let` assigned before it is there; parameters of a function in a `case` are
+/// no `var`s; the flag `v` steps over whole characters.
+#[test]
+fn syntax_and_patterns_bundles_meet() {
+    let code = "const out = [];
+        for (let i = 0; i < 2; i++) {
+          try { let a = (a = 1); out.push(a); } catch (e) { out.push(e.name); }
+        }
+        for (const x of [1]) { let a = 2; switch (x) { case [1].some((a) => a) && 1: out.push(a); } }
+        out.push('a😀b'.split(/(?:)/v).join('-'), 'a😀'.replace(/(?:)/gv, '-')); out.join()";
+    assert_eq!(eval(code), "ReferenceError,ReferenceError,2,a-😀-b,-a-😀-");
+}

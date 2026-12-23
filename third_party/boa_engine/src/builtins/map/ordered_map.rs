@@ -41,6 +41,9 @@ pub struct OrderedMap<V> {
     empty_count: usize,
     // starfish: see `first_index`.
     first: usize,
+    // starfish: how many entries were cleared away while an iterator may have been past
+    // them: the index of the first one that is still there.
+    offset: usize,
 }
 
 unsafe impl<V: Trace> Trace for OrderedMap<V> {
@@ -75,6 +78,7 @@ impl<V> OrderedMap<V> {
             lock: 0,
             empty_count: 0,
             first: 0,
+            offset: 0,
         }
     }
 
@@ -86,6 +90,7 @@ impl<V> OrderedMap<V> {
             lock: 0,
             empty_count: 0,
             first: 0,
+            offset: 0,
         }
     }
 
@@ -94,7 +99,7 @@ impl<V> OrderedMap<V> {
     /// Computes in **O(1)** time.
     #[must_use]
     pub fn full_len(&self) -> usize {
-        self.map.len()
+        self.offset + self.map.len()
     }
 
     /// Gets the number of key-value pairs in the map, not including empty values.
@@ -149,13 +154,14 @@ impl<V> OrderedMap<V> {
     /// Removes all elements from the map and resets the counter of
     /// empty entries.
     pub fn clear(&mut self) {
-        let len = self.map.len();
+        // starfish: an iterator that is past some entries sees what is added from now on.
+        if self.lock > 0 {
+            self.offset += self.map.len();
+        }
         self.map.clear();
         self.map.shrink_to_fit();
-        // starfish: an iterator that is past some entries sees what is added from now on.
-        self.empty_count = if self.lock == 0 { 0 } else { len };
-        self.first = self.empty_count;
-        self.map.extend((0..self.first).map(|i| (MapKey::Empty(i), None)));
+        self.empty_count = 0;
+        self.first = 0;
     }
 
     /// Return a reference to the value stored for `key`, if it is present,
@@ -173,6 +179,7 @@ impl<V> OrderedMap<V> {
     /// Computes in O(1) time.
     #[must_use]
     pub fn get_index(&self, index: usize) -> Option<(&JsValue, &V)> {
+        let index = index.checked_sub(self.offset)?;
         if let (MapKey::Key(key), Some(value)) = self.map.get_index(index)? {
             Some((key, value))
         } else {
@@ -201,7 +208,7 @@ impl<V> OrderedMap<V> {
 
     /// starfish: the index of the first entry that is not empty, or `full_len`.
     pub(crate) fn first_index(&self) -> usize {
-        self.first
+        self.offset + self.first
     }
 
     /// starfish: an entry was made empty. All are moved up only when as many are empty
@@ -234,6 +241,9 @@ impl<V> OrderedMap<V> {
     /// Decreases the lock counter and, if 0, may remove the empty entries.
     pub(crate) fn unlock(&mut self) {
         self.lock -= 1;
+        if self.lock == 0 {
+            self.offset = 0;
+        }
         self.compact(); // starfish
     }
 }

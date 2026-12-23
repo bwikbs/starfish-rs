@@ -97,6 +97,12 @@ What each cause was:
   place; `now - (now = last)` was 0 for local variables; `r = a ||= {}` assigned
   to `a`; `x++` of a text gave the text.
 
+- **M8**: an inline cache keeps the shape of the prototype a method was found on, and
+  is asked only where that is still its shape: deleting a method made a call run
+  another one, or ended the process. 1,499 random programs that change prototypes give
+  what Node gives. A microtask that throws is reported and the others run
+  (`run_jobs`); in a worker each error is told at once, with its line.
+
 ## Milestones
 
 | # | What | Files | Check | Status |
@@ -108,7 +114,8 @@ What each cause was:
 | **E150-M5** | When the collector runs. | `third_party/boa_gc` | time of pages | ✅ |
 | **E150-M6** | Errors of listeners and observers. | `crates/js/src/{lib,dom/observer,dom/util}.rs` | `uncaught_errors_of_listeners_are_reported` | ✅ |
 | **E150-M7** | Wrong results found with random programs. | `boa_engine`: `vm/opcode/set`, `bytecompiler`, `object/shape` | `boa_patches.rs` | ✅ |
-| **E150-M8** | Integration: every list, bench, HANDOFF. | docs | | |
+| **E150-M8** | What the review found: `clear`, inline caches and prototypes, microtasks after a throw, errors of workers and of all observers. | `boa_engine`: `vm/inline_cache`, `job.rs`; `crates/js/src/{lib,worker/scope,dom/view}.rs` | `boa_patches.rs`, `microtasks_run_after_one_that_throws`, `all_errors_of_a_worker_are_told`, `errors_of_callbacks_of_another_origin_are_muted` | ✅ |
+| **E150-M9** | Integration: every list, bench, HANDOFF. | docs | | |
 
 ## Left
 
@@ -126,4 +133,6 @@ What each cause was:
   would change that.
 - A function with 20,000 names still spends a quarter of its compile time in lists
   of names that are searched (`function_declaration_instantiation`).
+- `(function () { const a = (a = 1) })()` throws a `TypeError`, not a
+  `ReferenceError`; `for (a of list); let a` does not throw.
 - Not fixed, rare: `sort` of a frozen array with one element throws; `JsStr == &str` compares UTF-16 text by the shorter length.

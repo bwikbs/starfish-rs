@@ -82,7 +82,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("elementsAt", elements_at),
         ("matches", matches),
         ("watch", watch),
-        ("report", report),
+        ("report", super::report::report_error), // E150-M8: `onerror`, too
         ("capture", capture), // E105-M4
         ("pressed", pressed),
         ("open", super::write::open),
@@ -315,13 +315,5 @@ fn watch(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
         s.view.watching.set(any);
         s.view.seen.set(None);
     });
-    Ok(JsValue::undefined())
-}
-
-/// `report(error)`: what a callback threw.
-fn report(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let error = args.first().cloned().unwrap_or_default();
-    let message = boa_engine::JsError::from_opaque(error).to_string();
-    super::script::record(ctx, message);
     Ok(JsValue::undefined())
 }

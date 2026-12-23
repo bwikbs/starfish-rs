@@ -13,6 +13,8 @@ pub struct OrderedSet {
     empty_count: usize,
     // starfish: see `first_index`.
     first: usize,
+    // starfish: as that of `OrderedMap`.
+    offset: usize,
 }
 
 // starfish: nobody iterates over the copy.
@@ -23,6 +25,7 @@ impl Clone for OrderedSet {
             lock: 0,
             empty_count: self.empty_count,
             first: self.first,
+            offset: 0,
         }
     }
 }
@@ -58,6 +61,7 @@ impl OrderedSet {
             lock: 0,
             empty_count: 0,
             first: 0,
+            offset: 0,
         }
     }
 
@@ -66,7 +70,7 @@ impl OrderedSet {
     /// Computes in **O(1)** time.
     #[must_use]
     pub fn full_len(&self) -> usize {
-        self.inner.len()
+        self.offset + self.inner.len()
     }
 
     /// Return the number of elements in the set.
@@ -119,13 +123,14 @@ impl OrderedSet {
     /// Removes all elements in the set, while preserving its capacity.
     #[inline]
     pub fn clear(&mut self) {
-        let len = self.inner.len();
+        // starfish: an iterator that is past some values sees what is added from now on.
+        if self.lock > 0 {
+            self.offset += self.inner.len();
+        }
         self.inner.clear();
         self.inner.shrink_to_fit();
-        // starfish: an iterator that is past some values sees what is added from now on.
-        self.empty_count = if self.lock == 0 { 0 } else { len };
-        self.first = self.empty_count;
-        self.inner.extend((0..self.first).map(MapKey::Empty));
+        self.empty_count = 0;
+        self.first = 0;
     }
 
     /// Checks if a given value is present in the set
@@ -143,7 +148,7 @@ impl OrderedSet {
     /// Computes in O(1) time.
     #[must_use]
     pub fn get_index(&self, index: usize) -> Option<&JsValue> {
-        if let MapKey::Key(value) = self.inner.get_index(index)? {
+        if let MapKey::Key(value) = self.inner.get_index(index.checked_sub(self.offset)?)? {
             Some(value)
         } else {
             None
@@ -163,7 +168,7 @@ impl OrderedSet {
 
     /// starfish: the index of the first entry that is not empty, or `full_len`.
     pub(crate) fn first_index(&self) -> usize {
-        self.first
+        self.offset + self.first
     }
 
     /// starfish: an entry was made empty. All are moved up only when as many are empty
@@ -196,6 +201,9 @@ impl OrderedSet {
     /// Decreases the lock counter and, if 0, may remove the empty entries.
     pub(crate) fn unlock(&mut self) {
         self.lock -= 1;
+        if self.lock == 0 {
+            self.offset = 0;
+        }
         self.compact(); // starfish
     }
 }

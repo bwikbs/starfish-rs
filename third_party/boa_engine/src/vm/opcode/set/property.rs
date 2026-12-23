@@ -78,9 +78,7 @@ fn set_by_name(
     let is_length = || object.is_array() && name == PropertyKey::from(StaticJsStrings::LENGTH);
     if succeeded && slot.is_cacheable() && !is_length() {
         let ic = &context.vm.frame().code_block.ic[usize::from(index)];
-        let object_borrowed = object.borrow();
-        let shape = object_borrowed.shape();
-        ic.set(shape, slot);
+        ic.set(&object, slot);
     }
 
     Ok(())

@@ -86,6 +86,19 @@ fn h(s: &str) -> String {
 
 const ANY: &str = "Access-Control-Allow-Origin: *";
 
+/// E150-M8: throws wherever a script of another origin can be called.
+const LATER: &str = "(() => {
+    const p = document.getElementById('p'), t = (s) => () => { throw Error('secret ' + s); };
+    p.addEventListener('x', t('listener')); p.dispatchEvent(new Event('x'));
+    const a = new AbortController(); a.signal.onabort = t('onabort');
+    a.signal.addEventListener('abort', t('abort')); a.abort();
+    new MutationObserver(t('mutation')).observe(p, { attributes: true }); p.title = 1;
+    new ResizeObserver(t('resize')).observe(p); new IntersectionObserver(t('seen')).observe(p);
+    queueMicrotask(t('microtask')); setTimeout(t('timer')); requestAnimationFrame(t('frame'));
+    try { t('own')(); } catch (e) { reportError(e); }
+    customElements.define('x-x', class extends HTMLElement { connectedCallback() { t('ce')(); } });
+    document.body.append(document.createElement('x-x')); })()";
+
 const RED: &str = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'>\
     <rect width='40' height='40' fill='red'/></svg>";
 
@@ -101,6 +114,7 @@ fn other() -> Server {
         _ if path == "/throws.js" => {
             (200, vec![], h("window.f=()=>secret.x;throw Error('secret')"))
         }
+        _ if path == "/later.js" => (200, vec![], h(LATER)),
         _ if path == "/cors.js" => (200, vec![h(ANY)], h("throw Error('shared')")),
         _ if path == "/a.js" => (200, vec![], h("window.ran=1")),
         _ if path == "/calls.js" => (200, vec![], h("own('data')")),
@@ -243,6 +257,18 @@ fn elements_learn_nothing_of_another_origin() {
          rules=SecurityError image=error push=SecurityError"
     );
     assert_eq!(saw.join(" "), want);
+}
+
+/// E150-M8: what callbacks of a script of another origin throw says nothing, whoever
+/// calls them.
+#[test]
+fn errors_of_callbacks_of_another_origin_are_muted() {
+    let page = "<p id=p>text</p><script src=/lib.js></script><script>\
+         addEventListener('error', (e) => done.push([e.message.replace(' ', '_'), \
+           e.filename, e.lineno, e.error].join('|')));\
+         </script><script src=X/later.js></script><script>setTimeout(end, 300)</script>";
+    let (saw, _, _) = run(None, page);
+    assert_eq!(saw, vec!["Script_error.||0|"; 11]);
 }
 
 #[test]
