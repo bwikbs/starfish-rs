@@ -2486,7 +2486,7 @@ pub(crate) fn layout_inline(
             let (height, baseline, deco_ys) = if vertical {
                 (aligner.vertical_line(&items), 0.0, Vec::new())
             } else {
-                aligner.line(&mut items, atomics, &decos)
+                aligner.line(&mut items, atomics, &decos, forced_end)
             };
             lines.push(Line {
                 items,
@@ -4033,9 +4033,10 @@ struct InlinePos {
     font_size: f32,
     line_height: f32,
     /// What it and the inline boxes around it take, per subtree (top, bottom).
-    // shortcut: also in quirks mode, where a box without text takes nothing;
-    // check for text when a page without a doctype needs it.
+    /// E151-M15: `quirks`: what it takes alone, and that only where it has text of its
+    /// own on the line (the line height calculation quirk, Quirks Mode §3.4).
     extents: Vec<(AlignSubtree, f32, f32)>,
+    quirks: bool,
 }
 
 /// E89-M6, E108-M7: the vertical alignment of one inline formatting context
@@ -4072,7 +4073,8 @@ impl<'a> Aligner<'a> {
         styled: &'a StyledTree,
         m: &'a dyn TextMeasurer,
     ) -> Self {
-        let root = Rc::new(Self::inline_box(None, None, style, m));
+        let quirks = doc.mode() != starfish_dom::DocumentMode::NoQuirks;
+        let root = Rc::new(InlinePos { quirks, ..Self::inline_box(None, None, style, m) });
         Aligner { container, style, doc, styled, m, root, known: RefCell::default() }
     }
 
@@ -4091,7 +4093,9 @@ impl<'a> Aligner<'a> {
             Some((p, r)) => Self::align(p, r, style, line_height, above, below),
             None => (AlignSubtree::Root, 0.0),
         };
-        let mut extents = parent.map_or(Vec::new(), |p| p.extents.clone());
+        let quirks = parent.is_some_and(|p| p.quirks);
+        let around = parent.filter(|_| !quirks);
+        let mut extents = around.map_or(Vec::new(), |p| p.extents.clone());
         include(&mut extents, &subtree, baseline - above, baseline + below);
         InlinePos {
             subtree,
@@ -4102,6 +4106,7 @@ impl<'a> Aligner<'a> {
             font_size: style.font_size,
             line_height,
             extents,
+            quirks,
         }
     }
 
@@ -4194,10 +4199,17 @@ impl<'a> Aligner<'a> {
         items: &mut [PlacedItem],
         atomics: &[LayoutBox],
         decos: &[BoxStyleRef],
+        breaks: bool, // it ends with a `<br>`, which is text
     ) -> (f32, f32, Vec<f32>) {
         let mut extents = Vec::new();
         let out_of_flow = |i: &PlacedItem| matches!(i, PlacedItem::Atomic { atom, .. } if atomics[*atom].oof_on_line);
-        if items.is_empty() || !items.iter().all(out_of_flow) {
+        // shortcut: with text on the line the `<br>` counts as in the box of that.
+        let breaks = breaks && !items.iter().any(|i| matches!(i, PlacedItem::Word { .. }));
+        let strut = match self.root.quirks {
+            true => breaks,
+            false => !items.iter().all(out_of_flow),
+        };
+        if items.is_empty() || strut {
             extents.clone_from(&self.root.extents);
         }
         // Where each item is in its subtree; `None`: not aligned.
@@ -4239,7 +4251,9 @@ impl<'a> Aligner<'a> {
                         let lh = used_line_height(style, &style_line_metrics(style, self.m));
                         let above = atomic_baseline_from_top(sub, style, self.doc, self.styled, self.m);
                         let (subtree, base) = Self::align(&p, &sub.style, style, lh, above, height - above);
-                        join(p, &mut extents);
+                        if !p.quirks {
+                            join(p, &mut extents);
+                        }
                         include(&mut extents, &subtree, base - above, base - above + height);
                         Some((subtree, base - above))
                     }

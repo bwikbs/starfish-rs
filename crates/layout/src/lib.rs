@@ -8289,6 +8289,22 @@ mod tests {
         assert_eq!(heights(html, css, ["a"]), [200.0]);
     }
 
+    /// E151-M15: without a doctype, boxes with no text of their own on a line take no
+    /// room there: small text or an image alone is as high as it is.
+    #[test]
+    fn lines_without_a_doctype_hold_what_is_on_them() {
+        let canvas = "<canvas width=9 height=9></canvas>";
+        let html = format!(
+            "<div id=a><b><small>x</small></b></div><div id=b>{canvas}</div>\
+             <div id=c>x<br><small>x</small></div><div id=d><br></div><div id=e>{canvas}<br></div>"
+        );
+        let css = "body{font-size:20px;line-height:30px} small{font-size:10px} b{font-weight:400}";
+        let ids = ["a", "b", "c", "d", "e"];
+        assert_eq!(heights(&html, css, ids), [30.0, 9.0, 60.0, 30.0, 30.0]);
+        let standard = heights(&format!("<!DOCTYPE html>{html}"), css, ids);
+        assert!(standard[0] > 30.0 && standard[1] > 29.0 && standard[2] > 60.0, "{standard:?}");
+    }
+
     /// E151-M18: a fieldset in a grid or flex container is as high as its legend and
     /// content, and so is the container.
     #[test]
