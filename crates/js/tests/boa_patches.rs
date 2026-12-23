@@ -621,7 +621,10 @@ fn depth_is_an_error_a_script_can_catch() {
         out.join()";
     let (syntax, range) = ("SyntaxError,", "RangeError,");
     let want = format!("{}{}", syntax.repeat(6), range.repeat(5));
-    assert_eq!(eval(code) + ",", want);
+    // What is too deep depends on the stack.
+    let small = std::thread::Builder::new().stack_size(2 << 20);
+    let got = small.spawn(move || eval(code)).unwrap().join().unwrap();
+    assert_eq!(got + ",", want);
 }
 
 /// E150-M9: what a call that did not begin had pushed stayed on the stack of the VM.

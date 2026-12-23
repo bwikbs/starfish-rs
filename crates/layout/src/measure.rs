@@ -2,7 +2,11 @@
 //! real font-backed implementation; E6-M1 threads a `FontQuery` so the measurer
 //! resolves the same face the painter rasterizes.
 
-use starfish_style::{FontKerning, FontStyle, FontWeight};
+use std::collections::HashSet;
+
+use starfish_css::FontFaceRule;
+use starfish_dom::{Document, NodeKind};
+use starfish_style::{ComputedStyle, Display, FontKerning, FontStyle, FontWeight, StyledTree};
 
 /// Ascent/descent for one line at a given font (used by M5 for baseline
 /// placement; M4 only needs the trait to exist).
@@ -103,23 +107,130 @@ pub trait TextMeasurer {
     fn as_any(&self) -> Option<&dyn std::any::Any> {
         None
     }
+
+    /// E152-M3: itself, for paint to draw the document with, too.
+    fn into_any(self: std::rc::Rc<Self>) -> Option<std::rc::Rc<dyn std::any::Any>> {
+        None
+    }
+
+    /// E152-M3: the fonts a document brings, if this has any of those.
+    fn web_fonts(&self) -> Option<&dyn WebFonts> {
+        None
+    }
+}
+
+/// E152-M3: the fonts a document brings (`@font-face`, `FontFace`). One is asked for
+/// when text needs it; [`WebFonts::load`] gets those, and what was measured before that
+/// does not count.
+pub trait WebFonts {
+    /// The rules of the style sheets are these now; the URLs in them are absolute.
+    fn set_rules(&self, rules: Vec<FontFaceRule>);
+
+    /// Whether text was measured that needs a font which is not loaded.
+    fn waits(&self) -> bool;
+
+    /// Load what was asked for. `fetch` gives the files at some URLs.
+    fn load(&self, fetch: &dyn Fn(&[String]) -> Vec<Option<Vec<u8>>>);
+
+    /// All faces: those of the rules in their order, then those of scripts.
+    fn faces(&self) -> Vec<WebFace>;
+
+    /// A face of a script, not in use yet, of `rule` or `file`; its number.
+    fn add(&self, rule: FontFaceRule, file: Option<Vec<u8>>) -> u32;
+
+    /// Change a face of a script; `shown`: whether text may use it.
+    fn change(&self, face: u32, change: &mut dyn FnMut(&mut WebFace));
+
+    /// Whether a font is not loaded that text may need.
+    fn pending(&self) -> bool;
+
+    /// Ask for the fonts that these characters need, as far as is known.
+    fn want(&self, characters: &str, font: &FontQuery);
+
+    /// The faces text in this font needs.
+    fn needed(&self, text: &str, font: &FontQuery) -> Vec<u32>;
+
+    /// Have `load` get this face, too.
+    fn ask(&self, face: u32);
+
+    /// The fonts for another document, without what this one brings.
+    fn fresh(&self) -> std::rc::Rc<dyn TextMeasurer>;
+}
+
+/// E152-M3: one of [`WebFonts::faces`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct WebFace {
+    pub number: u32,
+    /// Of an `@font-face` rule.
+    pub css: bool,
+    pub shown: bool,
+    pub rule: FontFaceRule,
+    pub state: FaceState,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FaceState {
+    Unloaded,
+    Loaded,
+    Error,
+}
+
+/// E152-M3: ask for the fonts the texts of the document need, so that it is laid out
+/// once with them. What this does not see (generated text, `text-transform`) asks when
+/// it is measured.
+pub fn want_fonts(doc: &Document, styled: &StyledTree, m: &dyn TextMeasurer) {
+    let Some(web) = m.web_fonts().filter(|w| w.pending()) else { return };
+    let mut wanted: Vec<(&ComputedStyle, HashSet<char>)> = Vec::new();
+    let same = |a: &ComputedStyle, b: &ComputedStyle| {
+        a.font_family == b.font_family
+            && (a.font_weight, a.font_style) == (b.font_weight, b.font_style)
+            && a.font_variations() == b.font_variations()
+    };
+    let mut stack = vec![doc.root()];
+    while let Some(id) = stack.pop() {
+        let style = styled.get(id);
+        if style.is_some_and(|s| s.display == Display::None) {
+            continue;
+        }
+        for child in doc.children(id) {
+            let NodeKind::Text(text) = doc.kind(child) else {
+                stack.push(child);
+                continue;
+            };
+            // Spaces need no font of their own.
+            let Some(s) = style.filter(|_| !text.trim().is_empty()) else { continue };
+            let at = wanted.iter().rposition(|w| same(w.0, s)).unwrap_or_else(|| {
+                wanted.push((s, HashSet::new()));
+                wanted.len() - 1
+            });
+            wanted[at].1.extend(text.chars().filter(|c| !c.is_whitespace()));
+        }
+    }
+    for (s, characters) in wanted {
+        web.want(&characters.into_iter().collect::<String>(), &font_of(s));
+    }
+}
+
+/// The font of an element, without what is between its letters.
+pub fn font_of(s: &ComputedStyle) -> FontQuery<'_> {
+    FontQuery {
+        family: &s.font_family,
+        style: s.font_style,
+        weight: s.font_weight,
+        size: s.font_size,
+        letter_spacing: 0.0,
+        word_spacing: 0.0,
+        features: s.font_features(),
+        kerning: s.font_kerning,
+        variations: s.font_variations(),
+    }
 }
 
 /// E108-M4: `ch` and `ex` are those of the fonts `m` measures.
 pub fn set_font_units(m: std::rc::Rc<dyn TextMeasurer>) {
     starfish_style::set_font_units(std::rc::Rc::new(move |s| {
         let size = if s.font_size > 0.0 { s.font_size } else { 100.0 };
-        let q = FontQuery {
-            family: &s.font_family,
-            style: s.font_style,
-            weight: s.font_weight,
-            size,
-            letter_spacing: 0.0,
-            word_spacing: 0.0,
-            features: s.font_features(),
-            kerning: s.font_kerning,
-            variations: s.font_variations(),
-        };
+        let q = FontQuery { size, ..font_of(s) };
         starfish_style::FontUnits { ch: m.measure("0", &q) / size, ex: m.line_metrics(&q).x_height / size }
     }));
 }

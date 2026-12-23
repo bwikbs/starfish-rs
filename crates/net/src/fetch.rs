@@ -778,6 +778,25 @@ pub fn prefetch(loader: &dyn ResourceLoader, asks: &[Load]) {
     cache.answers.borrow_mut().extend(got.into_inner().unwrap_or_else(PoisonError::into_inner));
 }
 
+/// E152-M3: the files at `urls` as fonts of a document (CSS Fonts 4 §4.8.2): always asked
+/// for with CORS, several at once; `None` for what does not come.
+pub fn fonts(
+    loader: &dyn ResourceLoader,
+    client: &Client,
+    csp: &Csp,
+    urls: &[String],
+) -> Vec<Option<Vec<u8>>> {
+    let urls: Vec<_> = urls.iter().map(|u| Url::parse(u).ok()).collect();
+    let ask = |url| Load {
+        crossorigin: Some("anonymous"),
+        ..Load::plain(client, csp, "font-src", url)
+    };
+    let asks: Vec<Load> = urls.iter().flatten().map(ask).collect();
+    prefetch(loader, &asks);
+    let mut files = asks.iter().map(|ask| load(loader, ask).ok().map(|f| f.0.bytes));
+    urls.iter().map(|url| url.as_ref().and_then(|_| files.next()?)).collect()
+}
+
 fn with_cors(loader: &dyn ResourceLoader, ask: &Load) -> Result<Resource, LoadError> {
     let (_, include, _) = ask.key();
     let mut req = FetchRequest {

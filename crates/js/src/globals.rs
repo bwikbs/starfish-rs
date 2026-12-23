@@ -151,6 +151,7 @@ pub(crate) fn install(
     crate::dom::clipboard::install(ctx); // E101-M3
     crate::dom::view::install(ctx); // E105-M3b
     crate::dom::window::install(ctx); // E108-M2
+    crate::dom::fonts::install(ctx); // E152-M4
 
     // E52-M2: NodeFilter (SHOW_*/FILTER_* constants). NodeIterator/TreeWalker are
     // registered as classes in dom::install above; minted by document factories.

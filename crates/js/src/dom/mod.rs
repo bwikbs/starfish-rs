@@ -35,6 +35,7 @@ pub(crate) mod encoding; // E98-M3
 pub(crate) mod event;
 pub(crate) mod eventsource; // E102-M3
 pub(crate) mod fetch;
+pub(crate) mod fonts; // E152-M4
 pub(crate) mod formdata; // E58-M2
 pub(crate) mod geometry;
 mod handler; // E108-M2
@@ -197,6 +198,9 @@ pub(crate) struct DomState {
     /// E105-M3c: what measures text in `laid_out`.
     #[unsafe_ignore_trace]
     pub measurer: RefCell<Rc<dyn starfish_layout::TextMeasurer>>,
+    /// E152-M3: which measurer has the `@font-face` rules of which sheets.
+    #[unsafe_ignore_trace]
+    pub font_rules: RefCell<Option<FontRules>>,
 
     // --- E19-M3: MutationObserver registry ---
     /// All live `MutationObserver`s. Each holds a traced callback `JsObject`, so
@@ -332,6 +336,9 @@ pub(crate) fn loader_and_base(ctx: &mut Context) -> Option<(&'static dyn Resourc
     let loader: &'static dyn ResourceLoader = unsafe { &*ptr };
     Some((loader, state.document_base()))
 }
+
+/// See `DomState::font_rules`.
+type FontRules = (Rc<dyn starfish_layout::TextMeasurer>, Rc<Vec<starfish_css::Stylesheet>>);
 
 /// E108-M3: how the paint crate finds a document's author sheets.
 #[derive(Clone, Copy)]
@@ -594,6 +601,7 @@ pub(crate) fn install(
         effects: Default::default(),
         viewport: std::cell::Cell::new(viewport),
         measurer: RefCell::new(geometry::text_measurer()), // E105-M3c
+        font_rules: Default::default(),
         observers: boa_gc::GcRefCell::new(observer::ObserverRegistry::default()),
         mutation_pending: std::cell::Cell::new(false),
         slots: Default::default(), // E112-M2

@@ -765,6 +765,22 @@ impl<'a> Parser<'a> {
     /// Unparseable parenthesized content yields `Unknown` (general-enclosed),
     /// NOT `None`, so an `or` sibling can still match.
     fn parse_supports_in_parens(&self, i: usize, hi: usize) -> Option<(SupportsCondition, usize)> {
+        // E152-M1: CSS Conditional 5 §2.2.
+        if let Some(Token::Function(name)) = self.toks[..hi].get(i).map(|t| &t.tok) {
+            let supported = match name.to_ascii_lowercase().as_str() {
+                "font-format" => font_format_supported,
+                "font-tech" => font_tech_supported,
+                _ => return None,
+            };
+            let close = self.find_paren_close(i, hi)?;
+            let (lo, end) = self.trim_ws_range(i + 1, close);
+            let known = match self.toks[lo..end].iter().map(|t| &t.tok).collect::<Vec<_>>()[..] {
+                [Token::Ident(word)] => supported(&word.to_ascii_lowercase()),
+                _ => return Some((SupportsCondition::Unknown, close + 1)),
+            };
+            let (yes, no) = (SupportsCondition::And(vec![]), SupportsCondition::Or(vec![]));
+            return Some((if known { yes } else { no }, close + 1));
+        }
         if i >= hi || !matches!(self.toks[i].tok, Token::LeftParen) {
             return None;
         }
@@ -3503,6 +3519,7 @@ fn fold_font_face(decls: &[Declaration]) -> Option<FontFaceRule> {
                 _ => percent(c),
             }),
             "font-variation-settings" => more.variations = axes(comps),
+            "font-feature-settings" => more.features = features(comps),
             "unicode-range" => {
                 // An invalid one is as none at all.
                 let all: Option<Vec<_>> = d.value.raw.split(',').map(code_points).collect();
@@ -3512,7 +3529,9 @@ fn fold_font_face(decls: &[Declaration]) -> Option<FontFaceRule> {
             "ascent-override" => more.metrics[0] = part(comps),
             "descent-override" => more.metrics[1] = part(comps),
             "line-gap-override" => more.metrics[2] = part(comps),
-            _ => {} // font-display, … ignored.
+            // shortcut: the fonts are there when a page is painted, so `font-display`
+            // has nothing to say; use it when a page is shown before they are.
+            _ => {}
         }
     }
 
@@ -3526,7 +3545,111 @@ fn fold_font_face(decls: &[Declaration]) -> Option<FontFaceRule> {
         weight,
         style,
         descriptors: more,
+        raw: decls.iter().map(|d| (d.name.clone(), d.value.raw.trim().to_string())).collect(),
     })
+}
+
+/// E152-M4: the rule of a `FontFace` of a script, with these descriptors; `None` when one
+/// of them is not valid.
+pub fn font_face(
+    family: &str,
+    src: &str,
+    descriptors: &[(String, String)],
+) -> Option<FontFaceRule> {
+    let own = |raw: &str, components| Value { raw: raw.to_string(), components };
+    let of = |name: &str, value| Declaration { name: name.into(), value, important: false };
+    let mut decls = vec![
+        of("font-family", own(family, vec![Component::Str("-".into())])),
+        of("src", own(src, parse_component_values(src))),
+    ];
+    for (name, value) in descriptors {
+        let value = font_descriptor(name, value)?;
+        let components = parse_component_values(&value);
+        decls.push(of(name, own(&value, components)));
+    }
+    // (Its own name may be any string.)
+    fold_font_face(&decls).map(|rule| FontFaceRule { family: family.into(), ..rule })
+}
+
+/// E152-M4: the value of a descriptor of `@font-face` as scripts read it, if it is valid.
+pub fn font_descriptor(name: &str, value: &str) -> Option<String> {
+    let value = value.trim();
+    let comps = parse_component_values(value);
+    let word = |c: &Component| match c {
+        Component::Keyword(k) => Some(k.to_ascii_lowercase()),
+        _ => None,
+    };
+    let only = comps.first().filter(|_| comps.len() == 1).and_then(word);
+    let is = |all: &[&str]| only.as_deref().is_some_and(|k| all.contains(&k));
+    // `"liga" 1, "wght" 700`: the tags and what is after them.
+    let tagged = |number: fn(&Component) -> Option<String>| {
+        let one = |group: &[Component]| match group {
+            [Component::Str(tag), rest @ ..] if tag.len() == 4 && rest.len() < 2 => {
+                let to = rest.first().map(number);
+                let to = to.map_or(Some(String::new()), |n| n.map(|n| format!(" {n}")))?;
+                Some(format!("\"{tag}\"{}", if to == " 1" { "" } else { &to }))
+            }
+            _ => None,
+        };
+        let all: Option<Vec<_>> = comps.split(|c| matches!(c, Component::Comma)).map(one).collect();
+        all.map(|a| a.join(", "))
+    };
+    let lower = || {
+        let words: Vec<_> = value.split_ascii_whitespace().collect();
+        words.join(" ").to_ascii_lowercase()
+    };
+    let valid = match name {
+        "font-weight" | "font-stretch" | "font-style" if is(&["auto"]) => true,
+        "font-weight" => span(&comps, |c| match c {
+            Component::Number(n) => Some(*n).filter(|n| (1.0..=1000.0).contains(n)),
+            c => word(c).filter(|k| k == "normal" || k == "bold").map(|_| 400.0),
+        }).is_some(),
+        "font-stretch" => span(&comps, |c| match c {
+            Component::Keyword(k) => crate::model::font_stretch_keyword(k),
+            _ => percent(c),
+        }).is_some(),
+        "font-style" => is(&["normal", "italic", "oblique"]) || match &comps[..] {
+            [style, angles @ ..] if word(style).as_deref() == Some("oblique") => {
+                let angle = |c: &Component| match c {
+                    Component::Dimension { value, unit } if unit == "deg" => Some(*value),
+                    Component::Number(0.0) => Some(0.0),
+                    _ => None,
+                };
+                span(angles, angle).is_some_and(|(a, b)| a >= -90.0 && b <= 90.0)
+            }
+            _ => false,
+        },
+        "unicode-range" => {
+            let all: Option<Vec<_>> = value.split(',').map(code_points).collect();
+            let one = |&(from, to): &(u32, u32)| match from == to {
+                true => format!("U+{from:X}"),
+                false => format!("U+{from:X}-{to:X}"),
+            };
+            return Some(all?.iter().map(one).collect::<Vec<_>>().join(", "));
+        }
+        "font-feature-settings" if !is(&["normal"]) => {
+            return tagged(|c| match c {
+                Component::Number(n) if *n >= 0.0 && n.fract() == 0.0 => Some(n.to_string()),
+                Component::Keyword(k) if k.eq_ignore_ascii_case("on") => Some("1".into()),
+                Component::Keyword(k) if k.eq_ignore_ascii_case("off") => Some("0".into()),
+                _ => None,
+            });
+        }
+        "font-variation-settings" if !is(&["normal"]) => {
+            return tagged(|c| match c {
+                Component::Number(n) => Some(n.to_string()),
+                _ => None,
+            }).filter(|v| axes(&comps).len() == v.split(',').count());
+        }
+        "font-display" => is(&["auto", "block", "swap", "fallback", "optional"]),
+        "ascent-override" | "descent-override" | "line-gap-override" => {
+            is(&["normal"]) || comps.len() == 1 && percent(&comps[0]).is_some()
+        }
+        "size-adjust" => comps.len() == 1 && percent(&comps[0]).is_some(),
+        _ => is(&["normal"]),
+    };
+    let upright = |v: String| if v == "oblique 0deg" { "normal".into() } else { v };
+    valid.then(lower).map(upright)
 }
 
 /// E149-M2: one value or two of a descriptor, the lower first.
@@ -3555,6 +3678,20 @@ fn axes(comps: &[Component]) -> Vec<([u8; 4], f32)> {
     comps.split(|c| matches!(c, Component::Comma)).filter_map(one).collect()
 }
 
+/// `"smcp", "liga" off, "salt" 2`
+fn features(comps: &[Component]) -> Vec<([u8; 4], u32)> {
+    let one = |group: &[Component]| {
+        let (tag, value) = match group {
+            [Component::Str(tag)] => (tag, 1),
+            [Component::Str(tag), Component::Number(n)] => (tag, *n as u32),
+            [Component::Str(tag), Component::Keyword(k)] => (tag, u32::from(k != "off")),
+            _ => return None,
+        };
+        Some((tag.as_bytes().try_into().ok()?, value))
+    };
+    comps.split(|c| matches!(c, Component::Comma)).filter_map(one).collect()
+}
+
 /// `U+26`, `U+0-7F`, `U+4??`
 fn code_points(range: &str) -> Option<(u32, u32)> {
     let range = range.trim();
@@ -3567,29 +3704,127 @@ fn code_points(range: &str) -> Option<(u32, u32)> {
     (from <= to && to <= 0x10_FFFF).then_some((from, to))
 }
 
-/// Split the `src` components on top-level commas into `FontSrc` entries. Per
-/// entry: a `url(…)` (optionally followed by `format(…)`) → `FontSrc::Url`; a
-/// `local(…)` → `FontSrc::Local`. Anything else is ignored.
+/// The entries of `src` that are valid (CSS Fonts 4 §4.3.1) and of a kind we read:
+/// the others do not make it invalid.
 fn parse_src(components: &[Component]) -> Vec<FontSrc> {
-    let mut out = Vec::new();
-    for entry in components.split(|c| matches!(c, Component::Comma)) {
-        let mut url: Option<String> = None;
-        let mut format: Option<String> = None;
-        for c in entry {
-            if let Component::Function { name, raw_args } = c {
-                match name.as_str() {
-                    "url" => url = Some(strip_quotes(raw_args)),
-                    "format" if url.is_some() => {
-                        format = Some(strip_quotes(raw_args).to_ascii_lowercase())
-                    }
-                    "local" => out.push(FontSrc::Local(strip_quotes(raw_args))),
-                    _ => {}
-                }
-            }
+    components.split(|c| matches!(c, Component::Comma)).filter_map(font_src).collect()
+}
+
+/// E152-M1: `url() [format()]? [tech()]?` or `local()`.
+fn font_src(entry: &[Component]) -> Option<FontSrc> {
+    let call = |c: &Component| match c {
+        Component::Function { name, raw_args } => Some((name.clone(), raw_args.trim().to_string())),
+        _ => None,
+    };
+    let calls: Vec<_> = entry.iter().map(call).collect::<Option<_>>()?;
+    let quoted = |s: &str| s.starts_with(['"', '\'']);
+    let mut rest = calls.iter().map(|(name, args)| (name.as_str(), args.as_str()));
+    let mut src = match rest.next()? {
+        ("url", url) => FontSrc::Url { url: strip_quotes(url), format: None },
+        ("local", name) if !name.is_empty() && (quoted(name) || !css_wide(name)) => {
+            FontSrc::Local(strip_quotes(name))
         }
-        if let Some(url) = url {
-            out.push(FontSrc::Url { url, format });
+        _ => return None,
+    };
+    let mut next = rest.next();
+    if let (FontSrc::Url { format, .. }, Some(("format", name))) = (&mut src, next) {
+        let name = strip_quotes(name).to_ascii_lowercase();
+        if !font_format_supported(&name) {
+            return None;
+        }
+        *format = Some(name);
+        next = rest.next();
+    }
+    if let (FontSrc::Url { .. }, Some(("tech", names))) = (&src, next) {
+        if !names.split(',').all(|n| font_tech_supported(n.trim())) {
+            return None;
+        }
+        next = rest.next();
+    }
+    next.is_none().then_some(src)
+}
+
+fn css_wide(word: &str) -> bool {
+    let all = ["default", "inherit", "initial", "revert", "revert-layer", "unset"];
+    all.iter().any(|w| word.eq_ignore_ascii_case(w))
+}
+
+/// E152-M1: what `format()` may name; the names with `-variations` are older ones.
+pub fn font_format_supported(name: &str) -> bool {
+    let name = name.strip_suffix("-variations").unwrap_or(name);
+    matches!(name, "collection" | "opentype" | "truetype" | "woff" | "woff2")
+        // What an older draft (and this engine) had.
+        || matches!(name, "truetype-collection" | "opentype-collection")
+}
+
+/// E152-M1: what `tech()` may name. (Glyphs with colours are not drawn.)
+pub fn font_tech_supported(name: &str) -> bool {
+    let all = ["features-opentype", "features-aat", "variations"];
+    all.iter().any(|t| name.eq_ignore_ascii_case(t))
+}
+
+/// E152-M1: `css` of a sheet at `base` with every `url()` in it absolute, for a sheet
+/// that is used in a document elsewhere. A `url(#id)` stays: it is of the document.
+// shortcut: the strings of `image-set()` stay as they are; make those absolute too
+// when a page has them in a sheet of its own.
+pub fn absolute_urls(css: &str, join: impl Fn(&str) -> Option<String>) -> String {
+    let mut out = String::with_capacity(css.len());
+    let mut rest = css;
+    let mut done = 0; // of `rest`, copied with the next piece
+    while let Some(c) = rest[done..].chars().next() {
+        let at = &rest[done..];
+        let next = match c {
+            '/' if at.starts_with("/*") => at[2..].find("*/").map_or(at.len(), |i| i + 4),
+            '"' | '\'' => string_end(at),
+            '\\' => 1 + at[1..].chars().next().map_or(0, char::len_utf8),
+            'u' | 'U' if at.get(..4).is_some_and(|w| w.eq_ignore_ascii_case("url(")) => {
+                let word = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_') || !c.is_ascii();
+                let inner = at[4..].trim_start();
+                let end = match inner.starts_with(['"', '\'']) {
+                    true => string_end(inner),
+                    false => inner.find(')').unwrap_or(inner.len()),
+                };
+                let url = strip_quotes(inner[..end].trim());
+                let whole = !rest[..done].ends_with(word) && !url.contains('\\');
+                let own = url.is_empty() || url.starts_with('#');
+                if let Some(to) = Some(url).filter(|_| whole && !own).and_then(|u| join(&u)) {
+                    out.push_str(&rest[..done]);
+                    out.push_str("url(\"");
+                    out.push_str(&to.replace('"', "%22").replace('\\', "%5C"));
+                    out.push('"');
+                    (rest, done) = (&inner[end..], 0);
+                    continue;
+                }
+                at.len() - inner.len() + end
+            }
+            _ => c.len_utf8(),
+        };
+        done += next;
+    }
+    out + rest
+}
+
+/// E152-M3: the `@font-face` rules of `sheets`, with the URLs `join` makes.
+pub fn font_faces(
+    sheets: &[Stylesheet],
+    join: impl Fn(&str) -> Option<String>,
+) -> Vec<FontFaceRule> {
+    let mut faces: Vec<_> = sheets.iter().flat_map(|s| &s.font_faces).cloned().collect();
+    for src in faces.iter_mut().flat_map(|f| &mut f.src) {
+        if let FontSrc::Url { url, .. } = src {
+            *url = join(url).unwrap_or_default();
         }
     }
-    out
+    faces
+}
+
+/// Where the string `s` starts with ends.
+fn string_end(s: &str) -> usize {
+    let quote = s.as_bytes()[0];
+    let mut skip = false;
+    let end = s.bytes().skip(1).position(|b| !std::mem::take(&mut skip) && {
+        skip = b == b'\\';
+        b == quote || b == b'\n'
+    });
+    end.map_or(s.len(), |i| i + 2)
 }

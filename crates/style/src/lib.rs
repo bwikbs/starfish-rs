@@ -67,7 +67,7 @@ pub use computed::{
     TextTransform, TextWrap,
     TrackSize, TransformFn, Transition, TransitionProp, UnicodeBidi, Visibility, WhiteSpace, WordBreak, LineBreak,
     TextSpacingTrim, // E140-M2
-    FONT_SLANT, FONT_STRETCH, NO_OBLIQUE, NO_OPTICAL_SIZE, SIZE_ADJUST, SMALL_CAPS, // E149
+    FONT_SLANT, FONT_STRETCH, NO_BOLD, NO_OBLIQUE, NO_OPTICAL_SIZE, SIZE_ADJUST, SMALL_CAPS, // E149
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 pub use computed::RestyleDamage; // E103-M1
@@ -4282,6 +4282,8 @@ mod tests {
         assert_eq!(of("", "font-style"), "oblique 10deg");
         assert_eq!(of("", "font-size-adjust"), "0.5");
         assert_eq!(of("", "font-synthesis-style"), "none");
+        assert_eq!(of("", "font-synthesis-weight"), "none");
+        assert_eq!(of("font-synthesis-weight: auto", "font-synthesis-weight"), "auto");
         assert_eq!(of("font: 10px Y", "font-synthesis-style"), "none");
         assert_eq!(of("font: 10px Y", "font-stretch"), "100%");
         assert_eq!(of("font-style: italic", "font-style"), "italic");
@@ -8798,6 +8800,24 @@ mod tests {
         let css = "@supports (display: nonsense) { p { color: blue } }";
         let (d, t) = style("<p>x</p>", css);
         assert_eq!(t.computed(find(&d, "p")).color, black());
+    }
+
+    /// E152-M1: how sheets ask for variable fonts.
+    #[test]
+    fn supports_font_settings() {
+        for (condition, holds) in [
+            ("font-variation-settings: normal", true),
+            ("font-variation-settings: 'wght' 700", true),
+            ("font-variation-settings: thick", false),
+            ("font-feature-settings: normal", true),
+            ("font-stretch: normal", true),
+            ("font-optical-sizing: auto", true),
+            ("font-synthesis: none", true),
+            ("font-synthesis: thick", false),
+        ] {
+            let p = font_p(&format!("@supports ({condition}) {{ p {{ font-size: 7px }} }}"));
+            assert_eq!(p.font_size == 7.0, holds, "{condition}");
+        }
     }
 
     #[test]

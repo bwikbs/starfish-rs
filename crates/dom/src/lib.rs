@@ -293,6 +293,8 @@ pub enum CanvasOp {
         weight: u16,
         italic: bool,
     },
+    /// E152-M3: `fontStretch`, in percent.
+    SetFontStretch(f32),
     SetTextAlign(CanvasTextAlign),
     SetTextBaseline(CanvasTextBaseline),
     FillText {

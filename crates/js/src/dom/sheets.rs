@@ -178,8 +178,9 @@ fn adopt(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     Ok(JsValue::undefined())
 }
 
-/// `block(text)`: declarations as a declaration block keeps them.
+/// `block(text, font)`: declarations as a declaration block keeps them; `font`: those of
+/// an `@font-face`.
 fn block(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let text = str_arg(args, 0, ctx)?;
-    Ok(JsString::from(super::style::normalize_block(&text)).into())
+    Ok(JsString::from(super::style::normalize_block(&text, args.get(1).is_some_and(JsValue::to_boolean))).into())
 }
