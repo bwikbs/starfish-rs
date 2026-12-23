@@ -158,6 +158,13 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
             true => Some(c.dimensions.margin_box().width),
             false => contribution(c, styled, at_min),
         };
+        // E151-M7: the first line starts with the `text-indent` (a percentage is 0).
+        let w = match w {
+            Some(w) if n == 0 && c.kind == BoxKind::LineBox => {
+                Some((w + s.text_indent.resolve(0.0)).max(0.0))
+            }
+            w => w,
+        };
         let w = match w {
             Some(w) if block => Some(beside_floats(c, w, styled, &mut beside)),
             w => w,

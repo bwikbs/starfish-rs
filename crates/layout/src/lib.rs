@@ -8199,6 +8199,15 @@ mod tests {
         }
     }
 
+    /// E151-M7: the first line with its `text-indent`.
+    #[test]
+    fn a_shrunk_box_holds_its_indent() {
+        for (indent, width) in [("20px", 45.0), ("-10px", 15.0), ("-99px", 0.0), ("10%", 25.0)] {
+            let css = format!("a{{text-indent:{indent}}}");
+            assert_eq!(shrunk("<a id=a>ab cd</a>", &css), width, "{indent}");
+        }
+    }
+
     /// E151-M2: an item that starts with `<details>` has its number beside the
     /// triangle; a number of the `<summary>` is that of the item.
     #[test]
