@@ -2342,7 +2342,8 @@ fn logging(body: &str) -> TestShell {
          const on = (types) => {{ for (const t of types.split(' ')) addEventListener(t, (e) =>
            log(t, e.target.id || 'body'), true); }};</script>{body}"
     );
-    open(&[("a.html", &html)], "a.html").0
+    let sent = ("a.html?i=xx%21%21", "sent"); // for `forms_are_submitted_as_in_browsers`
+    open(&[("a.html", &html), sent], "a.html").0
 }
 
 #[cfg(feature = "js")]
@@ -2433,6 +2434,66 @@ fn keys_reach_the_page() {
     assert!(logged(&mut shell).ends_with("keypress:b click:b"));
     key(&mut shell, Key::Down);
     assert_eq!(shell.scroll, 0.0);
+}
+
+/// E153-M9: a form is submitted by its button and by Enter, at the form, when it is valid and
+/// with what the page's listener made of it; not by a click on a text field.
+#[cfg(feature = "js")]
+#[test]
+fn forms_are_submitted_as_in_browsers() {
+    let mut shell = logging(
+        "<form id=f action=a.html><input id=i name=i required><input id=n type=number value=1 step=2>
+           <button id=b>b</button><button id=r type=reset>r</button></form>
+         <dialog id=d open><form method=dialog><button id=c value=v>c</button></form></dialog>
+         <script>on('invalid reset');
+           f.onsubmit = (e) => { log('submit', e.target.id, e.submitter && e.submitter.id, i.value);
+             i.value += '!'; if (i.value !== 'xx!!') e.preventDefault(); };
+           n.onchange = () => log('n', n.value); d.onclose = () => log('close', d.returnValue);</script>",
+    );
+    let press = |shell: &mut TestShell, id: &str| {
+        let at = center(shell, id);
+        click(shell, at);
+    };
+    press(&mut shell, "b");
+    press(&mut shell, "i");
+    assert_eq!(logged(&mut shell), "- invalid:i");
+    type_text(&mut shell, "x");
+    key(&mut shell, Key::Enter);
+    press(&mut shell, "n");
+    key(&mut shell, Key::Up);
+    press(&mut shell, "r");
+    press(&mut shell, "c");
+    let want = "- invalid:i submit:f:b:x n:3 reset:f close:v";
+    assert_eq!(logged(&mut shell), want);
+    press(&mut shell, "i");
+    type_text(&mut shell, "xx!");
+    press(&mut shell, "b");
+    assert!(shell.history[shell.cur].url.as_str().ends_with("a.html?i=xx%21%21"), "{}", shell.history[shell.cur].url);
+}
+
+/// E153-M9: an editor hears of what is typed in it, and of the caret; the caret has a place in
+/// an empty line, and Home, End and the arrows move it by lines.
+#[cfg(feature = "js")]
+#[test]
+fn editors_hear_of_edits() {
+    let mut shell = logging(
+        "<div id=h contenteditable><p id=p>one<p id=q><br></div><script>
+           new MutationObserver((r) => log(...r.map((x) => x.type + (x.oldValue || '')))).observe(h,
+             { subtree: true, childList: true, characterData: true, characterDataOldValue: true });
+           const s = getSelection(), at = () => log((s.focusNode.data || s.focusNode.id) + '@' + s.focusOffset);
+           document.addEventListener('selectionchange', at);
+           addEventListener('keypress', (e) => log(e.charCode));</script>",
+    );
+    let at = center(&shell, "q");
+    click(&mut shell, at);
+    assert!(logged(&mut shell).ends_with("q@0"), "{:?}", shell.info.title);
+    key(&mut shell, Key::Up);
+    key(&mut shell, Key::End);
+    type_text(&mut shell, "a");
+    let got = logged(&mut shell);
+    assert!(got.ends_with("one@3 97 characterDataone onea@4"), "{got}");
+    key(&mut shell, Key::Home);
+    assert!(logged(&mut shell).ends_with("onea@0"));
 }
 
 /// E153-M4: a link to a fragment and `location.hash` make an entry and tell the page.

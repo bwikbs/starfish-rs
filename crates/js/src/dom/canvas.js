@@ -43,12 +43,13 @@
     const keys = ['a', 'b', 'c', 'd', 'e', 'f'];
     class DOMMatrix {
       constructor(init) {
-        const m = init === undefined ? [1, 0, 0, 1, 0, 0] : Array.from(init, Number);
+        const m = init === undefined ? [1, 0, 0, 1, 0, 0] : typeof init === 'string' ? transform(init) : Array.from(init, Number);
         if (m.length === 16) m.splice(0, 16, m[0], m[1], m[4], m[5], m[12], m[13]);
         if (m.length !== 6) throw new TypeError('DOMMatrix: expected 6 or 16 values');
         keys.forEach((k, i) => { this[k] = m[i]; });
       }
       get is2D() { return true; }
+      toString() { return `matrix(${toArray(this).join(', ')})`; }
       get isIdentity() { return this.a === 1 && this.b === 0 && this.c === 0 && this.d === 1 && this.e === 0 && this.f === 0; }
       multiply(o) { return new DOMMatrix(mul(toArray(this), matrixInit(o))); }
       inverse() { return new DOMMatrix(invert(toArray(this)) || [NaN, NaN, NaN, NaN, NaN, NaN]); }
@@ -62,6 +63,33 @@
       });
     }
     hide(g, 'DOMMatrix', DOMMatrix);
+    hide(g, 'WebKitCSSMatrix', DOMMatrix);
+  }
+  // E153-M9: a CSS transform list as a matrix.
+  // shortcut: px, deg, rad and turn, and of 3D only `matrix3d()`; when a page gives another.
+  function transform(text) {
+    const bad = () => new g.DOMException('Not a transform.', 'SyntaxError');
+    let m = [1, 0, 0, 1, 0, 0];
+    const rest = text.trim() === 'none' ? '' : text.replace(/([a-z0-9]+)\(([^()]*)\)/gi, (_, name, list) => {
+      const v = list.split(',').map((x) => {
+        const [, n, unit] = /^\s*([-+.\de]+?)(px|deg|rad|turn)?\s*$/i.exec(x) || [];
+        if (n === undefined || Number.isNaN(+n)) throw bad();
+        return n * ({ deg: Math.PI / 180, turn: 2 * Math.PI }[(unit || '').toLowerCase()] || 1);
+      });
+      const [a, b] = v, one = name.toLowerCase();
+      const f = one === 'matrix' && v.length === 6 ? v
+        : one === 'matrix3d' && v.length === 16 ? [v[0], v[1], v[4], v[5], v[12], v[13]]
+        : v.length > 2 ? null
+        : one === 'translate' ? [1, 0, 0, 1, a, b || 0] : one === 'translatex' ? [1, 0, 0, 1, a, 0] : one === 'translatey' ? [1, 0, 0, 1, 0, a]
+        : one === 'scale' ? [a, 0, 0, b === undefined ? a : b, 0, 0] : one === 'scalex' ? [a, 0, 0, 1, 0, 0] : one === 'scaley' ? [1, 0, 0, a, 0, 0]
+        : one === 'rotate' ? [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]
+        : one === 'skewx' ? [1, 0, Math.tan(a), 1, 0, 0] : one === 'skewy' ? [1, Math.tan(a), 0, 1, 0, 0] : null;
+      if (!f) throw bad();
+      m = mul(m, f);
+      return '';
+    });
+    if (rest.trim()) throw bad();
+    return m;
   }
   const toArray = (m) => [m.a, m.b, m.c, m.d, m.e, m.f];
   // A DOMMatrix2DInit dictionary as `[a, b, c, d, e, f]`.

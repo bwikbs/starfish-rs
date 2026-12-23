@@ -123,6 +123,8 @@ pub(crate) struct DomState {
     /// E108-M5: what html.js runs when a `<details>` opens or closes (E143-M2:
     /// or media.js for a media element, a `<source>` or a `<track>`).
     pub toggle_hook: boa_gc::GcRefCell<Option<JsObject>>,
+    /// E153-M9: html.js's part of what the user does (`html::on_user`).
+    pub user_hook: boa_gc::GcRefCell<Option<JsObject>>,
     /// E108-M2: rejected promises, and whether an exception is being reported.
     pub rejections: boa_gc::GcRefCell<Vec<report::Rejection>>,
     #[unsafe_ignore_trace]
@@ -566,6 +568,7 @@ pub(crate) fn install(
         window: Default::default(),
         event: Default::default(),
         toggle_hook: Default::default(), // E108-M5
+        user_hook: Default::default(),
         rejections: Default::default(),
         reporting: Default::default(),
         timers: boa_gc::GcRefCell::new(timer::TimerQueue::default()),
@@ -650,6 +653,9 @@ pub(crate) fn install(
     if let Err(e) = members::install_attrs(ctx, &document) {
         debug_assert!(false, "attrs shim failed: {e}"); // E144-M3
     }
+    if let Err(e) = selection::install(ctx, &document) {
+        debug_assert!(false, "selection shim failed: {e}"); // E101-M2
+    }
     let shared = html::install(ctx, &document).unwrap_or_else(|e| {
         debug_assert!(false, "html shim failed: {e}"); // E108-M1
         JsValue::undefined()
@@ -659,9 +665,6 @@ pub(crate) fn install(
     }
     if let Err(e) = svg::install(ctx) {
         debug_assert!(false, "svg shim failed: {e}"); // E117-M1
-    }
-    if let Err(e) = selection::install(ctx, &document) {
-        debug_assert!(false, "selection shim failed: {e}"); // E101-M2
     }
     if let Err(e) = blob::install(ctx) {
         debug_assert!(false, "blob shim failed: {e}"); // E98-M4

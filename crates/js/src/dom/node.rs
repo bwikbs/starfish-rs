@@ -1914,7 +1914,8 @@ fn closest(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
                 found = Some(n);
                 break;
             }
-            cur = doc.parent(n);
+            // E153-M8: not out of a shadow tree.
+            cur = doc.parent(n).filter(|&p| doc.shadow_mode(p).is_none());
         }
         found
     };
@@ -2199,6 +2200,7 @@ pub(crate) fn move_focus(ctx: &mut Context, shared: &SharedDoc, to: Option<NodeI
     }
     if let Some(n) = to {
         set(Some(n));
+        super::selection::enter_host(ctx, n); // E153-M9
         fire(ctx, n, "focus");
         fire(ctx, n, "focusin");
         if shared.borrow().interaction().focus != to {

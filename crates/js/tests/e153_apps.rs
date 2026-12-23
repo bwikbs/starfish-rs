@@ -99,3 +99,33 @@ fn autofocus_in_a_shadow_tree() {
             r.activeElement === r.firstChild), 50);";
     assert_eq!(run("<div id=d></div>", js), ["d true"]);
 }
+
+/// E153-M8: `closest` and the form of a control do not look out of a shadow tree.
+#[test]
+fn closest_stays_in_its_tree() {
+    let js = "const r = d.attachShadow({ mode: 'open' }); r.innerHTML = '<p><input></p>';\
+        const i = r.querySelector('input');\
+        console.log(i.closest('form'), i.form, i.closest('p') === r.firstChild);";
+    assert_eq!(run("<form><div id=d></div></form>", js), ["null null true"]);
+}
+
+/// E153-M9: SVG's names keep their case in `innerHTML` and in clones.
+#[test]
+fn svg_names_keep_their_case() {
+    let js = "const svg = '<svg viewBox=\"0 0 1 1\"><linearGradient></linearGradient></svg>';\
+        d.innerHTML = svg; const c = d.firstChild.cloneNode(true);\
+        console.log(d.innerHTML === svg, c.outerHTML === svg, c.getAttribute('viewBox'));\
+        d.innerHTML = '<P CLASS=a>'; console.log(d.innerHTML);";
+    assert_eq!(run("<div id=d></div>", js), ["true true 0 0 1 1", "<p class=\"a\"></p>"]);
+}
+
+/// E153-M9: a matrix of a CSS transform.
+#[test]
+fn matrices_of_transforms() {
+    let js = "const m = (t) => { try { return String(new DOMMatrix(t)); } catch (e) { return e.name; } };\
+        console.log(['none', 'translate(10px, 20px) scale(2)', 'matrix(1,0,0,1,5,6)', 'rotate(1turn', 'x']\
+        .map(m).join(' | '));";
+    let want = "matrix(1, 0, 0, 1, 0, 0) | matrix(2, 0, 0, 2, 10, 20) | matrix(1, 0, 0, 1, 5, 6) | \
+        SyntaxError | SyntaxError";
+    assert_eq!(run("", js), [want]);
+}

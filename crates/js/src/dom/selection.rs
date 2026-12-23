@@ -34,6 +34,9 @@ pub(crate) struct SelectionState {
     /// A `selectionchange` task is queued.
     #[unsafe_ignore_trace]
     pending: bool,
+    /// E153-M9: the selection scripts heard of, or will.
+    #[unsafe_ignore_trace]
+    told: Option<DocSelection>,
 }
 
 /// Evaluate `selection.js` with the natives.
@@ -51,6 +54,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
         .function(f(range), js_string!("range"), 0)
         .function(f(cmp), js_string!("cmp"), 4)
         .function(f(text), js_string!("text"), 0)
+        .function(f(next), js_string!("next"), 3)
         .function(f(in_doc), js_string!("inDoc"), 1)
         .function(super::on_arg(index), js_string!("index"), 1)
         .build();
@@ -93,11 +97,18 @@ fn write(ctx: &mut Context, selection: Option<((NodeId, u32), (NodeId, u32))>) {
     let position = |(node, offset)| Position { node, offset };
     let selection =
         selection.map(|(a, f)| DocSelection { anchor: position(a), focus: position(f) });
+    with_state(ctx, |s| s.doc.borrow_mut().set_selection(selection));
+    moved(ctx, false);
+}
+
+/// E153-M9: queue `selectionchange` when the selection is not the one scripts heard of: they
+/// or the user (whose drag has `told` it) moved it, or an edit did.
+pub(crate) fn moved(ctx: &mut Context, told: bool) {
     let queue = with_state(ctx, |s| {
-        let mut doc = s.doc.borrow_mut();
-        let changed = doc.selection() != selection;
-        doc.set_selection(selection);
-        changed && !std::mem::replace(&mut s.selection.borrow_mut().pending, true)
+        let now = s.doc.borrow().selection();
+        let mut state = s.selection.borrow_mut();
+        let changed = std::mem::replace(&mut state.told, now) != now;
+        changed && !told && !std::mem::replace(&mut state.pending, true)
     });
     if queue == Some(true) {
         let fire = NativeFunction::from_fn_ptr(fire).to_js_function(ctx.realm());
@@ -115,6 +126,21 @@ fn fire(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let handle = NodeHandle { shared, id: root };
     super::event::dispatch(&document.into(), root.index(), Some(handle), &event, ctx);
     Ok(JsValue::undefined())
+}
+
+/// E153-M9: an editing host that got the focus has the selection in it.
+pub(crate) fn enter_host(ctx: &mut Context, host: NodeId) {
+    let start = with_state(ctx, |s| {
+        let doc = s.doc.borrow();
+        let has = |n| starfish_dom::editing::editing_host(&doc, n) == Some(host);
+        let selected = doc.selection().is_some_and(|sel| has(sel.focus.node));
+        let down = |&n: &NodeId| doc.first_child(n).filter(|&c| !matches!(doc.tag_name(c), Some("br" | "img")));
+        let first = std::iter::successors(Some(host), down).last()?;
+        (has(host) && !selected && node_length(&doc, host) > 0).then_some((first, 0))
+    });
+    if let Some(at) = start.flatten() {
+        write(ctx, Some((at, at)));
+    }
 }
 
 /// `Range` code calls this when range `id` moved: the selection follows the
@@ -159,6 +185,20 @@ fn set(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     with_state(ctx, |s| s.selection.borrow_mut().range = None);
     write(ctx, Some(points));
     Ok(JsValue::undefined())
+}
+
+/// E153-M9: `next(node, offset, forward)`: the point one character on in the editing host, or null.
+fn next(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let (node, offset) = arg_point(args, 0, ctx)?;
+    let forward = args.get(2).is_some_and(JsValue::to_boolean);
+    let to = with_state(ctx, |s| {
+        starfish_dom::editing::next_position(&s.doc.borrow(), Position { node, offset }, forward)
+    });
+    let Some(p) = to.flatten() else {
+        return Ok(JsValue::null());
+    };
+    let to = point((p.node, p.offset), ctx)?;
+    Ok(JsArray::from_iter(to, ctx).into())
 }
 
 fn clear(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {

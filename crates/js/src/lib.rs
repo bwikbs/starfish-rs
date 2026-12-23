@@ -6146,7 +6146,7 @@ el.remove();\
         );
         assert!(load.errors.is_empty(), "{:?}", load.errors);
         let url_a = Url::parse("http://example.com/a").unwrap();
-        let out = s.traverse(&url_a, Some(0));
+        let out = s.traverse(&url_a, Some(0), false);
         assert!(out.errors.is_empty() && !out.default_prevented);
         assert_eq!(
             texts(&out.console),
@@ -6159,7 +6159,7 @@ el.remove();\
         // No state / an id the session never issued: null, no panic.
         let base = Url::parse("http://example.com/dir/a.html").unwrap();
         for id in [None, Some(99)] {
-            let out = s.traverse(&base, id);
+            let out = s.traverse(&base, id, false);
             assert_eq!(
                 texts(&out.console),
                 [
@@ -6181,7 +6181,7 @@ el.remove();\
              addEventListener('popstate', function(){ throw new Error('boom'); });</script>",
         );
         let x = Url::parse("http://example.com/dir/a.html#x").unwrap();
-        let out = s.traverse(&x, None);
+        let out = s.traverse(&x, None, false);
         assert_eq!(
             texts(&out.console),
             [
@@ -6193,7 +6193,7 @@ el.remove();\
         assert_eq!(out.errors.len(), 1, "{:?}", out.errors);
         // Same fragment (other path): popstate only.
         let y = Url::parse("http://example.com/y#x").unwrap();
-        assert_eq!(texts(&s.traverse(&y, None).console), ["pop"]);
+        assert_eq!(texts(&s.traverse(&y, None, false).console), ["pop"]);
     }
 
     #[test]
@@ -6225,7 +6225,7 @@ el.remove();\
     #[test]
     fn history_traverse_on_a_script_free_session_is_a_noop() {
         let (mut s, _) = http_session("<p>hi</p>");
-        let out = s.traverse(&Url::parse("http://example.com/z").unwrap(), Some(3));
+        let out = s.traverse(&Url::parse("http://example.com/z").unwrap(), Some(3), false);
         assert!(s.ctx.is_none() && out.console.is_empty() && out.errors.is_empty());
     }
 

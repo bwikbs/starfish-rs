@@ -1914,6 +1914,26 @@ impl<'a> Page<'a> {
         selection::position_at(self, page)
     }
 
+    /// E153-M9: the caret's place for a press on `over`, `at` being the text nearest to it: in
+    /// an editing host an empty block has one of its own.
+    pub fn caret_place(&self, over: NodeId, at: Option<Position>) -> Option<Position> {
+        if frames::peek_node(self, over, |_, n| Some(n)).is_some() {
+            return at;
+        }
+        let doc = &self.doc;
+        let inside = |p: Position| std::iter::successors(Some(p.node), |&n| doc.parent(n)).any(|n| n == over);
+        let holds = |n: NodeId| {
+            const NOT: [&str; 7] = ["br", "img", "hr", "input", "textarea", "select", "button"];
+            doc.tag_name(n).is_some_and(|t| !NOT.contains(&t))
+        };
+        if at.is_some_and(inside) || !holds(over) || starfish_dom::editing::editing_host(doc, over).is_none() {
+            return at;
+        }
+        let down = |&n: &NodeId| doc.first_child(n).filter(|&c| holds(c));
+        let node = std::iter::successors(Some(over), down).last()?;
+        Some(Position { node, offset: 0 })
+    }
+
     /// E101-M1: where a caret at `position` is painted: a thin page-space
     /// rect, from the last `render`'s layout. `None` when it is not rendered.
     pub fn position_rect(&self, position: Position) -> Option<Rect> {
@@ -2452,6 +2472,17 @@ impl<'a> Page<'a> {
             return None;
         }
         form_submission(&self.doc, &self.base, node, self.asker())
+    }
+
+    /// E153-M9: whether a click on `node`, or `enter` typed in it, submits or resets a form.
+    pub fn submits(&self, node: NodeId, enter: bool) -> bool {
+        if let Some(submits) = frames::peek(self, node, |p, n| Some(p.submits(n, enter))) {
+            return submits.unwrap_or(false);
+        }
+        if self.doc.csp().is_some() && Csp::of(self.doc.csp()).sandboxed("allow-forms") {
+            return false;
+        }
+        starfish_layout::submits(&self.doc, node, enter)
     }
 
     /// E99-M5: the user followed a link or submitted a form (`to`) at

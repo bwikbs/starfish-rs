@@ -176,6 +176,7 @@ fn exec_command(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
         return Ok(false.into());
     };
     let changed = editing::apply(&mut h.shared.borrow_mut(), hint, edit);
+    super::observer::record_edits(ctx); // E153-M9
     if changed {
         let (ty, data) = edit.input_type();
         let data = data.map_or(JsValue::null(), |d| JsString::from(d).into());

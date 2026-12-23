@@ -206,15 +206,16 @@ pub fn link_of(info: &PageInfo, node: NodeId) -> Option<&Url> {
         .map(|(_, u)| u)
 }
 
-/// The request to make when `node` submits its form: fires a cancelable
-/// `submit` first. `None` when nothing is submitted or the event was cancelled.
-// shortcut: `submit` is fired at the submitting control (it bubbles to the
-// form); fire it at the form once `Doc` exposes the form element.
-fn submit<D: Doc>(doc: &mut D, node: NodeId, mutated: &mut bool) -> Option<Submission> {
-    let url = doc.form_request(node)?;
+/// The request to make when `node` submits its form, of what it holds after its cancelable
+/// `submit` event. `None` when nothing is submitted or the event was cancelled.
+/// E153-M9: "submit" at a button has the page's scripts check, tell and submit (or reset) its form.
+fn submit<D: Doc>(doc: &mut D, node: NodeId, enter: bool, mutated: &mut bool) -> Option<Submission> {
+    if !doc.submits(node, enter) {
+        return None;
+    }
     let (prevented, changed) = doc.event(node, "submit");
     *mutated |= changed;
-    (!prevented).then_some(url)
+    (!prevented).then(|| doc.form_request(node)).flatten()
 }
 
 /// What the shell needs from a loaded document.
@@ -333,6 +334,11 @@ pub trait Doc {
     /// The request to make when `node` (a clicked submit button, or a text
     /// input in which Enter was pressed) submits its form.
     fn form_request(&self, node: NodeId) -> Option<Submission>;
+    /// E153-M9: whether a click on `node` submits its form (to a dialog too) or resets it, or
+    /// `enter` typed in it.
+    fn submits(&self, node: NodeId, _enter: bool) -> bool {
+        self.form_request(node).is_some()
+    }
     /// The user went back / forward to the same-document history entry `url`
     /// whose state object is `id`: fires `popstate` (and `hashchange`).
     /// E153-M4: or, when `new`, followed a link to a fragment, which makes one.
@@ -426,6 +432,10 @@ pub trait Doc {
     /// The text position nearest a page-space point, in the last render.
     fn position_at(&self, _page: (f32, f32)) -> Option<starfish_paint::Position> {
         None
+    }
+    /// E153-M9: the caret's place for a press on `over`, `at` being the text nearest to it.
+    fn caret_place(&self, _over: NodeId, at: Option<starfish_paint::Position>) -> Option<starfish_paint::Position> {
+        at
     }
     /// The document's selection.
     fn selection(&self) -> Option<starfish_paint::DocSelection> {
@@ -944,6 +954,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // a parent and its child fires them although the parent was not left;
         // walk the ancestors once `Doc` exposes them.
         let over = self.state.hover;
+        let pointed = match over.filter(|_| input.left_down) {
+            Some(n) => self.doc.caret_place(n, pointed), // E153-M9
+            None => pointed,
+        };
         // Leaving the window is reported at the last position inside it.
         let client = mouse.or(self.last_mouse).unwrap_or_default();
         if over != self.last_over {
@@ -1130,7 +1144,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                     Some(u.clone())
                 }
                 None => clicked_node
-                    .and_then(|n| submit(&mut self.doc, n, &mut mutated))
+                    .and_then(|n| submit(&mut self.doc, n, false, &mut mutated))
                     .map(|s| {
                         (post, asker) = (s.post, s.asker);
                         s.url
@@ -1185,7 +1199,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             let letters = [(Key::A, "a"), (Key::C, "c"), (Key::X, "x"), (Key::V, "v")];
             held.extend(letters.iter().filter(|(k, _)| pressed(*k)).map(|(_, name)| name.to_string()));
         }
-        let taken = held.iter().fold(false, |taken, k| self.press_key(k, false, &mut mutated) || taken);
+        let mut taken = false;
+        for k in &held {
+            taken |= self.press_key(k, false, &mut mutated); // each is reported
+        }
         if !taken {
             mutated |= crate::clipboard::shortcuts(&mut self.doc, &*self.clipboard, self.state.focus, input);
         }
@@ -1285,7 +1302,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             }
         }
         mutated |= self.compose(input); // E101-M5
-        let sub = entered.and_then(|f| submit(&mut self.doc, f, &mut mutated));
+        let sub = entered.and_then(|f| submit(&mut self.doc, f, true, &mut mutated));
         // E99-M5: in a frame's text input, the frame's form.
         let sub = sub.filter(|s| !entered.is_some_and(|f| self.framed(f, s, &mut mutated)));
         let sub = sub.filter(|s| self.may_go(&s.url, s.asker.as_ref()));

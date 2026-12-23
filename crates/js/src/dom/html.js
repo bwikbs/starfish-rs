@@ -816,7 +816,7 @@
   // is; when a test list needs `output.defaultValue`.
   const resetting = new WeakSet();
   const method = getter('HTMLFormElement', 'method'), formMethod = getter('HTMLButtonElement', 'formMethod');
-  const { reportValidity } = g.HTMLFormElement.prototype;
+  const { reportValidity, checkValidity } = g.HTMLFormElement.prototype;
   const FORM = {
     reset() {
       if (resetting.has(this)) return;
@@ -837,15 +837,31 @@
         if (owner(by) !== this) throw new g.DOMException('The submitter is not owned by this form.', 'NotFoundError');
       } else by = null;
       if (!connected(this)) return;
-      const unchecked = hasAttribute.call(this, 'novalidate') || (by && hasAttribute.call(by, 'formnovalidate'));
-      if (!unchecked && !reportValidity.call(this)) return;
-      const go = fire(this, new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: by }));
-      if (!go) return;
-      const how = by && hasAttribute.call(by, 'formmethod') ? formMethod(by) : method(this);
-      const box = how === 'dialog' && closest.call(this, 'dialog');
-      if (box) close(box, by && hasAttribute.call(by, 'value') ? valueOf(by) : undefined);
-      else native.submit(by || this);
+      if (submits(this, by)) native.submit(by || this);
     },
+  };
+  // E153-M9: whether `form`, submitted with the button `by` or null, makes a request.
+  const SUBMITTING = new WeakSet(); // HTML's "firing submission events" flag
+  const submits = (form, by) => {
+    if (SUBMITTING.has(form)) return false;
+    SUBMITTING.add(form);
+    try {
+      const unchecked = hasAttribute.call(form, 'novalidate') || (by && hasAttribute.call(by, 'formnovalidate'));
+      if (!unchecked) {
+        const told = within(getRootNode.call(form), LISTED).filter((e) => owner(e) === form && !checkValidity.call(e))
+          .filter((e) => fire(e, Object.assign(new Event('invalid', { cancelable: true }), { __sf_trusted: true })));
+        if (told.length) { focus.call(told[0]); return false; }
+        if (!reportValidity.call(form)) return false;
+      }
+      const ev = new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: by });
+      ev.__sf_trusted = true;
+      if (!fire(form, ev)) return false;
+    } finally { SUBMITTING.delete(form); }
+    const how = by && hasAttribute.call(by, 'formmethod') ? formMethod(by) : method(form);
+    if (how !== 'dialog') return true;
+    const box = closest.call(form, 'dialog');
+    if (box) close(box, by && hasAttribute.call(by, 'value') ? valueOf(by) : undefined);
+    return false;
   };
   methods(g.HTMLFormElement.prototype, FORM);
   const LABELABLE = 'button,input:not([type=hidden i]),meter,output,progress,select,textarea';
@@ -961,7 +977,7 @@
     if (raw !== null && raw.toLowerCase() === 'any') throw invalid('This form element does not have an allowed value step.');
     const step = (float(raw || '') > 0 ? float(raw) : t[3]) * t[2];
     const min = t[0](attr(e, 'min') || ''), max = t[0](attr(e, 'max') || ''), dflt = t[0](attr(e, 'value') || '');
-    const base = !Number.isNaN(min) ? min : !Number.isNaN(dflt) && attr(e, 'value') !== valueOf(e) ? dflt : t[4];
+    const base = !Number.isNaN(min) ? min : !Number.isNaN(dflt) ? dflt : t[4];
     if (min > max) return;
     const n = Number((((v) => (Number.isNaN(v) ? 0 : v))(t[0](valueOf(e)))).toPrecision(15));
     const on = (n - base) / step, whole = Math.abs(on - Math.round(on)) < 1e-9;
@@ -1268,6 +1284,33 @@
       }
     }
   };
+  // E153-M9: what the user did, which the page let be. `submit`: at a button (or in it) or
+  // with Enter in a text control; answers whether to make the request of the form.
+  const LINE = { Home: 'backward lineboundary', End: 'forward lineboundary', ArrowUp: 'backward line', ArrowDown: 'forward line' };
+  const { modify } = g.Selection.prototype, { getSelection } = g;
+  native.onUser((what, at, key, shift) => {
+    if (what === 'submit') {
+      const t = closest.call(at, 'button,input'), form = t && owner(t);
+      if (!form) return false;
+      if (typeOf(t) === 'reset') { FORM.reset.call(form); return false; }
+      if (SUBMIT.test(typeOf(t))) return submits(form, t);
+      const first = within(getRootNode.call(form), 'button,input').find((e) => owner(e) === form && SUBMIT.test(typeOf(e)));
+      if (!first) return submits(form, null);
+      if (!disabledControl(first)) click(first); // which submits
+      return false;
+    }
+    if (localName(at) === 'input' && typeOf(at) === 'number') {
+      const by = { ArrowUp: 1, ArrowDown: -1 }[key], was = valueOf(at);
+      if (!by || matches.call(at, ':disabled,:read-only')) return;
+      const any = (attr(at, 'step') || '').toLowerCase() === 'any';
+      if (any) setValue(at, String((Number(was) || 0) + by)); else stepBy(at, by);
+      if (valueOf(at) === was) return;
+      fire(at, new Event('input', { bubbles: true, composed: true }));
+      fire(at, new Event('change', { bubbles: true }));
+    } else if (key in LINE && !/^(input|textarea|select)$/.test(localName(at)) && at.isContentEditable) {
+      modify.call(getSelection(), shift ? 'extend' : 'move', ...LINE[key].split(' '));
+    }
+  });
   // Taken now: a worker's scope deletes the window's interfaces.
   const { MouseEvent, Node, HTMLElement, Event, ToggleEvent, SubmitEvent } = g;
   const eventType = getter('Event', 'type'), bubbles = getter('Event', 'bubbles');
@@ -1386,7 +1429,7 @@
     } catch (e) { return false; }
   };
   doc.addEventListener('DOMContentLoaded', () => task(() => {
-    const roots = [doc, ...early]; // E153-M8
+    const roots = [doc, ...early || []]; // E153-M8
     early = null;
     if ((doc.activeElement && doc.activeElement !== doc.body) || !sameOriginUp()) return;
     const e = roots.flatMap((r) => within(r, '[autofocus]')).find(focusable);
