@@ -647,7 +647,7 @@ fn style_tree_impl(
     for sb in &ua.scope_blocks {
         scope_blocks.push((Origin::UserAgent, sb));
     }
-    for s in author_sheets {
+    for s in author_sheets.iter().filter(|s| applies(s, vp)) {
         for sb in &s.scope_blocks {
             scope_blocks.push((Origin::Author, sb));
         }
@@ -1328,6 +1328,11 @@ fn active_rules(sheet: &Stylesheet, vp: Viewport) -> Vec<(&Rule, u32)> {
         }
     }
     out
+}
+
+/// E151-M5: whether the `media` of the sheet's element matches.
+fn applies(sheet: &Stylesheet, vp: Viewport) -> bool {
+    sheet.media.as_ref().is_none_or(|q| media::media_matches(q, vp))
 }
 
 /// E121-M2: whether the conditions of the blocks a block is in all hold.

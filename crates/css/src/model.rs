@@ -25,6 +25,8 @@ impl std::fmt::Debug for SheetId {
 pub struct Stylesheet {
     /// E108-M3: tells this sheet from every other one parsed by the program.
     pub id: SheetId,
+    /// E151-M5: the `media` of its `<link>` or `<style>`: when its rules apply.
+    pub media: Option<MediaQuery>,
     pub rules: Vec<Rule>,
     /// E107-M1: `@import` URLs in source order, unresolved (filled by
     /// E107-M5). The page loader fetches each against the sheet's URL and
@@ -177,6 +179,11 @@ pub enum MediaFeature {
     /// (`scripting: enabled`, `update: fast`, `overflow-block: scroll`,
     /// `overflow-inline: scroll`, `display-mode: browser`): whether it matches.
     Fixed(bool),
+    /// E151-M5: `(a) and (b)`, `(a) or (b)`, `not (a)` in parentheses or, of `or`,
+    /// at the top.
+    All(Vec<MediaFeature>),
+    Any(Vec<MediaFeature>),
+    Not(Box<MediaFeature>),
     Unknown,
 }
 

@@ -133,6 +133,7 @@ fn collect_author_sheets(
     let mut stack = vec![doc.root()];
     // DFS; children are pushed reversed so we visit them in document order.
     while let Some(id) = stack.pop() {
+        let from = sheets.len();
         match doc.tag_name(id) {
             Some("style") => {
                 let mut css = String::new();
@@ -174,6 +175,11 @@ fn collect_author_sheets(
                 }
             }
             _ => {}
+        }
+        // E151-M5: with those it imports.
+        if let Some(m) = doc.get_attribute(id, "media").filter(|_| sheets.len() > from) {
+            let sheets = sheets[from..].iter_mut();
+            sheets.for_each(|s| s.media = Some(starfish_css::parse_media_query(m)));
         }
         for c in doc.children(id).into_iter().rev() {
             stack.push(c);
@@ -1457,8 +1463,10 @@ impl<'a> Page<'a> {
         let xml = ext.is_some_and(|e| ["xht", "xhtml", "xml", "svg"].contains(&e.as_str()));
         let mut doc = if xml {
             starfish_html::parse_xml(html)
-        } else {
+        } else if cfg!(feature = "js") {
             starfish_html::parse(html)
+        } else {
+            starfish_html::parse_without_scripts(html) // E151-M13
         };
         doc.set_encoding(encoding); // E98-M2
         if let Some((parent, el)) = container {
@@ -4328,6 +4336,22 @@ mod tests {
             has_color(&pm, |r, g, b| b > 120 && r < 80 && g < 80),
             "expected blue text"
         );
+    }
+
+    /// E151-M5: a sheet applies when the `media` of its element matches.
+    #[test]
+    fn a_sheet_for_print_does_not_apply() {
+        let green = |media: &str| {
+            let html = format!(
+                "<style>p{{background:lime}}</style>\
+                 <link rel='stylesheet' media='{media}' href='data:text/css,p{{background:red}}'>\
+                 <style media='{media}'>p{{background:red}}</style><p>hi</p>"
+            );
+            let pm = render_document(&html, &data_base(), 200.0, &RouterLoader::new());
+            px(&pm, 100, 20) == (0, 255, 0, 255)
+        };
+        assert!(green("print") && green("screen and (max-width: 100px)"));
+        assert!(!green("") && !green("all") && !green("(max-width: 300px)"));
     }
 
     #[test]

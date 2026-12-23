@@ -95,6 +95,7 @@ pub(crate) fn parse(css: &str) -> Stylesheet {
     );
     Stylesheet {
         id: SheetId::new(),
+        media: None,
         rules,
         imports,
         font_faces,
@@ -2780,7 +2781,12 @@ fn parse_media_query_tokens(tokens: &[Token]) -> MediaQuery {
         return MediaQuery { conditions: vec![all] };
     }
     let mut conditions = Vec::new();
-    for seg in tokens.split(|t| matches!(t, Token::Comma)) {
+    let mut depth = 0; // E151-M5: a comma can be in `min()`
+    let comma = |t: &Token| {
+        depth += i32::from(opens(t)) - i32::from(matches!(t, Token::RightParen));
+        depth <= 0 && matches!(t, Token::Comma)
+    };
+    for seg in tokens.split(comma) {
         if let Some(c) = parse_media_condition(seg) {
             conditions.push(c);
         }
@@ -2788,6 +2794,10 @@ fn parse_media_query_tokens(tokens: &[Token]) -> MediaQuery {
         // never matches); an unknown feature becomes `MediaFeature::Unknown`.
     }
     MediaQuery { conditions }
+}
+
+fn opens(t: &Token) -> bool {
+    matches!(t, Token::LeftParen | Token::Function(_))
 }
 
 /// Parse one comma-separated condition. Grammar (lenient):
@@ -2844,12 +2854,26 @@ fn parse_media_condition(seg: &[Token]) -> Option<MediaCondition> {
         }
     }
 
-    // zero or more `( ident : value )` feature groups joined by `and`.
+    Some(MediaCondition { negated, media_type, features: media_features(&toks[i..]) })
+}
+
+/// Zero or more `( ident : value )` feature groups joined by `and`. E151-M5: or by
+/// `or`; each a feature or a condition in parentheses.
+fn media_features(toks: &[&Token]) -> Vec<MediaFeature> {
+    let word = |t: &Token, w: &str| matches!(t, Token::Ident(id) if id.eq_ignore_ascii_case(w));
     let mut features = Vec::new();
+    let mut i = 0;
+    let (mut ands, mut ors) = (false, false);
     while i < toks.len() {
+        if word(toks[i], "or") && i > 0 {
+            ors = true;
+            i += 1;
+            continue;
+        }
         // optional `and` between feature groups.
         if let Some(Token::Ident(id)) = toks.get(i).copied() {
             if id.eq_ignore_ascii_case("and") {
+                ands = true;
                 i += 1;
                 continue;
             }
@@ -2862,7 +2886,7 @@ fn parse_media_condition(seg: &[Token]) -> Option<MediaCondition> {
                 let mut j = i + 1;
                 while j < toks.len() {
                     match toks[j] {
-                        Token::LeftParen => depth += 1,
+                        t if opens(t) => depth += 1,
                         Token::RightParen => {
                             depth -= 1;
                             if depth == 0 {
@@ -2878,7 +2902,14 @@ fn parse_media_condition(seg: &[Token]) -> Option<MediaCondition> {
                     features.push(MediaFeature::Unknown);
                     break;
                 }
-                features.push(parse_media_feature(&toks[open + 1..j]));
+                let inner = &toks[open + 1..j];
+                features.push(match inner {
+                    [t, rest @ ..] if word(t, "not") && !rest.is_empty() => {
+                        MediaFeature::Not(Box::new(MediaFeature::All(media_features(rest))))
+                    }
+                    [Token::LeftParen, ..] => MediaFeature::All(media_features(inner)),
+                    _ => parse_media_feature(inner),
+                });
                 i = j + 1;
             }
             // Any non-paren token here is unexpected → unknown feature; advance
@@ -2890,11 +2921,37 @@ fn parse_media_condition(seg: &[Token]) -> Option<MediaCondition> {
         }
     }
 
-    Some(MediaCondition {
-        negated,
-        media_type,
-        features,
-    })
+    match (ands, ors) {
+        (true, true) => vec![MediaFeature::Unknown], // `and` and `or` need parentheses
+        (_, true) => vec![MediaFeature::Any(features)],
+        _ => features,
+    }
+}
+
+/// E151-M5: the length at the start of `toks`, which can be a `calc()`, and how many
+/// tokens it has.
+fn media_length(toks: &[&Token]) -> Option<(f32, usize)> {
+    let Some(Token::Function(name)) = toks.first() else {
+        return media_length_px(toks.first()?).map(|v| (v, 1));
+    };
+    let (mut depth, mut args) = (0, String::new());
+    for (i, t) in toks.iter().enumerate().skip(1) {
+        args += &match t {
+            Token::RightParen if depth == 0 => {
+                return crate::math::media_px(name, &args, None).map(|v| (v, i + 1));
+            }
+            Token::Function(f) => f.clone() + "(",
+            Token::LeftParen => "(".into(),
+            Token::RightParen => ")".into(),
+            Token::Comma => ",".into(),
+            Token::Number(n) => n.to_string(),
+            Token::Dimension { value, unit } => format!("{value}{unit}"),
+            Token::Delim(c) => format!(" {c} "),
+            _ => return None,
+        };
+        depth += i32::from(opens(t)) - i32::from(matches!(t, Token::RightParen));
+    }
+    None
 }
 
 /// A length in a media feature, in px: `em` / `rem` are relative to the
@@ -2956,7 +3013,9 @@ fn range_value(axis: RangeAxis, toks: &[&Token], i: &mut usize) -> Option<f32> {
     let t = *toks.get(*i)?;
     let v = match axis {
         RangeAxis::Width | RangeAxis::Height | RangeAxis::DeviceWidth | RangeAxis::DeviceHeight => {
-            media_length_px(t)?
+            let (v, n) = media_length(&toks[*i..])?;
+            *i += n - 1;
+            v
         }
         RangeAxis::Resolution => media_resolution_dppx(t)?,
         RangeAxis::AspectRatio | RangeAxis::DeviceAspectRatio => {
@@ -3037,7 +3096,7 @@ fn parse_media_feature(inner: &[&Token]) -> MediaFeature {
     let val = it.next();
     match name.as_str() {
         "min-width" | "max-width" | "min-height" | "max-height" => {
-            let Some(px) = val.and_then(media_length_px) else {
+            let Some((px, _)) = media_length(&inner[2..]) else {
                 return MediaFeature::Unknown;
             };
             match name.as_str() {
