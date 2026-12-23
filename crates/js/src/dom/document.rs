@@ -30,6 +30,7 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "body", get_body, None);
     accessor(class, "head", get_head, None); // E88-M6
     accessor(class, "documentElement", get_document_element, None);
+    accessor(class, "contentType", get_content_type, None);
     accessor(class, "title", get_title, Some(set_title)); // E107-M4: setter
     method(class, "createNodeIterator", 1, create_node_iterator); // E52-M2
     method(class, "createRange", 0, create_range); // E57-M3
@@ -113,6 +114,25 @@ pub(crate) fn detached_document(src: &Document, ctx: &mut Context) -> JsResult<N
     Ok(id)
 }
 
+/// E157-M3: document `id` is one of XML, of type `ty`; before it is wrapped.
+pub(crate) fn is_xml(ctx: &Context, id: NodeId, ty: String, interface: &'static str) {
+    if let Some(s) = ctx.realm().host_defined().get::<super::DomState>() {
+        s.xml_docs.borrow_mut().insert(id.index(), (ty, interface));
+    }
+}
+
+/// `document.contentType`.
+// shortcut: a page of XHTML says `text/html`; have the loader tell it when a page asks.
+fn get_content_type(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    Ok(JsString::from(xml_type(&h, ctx).unwrap_or_else(|| "text/html".into())).into())
+}
+
+fn xml_type(h: &NodeHandle, ctx: &Context) -> Option<String> {
+    let host = ctx.realm().host_defined();
+    super::interfaces::xml_type(host.get::<super::DomState>()?, &h.shared.borrow(), h.id)
+}
+
 /// E96-M2: `createHTMLDocument(title?)` → doctype + `<html><head>[<title>]<body>`.
 fn create_html_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let title = match args.first() {
@@ -140,12 +160,16 @@ fn create_html_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
 
 /// E96-M2: `createDocument(ns, qualifiedName, doctype?)` → an empty document
 /// with the doctype and a root element when given.
-/// shortcut: the namespace is dropped (no XML documents), add when needed.
 fn create_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let qname = match args.get(1) {
         Some(v) if !v.is_null_or_undefined() => v.to_string(ctx)?.to_std_string_escaped(),
         _ => String::new(),
     };
+    let ns = super::members::ns_arg(args, 0, ctx)?;
+    if !qname.is_empty() {
+        super::members::validate_and_extract(&ns, &qname, super::members::is_element_name)
+            .map_err(|e| super::interfaces::dom_err(ctx, e, "Invalid qualified name."))?;
+    }
     crate::frames::adopt(ctx, args.get(2))?; // E146-M1
     let doctype = args
         .get(2)
@@ -160,9 +184,16 @@ fn create_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
         }
         if !qname.is_empty() {
             let el = doc.create_element_ns(&qname);
+            doc.set_namespace(el, &ns);
             doc.append_child(id, el);
         }
     }
+    let ty = match ns.as_str() {
+        super::interfaces::XHTML_NS => "application/xhtml+xml",
+        super::interfaces::SVG_NS => "image/svg+xml",
+        _ => "application/xml",
+    };
+    is_xml(ctx, id, ty.into(), "XMLDocument"); // E157-M3
     Ok(wrap_node(id, ctx)?.into())
 }
 
@@ -378,11 +409,12 @@ fn get_elements_by_tag_name(
         let fits = |t: &str| tag == "*" || t == tag || t == lower;
         descendants(&doc, h.id).filter(|&n| doc.tag_name(n).is_some_and(fits)).collect()
     };
+    let xml = xml_type(&h, ctx).is_some(); // E157-M3
     if tag != "*" && tag != lower {
         ids.retain(|&n| {
             let t = h.shared.borrow().tag_name(n).unwrap_or_default().to_string();
             let el = NodeHandle { shared: h.shared.clone(), id: n };
-            match super::members::element_names(ctx, &el).0 == super::interfaces::XHTML_NS {
+            match super::members::element_names(ctx, &el).0 == super::interfaces::XHTML_NS && !xml {
                 true => t == lower,
                 false => t == tag,
             }
@@ -440,7 +472,7 @@ fn create_element(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
     let h = NodeHandle::from_this(this)?;
     let tag = arg_str(args, 0, ctx)?;
     // E107-M4: invalid names throw; a defined custom element runs its constructor.
-    if !super::members::is_xml_name(&tag) {
+    if !super::members::is_element_name(&tag) {
         return Err(super::interfaces::dom_err(
             ctx,
             "InvalidCharacterError",
@@ -454,9 +486,15 @@ fn create_element(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
             return Ok(el.into());
         }
     }
-    let id = h.shared.borrow_mut().create_element(&tag);
+    // E157-M3: in a document of XML the case stays, and only XHTML's are of HTML.
+    let xml = xml_type(&h, ctx);
+    let id = match xml {
+        Some(_) => h.shared.borrow_mut().create_element_ns(&tag),
+        None => h.shared.borrow_mut().create_element(&tag),
+    };
+    let ns = if xml.is_some_and(|t| t != "application/xhtml+xml") { "" } else { super::interfaces::XHTML_NS };
     super::custom_elements::set_is(ctx, id, &is);
-    super::members::note_element_ns(ctx, id, super::interfaces::XHTML_NS);
+    super::members::note_element_ns(ctx, id, ns);
     super::script::created(ctx, &h.shared.borrow(), id); // E95-M6
     Ok(wrap_node(id, ctx)?.into())
 }

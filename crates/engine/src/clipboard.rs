@@ -89,7 +89,7 @@ pub fn caret_key<D: Doc>(doc: &mut D, f: NodeId, to: CaretMove, shift: bool) -> 
         return doc.move_caret(f, to);
     }
     let changed = doc.extend_caret(f, to);
-    if changed {
+    if changed && doc.text_control(f).is_some() {
         doc.event(f, "select");
     }
     changed

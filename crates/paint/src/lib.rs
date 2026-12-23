@@ -659,15 +659,33 @@ pub struct Submission {
     pub asker: Option<Asker>,
 }
 
+/// E157-M5: the place in the line above or below (`down`) the one `at` is in, as many
+/// characters in it; `nl` tells what ends a line.
+// shortcut: the lines of the text, not those it is wrapped into, and the column is
+// forgotten on a short line; ask the layout when a long text is edited so.
+fn line_off(chars: &[char], at: usize, down: bool, nl: impl Fn(&char) -> bool) -> Option<usize> {
+    let start = |i: usize| chars[..i].iter().rposition(&nl).map_or(0, |i| i + 1);
+    let from = start(at);
+    let to = match down {
+        true => at + chars[at..].iter().position(&nl)? + 1,
+        false => start(from.checked_sub(1)?),
+    };
+    let len = chars[to..].iter().position(&nl).unwrap_or(chars.len() - to);
+    Some(to + len.min(at - from))
+}
+
 /// Where [`Page::move_caret`] takes the caret (E84).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CaretMove {
     /// One character back / forward.
     Left,
     Right,
-    /// Start / end of the value.
+    /// Start / end of the line.
     Home,
     End,
+    /// E157-M5: a line up / down.
+    Up,
+    Down,
 }
 
 /// What a window shell needs besides the pixels (E75-M2).
@@ -1708,6 +1726,69 @@ impl<'a> Page<'a> {
         self.dispatch(|s| s.dispatch_event_with(target, event_type, init))
     }
 
+    /// E157-M7: the focus went from `old` to `new`: the events of it. Returns whether
+    /// the document changed.
+    pub fn focus_moved(&mut self, old: Option<NodeId>, new: Option<NodeId>) -> bool {
+        let mut changed = false;
+        for (node, other, types) in [(old, new, ["blur", "focusout"]), (new, old, ["focus", "focusin"])] {
+            for ty in types {
+                self.relate(node, other);
+                changed |= node.is_some_and(|n| self.dispatch_event(n, ty).1);
+            }
+        }
+        self.relate(None, None);
+        changed
+    }
+
+    /// E157-M7: the pointer went from `left` to `entered`: `mouseleave` and `mouseenter`
+    /// at all it left and entered with that. Returns whether the document changed.
+    pub fn pointer_moved(
+        &mut self,
+        left: Option<NodeId>,
+        entered: Option<NodeId>,
+        client: (f32, f32),
+        scroll_y: f32,
+    ) -> bool {
+        let mut changed = false;
+        for (node, other, out) in [(left, entered, true), (entered, left, false)] {
+            let Some(node) = node else { continue };
+            self.relate(Some(node), other);
+            changed |= self.dispatch_mouse(node, if out { "mouseout" } else { "mouseover" }, client, scroll_y).1;
+            let common = other.and_then(|o| self.common(node, o));
+            let up = std::iter::successors(Some(node), |&n| self.up(n));
+            let mut chain: Vec<NodeId> = up.take_while(|&n| Some(n) != common).collect();
+            if !out {
+                chain.reverse();
+            }
+            for n in chain {
+                changed |= self.dispatch_mouse(n, if out { "mouseleave" } else { "mouseenter" }, client, scroll_y).1;
+            }
+        }
+        self.relate(None, None);
+        changed
+    }
+
+    /// What `node` is in, in its own document.
+    fn up(&self, node: NodeId) -> Option<NodeId> {
+        let framed = frames::peek_node(self, node, |p, n| p.up(n));
+        framed.unwrap_or_else(|| self.doc.composed_parent(node))
+    }
+
+    /// The `relatedTarget` of the events at `node` from now on: `other`, if that is in the
+    /// same document.
+    // shortcut: none in a frame with a script context of its own; hand it on when a page
+    // tells moves in such a frame apart.
+    fn relate(&mut self, node: Option<NodeId>, other: Option<NodeId>) {
+        let at = |n| match frames::realm(self, n, Default::default()) {
+            Some((path, n, _)) => (path, n),
+            None => (Vec::new(), n),
+        };
+        let other = node.zip(other).map(|(n, o)| (at(n), at(o)));
+        if let Some(session) = &mut self.session {
+            session.set_related(other.filter(|(n, o)| n.0 == o.0).map(|(_, o)| o.1));
+        }
+    }
+
     /// E105-M4: the Ctrl, Shift and Alt keys are held, or not, from now on.
     pub fn set_modifiers(&mut self, held: [bool; 3]) {
         if let Some(session) = &mut self.session {
@@ -2086,14 +2167,20 @@ impl<'a> Page<'a> {
     }
 
     /// E153-M3: whether the last render shows `node`; what it does not cannot have the
-    /// focus (HTML's "focus fixup").
+    /// focus (HTML's "focus fixup"), nor, since E157-M6, what is invisible, disabled or
+    /// inert.
     pub fn shows(&self, node: NodeId) -> bool {
         if let Some(shows) = frames::peek(self, node, |p, n| Some(p.shows(n))) {
             return shows.unwrap_or(true);
         }
         let (frame, stale) = (self.frame.borrow(), self.stale.borrow());
         let last = frame.as_ref().or(stale.as_ref().map(|s| &s.frame));
-        last.is_none_or(|f| f.styled.rendered(&self.doc, node, false))
+        let visible = |f: &Frame| {
+            f.styled.get(node).is_none_or(|s| s.visibility == starfish_style::Visibility::Visible)
+        };
+        last.is_none_or(|f| f.styled.rendered(&self.doc, node, false) && visible(f))
+            && !self.doc.form_disabled(node)
+            && !self.doc.is_inert(node)
     }
 
     /// E153-M3: whether Space clicks `node`: a button, a checkbox, a radio, a summary.
@@ -2326,7 +2413,7 @@ impl<'a> Page<'a> {
             return self.radio_arrow(node, to);
         }
         // E101-M4: in an editing host, the document selection is the caret.
-        if let Some(out) = self.move_host_caret(node, to) {
+        if let Some(out) = self.move_host_caret(node, to, extend) {
             return out;
         }
         let Some(value) = text_value(&self.doc, node) else {
@@ -2344,6 +2431,7 @@ impl<'a> Page<'a> {
             CaretMove::Right => (old + 1).min(chars.len()),
             CaretMove::Home => chars[..old].iter().rposition(nl).map_or(0, |i| i + 1),
             CaretMove::End => chars[old..].iter().position(nl).map_or(chars.len(), |i| old + i),
+            CaretMove::Up | CaretMove::Down => line_off(&chars, old, to == CaretMove::Down, nl).unwrap_or(old),
         };
         let anchor = match extend {
             true if old == start => end,
@@ -2372,8 +2460,8 @@ impl<'a> Page<'a> {
             return false;
         };
         let next = match to {
-            CaretMove::Left => group[(at + group.len() - 1) % group.len()],
-            CaretMove::Right => group[(at + 1) % group.len()],
+            CaretMove::Left | CaretMove::Up => group[(at + group.len() - 1) % group.len()],
+            CaretMove::Right | CaretMove::Down => group[(at + 1) % group.len()],
             CaretMove::Home | CaretMove::End => node,
         };
         if next == node {
@@ -7259,6 +7347,16 @@ mod tests {
 
     // E80-M2: event fields reach the listener through Page.
     #[cfg(feature = "js")] // E104-M5
+    /// E157-M5.
+    #[test]
+    fn up_and_down_go_by_lines_in_a_textarea() {
+        let nl = |c: &char| *c == '\n';
+        let text: Vec<char> = "abcd\nef\n\nghi".chars().collect();
+        let off = |at, down| line_off(&text, at, down, nl);
+        assert_eq!([off(3, true), off(6, true), off(8, true), off(10, true)], [Some(7), Some(8), Some(9), None]);
+        assert_eq!([off(12, false), off(8, false), off(6, false), off(2, false)], [Some(8), Some(5), Some(1), None]);
+    }
+
     #[test]
     fn dispatch_event_with_passes_event_fields() {
         let mut page = live(

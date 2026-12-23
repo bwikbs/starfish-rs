@@ -384,6 +384,16 @@ pub(crate) fn element_ns(state: &DomState, doc: &Document, id: NodeId) -> String
     doc.namespace(id).to_string()
 }
 
+/// E157-M3: the type of the XML document that node `id` is in, if it is in one.
+pub(crate) fn xml_type(state: &DomState, doc: &Document, id: NodeId) -> Option<String> {
+    let docs = state.xml_docs.borrow();
+    if docs.is_empty() {
+        return None;
+    }
+    let top = std::iter::successors(Some(id), |&n| doc.parent(n)).last()?;
+    docs.get(&top.index()).map(|d| d.0.clone())
+}
+
 /// `(prefix, localName)` of a qualified name created through `createElementNS`
 /// / `setAttributeNS` (`namespaced`); others never have a prefix.
 pub(crate) fn split_qname(name: &str, namespaced: bool) -> (Option<&str>, &str) {
@@ -396,7 +406,7 @@ pub(crate) fn split_qname(name: &str, namespaced: bool) -> (Option<&str>, &str) 
 /// The interface name of the node `id`.
 fn interface_name(state: &DomState, doc: &Document, id: NodeId) -> &'static str {
     match doc.kind(id) {
-        NodeKind::Document => "HTMLDocument",
+        NodeKind::Document => state.xml_docs.borrow().get(&id.index()).map_or("HTMLDocument", |d| d.1),
         NodeKind::Doctype(_) => "DocumentType",
         NodeKind::Text(_) => "Text",
         NodeKind::Comment(_) => "Comment",
@@ -405,7 +415,7 @@ fn interface_name(state: &DomState, doc: &Document, id: NodeId) -> &'static str 
         NodeKind::DocumentFragment => "DocumentFragment",
         NodeKind::Element(e) => {
             let ns = element_ns(state, doc, id);
-            let namespaced = state.element_ns.borrow().contains_key(&id.index());
+            let namespaced = state.element_ns.borrow().contains_key(&id.index()) || doc.has_own_namespace(id);
             let (_, local) = split_qname(&e.name, namespaced);
             match ns.as_str() {
                 XHTML_NS => html_interface(local),

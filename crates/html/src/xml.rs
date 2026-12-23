@@ -17,11 +17,23 @@ const SVG_NS: &str = "http://www.w3.org/2000/svg";
 // instead of a browser's XML error page; build that page when a test or a
 // user needs it.
 pub fn parse_xml(text: &str) -> Document {
-    parse_strict(text).unwrap_or_else(|_| crate::parse(text))
+    parse_strict(text, false).unwrap_or_else(|_| crate::parse(text))
 }
 
-/// The XML parse proper; `Err` (a short reason) when not well-formed.
-fn parse_strict(text: &str) -> Result<Document, String> {
+/// E157-M3: `parse_xml` for `DOMParser`: `Err` (a short reason) when `text` is not
+/// well-formed.
+// shortcut: one with entities of its own, which are not known here, is read as
+// `parse_xml` does; see `doctype`.
+pub fn try_parse_xml(text: &str) -> Result<Document, String> {
+    match parse_strict(text, true) {
+        Err(_) if text.contains("<!ENTITY") => Ok(parse_xml(text)),
+        r => r,
+    }
+}
+
+/// The XML parse proper; `Err` (a short reason) when not well-formed. `strict`: an
+/// attribute with an unknown prefix is an error, too.
+fn parse_strict(text: &str, strict: bool) -> Result<Document, String> {
     // XML end-of-line handling (§2.11): `\r\n` and `\r` become `\n`.
     let norm;
     let s = if text.contains('\r') {
@@ -37,6 +49,7 @@ fn parse_strict(text: &str) -> Result<Document, String> {
         open: Vec::new(),
         ns: Vec::new(),
         root_seen: false,
+        strict,
     }
     .run()
 }
@@ -50,6 +63,7 @@ struct Parser<'a> {
     /// In-scope namespace declarations (prefix, URI); "" is the default.
     ns: Vec<(&'a str, String)>,
     root_seen: bool,
+    strict: bool,
 }
 
 impl<'a> Parser<'a> {
@@ -280,6 +294,10 @@ impl<'a> Parser<'a> {
         let uri = self.ns.iter().rev().find(|(p, _)| *p == prefix);
         if uri.is_none() && !prefix.is_empty() {
             return Err(format!("unbound prefix {prefix}"));
+        }
+        let known = |p: &str| matches!(p, "xml" | "xmlns") || self.ns.iter().any(|n| n.0 == p && !p.is_empty());
+        if self.strict && attrs.iter().any(|a| a.name.split_once(':').is_some_and(|(p, _)| !known(p))) {
+            return Err(format!("an unbound prefix in <{qname}>"));
         }
         let uri = uri.map_or(String::new(), |(_, u)| u.clone());
         let stored = match uri.as_str() {

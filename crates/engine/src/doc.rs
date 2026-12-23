@@ -220,6 +220,12 @@ impl Doc for PageDoc {
     fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool) {
         self.page.dispatch_mouse(node, ty, client, scroll_y)
     }
+    fn pointer_moved(&mut self, left: Option<NodeId>, entered: Option<NodeId>, client: (f32, f32), scroll_y: f32) -> bool {
+        self.page.pointer_moved(left, entered, client, scroll_y)
+    }
+    fn focus_moved(&mut self, old: Option<NodeId>, new: Option<NodeId>) -> bool {
+        self.page.focus_moved(old, new)
+    }
     fn connected(&self, node: NodeId) -> bool {
         self.page.is_connected(node)
     }

@@ -319,14 +319,15 @@
     if (!s.res || !s.res.body) return '';
     return native.decode(new Uint8Array(s.res.body), charsetOf(finalMime(s)));
   }
-  // shortcut: a document via DOMParser (no `<meta charset>` scan or XML
-  // parse errors as null), upgrade with a real XML parser.
+  // shortcut: a document via DOMParser, without a `<meta charset>` scan; add it when a
+  // page of another encoding is fetched so.
   function documentOf(s, html) {
     const e = F.essence(finalMime(s));
     const type = e === 'text/html' && html ? 'text/html' : isXml(e) ? 'application/xml' : null;
     if (type === null || typeof g.DOMParser !== 'function') return null;
     try {
-      return new g.DOMParser().parseFromString(text(s), type);
+      const doc = new g.DOMParser().parseFromString(text(s), type), root = doc.documentElement;
+      return root && root.namespaceURI === 'http://www.mozilla.org/newlayout/xml/parsererror.xml' ? null : doc; // E157-M3
     } catch (err) {
       return null;
     }

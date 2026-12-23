@@ -1292,6 +1292,11 @@ impl Document {
         "http://www.w3.org/1999/xhtml"
     }
 
+    /// E157-M3: whether the namespace of element `id` was said, not told by the tree.
+    pub fn has_own_namespace(&self, id: NodeId) -> bool {
+        self.namespaces.contains_key(&id)
+    }
+
     /// E136-M3: say what namespace element `id` is in.
     pub fn set_namespace(&mut self, id: NodeId, ns: &str) {
         self.namespaces.insert(id, ns.to_string());
@@ -2249,6 +2254,9 @@ impl Document {
                 if let Some(state) = forms::cloned_state(src, src_id) {
                     self.update_control_state(id, |s| *s = state); // E114-M1
                 }
+                if let Some(ns) = src.namespaces.get(&src_id) {
+                    self.set_namespace(id, ns); // E157-M3
+                }
                 id
             }
             NodeKind::Text(t) => self.create_text(t),
@@ -2292,6 +2300,9 @@ impl Document {
                 }
                 if let Some(state) = forms::cloned_state(self, id) {
                     self.update_control_state(new, |s| *s = state); // E114-M1
+                }
+                if let Some(ns) = self.namespaces.get(&id).cloned() {
+                    self.set_namespace(new, &ns); // E157-M3
                 }
                 new
             }

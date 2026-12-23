@@ -358,6 +358,11 @@ pub trait Doc {
     /// Fire a mouse event `ty` at `node` with the pointer's window position
     /// and the page scroll offset. Returns like `event`.
     fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool);
+    /// E157-M7: the events of the pointer going from `left` to `entered`. Returns whether
+    /// the document changed.
+    fn pointer_moved(&mut self, left: Option<NodeId>, entered: Option<NodeId>, client: (f32, f32), scroll_y: f32) -> bool;
+    /// E157-M7: the events of the focus going from `old` to `new`. Returns as `pointer_moved`.
+    fn focus_moved(&mut self, old: Option<NodeId>, new: Option<NodeId>) -> bool;
     /// E108-M5: whether `node` is in the document.
     fn connected(&self, _node: NodeId) -> bool {
         true
@@ -986,10 +991,6 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // E101-M2: the text under the pointer, for the selection.
         let pointed = crate::select::pointed(&self.doc, input, self.scroll);
         // Pointer motion events, before the frame's button events (E82-M4).
-        // shortcut: `mouseleave` / `mouseenter` fire at the old / new element
-        // only: ancestors that are left / entered get none, and moving between
-        // a parent and its child fires them although the parent was not left;
-        // walk the ancestors once `Doc` exposes them.
         let over = self.state.hover;
         let pointed = match over.filter(|_| input.left_down) {
             Some(n) => self.doc.caret_place(n, pointed), // E153-M9
@@ -998,12 +999,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // Leaving the window is reported at the last position inside it.
         let client = mouse.or(self.last_mouse).unwrap_or_default();
         if over != self.last_over {
-            let types = [["mouseout", "mouseleave"], ["mouseover", "mouseenter"]];
-            for (node, types) in [self.last_over, over].into_iter().zip(types) {
-                for ty in types {
-                    mutated |= node.is_some_and(|n| self.doc.mouse(n, ty, client, self.scroll).1);
-                }
-            }
+            mutated |= self.doc.pointer_moved(self.last_over, over, client, self.scroll);
             self.last_over = over;
         }
         if let Some(n) = over.filter(|_| mouse != self.last_mouse) {
@@ -1312,6 +1308,11 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                         "Backspace" => self.doc.delete_backward(f),
                         "Delete" => self.doc.delete_forward(f),
                         // A caret move is no edit (no `input`), but shows.
+                        "ArrowUp" | "ArrowDown" if text_kind == Some(true) => {
+                            let to = if key == "ArrowUp" { CaretMove::Up } else { CaretMove::Down };
+                            mutated |= crate::clipboard::caret_key(&mut self.doc, f, to, input.shift);
+                            false
+                        }
                         "ArrowLeft" | "ArrowRight" | "Home" | "End" if text_kind.is_some() || host => {
                             let to = match key.as_str() {
                                 "ArrowLeft" => CaretMove::Left,
@@ -1523,11 +1524,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             // is acted on a frame later; fire it where the focus moves when
             // the order matters to a page.
             if old != new {
-                for (node, types) in [(old, ["blur", "focusout"]), (new, ["focus", "focusin"])] {
-                    for ty in types {
-                        restyle |= node.is_some_and(|n| self.doc.event(n, ty).1);
-                    }
-                }
+                restyle |= self.doc.focus_moved(old, new);
             }
         }
         let mut title = None;
@@ -1575,9 +1572,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
 
         self.scroll += wheel;
         // Navigation keys belong to a focused text control, not the page.
-        // shortcut: no vertical caret movement, so Up / Down / PageUp /
-        // PageDown do nothing there; move the caret by lines when multi-line
-        // editing matters.
+        // shortcut: PageUp / PageDown do nothing there; move the caret by pages when
+        // a long text is edited so.
         let in_text = self.state.focus.and_then(|f| self.doc.text_control(f));
         let pressed = |k| {
             in_text.is_none()

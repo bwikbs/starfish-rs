@@ -152,6 +152,18 @@ impl Doc for Mock {
         world.log.push(format!("{ty}{sep}{}", node.index()));
         (world.prevent.contains(ty), false)
     }
+    fn pointer_moved(&mut self, left: Option<NodeId>, entered: Option<NodeId>, at: (f32, f32), y: f32) -> bool {
+        for (node, types) in [(left, ["mouseout", "mouseleave"]), (entered, ["mouseover", "mouseenter"])] {
+            node.map(|n| types.map(|ty| self.mouse(n, ty, at, y)));
+        }
+        false
+    }
+    fn focus_moved(&mut self, old: Option<NodeId>, new: Option<NodeId>) -> bool {
+        for (node, types) in [(old, ["blur", "focusout"]), (new, ["focus", "focusin"])] {
+            node.map(|n| types.map(|ty| self.event(n, ty)));
+        }
+        false
+    }
     fn scroll_by(&mut self, node: NodeId, _: f32, dy: f32) -> bool {
         let mut world = self.0.borrow_mut();
         let left = world.budget.entry(node).or_default();

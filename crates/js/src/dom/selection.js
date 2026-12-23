@@ -48,6 +48,36 @@
     defineProperty(Range, k, { value: v, enumerable: true });
     defineProperty(Range.prototype, k, { value: v, enumerable: true });
   }
+  // E157-M4: `StaticRange` and what it shares with `Range` (DOM §5.4).
+  class AbstractRange { constructor() { throw new TypeError('Illegal constructor'); } }
+  const parts = ['startContainer', 'startOffset', 'endContainer', 'endOffset'];
+  const StaticRange = class StaticRange {
+    #r;
+    constructor(init) {
+      if (init === null || typeof init !== 'object') throw new TypeError('The argument is not a StaticRangeInit');
+      this.#r = parts.map((k) => {
+        if (init[k] === undefined) throw new TypeError(`The member '${k}' is required`);
+        return k.endsWith('Offset') ? ulong(init[k]) : node(init[k]);
+      });
+      if ([this.#r[0], this.#r[2]].some((v) => v.nodeType === DOCTYPE || v.nodeType === 2)) {
+        fail('InvalidNodeTypeError', 'The node is a doctype or an attribute');
+      }
+    }
+    static part(r, i) { return r.#r[i]; }
+  };
+  const { part } = StaticRange;
+  delete StaticRange.part;
+  const get = (k, f) => defineProperty(StaticRange.prototype, k, { get: f, enumerable: true, configurable: true });
+  parts.forEach((k, i) => get(k, function () { return part(this, i); }));
+  get('collapsed', function () { return part(this, 0) === part(this, 2) && part(this, 1) === part(this, 3); });
+  for (const C of [Range, StaticRange]) {
+    Object.setPrototypeOf(C, AbstractRange);
+    Object.setPrototypeOf(C.prototype, AbstractRange.prototype);
+  }
+  for (const [name, C] of Object.entries({ AbstractRange, StaticRange })) {
+    defineProperty(C.prototype, Symbol.toStringTag, { value: name, configurable: true });
+    defineProperty(g, name, { value: C, writable: true, configurable: true });
+  }
   // Where (v, offset) lies against the range: -1 before, 1 after, 0 inside,
   // undefined in another tree; the point is validated first.
   const where = (r, v, offset) => {

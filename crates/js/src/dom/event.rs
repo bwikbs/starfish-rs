@@ -303,10 +303,10 @@ pub(crate) fn construct(iface: &str, ty: &str, init: JsObject, ctx: &mut Context
 /// The UI Events interface a host-fired event of `ty` gets.
 fn host_interface(ty: &str) -> &'static str {
     match ty {
-        "click" | "dblclick" | "auxclick" | "contextmenu" | "mousedown" | "mouseup"
-        | "mousemove" | "mouseover" | "mouseout" | "mouseenter" | "mouseleave" => "MouseEvent",
+        "dblclick" | "mousedown" | "mouseup" | "mousemove"
+        | "mouseover" | "mouseout" | "mouseenter" | "mouseleave" => "MouseEvent",
         // E105-M4
-        "pointerdown" | "pointerup" | "pointermove" | "pointerover" | "pointerout"
+        "click" | "auxclick" | "contextmenu" | "pointerdown" | "pointerup" | "pointermove" | "pointerover" | "pointerout"
         | "pointerenter" | "pointerleave" | "pointercancel" => "PointerEvent",
         "keydown" | "keyup" | "keypress" => "KeyboardEvent",
         "focus" | "blur" | "focusin" | "focusout" => "FocusEvent",
@@ -897,17 +897,28 @@ fn dispatch_host_event(
             props.push((js_string!("charCode"), number.into())); // E153-M9
         }
     }
+    // E157-M7: the window, and the other element of a move from one to the other.
+    if interface.ends_with("Event") && !matches!(interface, "Event" | "InputEvent" | "SubmitEvent") {
+        props.push((js_string!("view"), ctx.global_object().into()));
+        let other = init.related.filter(|n| n.index() < shared.borrow().node_count());
+        if let Some(other) = other.and_then(|n| wrap_node(n, ctx).ok()) {
+            props.push((js_string!("relatedTarget"), other.into()));
+        }
+    }
+    let stays = matches!(ty, "mouseenter" | "mouseleave" | "pointerenter" | "pointerleave");
+    let focus = matches!(ty, "focus" | "blur");
     // E114-M4: `input` and `change` cannot be cancelled, and `change` stays
     // in its shadow tree (HTML, UI Events).
     let cancelable = match ty {
         "wheel" => blocking_wheel_listener(target, &shared.borrow(), ctx),
-        "input" | "change" => false,
+        "input" | "change" | "focusin" | "focusout" => false,
+        _ if stays || focus => false,
         _ => true,
     };
     let dict = ObjectInitializer::new(ctx)
-        .property(js_string!("bubbles"), !init.no_bubble, Attribute::all())
+        .property(js_string!("bubbles"), !(init.no_bubble || stays || focus), Attribute::all())
         .property(js_string!("cancelable"), cancelable, Attribute::all())
-        .property(js_string!("composed"), ty != "change", Attribute::all())
+        .property(js_string!("composed"), ty != "change" && !stays, Attribute::all())
         .build();
     for (k, v) in &props {
         let _ = dict.set(k.clone(), v.clone(), false, ctx);
@@ -932,9 +943,28 @@ fn dispatch_host_event(
             );
         }
     }
+    if ty == "beforeinput" {
+        set_target_range(&ev, &shared, target, init.strings, ctx);
+    }
     let handle = NodeHandle { shared, id: target };
     let kept = dispatch(&node.into(), target.index(), Some(handle), &ev, ctx);
     (!kept, take(ctx))
+}
+
+/// E157-M4: what `getTargetRanges()` gives in an editing host: [node, offset, node, offset].
+fn set_target_range(ev: &JsObject, doc: &super::SharedDoc, target: NodeId, init: &[(&str, &str)], ctx: &mut Context) {
+    let range = {
+        let doc = doc.borrow();
+        let ty = init.iter().find(|(k, _)| *k == "inputType").map_or("", |(_, v)| *v);
+        let control = matches!(doc.tag_name(target), Some("input" | "textarea"));
+        let host = starfish_dom::editing::editing_host(&doc, target).filter(|_| !control);
+        host.and_then(|h| starfish_dom::editing::target_range(&doc, Some(h), ty))
+    };
+    let Some((s, e)) = range else { return };
+    let (Ok(a), Ok(b)) = (wrap_node(s.node, ctx), wrap_node(e.node, ctx)) else { return };
+    let range = [a.into(), JsValue::from(s.offset), b.into(), JsValue::from(e.offset)];
+    let range = boa_engine::object::builtins::JsArray::from_iter(range, ctx);
+    set_hidden(ev, "targetRange", range, ctx);
 }
 
 /// `code` and `keyCode` of a key on a US keyboard.

@@ -719,16 +719,25 @@ pub fn apply(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>) -> bool {
     apply_with(doc, hint, edit, &None)
 }
 
+/// E157-M4: the range an edit of `input_type` is about to change (Input Events
+/// "getTargetRanges").
+pub fn target_range(doc: &Document, hint: Option<NodeId>, input_type: &str) -> Option<(Position, Position)> {
+    let (host, s, e) = target(doc, hint)?;
+    if s != e || !input_type.starts_with("delete") {
+        return Some((s, e));
+    }
+    Some(match input_type.ends_with("Forward") {
+        true => (s, step(doc, host, s, true).unwrap_or(s)),
+        false => (step(doc, host, s, false).unwrap_or(s), s),
+    })
+}
+
 /// E109-M5: the blocks a deletion of `edit` would join (start's, end's), for
 /// the embedder to look up their `white-space` before [`apply_with`].
 pub fn joined_blocks(doc: &Document, hint: Option<NodeId>, edit: Edit<'_>) -> Option<(NodeId, NodeId)> {
-    let (host, s, e) = target(doc, hint)?;
-    let (s, e) = match edit {
-        Edit::DeleteBackward if s == e => (step(doc, host, s, false)?, s),
-        Edit::DeleteForward if s == e => (s, step(doc, host, s, true)?),
-        Edit::DeleteBackward | Edit::DeleteForward => (s, e),
-        _ => return None,
-    };
+    let (Edit::DeleteBackward | Edit::DeleteForward) = edit else { return None };
+    let host = target(doc, hint)?.0;
+    let (s, e) = target_range(doc, hint, edit.input_type().0)?;
     let (sb, eb) = (block_of(doc, host, s.node), block_of(doc, host, e.node));
     (sb != eb).then_some((sb, eb))
 }
@@ -799,19 +808,21 @@ pub fn next_position(doc: &Document, p: Position, forward: bool) -> Option<Posit
     step(doc, editing_host(doc, p.node)?, p, forward)
 }
 
-/// Move the caret one character (a selected range collapses to that end).
-/// Returns whether the selection changed.
-pub fn move_caret(doc: &mut Document, hint: Option<NodeId>, forward: bool) -> bool {
+/// Move the caret one character (a selected range collapses to that end, or with
+/// `extend` (E157-M5) its focus moves). Returns whether the selection changed.
+pub fn move_caret(doc: &mut Document, hint: Option<NodeId>, forward: bool, extend: bool) -> bool {
     let Some((host, start, end)) = target(doc, hint) else {
         return false;
     };
-    let to = match (start == end, forward) {
-        (true, _) => step(doc, host, start, forward).unwrap_or(start),
+    let back = doc.selection().is_some_and(|s| s.focus == start);
+    let (anchor, focus) = if back { (end, start) } else { (start, end) };
+    let to = match (extend || start == end, forward) {
+        (true, _) => step(doc, host, focus, forward).unwrap_or(focus),
         (false, true) => end,
         (false, false) => start,
     };
     let new = Some(DocSelection {
-        anchor: to,
+        anchor: if extend { anchor } else { to },
         focus: to,
     });
     let changed = doc.selection() != new;
@@ -1067,7 +1078,7 @@ mod e101_tests {
         let (mut doc, h) = host("a<b>\u{1F600}</b><p>c</p>");
         caret(&mut doc, 0, 0);
         let mut seen = Vec::new();
-        while move_caret(&mut doc, None, true) {
+        while move_caret(&mut doc, None, true, false) {
             seen.push(show(&doc, h));
         }
         let all = [
@@ -1077,15 +1088,20 @@ mod e101_tests {
             "a<b>😀</b><p>c|</p>",
         ];
         assert_eq!(seen, all);
-        while move_caret(&mut doc, None, false) {
+        while move_caret(&mut doc, None, false, false) {
             seen.pop();
             seen.push(show(&doc, h));
         }
         assert_eq!(seen.last().unwrap(), "|a<b>😀</b><p>c</p>");
         // A range collapses to the end the arrow points at.
         range(&mut doc, (0, 0), (2, 1));
-        assert!(move_caret(&mut doc, None, true));
+        assert!(move_caret(&mut doc, None, true, false));
         assert_eq!(show(&doc, h), "a<b>😀</b><p>c|</p>");
+        // E157-M5: with Shift the focus moves.
+        let anchor = doc.selection().unwrap().anchor;
+        assert!(move_caret(&mut doc, None, false, true) && move_caret(&mut doc, None, false, true));
+        let sel = doc.selection().unwrap();
+        assert!(sel.anchor == anchor && sel.focus.offset == 2 && sel.focus.node != anchor.node);
     }
 
     #[test]

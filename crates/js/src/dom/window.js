@@ -433,7 +433,6 @@
     },
   });
   values(D, { xmlEncoding: null, xmlVersion: null, xmlStandalone: false });
-  getter(D, 'contentType', function () { return g.XMLDocument && this instanceof g.XMLDocument ? 'application/xml' : 'text/html'; });
   getter(D, 'webkitHidden', function () { return this.hidden; });
   getter(D, 'webkitVisibilityState', function () { return this.visibilityState; });
   if (g.Selection) {
