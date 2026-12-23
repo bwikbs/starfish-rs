@@ -711,8 +711,6 @@ fn style_tree_impl(
             &mut counters,
             &container_blocks,
             &scope_blocks, // E62-M1
-            0.0,
-            0.0,
             None,
             sizes,
             &counter_styles,
@@ -1530,9 +1528,7 @@ fn style_node(
     container_blocks: &[(Origin, &ContainerBlock)],
     // E62-M1: all `@scope` blocks (UA + author); empty on the byte-identical path.
     scope_blocks: &[(Origin, &starfish_css::ScopeBlock)],
-    cq_inline: f32,
-    cq_block: f32,
-    cq_name: Option<&str>,
+    cq: Option<&container::Container>,
     sizes: Option<&HashMap<NodeId, (f32, f32)>>,
     // E42-M3: the document's registered `@counter-style` map.
     counter_styles: &HashMap<String, CounterStyleData>,
@@ -1543,7 +1539,7 @@ fn style_node(
     }
 
     // cq* units resolve against the nearest query container (0 on the 1st pass).
-    let vp_eff = vp.with_container(cq_inline, cq_block);
+    let vp_eff = cq.map_or(vp, |c| vp.with_container(c.inline, c.block));
     let ctx = EmContext {
         parent_font_size: parent_style.font_size,
         root_font_size: *root_font_size,
@@ -1554,9 +1550,7 @@ fn style_node(
     let cenv = if sizes.is_some() && !container_blocks.is_empty() {
         ContainerEnv {
             blocks: container_blocks,
-            inline: cq_inline,
-            block: cq_block,
-            name: cq_name,
+            at: cq,
         }
     } else {
         ContainerEnv::none()
@@ -1655,21 +1649,15 @@ fn style_node(
     // containers; `inline-size` containers leave the block axis unqueryable).
     // Otherwise descendants inherit the current nearest container.
     let mut counted = counters.touched; // E103-M2
-    let (child_inline, child_block, child_name) = if style.container_type != ContainerType::Normal {
-        match sizes.and_then(|m| m.get(&node)) {
-            Some(&(w, h)) => {
-                let block = if style.container_type == ContainerType::Size {
-                    h
-                } else {
-                    0.0
-                };
-                (w, block, style.container_name.as_deref())
-            }
-            None => (cq_inline, cq_block, cq_name),
-        }
-    } else {
-        (cq_inline, cq_block, cq_name)
-    };
+    let own = sizes.filter(|_| style.container_type != ContainerType::Normal);
+    let own = own.and_then(|m| m.get(&node));
+    let own = own.map(|&(inline, h)| container::Container {
+        inline,
+        block: if style.container_type == ContainerType::Size { h } else { 0.0 },
+        name: style.container_name.as_deref(),
+        outer: cq,
+    });
+    let within = own.as_ref().or(cq);
 
     // E33-M2: composed-tree walk. A shadow host recurses into its shadow tree
     // and a `<slot>` expands to its assigned light children (or fallback content
@@ -1691,9 +1679,7 @@ fn style_node(
             counters,
             container_blocks,
             scope_blocks, // E62-M1
-            child_inline,
-            child_block,
-            child_name,
+            within,
             sizes,
             counter_styles,
         );
@@ -2840,6 +2826,39 @@ mod tests {
             &sizes,
         );
         assert_eq!(t.computed(find(&doc, "p")).color, black());
+    }
+
+    /// E151-M21: ranges, `em`, `calc()`, `not`, and a container further up by its name.
+    #[test]
+    fn container_conditions_are_those_of_media() {
+        let html = "<div class=page><div class=card><p>x</p></div></div>";
+        let doc = parse(html);
+        let sizes = container_sizes(&[
+            (find_class(&doc, "page"), (900.0, 100.0)),
+            (find_class(&doc, "card"), (400.0, 100.0)),
+        ]);
+        let holds = |condition: &str| {
+            let css = format!(
+                ".page{{container:main-page/inline-size}} .card{{container-type:inline-size}}\
+                 @container {condition} {{ p{{color:red}} }}"
+            );
+            let vp = Viewport::from_width(1200.0);
+            let t = style_tree_containers(&doc, &[parse_stylesheet(&css)], vp, &sizes);
+            t.computed(find(&doc, "p")).color == red()
+        };
+        for q in [
+            "(width >= 25rem)", "(300px < inline-size <= 400px)", "main-page (min-width: 56.25em)",
+            "(min-width: calc(20em + 10px)) and (max-width: 500px)", "not (width > 400px)",
+            "main-page",
+        ] {
+            assert!(holds(q), "{q}");
+        }
+        for q in [
+            "(width > 25rem)", "main-page (width > 900px)", "other (width > 1px)",
+            "(height < 10px)", "style(--a: b)",
+        ] {
+            assert!(!holds(q), "{q}");
+        }
     }
 
     #[test]

@@ -274,7 +274,7 @@ pub struct ContainerBlock {
     /// E151-M16: the conditions of the blocks it is in.
     pub gates: Vec<Gate>,
     pub name: Option<String>,
-    pub condition: ContainerCondition,
+    pub condition: MediaFeature,
     pub rules: Vec<Rule>,
     pub source_index: usize,
     pub at_ordinal: usize,
@@ -292,44 +292,6 @@ pub struct ScopeBlock {
     pub rules: Vec<Rule>,
     pub source_index: usize,
     pub at_ordinal: usize,
-}
-
-/// A `@container` size condition (E25-M1). Mirrors the `@supports` `and`/`or`/
-/// `not` shape; the leaf is a single size feature. Anything unrecognized →
-/// `Unknown` (never matches).
-#[derive(Debug, Clone, PartialEq)]
-pub enum ContainerCondition {
-    And(Vec<ContainerCondition>),
-    Or(Vec<ContainerCondition>),
-    Not(Box<ContainerCondition>),
-    Size(SizeFeature),
-    Unknown,
-}
-
-/// One `@container` size feature, e.g. `(min-width: 400px)`. The value is in px
-/// (non-px units make the whole feature `Unknown` at parse time).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct SizeFeature {
-    pub axis: SizeAxis,
-    pub op: SizeOp,
-    pub value: f32,
-}
-
-/// The queried axis. `Width`/`InlineSize` query the container's inline extent;
-/// `Height`/`BlockSize` its block extent (horizontal-tb mapping for the MVP).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SizeAxis {
-    Width,
-    Height,
-    InlineSize,
-    BlockSize,
-}
-
-/// Comparison direction for a [`SizeFeature`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SizeOp {
-    Min,
-    Max,
 }
 
 /// A captured `@property` registration (E30-M1): a typed custom property with a

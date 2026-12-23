@@ -1,31 +1,31 @@
-//! `@container` size-condition evaluation (E25-M1). A condition is the same
-//! `and`/`or`/`not` tree as `@supports`, with a size feature at the leaf. Unlike
-//! `@media`, it is evaluated per element against its nearest query container's
-//! content-box size (inline + block px), not the viewport.
+//! `@container` size-condition evaluation (E25-M1). Unlike `@media`, it is evaluated
+//! per element against its nearest query container's content-box size (inline + block
+//! px), not the viewport.
 
-use starfish_css::{ContainerCondition, SizeAxis, SizeFeature, SizeOp};
+use starfish_css::ContainerBlock;
 
-/// Whether `cond` holds for a query container of `inline` × `block` px. An
-/// `Unknown` leaf (unparseable feature) never matches.
-pub(crate) fn container_matches(cond: &ContainerCondition, inline: f32, block: f32) -> bool {
-    match cond {
-        ContainerCondition::And(v) => v.iter().all(|c| container_matches(c, inline, block)),
-        ContainerCondition::Or(v) => v.iter().any(|c| container_matches(c, inline, block)),
-        ContainerCondition::Not(c) => !container_matches(c, inline, block),
-        ContainerCondition::Size(f) => size_matches(f, inline, block),
-        ContainerCondition::Unknown => false,
-    }
+use crate::{media, Viewport};
+
+/// E151-M21: a query container around an element, and the one around that.
+#[derive(Clone, Copy)]
+pub(crate) struct Container<'a> {
+    pub inline: f32,
+    /// 0 for one of its inline size only.
+    pub block: f32,
+    pub name: Option<&'a str>,
+    pub outer: Option<&'a Container<'a>>,
 }
 
-/// A single size feature. `Width`/`InlineSize` query the inline extent,
-/// `Height`/`BlockSize` the block extent (horizontal-tb mapping for the MVP).
-fn size_matches(f: &SizeFeature, inline: f32, block: f32) -> bool {
-    let actual = match f.axis {
-        SizeAxis::Width | SizeAxis::InlineSize => inline,
-        SizeAxis::Height | SizeAxis::BlockSize => block,
+/// Whether the condition of `cb` holds for the nearest container with its name.
+/// E151-M21: conditions are those of `@media`, with a container for the window
+/// (`width` for the inline size, `height` for the block size).
+// shortcut: an `em` is 16px, not the font size of the container; no `style()` queries.
+pub(crate) fn applies(cb: &ContainerBlock, at: Option<&Container>, vp: Viewport) -> bool {
+    let mut around = std::iter::successors(at, |c| c.outer);
+    let Some(c) = around.find(|c| cb.name.is_none() || c.name == cb.name.as_deref()) else {
+        return false;
     };
-    match f.op {
-        SizeOp::Min => actual >= f.value,
-        SizeOp::Max => actual <= f.value,
-    }
+    // (No comparison holds for a size that cannot be asked for.)
+    let height = if c.block > 0.0 { c.block } else { f32::NAN };
+    media::known(&cb.condition, Viewport { width: c.inline, height, ..vp }) == Some(true)
 }

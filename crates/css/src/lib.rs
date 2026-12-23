@@ -19,10 +19,10 @@ pub mod tokenizer;
 
 pub use model::{
     property_name, PREFIXED,
-    ColorScheme, Component, ContainerBlock, ContainerCondition, Contrast, CounterStyleRule, Declaration,
+    ColorScheme, Component, ContainerBlock, Contrast, CounterStyleRule, Declaration,
     FontFaceRule, FontFaceStyle, FontSrc, Gate, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, PointerKind, PropertyRule, RangeAxis,
-    RangeBound, RangeFeature, Rgba, Rule, ScopeBlock, SheetId, SizeAxis, SizeFeature, SizeOp, Stylesheet,
+    RangeBound, RangeFeature, Rgba, Rule, ScopeBlock, SheetId, Stylesheet,
     SupportsBlock, SupportsCondition, Value,
 };
 pub use selector::{

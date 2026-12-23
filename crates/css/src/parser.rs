@@ -4,10 +4,10 @@
 use crate::color;
 use crate::model::{property_name, SheetId};
 use crate::model::{
-    ColorScheme, Component, ContainerBlock, ContainerCondition, Contrast, CounterStyleRule, Declaration,
+    ColorScheme, Component, ContainerBlock, Contrast, CounterStyleRule, Declaration,
     FontFaceRule, FontFaceStyle, FontSrc, Gate, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, PointerKind, PropertyRule, RangeAxis,
-    RangeBound, RangeFeature, Rule, ScopeBlock, SizeAxis, SizeFeature, SizeOp, Stylesheet,
+    RangeBound, RangeFeature, Rule, ScopeBlock, Stylesheet,
     SupportsBlock, SupportsCondition, Value,
 };
 use crate::selector::{
@@ -964,7 +964,22 @@ impl<'a> Parser<'a> {
                 lo = self.trim_ws_range(lo + 1, hi).0;
             }
         }
-        let condition = self.parse_container_condition(lo, hi);
+        // E151-M21: a condition is one of `@media` with the names of these sizes.
+        let named = |t: &Token| match t {
+            Token::Ident(n) => {
+                let n = n.to_ascii_lowercase();
+                Token::Ident(n.replace("inline-size", "width").replace("block-size", "height"))
+            }
+            t => t.clone(),
+        };
+        let toks: Vec<Token> = self.toks[lo..hi].iter().map(|s| named(&s.tok)).collect();
+        let toks: Vec<&Token> = toks.iter().filter(|t| !matches!(t, Token::Whitespace)).collect();
+        let condition = match &toks[..] {
+            [Token::Ident(not), rest @ ..] if not == "not" => {
+                MediaFeature::Not(Box::new(MediaFeature::All(media_features(rest))))
+            }
+            _ => MediaFeature::All(media_features(&toks)),
+        };
         let rules = self.parse_block_rules();
         Some(ContainerBlock {
             name,
@@ -974,118 +989,6 @@ impl<'a> Parser<'a> {
             at_ordinal,
             gates: Vec::new(),
         })
-    }
-
-    /// Parse a `@container` condition from `[lo, hi)` — same `not`/`and`/`or`
-    /// shape as `@supports`, leaf = a size feature. NEVER panics.
-    fn parse_container_condition(&self, lo: usize, hi: usize) -> ContainerCondition {
-        let (lo, hi) = self.trim_ws_range(lo, hi);
-        if lo >= hi {
-            return ContainerCondition::Unknown;
-        }
-        if let Token::Ident(id) = &self.toks[lo].tok {
-            if id.eq_ignore_ascii_case("not") {
-                let (j, _) = self.trim_ws_range(lo + 1, hi);
-                return match self.parse_container_in_parens(j, hi) {
-                    Some((c, next)) if self.trim_ws_range(next, hi).0 >= hi => {
-                        ContainerCondition::Not(Box::new(c))
-                    }
-                    _ => ContainerCondition::Unknown,
-                };
-            }
-        }
-        let mut parts = Vec::new();
-        let mut is_and: Option<bool> = None;
-        let mut i = lo;
-        loop {
-            let Some((c, next)) = self.parse_container_in_parens(i, hi) else {
-                return ContainerCondition::Unknown;
-            };
-            parts.push(c);
-            let (j, _) = self.trim_ws_range(next, hi);
-            if j >= hi {
-                break;
-            }
-            let this_and = match &self.toks[j].tok {
-                Token::Ident(id) if id.eq_ignore_ascii_case("and") => true,
-                Token::Ident(id) if id.eq_ignore_ascii_case("or") => false,
-                _ => return ContainerCondition::Unknown,
-            };
-            match is_and {
-                None => is_and = Some(this_and),
-                Some(prev) if prev != this_and => return ContainerCondition::Unknown,
-                _ => {}
-            }
-            i = self.trim_ws_range(j + 1, hi).0;
-        }
-        match (parts.len(), is_and) {
-            (1, _) => parts.into_iter().next().unwrap(),
-            (_, Some(true)) => ContainerCondition::And(parts),
-            _ => ContainerCondition::Or(parts),
-        }
-    }
-
-    /// Parse one parenthesized `@container` term at token `i`: a `( name : len )`
-    /// size feature or a nested `( cond )`. `None` if `i` isn't an open paren.
-    fn parse_container_in_parens(
-        &self,
-        i: usize,
-        hi: usize,
-    ) -> Option<(ContainerCondition, usize)> {
-        if i >= hi || !matches!(self.toks[i].tok, Token::LeftParen) {
-            return None;
-        }
-        let close = self.find_paren_close(i, hi)?;
-        let (lo, ihi) = self.trim_ws_range(i + 1, close);
-        if let Some(Token::Ident(name)) = self.toks.get(lo).map(|s| &s.tok) {
-            let (j, _) = self.trim_ws_range(lo + 1, ihi);
-            if j < ihi && matches!(self.toks[j].tok, Token::Colon) {
-                let feat = self.parse_size_feature(&name.to_ascii_lowercase(), j + 1, ihi);
-                return Some((feat, close + 1));
-            }
-        }
-        Some((self.parse_container_condition(lo, ihi), close + 1))
-    }
-
-    /// Build a size-feature condition from `min-/max-` `width|height|
-    /// inline-size|block-size` and a px value in `[lo, hi)`. Unknown name or a
-    /// non-px value → `Unknown`.
-    fn parse_size_feature(&self, name: &str, lo: usize, hi: usize) -> ContainerCondition {
-        use SizeAxis::*;
-        use SizeOp::*;
-        let (op, axis) = match name {
-            "min-width" => (Min, Width),
-            "max-width" => (Max, Width),
-            "min-height" => (Min, Height),
-            "max-height" => (Max, Height),
-            "min-inline-size" => (Min, InlineSize),
-            "max-inline-size" => (Max, InlineSize),
-            "min-block-size" => (Min, BlockSize),
-            "max-block-size" => (Max, BlockSize),
-            _ => return ContainerCondition::Unknown,
-        };
-        // First px dimension (or bare 0) in the value range.
-        for s in &self.toks[lo..hi] {
-            match &s.tok {
-                Token::Dimension { value, unit } if unit.eq_ignore_ascii_case("px") => {
-                    return ContainerCondition::Size(SizeFeature {
-                        axis,
-                        op,
-                        value: *value,
-                    });
-                }
-                Token::Number(n) if *n == 0.0 => {
-                    return ContainerCondition::Size(SizeFeature {
-                        axis,
-                        op,
-                        value: 0.0,
-                    })
-                }
-                Token::Whitespace => {}
-                _ => break,
-            }
-        }
-        ContainerCondition::Unknown
     }
 
     // --- E24-M2: @layer capture ---

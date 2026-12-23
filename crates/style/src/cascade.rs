@@ -24,9 +24,7 @@ use crate::rule_index::{AncestorMemo, RuleIndex, RuleMatch};
 #[derive(Clone, Copy)]
 pub(crate) struct ContainerEnv<'a> {
     pub blocks: &'a [(Origin, &'a ContainerBlock)],
-    pub inline: f32,
-    pub block: f32,
-    pub name: Option<&'a str>,
+    pub at: Option<&'a crate::container::Container<'a>>,
 }
 
 impl ContainerEnv<'_> {
@@ -35,9 +33,7 @@ impl ContainerEnv<'_> {
     pub(crate) fn none() -> Self {
         ContainerEnv {
             blocks: &[],
-            inline: 0.0,
-            block: 0.0,
-            name: None,
+            at: None,
         }
     }
 }
@@ -1060,17 +1056,7 @@ fn apply_rules(
     // matching container rule wins ties — the intended effect. Skipped entirely
     // when there are no blocks (byte-identical path).
     for (origin, cb) in containers.blocks {
-        let name_ok = cb
-            .name
-            .as_deref()
-            .is_none_or(|n| containers.name == Some(n));
-        if !name_ok
-            || !crate::container::container_matches(
-                &cb.condition,
-                containers.inline,
-                containers.block,
-            )
-        {
+        if !crate::container::applies(cb, containers.at, ctx.viewport) {
             continue;
         }
         for rule in &cb.rules {
