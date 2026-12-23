@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 142,
     "outcome": "fail",
     "subtests": [
       {
@@ -19,7 +19,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -57,7 +57,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -70,7 +70,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -118,7 +118,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 233,
     "outcome": "pass",
     "subtests": [
       {
@@ -136,7 +136,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -154,7 +154,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 162,
     "outcome": "fail",
     "subtests": [
       {
@@ -227,7 +227,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -290,7 +290,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 157,
     "outcome": "fail",
     "subtests": [
       {
@@ -304,9 +304,9 @@
         "pass": false
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"1 / 1\" but got \"1/1\"",
+        "message": null,
         "name": "e.style['aspect-ratio'] = \"1/1\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -324,19 +324,19 @@
         "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"16 / 9\" but got \"16/9\"",
+        "message": null,
         "name": "e.style['aspect-ratio'] = \"16/9\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"16 / 9\" but got \"16 /9\"",
+        "message": null,
         "name": "e.style['aspect-ratio'] = \"16 /9\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: serialization should be canonical expected \"16 / 9\" but got \"16/ 9\"",
+        "message": null,
         "name": "e.style['aspect-ratio'] = \"16/ 9\" should set the property value",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -368,7 +368,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [
       {
@@ -381,7 +381,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 217,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [
       {
@@ -394,7 +394,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 215,
     "outcome": "fail",
     "subtests": [
       {
@@ -407,7 +407,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -425,7 +425,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [
       {
@@ -453,7 +453,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [
       {
@@ -466,7 +466,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -489,7 +489,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -517,7 +517,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -550,7 +550,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 425,
+    "ms": 427,
     "outcome": "pass",
     "subtests": [
       {
@@ -598,7 +598,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 178,
     "outcome": "pass",
     "subtests": [
       {
@@ -611,7 +611,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [
       {
@@ -624,7 +624,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 182,
     "outcome": "pass",
     "subtests": [
       {
@@ -642,7 +642,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 182,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [
       {
@@ -685,7 +685,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [
       {
@@ -703,7 +703,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -721,7 +721,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 158,
     "outcome": "pass",
     "subtests": [
       {
@@ -734,7 +734,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [
       {
@@ -747,7 +747,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 217,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [
       {
@@ -793,7 +793,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
