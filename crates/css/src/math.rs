@@ -140,6 +140,46 @@ fn canonical(unit: &str) -> Option<(&'static str, f64)> {
     })
 }
 
+/// E151-M5: the length of the math function `name(args)` in a media query, in px,
+/// where an `em` or `rem` is 16px and an `ex` or `ch` half of that. E151-M20: or in
+/// `sizes`, where a `vw` is a part of `width`.
+pub fn media_px(name: &str, args: &str, width: Option<f32>) -> Option<f32> {
+    /// A value and the power of the length in it.
+    fn value(n: &Node, width: Option<f32>) -> Option<(f64, i32)> {
+        let all = |ts: &[Node]| ts.iter().map(|t| value(t, width)).collect::<Option<Vec<_>>>();
+        Some(match n {
+            Node::Num(v, u) => match u.as_str() {
+                "" => (*v, 0),
+                "px" => (*v, 1),
+                "em" | "rem" => (v * 16.0, 1),
+                "ex" | "ch" => (v * 8.0, 1),
+                "vw" => (v * f64::from(width?) / 100.0, 1),
+                _ => return None,
+            },
+            Node::Product(ts) => all(ts)?.into_iter().fold((1.0, 0), |p, t| (p.0 * t.0, p.1 + t.1)),
+            Node::Invert(x) => value(x, width).map(|(v, p)| (1.0 / v, -p))?,
+            Node::Sum(ts) | Node::Fn(_, ts) => {
+                let ts = all(ts)?;
+                let (first, power) = ts[0];
+                if ts.iter().any(|t| t.1 != power) {
+                    return None;
+                }
+                let values = ts.iter().map(|t| t.0);
+                let v = match n {
+                    Node::Fn("min", _) => values.fold(first, f64::min),
+                    Node::Fn("clamp", _) => ts[1].0.min(ts[2].0).max(first),
+                    Node::Fn(..) => values.fold(first, f64::max),
+                    _ => values.sum(),
+                };
+                (v, power)
+            }
+        })
+    }
+    let name = ["calc", "min", "max", "clamp"].into_iter().find(|n| name.eq_ignore_ascii_case(n))?;
+    let node = Parser::new(args, &std::cell::Cell::new(false)).function(name)?;
+    value(&node, width).filter(|v| v.1 == 1 && v.0.is_finite()).map(|v| v.0 as f32)
+}
+
 /// A relative length unit (kept as it is).
 fn relative(unit: &str) -> Option<&'static str> {
     const UNITS: &[&str] = &[

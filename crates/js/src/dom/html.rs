@@ -30,6 +30,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<JsValu
         .property(js_string!("localStorage"), local, Attribute::all())
         .property(js_string!("sessionStorage"), session, Attribute::all())
         .function(super::on_arg(submit), js_string!("submit"), 1)
+        .function(NativeFunction::from_fn_ptr(super::url::param), js_string!("param"), 2) // E147-M7
         .function(super::on_arg(super::handler::get), js_string!("handler"), 2) // E108-M2
         .function(super::on_arg(super::handler::set), js_string!("setHandler"), 3)
         .property(js_string!("handlers"), handlers, Attribute::all())
@@ -37,6 +38,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<JsValu
         .function(super::on_arg(open_in), js_string!("openIn"), 2) // E143-M3
         .function(super::on_arg(top_layer), js_string!("topLayer"), 2)
         .function(super::on_arg(inert), js_string!("inert"), 1)
+        .function(super::on_arg(super::view::boxes_of), js_string!("boxes"), 1) // E153-M2
         .function(super::on_arg(reset), js_string!("reset"), 1) // E114-M3
         .function(super::on_arg(list_version), js_string!("listVersion"), 2) // E146-M2
         .function(NativeFunction::from_fn_ptr(named), js_string!("named"), 2) // E144-M6

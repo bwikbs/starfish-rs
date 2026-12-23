@@ -8,7 +8,7 @@
 //! `HttpLoader` (E3-M2) and a scheme-routing composite slot in without any
 //! trait change — every consumer takes `&dyn ResourceLoader`.
 
-pub use url::Url;
+pub use url::{quirks, Url}; // E147-M6: `quirks`
 
 mod blob_store; // E98-M4
 mod cache;
@@ -36,6 +36,7 @@ pub fn percent_decode(s: &str) -> String {
 pub use form::submission; // E143-M3
 pub use encoding::{decode_html, decode_subresource};
 pub use http::{is_wpt_host, HttpLoader};
+pub use loader::{is_javascript, mime_essence}; // E147-M2
 pub use loader::{LoadError, LocalLoader, Resource, ResourceLoader};
 pub use loader::{NetRequest, NetResponse, Redirect}; // E98-M5
 pub use loader::{CorsCache, Job, MayFollow}; // E145-M3

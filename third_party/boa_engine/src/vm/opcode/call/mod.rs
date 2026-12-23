@@ -6,7 +6,10 @@ use dynify::Dynify;
 use super::{IndexOperand, RegisterOperand};
 use crate::{
     Context, JsError, JsExpect, JsObject, JsResult, JsValue, NativeFunction,
-    builtins::{Promise, promise::PromiseCapability},
+    builtins::{
+        Promise,
+        promise::{PromiseCapability, ResolvingFunctions},
+    },
     error::JsNativeError,
     job::NativeAsyncJob,
     module::{ImportAttribute, ModuleKind, ModuleRequest, Referrer},
@@ -599,6 +602,19 @@ impl ImportCall {
                 return Ok(());
             }
         };
+
+        // starfish: the host may do the rest itself.
+        if phase == 0 {
+            let functions = ResolvingFunctions {
+                resolve: cap.resolve().clone(),
+                reject: cap.reject().clone(),
+            };
+            let loader = context.module_loader();
+            if loader.import_call(&referrer, &request, functions, context).is_none() {
+                context.vm.set_register(specifier_op.into(), promise.into());
+                return Ok(());
+            }
+        }
 
         // 8. Perform HostLoadImportedModule(referrer, specifierString, empty, promiseCapability).
         let job = NativeAsyncJob::with_realm(

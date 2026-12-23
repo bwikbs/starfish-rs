@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<title>Epic 147: ES modules</title>
+<style>
+  body { font: 16px/1.4 sans-serif; margin: 16px; width: 640px }
+  li b { color: teal }
+</style>
+
+<!-- The library has no files of its own here: its modules are data: URLs. -->
+<script type="importmap">
+{
+  "imports": {
+    "tiny": "data:text/javascript,export {h} from 'tiny/h'; export {default as store} from 'tiny/store';",
+    "tiny/h": "data:text/javascript,export const h = (tag, text) => Object.assign(document.createElement(tag), {textContent: text});",
+    "tiny/store": "data:text/javascript,let n = 0; export default {next: () => ++n};",
+    "words": "data:application/json,[\"static\", \"dynamic\"]"
+  }
+}
+</script>
+
+<p>What ran, in its order:</p>
+<ol id="log"></ol>
+
+<script type="module">
+  import { h, store } from 'tiny';
+  import words from 'words' with { type: 'json' };
+  import * as same from 'tiny/store';
+
+  log(`a module: <b>this</b> is ${this}, currentScript is ${document.currentScript}`);
+  log(`an import map gave it two modules; ${words.length} words came from JSON`);
+  store.next();
+  log(`each module runs once: the counter is ${same.default.next()}`);
+
+  const chunk = new Blob(['export default (word) => `an <b>import()</b> is ${word}`'],
+    { type: 'text/javascript' });
+  const { default: say } = await import(URL.createObjectURL(chunk));
+  log(say(words[1]));
+
+  await import('nowhere').catch((e) => log(`a bare name without a URL: ${e.name}`));
+  document.body.append(h('p', 'Done.'));
+</script>
+<script nomodule>log('this is for browsers without modules')</script>
+<script>
+  function log(html) {
+    const li = document.createElement('li');
+    li.innerHTML = html;
+    document.getElementById('log').append(li);
+  }
+  log('a <b>classic script</b>, though it comes after the module in the source');
+  addEventListener('DOMContentLoaded', () => log('<b>DOMContentLoaded</b>'));
+</script>
+</html>

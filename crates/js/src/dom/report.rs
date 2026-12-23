@@ -144,6 +144,11 @@ fn state<R>(ctx: &Context, f: impl FnOnce(&DomState) -> R) -> Option<R> {
     ctx.realm().host_defined().get::<DomState>().filter(|s| s.window.get()).map(f)
 }
 
+/// Those of a window, or of a worker.
+fn dom<R>(ctx: &Context, f: impl FnOnce(&DomState) -> R) -> Option<R> {
+    ctx.realm().host_defined().get::<DomState>().map(f)
+}
+
 /// Fire a cancelable event with the fields `init` at the window: whether it was
 /// canceled.
 fn fire(interface: &str, ty: &str, init: &[(&str, JsValue)], ctx: &mut Context) -> bool {
@@ -192,10 +197,10 @@ pub(crate) fn report_error(_t: &JsValue, args: &[JsValue], ctx: &mut Context) ->
 pub(crate) fn track(promise: JsObject, operation: OperationType, ctx: &Context) {
     // E145-M4: not one a script the page may not read rejects.
     let reject = matches!(operation, OperationType::Reject);
-    if reject && (state(ctx, |s| s.scripts.mute.take()) == Some(true) || runs_muted(ctx)) {
+    if reject && (dom(ctx, |s| s.scripts.mute.take()) == Some(true) || runs_muted(ctx)) {
         return;
     }
-    state(ctx, |s| {
+    dom(ctx, |s| {
         let mut list = s.rejections.borrow_mut();
         match operation {
             OperationType::Reject => list.push(Rejection { promise, told: false, handled: false }),
@@ -208,11 +213,24 @@ pub(crate) fn track(promise: JsObject, operation: OperationType, ctx: &Context) 
 }
 
 /// After the microtasks: tell the window of the promises that are still without a
-/// handler, and of those that have one by now. Returns what is left to say.
-pub(crate) fn rejections(ctx: &mut Context) -> Vec<String> {
+/// handler, and of those that have one by now. Returns what is left to say (`None`:
+/// there was none).
+pub(crate) fn rejections(ctx: &mut Context) -> Option<Vec<String>> {
+    rejections_to(ctx, |ctx, ty, promise, reason| {
+        let init = [("promise", promise.clone()), ("reason", reason.clone())];
+        fire("PromiseRejectionEvent", ty, &init, ctx)
+    })
+}
+
+/// As [`rejections`]: `tell` a global of the event `(type, promise, reason)`, and
+/// whether it canceled it.
+pub(crate) fn rejections_to(
+    ctx: &mut Context,
+    tell: impl Fn(&mut Context, &str, &JsValue, &JsValue) -> bool,
+) -> Option<Vec<String>> {
     /// How many the page knows of are kept, to say that they got a handler.
     const KEPT: usize = 100;
-    let due = state(ctx, |s| {
+    let due = dom(ctx, |s| {
         let mut list = s.rejections.borrow_mut();
         let due: Vec<Rejection> = list.iter().filter(|r| !r.told || r.handled).cloned().collect();
         list.retain(|r| !r.handled);
@@ -221,8 +239,9 @@ pub(crate) fn rejections(ctx: &mut Context) -> Vec<String> {
         list.drain(..old);
         due
     });
+    let due = due.filter(|due| !due.is_empty())?;
     let mut left = Vec::new();
-    for r in due.unwrap_or_default() {
+    for r in due {
         let Ok(promise) = JsPromise::from_object(r.promise.clone()) else { continue };
         let PromiseState::Rejected(reason) = promise.state() else { continue };
         let ty = if r.handled { "rejectionhandled" } else { "unhandledrejection" };
@@ -230,10 +249,9 @@ pub(crate) fn rejections(ctx: &mut Context) -> Vec<String> {
         if muted(&JsError::from_opaque(reason.clone()), ctx) {
             continue;
         }
-        let init = [("promise", r.promise.clone().into()), ("reason", reason.clone())];
-        if !fire("PromiseRejectionEvent", ty, &init, ctx) && !r.handled {
+        if !tell(ctx, ty, &r.promise.clone().into(), &reason) && !r.handled {
             left.push(format!("Uncaught (in promise) {}", JsError::from_opaque(reason)));
         }
     }
-    left
+    Some(left)
 }

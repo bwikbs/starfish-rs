@@ -22,6 +22,7 @@ use starfish_dom::{Document, NodeId};
 use starfish_net::Url;
 
 use super::{wrap_node, wrap_opt, DomState, NodeHandle};
+use crate::collect::{kind, Kind};
 
 /// Inline scripts nested deeper than this (a script inserting a script that
 /// inserts …) are not run, so the native stack stays bounded.
@@ -48,6 +49,14 @@ pub(crate) struct ScriptState {
     ready: Cell<Option<&'static str>>,
     /// Inline-script nesting depth.
     depth: Cell<u32>,
+    /// E147-M3: the scripts a script made, and where external ones came from.
+    made: RefCell<HashSet<u32>>,
+    bases: RefCell<HashMap<u32, Url>>,
+    /// E147-M7: the modules `document.write()` made while the document loads: they run
+    /// with the `defer` scripts.
+    written: RefCell<Vec<NodeId>>,
+    /// What the script handed to `frames::eval` keeps.
+    pub origin: RefCell<Option<super::module::Origin>>,
     /// E145-M4: where an external script about to run came from, and whether the
     /// page may read it.
     from: RefCell<HashMap<u32, (Url, bool)>>,
@@ -82,6 +91,7 @@ pub(crate) fn record_throw(ctx: &mut Context, e: &boa_engine::JsError) {
 pub(crate) fn created(ctx: &Context, doc: &Document, id: NodeId) {
     if doc.tag_name(id) == Some("script") {
         with(ctx, |s| s.fresh.borrow_mut().insert(id.index()));
+        with(ctx, |s| s.made.borrow_mut().insert(id.index())); // E147-M3
     }
 }
 
@@ -95,7 +105,7 @@ pub(crate) fn scan(ctx: &mut Context) {
     let doc = state.doc.borrow();
     let mut stack = vec![doc.root()];
     while let Some(n) = stack.pop() {
-        let idle = || !crate::collect::is_runnable_type(doc.get_attribute(n, "type"));
+        let idle = || kind(&doc, n) == Kind::Other;
         if doc.tag_name(n) == Some("script") && idle() {
             state.scripts.fresh.borrow_mut().insert(n.index());
         }
@@ -108,6 +118,9 @@ pub(crate) fn scan(ctx: &mut Context) {
 pub(crate) fn adopted(ctx: &Context, from: &DomState, old: NodeId, new: NodeId) {
     if from.scripts.fresh.borrow_mut().remove(&old.index()) {
         with(ctx, |s| s.fresh.borrow_mut().insert(new.index()));
+    }
+    if from.scripts.made.borrow_mut().remove(&old.index()) {
+        with(ctx, |s| s.made.borrow_mut().insert(new.index())); // E147-M3
     }
 }
 
@@ -191,22 +204,40 @@ fn prepare(ctx: &mut Context, id: NodeId) {
     let Ok(shared) = super::doc_state_shared(ctx) else {
         return;
     };
-    let (src, code) = {
+    let (kind, (src, code)) = {
         let doc = shared.borrow();
+        let kind = kind(&doc, id);
         // An earlier script of the same insertion may have moved it out.
-        if !connected(&doc, id) || !crate::collect::is_runnable_type(doc.get_attribute(id, "type"))
-        {
+        if !connected(&doc, id) || kind == Kind::Other {
             return;
         }
-        match crate::collect::script_src(&doc, id) {
+        let of = match crate::collect::script_src(&doc, id) {
             Some(src) => (Some(src.trim().to_string()), String::new()),
             None => (None, crate::collect::inline_text(&doc, id)),
-        }
+        };
+        (kind, of)
     };
     if src.is_none() && code.is_empty() {
         return; // not started: text added later runs it
     }
     with(ctx, |s| s.fresh.borrow_mut().remove(&id.index())); // "already started"
+    // E147-M3: a module has its graph now and runs as an external script does.
+    match kind {
+        Kind::ImportMap => return super::module::import_map(ctx, id),
+        Kind::Module => {
+            let parser = !by_script(ctx, id);
+            super::module::start(ctx, &[], &[id], parser);
+            let waits = parser && super::write::loading(ctx) && {
+                shared.borrow().get_attribute(id, "async").is_none()
+            };
+            if waits {
+                with(ctx, |s| s.written.borrow_mut().push(id));
+                return;
+            }
+            return queue(ctx, id, None, Default::default());
+        }
+        _ => {}
+    }
     let Some(src) = src else {
         if super::csp::allows_inline(ctx, "script-src", Some(id), Some(&code)) {
             execute(ctx, id, &code); // E102-M5: else blocked, as if run
@@ -218,6 +249,16 @@ fn prepare(ctx: &mut Context, id: NodeId) {
         _ => None,
     };
     let asks = super::csp::asks(&shared.borrow(), id);
+    queue(ctx, id, url, asks);
+}
+
+/// E147-M3: whether a script made `id`, not the parser.
+pub(crate) fn by_script(ctx: &Context, id: NodeId) -> bool {
+    with(ctx, |s| s.made.borrow().contains(&id.index())) == Some(true)
+}
+
+/// The external script `id` runs in a task.
+fn queue(ctx: &mut Context, id: NodeId, url: Option<Url>, asks: super::csp::Asks) {
     with(ctx, |s| s.pending.borrow_mut().push_back((id, url, asks)));
     // One zero-delay task per script; each runs the oldest pending one, so a
     // script already run by `run_pending` leaves its task a no-op.
@@ -245,11 +286,64 @@ pub(crate) fn came_from(ctx: &Context, id: NodeId, from: Option<(Url, bool)>) {
 /// Evaluate `code` with `document.currentScript` = `id`.
 pub(crate) fn eval_as(ctx: &mut Context, id: Option<NodeId>, code: &str) -> JsResult<JsValue> {
     let prev = with(ctx, |s| s.current.replace(id)).flatten();
+    // E147-M3: for what it `import()`s.
+    if let (Some(id), Ok(doc)) = (id, super::doc_state_shared(ctx)) {
+        let base = with(ctx, |s| s.bases.borrow_mut().remove(&id.index())).flatten();
+        let own = || ctx.realm().host_defined().get::<DomState>().map(|s| s.document_base());
+        // (To find that goes through the document, which each inserted script changed.)
+        // shortcut: code that puts the word together for `eval` gets the later base.
+        let base = base.or_else(|| code.contains("import").then(own).flatten());
+        let parser = !by_script(ctx, id);
+        let origin = super::module::Origin::of(&doc.borrow(), id, base, parser);
+        with(ctx, |s| s.origin.replace(Some(origin)));
+    }
     // E99-M3: on an empty environment stack, in this realm.
     let from = |s: &ScriptState| s.from.borrow_mut().remove(&id?.index());
     let (url, readable) = with(ctx, from).flatten().unzip();
     let r = crate::frames::eval_from(ctx, code, url);
     with(ctx, |s| s.mute.set(r.is_err() && readable == Some(false)));
+    with(ctx, |s| s.current.set(prev));
+    r
+}
+
+/// E147-M7: run the modules `document.write()` made that come before `next` in the
+/// document, or all.
+pub(crate) fn run_written(ctx: &mut Context, next: Option<NodeId>) {
+    if with(ctx, |s| s.written.borrow().is_empty()) != Some(false) {
+        return; // the common case
+    }
+    let due = with(ctx, |s| std::mem::take(&mut *s.written.borrow_mut())).unwrap_or_default();
+    let Ok(shared) = super::doc_state_shared(ctx) else {
+        return;
+    };
+    let before: HashSet<NodeId> = {
+        let doc = shared.borrow();
+        let mut stack = vec![doc.root()];
+        let walk = std::iter::from_fn(|| {
+            let n = stack.pop()?;
+            stack.extend(doc.children(n).into_iter().rev());
+            Some(n).filter(|&n| Some(n) != next)
+        });
+        walk.collect()
+    };
+    let (due, rest): (Vec<_>, Vec<_>) =
+        due.into_iter().partition(|id| next.is_none() || before.contains(id));
+    with(ctx, |s| s.written.borrow_mut().extend(rest));
+    for id in due {
+        super::module::run(ctx, id);
+    }
+}
+
+/// E147-M3: what the external script `id` `import()`s is relative to `base`.
+pub(crate) fn based_at(ctx: &Context, id: NodeId, base: Option<Url>) {
+    let base = base.map(|base| (id.index(), base));
+    with(ctx, |s| s.bases.borrow_mut().extend(base));
+}
+
+/// E147-M3: `f` with no script element running: a module.
+pub(crate) fn outside<R>(ctx: &mut Context, f: impl FnOnce(&mut Context) -> R) -> R {
+    let prev = with(ctx, |s| s.current.take()).flatten();
+    let r = f(ctx);
     with(ctx, |s| s.current.set(prev));
     r
 }
@@ -274,6 +368,9 @@ fn run_next(ctx: &mut Context) -> bool {
     let Some((id, url, asks)) = next.flatten() else {
         return false;
     };
+    if super::module::run(ctx, id) {
+        return true; // E147-M3
+    }
     // E98-M2: `<script charset>`, else the document's encoding.
     let fallback = super::doc_state_shared(ctx).ok().map(|d| {
         let d = d.borrow();
@@ -291,6 +388,7 @@ fn run_next(ctx: &mut Context) -> bool {
             )),
             Ok((r, readable)) => {
                 from = Some((url.clone(), readable));
+                based_at(ctx, id, Some(crate::collect::base_of(&r, url, readable)));
                 let ct = r.content_type.as_deref();
                 Ok(starfish_net::decode_subresource(&r.bytes, ct, fallback))
             }

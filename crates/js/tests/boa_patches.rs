@@ -1,8 +1,10 @@
 //! Bugs of Boa we ran into: what `third_party/boa_*` fixes, what an update did.
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use boa_engine::{Context, JsValue, Source};
+use boa_engine::builtins::promise::PromiseState;
+use boa_engine::{Context, JsValue, Module, Source};
 
 #[test]
 fn nested_arrow_functions_keep_this() {
@@ -119,6 +121,174 @@ fn symbol_for_is_one_symbol_in_all_threads() {
     });
     let torn = (0..ROUNDS).filter(|&i| all.iter().any(|own| own[i] != all[0][i])).count();
     assert_eq!(torn, 0);
+}
+
+/// E147-M1: `files` (name, source) as modules that import each other by name. They
+/// are linked and evaluated from the names in `roots`, one after another; what each
+/// root gave, then the global `log`. `None`: the root does not link.
+fn modules(files: &[(String, String)], roots: &[&str]) -> (Vec<Option<PromiseState>>, String) {
+    let ctx = &mut Context::default();
+    ctx.eval(Source::from_bytes("var log = [];")).unwrap();
+    let parse = |code: &str, ctx: &mut Context| {
+        Module::parse(Source::from_bytes(code.as_bytes()), None, ctx).unwrap()
+    };
+    let map: HashMap<&str, Module> =
+        files.iter().map(|(name, code)| (name.as_str(), parse(code, ctx))).collect();
+    for m in map.values() {
+        for r in m.requests() {
+            let to = map[r.specifier().to_std_string_escaped().as_str()].clone();
+            m.set_loaded(r, to);
+        }
+    }
+    let mut out = Vec::new();
+    for root in roots {
+        let m = &map[root];
+        let promise = m.link(ctx).ok().map(|()| m.evaluate(ctx).unwrap());
+        out.push(promise);
+    }
+    ctx.run_jobs().unwrap();
+    let log = ctx.eval(Source::from_bytes("log.join()")).unwrap();
+    let log = log.as_string().unwrap().to_std_string_escaped();
+    (out.into_iter().map(|p| p.map(|p| p.state())).collect(), log)
+}
+
+fn files(list: &[(&str, &str)]) -> Vec<(String, String)> {
+    list.iter().map(|(n, c)| (n.to_string(), c.to_string())).collect()
+}
+
+/// A chain of imports is not a chain of native calls, and a linked module leaves
+/// nothing on the stack of the VM.
+#[test]
+fn module_chains_are_as_long_as_they_like() {
+    let chain = |last: &str| {
+        let mut all: Vec<(String, String)> = (0..20_000)
+            .map(|i| (i, format!("import {{ n as m }} from '{}'; export let n = m + 1;", i + 1)))
+            .map(|(i, code)| (i.to_string(), code))
+            .collect();
+        all.push(("20000".into(), last.to_string()));
+        all[0].1 += "log.push(n);";
+        modules(&all, &["0"])
+    };
+    assert_eq!(chain("export let n = 0;").1, "20000");
+    assert_eq!(chain("await 1; export let n = 5;").1, "20005"); // it all waits
+    for last in ["export let n; throw 7;", "await 1; export let n; throw 7;"] {
+        assert_eq!(chain(last).0, [Some(PromiseState::Rejected(7.into()))]);
+    }
+}
+
+/// A module of a cycle that fails to link leaves the others to link again, and one
+/// that is of a cycle is not taken for linked before the whole of it is.
+#[test]
+fn a_cycle_that_does_not_link_is_unlinked() {
+    let all = files(&[
+        ("a", "import 'b'; import 'c'; import { no } from 'ok'; log.push('a');"),
+        ("b", "import 'a'; log.push('b');"),
+        ("c", "import 'b'; log.push('c');"),
+        ("ok", "log.push('ok');"),
+        ("self", "import * as me from 'self'; export let x = 1; log.push('self' + me.x);"),
+    ]);
+    let (out, log) = modules(&all, &["a", "c", "b", "ok", "self"]);
+    assert_eq!(out.iter().filter(|p| p.is_none()).count(), 3);
+    assert_eq!(log, "ok,self1");
+}
+
+/// Top-level `await` in a cycle, and a module that runs already for another root.
+#[test]
+fn modules_wait_for_each_other() {
+    let all = files(&[
+        ("root", "import 'a'; import 'late'; log.push('root');"),
+        ("a", "import 'b'; import 'slow'; log.push('a');"),
+        ("b", "import 'a'; log.push('b');"),
+        ("slow", "log.push('s1'); await 1; await 1; log.push('s2');"),
+        ("late", "import 'slow'; log.push('late');"),
+        ("bad", "import 'slow'; import 'worse'; log.push('bad');"),
+        ("worse", "import 'slow'; log.push('worse'); throw 'no';"),
+        ("over", "import 'bad'; log.push('over');"),
+    ]);
+    let (out, log) = modules(&all, &["root", "b", "slow", "over"]);
+    assert_eq!(log, "b,s1,s2,a,late,root,worse");
+    assert!(out[..3].iter().all(|p| matches!(p, Some(PromiseState::Fulfilled(_)))), "{out:?}");
+    assert!(matches!(&out[3], Some(PromiseState::Rejected(_))), "{:?}", out[3]);
+}
+
+/// Any graph, with cycles, top-level `await`, throws and missing exports, and from any
+/// roots, ends: no panic, each module once, no promise left pending.
+#[test]
+fn random_module_graphs_end() {
+    let mut seed = 7u32;
+    let mut random = move |n: u32| {
+        seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        (seed >> 16) % n
+    };
+    for round in 0..1500 {
+        let count = 2 + random(7);
+        let all: Vec<(String, String)> = (0..count)
+            .map(|i| {
+                let mut code = format!("export let v{i};");
+                for j in 0..random(4) {
+                    let to = random(count);
+                    code += &match random(8) {
+                        0 => format!("import * as n{j} from '{to}';"),
+                        1 => format!("export * from '{to}';"),
+                        2 if round % 3 == 0 => format!("export {{ no as no{j} }} from '{to}';"),
+                        _ => format!("import '{to}';"),
+                    };
+                }
+                if random(4) == 0 {
+                    code += "await 1;";
+                }
+                code += &format!("log.push({i});");
+                if random(12) == 0 {
+                    code += "throw 1;";
+                }
+                (i.to_string(), code)
+            })
+            .collect();
+        let roots: Vec<String> = (0..3).map(|_| random(count).to_string()).collect();
+        let roots: Vec<&str> = roots.iter().map(String::as_str).collect();
+        let (out, log) = modules(&all, &roots);
+        assert!(!out.iter().flatten().any(|p| *p == PromiseState::Pending), "{all:?} {roots:?}");
+        let ran: Vec<&str> = log.split(',').filter(|n| !n.is_empty()).collect();
+        let once: std::collections::HashSet<&&str> = ran.iter().collect();
+        assert_eq!(once.len(), ran.len(), "{all:?} {roots:?} {log}");
+    }
+}
+
+/// E147-M7, `third_party/boa_parser`: what minifiers leave of modules.
+#[test]
+fn module_declarations_as_minifiers_write_them() {
+    let ctx = &mut Context::default();
+    let mut parses = |code: &str| Module::parse(Source::from_bytes(code), None, ctx).is_ok();
+    let good = [
+        "let a;export{a}", "let a;export{a as b}", "export{}", "let a;export{a}\n",
+        "let a;export{a}/* c */", "let a;export{a} // c", "let a;export{a}\nlet b",
+        "export{}from'x'", "export*from'x'", "export*as n from'x'", "import'x'", "import{}from'x'",
+        "export default async () => {}", "export default async x => x", "export default async",
+        "export default\nasync x => x", "export default async\nfunction f(){}",
+        "export default async function(){}", "export default\nasync function f(){}",
+        "export default async function*(){}",
+        "import{as}from'x'", "import{as as x}from'x'", "import{as as as}from'x'",
+        "import async from'x'", "import{x as async}from'x'", "let async;async",
+        "let as;export{as}", "let as;export{as as as}", "let as;export{as as x}",
+    ];
+    for code in good {
+        assert!(parses(code), "{code}");
+    }
+    for code in ["let a;export{a}let b", "export{a", "import{as as}from'x'", "export default"] {
+        assert!(!parses(code), "{code}");
+    }
+}
+
+/// E147-M7: each module of a long chain of re-exports is gone into once.
+#[test]
+fn chains_of_re_exports_are_not_gone_through_again() {
+    for link in ["export { v } from '@';", "export * from '@';"] {
+        let mut all: Vec<(String, String)> =
+            (0..10_000).map(|i| (i.to_string(), link.replace('@', &(i + 1).to_string()))).collect();
+        all.push(("10000".into(), "export let v = 7;".into()));
+        all.push(("root".into(), "import { v } from '0'; log.push(v);".into()));
+        assert_eq!(modules(&all, &["root"]).1, "7", "{link}");
+    }
 }
 
 /// Evaluates `code` in a context of its own, as text.
@@ -420,4 +590,111 @@ fn proxies_in_a_circle_are_an_error() {
         try { for (const k in p) out.push(k); } catch (e) { out.push(e.name); }
         out.join()";
     assert_eq!(eval(code), "RangeError,RangeError,RangeError,1,up,RangeError");
+}
+
+/// E153-M5: as deep as browsers go, also through built-in functions, and with many
+/// arguments; it was 512 calls and 10,240 values.
+#[test]
+fn calls_go_deep() {
+    let code = "const down = (n) => n && 1 + down(n - 1), some = (n) => n && [0].map(() => some(n - 1))[0] + 1;
+        const many = Array.from({ length: 100000 }, (_, i) => i);
+        [down(9000), some(1500), Math.max(...many), Math.max.apply(null, many)].join()";
+    let big = std::thread::Builder::new().stack_size(64 << 20);
+    let got = big.spawn(move || eval(code)).unwrap().join().unwrap();
+    assert_eq!(got, "9000,1500,99999,99999");
+}
+
+/// E150-M9: what a page nests or calls without end is an error it can catch.
+#[test]
+fn depth_is_an_error_a_script_can_catch() {
+    let code = r"
+        const N = 50000, rp = (s) => s.repeat(N), out = [];
+        const name = (f) => { try { f(); return 'ok'; } catch (e) { return e.name; } };
+        for (const code of [rp('(') + '1' + rp(')'), rp('[') + rp(']'), rp('{') + rp('}'),
+          rp('a=>') + '1', rp('if(0);else ') + '1', 'var ' + rp('[') + 'a' + rp(']') + '=[]'])
+          out.push(name(() => (0, eval)(code)));
+        const wrap = (o, f) => { for (let i = 0; i < N; i++) o = f(o); return o; };
+        out.push(name(() => wrap({}, (o) => new Proxy(o, {})).x));
+        out.push(name(() => 'x' in wrap({}, (o) => Object.create(o))));
+        const f = () => f(), g = () => [1].map(g), h = { get a() { return h.a; } };
+        out.push(name(f), name(g), name(() => h.a));
+        out.join()";
+    let (syntax, range) = ("SyntaxError,", "RangeError,");
+    let want = format!("{}{}", syntax.repeat(6), range.repeat(5));
+    assert_eq!(eval(code) + ",", want);
+}
+
+/// E150-M9: what a call that did not begin had pushed stayed on the stack of the VM.
+#[test]
+fn a_throw_among_arguments_leaves_nothing_behind() {
+    let code = "let n = 0; const f = () => {}, g = () => { throw 1; }; let a;
+        for (let i = 0; i < 60000; i++) {
+          try { f(1, g()); } catch { n++; }
+          try { new Map(1, g()); } catch { n++; }
+          try { [a = g()] = []; } catch { n++; }
+        }
+        n";
+    assert_eq!(eval(&format!("String((() => {{ {code}; return n }})())")), "180000");
+}
+
+/// E150-M9: `using` is a name where no declaration starts (RxJS has a function of it).
+#[test]
+fn using_is_a_name() {
+    let code = "function using(a) { return a + 1; } const o = { using: 2 };
+        const out = [using(1), (({ using }) => using)(o)];
+        (() => { let using = 3; using
+          out.push(using); for (using of [4]) out.push(using); })();
+        out.join()";
+    assert_eq!(eval(code), "2,2,3,4");
+}
+
+/// E150-M9: names in a `switch`, a class or beside default values of parameters; `const`.
+#[test]
+fn names_are_those_of_their_scope() {
+    let code = "const out = [], name = (f) => { try { return f(); } catch (e) { return e.name; } };
+        out.push((() => { let a = 1; return (class { static x = eval('a'); }).x; })());
+        for (const k of [0, 1]) switch (k) {
+          case 0: const a = 5; out.push(a); break;
+          default: out.push(name(() => a)); try { a; } catch (e) { out.push(e.name); }
+        }
+        out.push(name(() => { b = 1; const b = 2; }), name(() => { const b = 2; b = 1; }));
+        out.push((function (a, b = () => a) { var a; const x = a; a = 9; return x + '' + a + b(); })(1));
+        out.join()";
+    let want = "1,5,ReferenceError,ReferenceError,ReferenceError,TypeError,191";
+    assert_eq!(eval(code), want);
+}
+
+/// E150-M9: the source of a pattern, whole characters in `split`, sets that change.
+#[test]
+fn patterns_and_sets_as_specified() {
+    let code = r"
+        const out = [/a\/b/.source, new RegExp('/').source, String(new RegExp('a/b')), /[/]/.source];
+        out.push(new RegExp(/a\/b/.source).test('a/b'), '😀x😀'.split(/x|/u).join('-'));
+        for (const answer of [true, false]) {
+          const s = new Set([1, 2, 3]), keys = () => [].values();
+          const like = { size: 9, keys, has() { s.clear(); return answer; } };
+          out.push([...s.intersection(like)].join('+'), s.isDisjointFrom(like));
+        }
+        out.join(' ')";
+    let got = eval(code);
+    assert_eq!(got, r"a\/b \/ /a\/b/ [/] true 😀-😀 1 true  true");
+}
+
+/// E145-M10: a realm nobody has any more is freed.
+#[test]
+fn realms_are_collected() {
+    static GONE: AtomicUsize = AtomicUsize::new(0);
+    #[derive(boa_engine::Trace, boa_engine::JsData)]
+    struct Mark;
+    impl boa_engine::Finalize for Mark {
+        fn finalize(&self) {
+            GONE.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+    let mut ctx = Context::default();
+    for _ in 0..5 {
+        ctx.create_realm().unwrap().host_defined_mut().insert(Mark);
+    }
+    boa_gc::force_collect();
+    assert_eq!(GONE.load(Ordering::Relaxed), 5);
 }

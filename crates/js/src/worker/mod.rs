@@ -120,12 +120,14 @@ fn id_arg(args: &[JsValue], ctx: &mut Context) -> JsResult<u32> {
     Ok(v.to_number(ctx)? as u32)
 }
 
-/// `spawn(url, name, type)`: resolve and check the URL, start the thread,
+/// `spawn(url, name, type, credentials)`: resolve and check the URL, start the thread,
 /// register its task source; the worker's id.
 fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let input = str_arg(args, 0, ctx)?;
     let name = str_arg(args, 1, ctx)?;
     let module = str_arg(args, 2, ctx)? == "module";
+    let credentials = str_arg(args, 3, ctx)?;
+    let module = module.then(|| starfish_net::fetch::Credentials::of(&credentials)); // E147-M5
     let base = match ctx.realm().host_defined().get::<DomState>() {
         Some(state) => state.document_base(),
         None => return Err(type_err("no document")),
@@ -452,6 +454,27 @@ mod e102_tests {
         console.sort();
         let want = "Uncaught Error: a|1, Uncaught Error: b|2, Uncaught Error: c|3, \
                     Uncaught Error: d|4, on";
+        assert_eq!(console.join(", "), want);
+    }
+
+    /// `unhandledrejection` in a worker, and the console when nothing cancels it.
+    #[test]
+    fn rejections_in_a_worker_are_told() {
+        let page = r#"<script>
+            const w = new Worker('w.js');
+            w.onmessage = (e) => console.log(e.data);
+            w.onerror = (e) => console.log('onerror');
+        </script>"#;
+        let worker = "Promise.reject(1).catch(() => {}); Promise.reject('mine');\
+             onunhandledrejection = (e) => { postMessage(e.type + ' ' + e.reason);\
+               if (e.reason === 'mine') e.preventDefault(); };\
+             setTimeout(() => { const late = Promise.reject('late'); setTimeout(() => {\
+               addEventListener('rejectionhandled', (e) => postMessage(e.type + ' ' + e.reason));\
+               late.catch(() => {}); }); });";
+        let mut console = render("rejections", &[("index.html", page), ("w.js", worker)]);
+        console.sort();
+        let want = "Uncaught (in promise) \"late\", rejectionhandled late, \
+                    unhandledrejection late, unhandledrejection mine";
         assert_eq!(console.join(", "), want);
     }
 

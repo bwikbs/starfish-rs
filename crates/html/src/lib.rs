@@ -8,7 +8,7 @@ mod tree_builder;
 mod xml;
 
 pub use starfish_dom::{Document, NodeId};
-pub use tree_builder::{parse, parse_in_mode};
+pub use tree_builder::{parse, parse_in_mode, parse_without_scripts};
 pub use xml::parse_xml;
 
 #[cfg(test)]
@@ -211,6 +211,47 @@ mod tests {
         (element dt
           \"c\")))))"
         );
+    }
+
+    /// E151-M12: the items of a list in an item are its own.
+    #[test]
+    fn items_of_a_list_in_an_item_stay_there() {
+        for (html, tags) in [
+            ("<dl><dt>a<dd><dl><dt>b<dd>c<dd>d</dl><dd>e</dl>", "dl(dt dd(dl(dt dd dd)) dd)"),
+            ("<dl><dd><div>a<dt>b</dl>", "dl(dd(div) dt)"),
+            ("<ul><li>a<menu><li>b<li>c</menu><li><section>d<li>e</section></ul>",
+             "ul(li(menu(li li)) li(section(li)))"),
+        ] {
+            let doc = parse(html);
+            fn names(doc: &Document, n: NodeId) -> String {
+                let kids = doc.children(n).into_iter().filter(|&c| doc.tag_name(c).is_some());
+                let kids: Vec<_> = kids.map(|c| names(doc, c)).collect();
+                let name = doc.tag_name(n).unwrap_or_default();
+                match kids.is_empty() {
+                    true => name.to_string(),
+                    false => format!("{name}({})", kids.join(" ")),
+                }
+            }
+            let body = doc.children(doc.children(doc.root())[0])[1];
+            assert_eq!(names(&doc, doc.children(body)[0]), tags);
+        }
+    }
+
+    /// E151-M13: a `<noscript>` holds text where scripts run, else elements.
+    #[test]
+    fn noscript_holds_elements_without_scripts() {
+        let elements = |doc: Document| {
+            let mut all = vec![doc.root()];
+            let mut at = 0;
+            while let Some(&n) = all.get(at) {
+                all.extend(doc.children(n));
+                at += 1;
+            }
+            all.into_iter().filter(|&n| doc.tag_name(n) == Some("i")).count()
+        };
+        let html = "<!DOCTYPE html><body><noscript><i>x</i></noscript><i>y</i>";
+        assert_eq!(elements(parse(html)), 1);
+        assert_eq!(elements(crate::parse_without_scripts(html)), 2);
     }
 
     #[test]

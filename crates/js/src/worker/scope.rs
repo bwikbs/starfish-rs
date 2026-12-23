@@ -13,15 +13,16 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::sync::Arc;
 use std::time::Duration;
 
-use boa_engine::builtins::promise::PromiseState;
+use boa_engine::object::builtins::JsPromise;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
-    Context, Finalize, JsData, JsError, JsObject, JsResult, JsString, JsValue, Module,
+    Context, Finalize, JsData, JsError, JsObject, JsResult, JsString, JsValue,
     NativeFunction, Script, Source, Trace,
 };
 use starfish_dom::Document;
-use starfish_net::fetch::Load;
-use starfish_net::{ResourceLoader, RouterLoader, Url};
+use starfish_net::csp::Csp;
+use starfish_net::fetch::{Credentials, Load};
+use starfish_net::{Resource, ResourceLoader, RouterLoader, Url};
 
 use super::{clone, FromWorker, ToWorker};
 use crate::dom::interfaces::dom_err;
@@ -44,7 +45,8 @@ pub(super) struct Job {
     pub origin: String,
     pub secure: bool,
     pub name: String,
-    pub module: bool,
+    /// E147-M5: a module, asked for with these.
+    pub module: Option<Credentials>,
     pub rx: Receiver<ToWorker>,
     pub tx: Sender<FromWorker>,
     /// `terminate()` on the page side.
@@ -93,7 +95,7 @@ pub(super) fn run(job: Job) {
         let _ = tx.send(FromWorker::LoadFailed);
         return;
     };
-    let code = decode(&res.bytes);
+    let outside = Csp::of(csp.as_ref()); // E147-M7
     let own = || {
         let policies = res.header_values("content-security-policy");
         (url.to_string(), policies.map(str::to_string).collect())
@@ -101,10 +103,9 @@ pub(super) fn run(job: Job) {
     let local = matches!(url.scheme(), "data" | "blob");
     let (self_url, policies) = if local { csp.unwrap_or_else(own) } else { own() };
     // Declared after `loader`, so dropped first (`DomState` points at it).
-    // E145-M6: as in the page, `import` is refused.
     let mut ctx = Context::builder()
         .host_hooks(Rc::new(dom::csp::Hooks))
-        .module_loader(Rc::new(boa_engine::module::IdleModuleLoader))
+        .module_loader(Rc::new(dom::module::Loader)) // E147-M2
         .build()
         .unwrap_or_default();
     let sink = crate::console::install(&mut ctx);
@@ -122,14 +123,30 @@ pub(super) fn run(job: Job) {
     }
     let ctx = &mut ctx;
     let _ = tx.send(FromWorker::Alive);
-    match parse(ctx, &code, &url, module) {
-        Ok(script) => {
-            if let Err(e) = evaluate(ctx, script) {
-                report(ctx, &e);
+    let done = match module {
+        Some(credentials) => match run_module(ctx, (&url, credentials), &res, outside) {
+            Ok(done) => {
+                watch(ctx, &done);
+                Some(Ok(()))
             }
+            Err(text) => {
+                let level = crate::ConsoleLevel::Error;
+                let _ = tx.send(FromWorker::Console(crate::ConsoleMessage { level, text }));
+                None
+            }
+        },
+        None => {
+            let code = decode(&res.bytes);
+            let src = Source::from_bytes(&code).with_path(Path::new(url.as_str()));
+            let script = Script::parse(src, None, ctx).ok();
+            script.map(|s| s.evaluate(ctx).map(|_| ()))
         }
+    };
+    match done {
+        Some(Ok(())) => {}
+        Some(Err(e)) => report(ctx, &e),
         // A script that does not parse fires a plain `error` at the Worker.
-        Err(_) => {
+        None => {
             let _ = tx.send(FromWorker::LoadFailed);
             dom::clear_loader(ctx);
             return;
@@ -169,40 +186,32 @@ pub(super) fn run(job: Job) {
     dom::clear_loader(ctx);
 }
 
+/// E147-M7: run the module script `url` of the worker, which came as `res`.
+fn run_module(
+    ctx: &mut Context,
+    of: (&Url, Credentials),
+    res: &Resource,
+    outside: Csp,
+) -> Result<JsPromise, String> {
+    let answer = dom::module::Answer {
+        bytes: res.bytes.clone(),
+        content_type: res.content_type.clone(),
+        url: res.final_url.clone().unwrap_or_else(|| of.0.clone()),
+        policy: starfish_net::fetch::header_policy(&res.headers),
+    };
+    dom::module::run_worker(ctx, of, answer, outside)
+}
+
 /// Script bytes as text: always UTF-8 (HTML §10.2.4), BOM dropped.
 fn decode(bytes: &[u8]) -> String {
     let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
     String::from_utf8_lossy(bytes).into_owned()
 }
 
-/// The worker's script, parsed.
-enum Parsed {
-    Classic(Script),
-    Module(Module),
-}
-
-/// Parse the worker's script, classic or (`type: 'module'`) module.
-fn parse(ctx: &mut Context, code: &str, url: &Url, module: bool) -> JsResult<Parsed> {
-    let src = Source::from_bytes(code).with_path(Path::new(url.as_str()));
-    Ok(match module {
-        true => Parsed::Module(Module::parse(src, None, ctx)?),
-        false => Parsed::Classic(Script::parse(src, None, ctx)?),
-    })
-}
-
-fn evaluate(ctx: &mut Context, script: Parsed) -> JsResult<()> {
-    let m = match script {
-        Parsed::Classic(s) => return s.evaluate(ctx).map(|_| ()),
-        Parsed::Module(m) => m,
-    };
-    // shortcut: a module worker runs one module; `import` of another fails
-    // (no module loader), add one over the worker's loader when needed.
-    let done = m.load_link_evaluate(ctx);
-    crate::run_jobs(ctx, report); // E150-M8
-    match done.state() {
-        PromiseState::Rejected(e) => Err(JsError::from_opaque(e)),
-        _ => Ok(()),
-    }
+/// E147-M5: report what the module whose end is `done` throws, now or later.
+fn watch(ctx: &mut Context, done: &JsPromise) {
+    let report = NativeFunction::from_fn_ptr(report_value).to_js_function(ctx.realm());
+    let _ = done.then(None, Some(report), ctx);
 }
 
 /// Add the worker globals (`scope.js`) and the host state its natives use.
@@ -269,7 +278,13 @@ fn closing(ctx: &Context) -> bool {
 /// source is still live.
 fn settle(ctx: &mut Context) -> bool {
     loop {
-        crate::run_jobs(ctx, report); // E150-M8
+        // Listeners for what nobody handled make more microtasks, as in the page.
+        for _ in 0..10 {
+            crate::run_jobs(ctx, report); // E150-M8
+            if !rejections(ctx) {
+                break;
+            }
+        }
         if closing(ctx) {
             return false;
         }
@@ -288,6 +303,23 @@ fn settle(ctx: &mut Context) -> bool {
             task(ctx);
         }
     }
+}
+
+/// Rejected promises nobody handles, after the microtasks: `unhandledrejection` at the
+/// scope, else the console. Whether there were any (their listeners make microtasks).
+fn rejections(ctx: &mut Context) -> bool {
+    let left = dom::report::rejections_to(ctx, |ctx, ty, promise, reason| {
+        let ty = JsString::from(ty).into();
+        hook(ctx, "rejection", &[ty, promise.clone(), reason.clone()]).to_boolean()
+    });
+    let any = left.is_some();
+    let tx = ctx.realm().host_defined().get::<Scope>().map(|s| s.tx.clone());
+    for text in left.into_iter().flatten() {
+        let level = crate::ConsoleLevel::Error;
+        let said = FromWorker::Console(crate::ConsoleMessage { level, text });
+        let _ = tx.as_ref().map(|tx| tx.send(said));
+    }
+    any
 }
 
 /// Call `scope.js`'s hook `name` with `args`.

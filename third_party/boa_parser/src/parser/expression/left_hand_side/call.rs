@@ -192,6 +192,7 @@ where
                 }
                 _ => break,
             }
+            cursor.one_more_level(2)?; // starfish
         }
 
         Ok(lhs)

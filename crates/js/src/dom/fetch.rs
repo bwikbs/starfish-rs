@@ -127,11 +127,7 @@ fn request(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
         "no-cors" => Mode::NoCors,
         _ => Mode::Cors,
     };
-    let credentials = match str_arg(args, 5, ctx)?.as_str() {
-        "omit" => Credentials::Omit,
-        "include" => Credentials::Include,
-        _ => Credentials::SameOrigin,
-    };
+    let credentials = Credentials::of(&str_arg(args, 5, ctx)?);
     let redirect = match str_arg(args, 6, ctx)?.as_str() {
         "error" => Redirect::Error,
         "manual" => Redirect::Manual,
@@ -326,9 +322,9 @@ mod e98_tests {
         assert_eq!((asked("http://a.test/"), asked("https://a.test/")), (3, 0));
     }
 
-    // E145-M6
+    // E147-M8: Boa's own module loader would read it, relative to the process.
     #[test]
-    fn import_is_refused() {
+    fn a_bare_import_reads_no_file() {
         assert!(std::path::Path::new("src/dom/xhr.js").exists());
         let js = "import('src/dom/xhr.js').then(() => console.log('read'),\
                   (e) => console.log(e.name, e.message.includes('open')))";

@@ -88,6 +88,17 @@ where
     type Output = Expression;
 
     fn parse(self, cursor: &mut Cursor<R>, interner: &mut Interner) -> ParseResult<Expression> {
+        // starfish: within the stack there is.
+        cursor.nested(interner, |cursor, interner| self.parse_nested(cursor, interner))
+    }
+}
+
+impl AssignmentExpression {
+    fn parse_nested<R: ReadChar>(
+        self,
+        cursor: &mut Cursor<R>,
+        interner: &mut Interner,
+    ) -> ParseResult<Expression> {
         cursor.set_goal(InputElement::RegExp);
 
         match cursor.peek(0, interner).or_abrupt()?.kind() {
@@ -124,10 +135,11 @@ where
                     1
                 };
 
-                let peek_1 = cursor.peek(1, interner).or_abrupt()?.kind().clone();
-                if !cursor
-                    .peek_is_line_terminator(skip_n, interner)
-                    .or_abrupt()?
+                // starfish: the file may end after `async`, the identifier.
+                let peek_1 = cursor.peek(1, interner)?.map(|t| t.kind().clone());
+                let line = cursor.peek_is_line_terminator(skip_n, interner)?;
+                if let Some(peek_1) = peek_1
+                    && line == Some(false)
                     && (matches!(peek_1, TokenKind::Punctuator(Punctuator::OpenParen))
                         || (matches!(
                             peek_1,

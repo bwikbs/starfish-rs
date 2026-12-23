@@ -143,37 +143,40 @@ impl Resource {
             return false;
         }
         let ct = self.content_type.as_deref().unwrap_or_default();
-        let essence = ct
-            .split(';')
-            .next()
-            .unwrap_or_default()
-            .trim()
-            .to_ascii_lowercase();
         if !script {
-            return essence != "text/css";
+            return mime_essence(ct) != "text/css";
         }
-        let js = [
-            "application/ecmascript",
-            "application/javascript",
-            "application/x-ecmascript",
-            "application/x-javascript",
-            "text/ecmascript",
-            "text/javascript",
-            "text/javascript1.0",
-            "text/javascript1.1",
-            "text/javascript1.2",
-            "text/javascript1.3",
-            "text/javascript1.4",
-            "text/javascript1.5",
-            "text/jscript",
-            "text/livescript",
-            "text/x-ecmascript",
-            "text/x-javascript",
-        ];
-        !js.contains(&essence.as_str())
+        !is_javascript(ct)
     }
 }
 
+/// `text/html` of `text/HTML; charset=utf-8`.
+pub fn mime_essence(content_type: &str) -> String {
+    content_type.split(';').next().unwrap_or_default().trim().to_ascii_lowercase()
+}
+
+/// MIME Sniffing §4.6 "JavaScript MIME type".
+pub fn is_javascript(content_type: &str) -> bool {
+    let js = [
+        "application/ecmascript",
+        "application/javascript",
+        "application/x-ecmascript",
+        "application/x-javascript",
+        "text/ecmascript",
+        "text/javascript",
+        "text/javascript1.0",
+        "text/javascript1.1",
+        "text/javascript1.2",
+        "text/javascript1.3",
+        "text/javascript1.4",
+        "text/javascript1.5",
+        "text/jscript",
+        "text/livescript",
+        "text/x-ecmascript",
+        "text/x-javascript",
+    ];
+    js.contains(&mime_essence(content_type).as_str())
+}
 /// E145-M3: the name `Resource::headers` files the URL of each followed redirect
 /// under. No header a server sends has a `:` in its name.
 pub(crate) const HOP: &str = ":hop";

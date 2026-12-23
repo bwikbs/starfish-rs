@@ -513,11 +513,7 @@ fn set(
                     true => properties::substitute_vars(own, &style.custom_props, &mut Vec::new()),
                     false => Some(own.clone()),
                 };
-                let map = Rc::make_mut(&mut style.custom_props);
-                match v {
-                    Some(v) => drop(map.insert(decl.name.clone(), v)),
-                    None => drop(map.remove(&decl.name)),
-                }
+                Rc::make_mut(&mut style.custom_props).animate(&decl.name, v.as_deref());
                 continue;
             }
             None => {
@@ -1573,15 +1569,7 @@ fn cascade_animated(
         }
     }
     let ua = crate::ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
-    let mut active = vec![(
-        crate::cascade::Origin::UserAgent,
-        crate::active_rules(&ua, vp),
-    )];
-    active.extend(
-        sheets
-            .iter()
-            .map(|s| (crate::cascade::Origin::Author, crate::active_rules(s, vp))),
-    );
+    let active = crate::active_sheets(&ua, sheets, vp);
     let dirty = decls.keys().copied().collect();
     let mut changed = Vec::new();
     // shortcut: where one element cannot be cascaded alone (counters, `@scope`,

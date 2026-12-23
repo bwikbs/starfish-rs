@@ -206,19 +206,6 @@ pub fn link_of(info: &PageInfo, node: NodeId) -> Option<&Url> {
         .map(|(_, u)| u)
 }
 
-/// Run the default action of an uncancelled click on `node`; a change fires
-/// `input` then `change` at the control that changed (a `<label>`'s control,
-/// not the label). Returns whether the document changed.
-fn activate<D: Doc>(doc: &mut D, node: NodeId) -> bool {
-    let control = doc.activation_target(node).unwrap_or(node);
-    let changed = doc.activate(node);
-    if changed {
-        doc.event(control, "input");
-        doc.event(control, "change");
-    }
-    changed
-}
-
 /// The request to make when `node` submits its form: fires a cancelable
 /// `submit` first. `None` when nothing is submitted or the event was cancelled.
 // shortcut: `submit` is fired at the submitting control (it bubbles to the
@@ -281,6 +268,18 @@ pub trait Doc {
     }
     /// `event` with extra string fields on the event object (`key`…).
     fn event_with(&mut self, node: NodeId, ty: &str, init: &[(&str, &str)]) -> (bool, bool);
+    /// E153-M3: whether Space clicks `node`, as it does buttons and checkboxes.
+    fn takes_space(&self, _node: NodeId) -> bool {
+        false
+    }
+    /// E153-M3: the control a click on `node`, in its label, goes on to.
+    fn labeled(&self, _node: NodeId) -> Option<NodeId> {
+        None
+    }
+    /// E153-M3: whether the last render shows `node` (else it loses the focus).
+    fn shows(&self, _node: NodeId) -> bool {
+        true
+    }
     /// The checkbox / radio `activate(node)` acts on, if any.
     fn activation_target(&self, node: NodeId) -> Option<NodeId>;
     /// `Some(multi_line)` when `node` is an editable text control.
@@ -336,8 +335,9 @@ pub trait Doc {
     fn form_request(&self, node: NodeId) -> Option<Submission>;
     /// The user went back / forward to the same-document history entry `url`
     /// whose state object is `id`: fires `popstate` (and `hashchange`).
+    /// E153-M4: or, when `new`, followed a link to a fragment, which makes one.
     /// Returns (unused, the document changed).
-    fn traverse(&mut self, url: &Url, id: Option<u32>) -> (bool, bool);
+    fn traverse(&mut self, url: &Url, id: Option<u32>, new: bool) -> (bool, bool);
     /// Fire a mouse event `ty` at `node` with the pointer's window position
     /// and the page scroll offset. Returns like `event`.
     fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool);
@@ -822,9 +822,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // entry's fragment (the top without one), not to where the entry was
         // left; keep a scroll offset per entry when pushState pages need it.
         self.jump = Some(url.fragment().unwrap_or("").to_string());
+        let new = idx.is_none() && self.history[self.cur].url != url;
         if let Some(i) = idx {
             self.cur = i;
-        } else if self.history[self.cur].url != url {
+        } else if new {
             self.history.truncate(self.cur + 1);
             // shortcut: only the URL is kept, so going back / forward to or
             // reloading the result of a POST fetches it with GET; keep the
@@ -844,9 +845,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             entry.state = None;
         } else {
             self.retitle = true;
-            if idx.is_some() {
-                *mutated |= self.doc.traverse(&entry.url, entry.state).1;
-            }
+            *mutated |= self.doc.traverse(&entry.url, entry.state, new).1;
         }
         let fragment = self.history[self.cur].url.fragment().unwrap_or("");
         self.state.target = self.doc.fragment_target(fragment);
@@ -877,6 +876,21 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         framed
     }
 
+    /// E153-M3: tell the page of a key: `keydown` and, for one that `types`, `keypress`,
+    /// at what has the focus, else the body. Whether it took the key for itself.
+    fn press_key(&mut self, name: &str, types: bool, mutated: &mut bool) -> bool {
+        let Some(at) = self.state.focus.or_else(|| self.doc.body()) else { return false };
+        let init = [("key", name)];
+        for ty in ["keydown", "keypress"].into_iter().take(1 + usize::from(types)) {
+            let (prevented, changed) = self.doc.event_with(at, ty, &init);
+            *mutated |= changed;
+            if prevented {
+                return true;
+            }
+        }
+        false
+    }
+
     /// Apply one frame of input and paint the window.
     pub fn frame(&mut self, input: &Input) -> Output<'_> {
         let (w, h) = input.size;
@@ -892,8 +906,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let mut tick = input.dt.min(1.0);
 
         let mouse = input.mouse;
-        let hover = mouse.and_then(|(x, y)| link_at(&self.info.links, x, y + self.scroll));
-        let hand_cursor = hover.is_some();
+        let top = self.scroll;
+        let hand_cursor = mouse.is_some_and(|(x, y)| link_at(&self.info.links, x, y + top).is_some());
         let down = input.left_down;
         let clicked = down && !self.was_down;
         let released = !down && self.was_down;
@@ -986,7 +1000,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let pointer_click = up.filter(|&n| Some(n) == press);
         let alt = input.alt;
         // Not with Alt: Alt+Tab belongs to the window manager.
-        if !alt && pressed(Key::Tab) {
+        let tab = !alt && pressed(Key::Tab);
+        if tab && !self.press_key("Tab", false, &mut mutated) {
             let reverse = input.shift;
             // Candidates without a box in the last render are not rendered:
             // skip them, giving up once the order comes back around.
@@ -998,6 +1013,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                     self.ring = next;
                     self.state.active = None; // E114-M4: the press is left with the focus
                     self.scroll = scroll_into_view(self.scroll, r.y, r.height, h);
+                    if self.doc.text_control(n) == Some(false) {
+                        mutated |= self.doc.select_all(next); // E153-M3
+                    }
                     break;
                 }
                 next = self
@@ -1012,7 +1030,19 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let newline = pressed(Key::Enter) && text_kind == Some(true);
         // E101-M4: an editing host takes Enter and the caret keys as well.
         let host = self.state.focus.is_some_and(|f| self.doc.editing_host(f));
-        let enter = pressed(Key::Enter) && text_kind.is_none() && !host;
+        // E153-M3: Enter and Space click what has the focus, if the page lets them.
+        let space = !alt
+            && !input.ctrl
+            && input.text == " "
+            && self.state.focus.is_some_and(|f| self.doc.takes_space(f));
+        let by_key = match pressed(Key::Enter) && text_kind.is_none() && !host {
+            true => Some("Enter"),
+            false => space.then_some(" "),
+        };
+        let enter = by_key.is_some_and(|key| !self.press_key(key, true, &mut mutated));
+        // (Enter does not check a checkbox.)
+        let choice = |f| self.doc.activation_target(f) == Some(f);
+        let enter = enter && (space || !self.state.focus.is_some_and(choice));
         let back = alt && pressed(Key::Left) && self.cur > 0;
         let forward = alt && pressed(Key::Right) && self.cur + 1 < self.history.len();
         // A click (or Enter on the focused element) goes to the page's script
@@ -1024,6 +1054,20 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         } else {
             None
         };
+        // E153-M3: a click on a label goes on to its control, which takes the focus.
+        let mut clicked_node = clicked_node;
+        if let Some(control) = pointer_click.and_then(|n| self.doc.labeled(n)) {
+            let label = clicked_node.take();
+            let (prevented, changed) =
+                label.map_or((true, false), |n| self.doc.mouse(n, "click", client, self.scroll));
+            mutated |= changed;
+            if !prevented {
+                clicked_node = Some(control);
+                if self.doc.shows(control) {
+                    self.state.focus = Some(control);
+                }
+            }
+        }
         // E108-M5: a checkbox / radio changes before the click's listeners
         // run, and changes back when one cancels it.
         let pre = clicked_node.and_then(|n| self.doc.pre_activate(n));
@@ -1072,7 +1116,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             None
         } else {
             let link = if pointer_click.is_some() {
-                hover
+                mouse.and_then(|(x, y)| link_at(&self.info.links, x, y + top))
             } else if enter {
                 // Enter on a focused link is a click on it.
                 self.state.focus.and_then(|n| link_of(&self.info, n))
@@ -1119,14 +1163,14 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
 
         // Typed text goes to the focused element; Alt+key is a shortcut, not
         // text.
-        // Each key gets `keydown` (cancelable) → edit + `input` → `keyup`,
-        // with `event.key` set (E80-M4).
-        // shortcut: only text keys, Backspace, Delete and a text control's
-        // Enter and caret keys (E114-M4: and a checkbox's / radio's arrow
-        // keys) are reported to scripts, and only at a focused
-        // element; send the other keys (and to the document when nothing is
-        // focused) when a page needs keyboard shortcuts.
+        // Each key gets `keydown` (cancelable) → `keypress` if it types (E153-M3)
+        // → edit + `input` → `keyup`, with `event.key` set (E80-M4).
+        // shortcut: Shift, Ctrl and Alt alone, the function keys, and all keys with
+        // Alt are not reported to scripts; send them when a page needs those.
         let mut keys: Vec<String> = Vec::new();
+        let mut named_keys: Vec<(Key, &str)> = Vec::new();
+        // E153-M3: those the page took for itself scroll nothing.
+        let mut taken_keys: Vec<Key> = Vec::new();
         // E114-M4: a focused checkbox / radio takes the arrow keys; one that
         // moved within its radio group scrolls no page.
         let checkable = self.state.focus.is_some_and(|f| {
@@ -1134,33 +1178,37 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         });
         let mut arrow_used = false;
         // E101-M3: Ctrl+A / C / X / V; Ctrl+key is not text either.
-        mutated |= crate::clipboard::shortcuts(&mut self.doc, &*self.clipboard, self.state.focus, input);
+        // E153-M3: if the page does not take the key.
+        let mut held: Vec<String> = Vec::new();
+        if input.ctrl && !alt {
+            held.extend(input.text.chars().map(String::from));
+            let letters = [(Key::A, "a"), (Key::C, "c"), (Key::X, "x"), (Key::V, "v")];
+            held.extend(letters.iter().filter(|(k, _)| pressed(*k)).map(|(_, name)| name.to_string()));
+        }
+        let taken = held.iter().fold(false, |taken, k| self.press_key(k, false, &mut mutated) || taken);
+        if !taken {
+            mutated |= crate::clipboard::shortcuts(&mut self.doc, &*self.clipboard, self.state.focus, input);
+        }
         if !alt {
-            let typed = input.text.chars().filter(|_| !input.ctrl);
+            let typed = input.text.chars().filter(|_| !input.ctrl && !space);
             keys.extend(typed.map(String::from));
             // E108-M5: and Escape, which asks a dialog to close.
             let named = [(Key::Backspace, "Backspace"), (Key::Delete, "Delete"), (Key::Escape, "Escape")];
+            let pages = [(Key::PageUp, "PageUp"), (Key::PageDown, "PageDown")]; // E153-M3
             // Alt+Left / Alt+Right stay history navigation in a text control.
             let caret = [
                 (Key::Left, "ArrowLeft"),
                 (Key::Right, "ArrowRight"),
+                (Key::Up, "ArrowUp"),
+                (Key::Down, "ArrowDown"),
                 (Key::Home, "Home"),
                 (Key::End, "End"),
             ];
-            let caret = caret.iter().filter(|_| text_kind.is_some() || host); // E101-M4
-            let arrows = [
-                (Key::Left, "ArrowLeft"),
-                (Key::Up, "ArrowUp"),
-                (Key::Right, "ArrowRight"),
-                (Key::Down, "ArrowDown"),
-            ];
-            let arrows = arrows.iter().filter(|_| checkable); // E114-M4: at a checkbox / radio
-            let down = named
-                .iter()
-                .chain(caret)
-                .chain(arrows)
-                .filter(|(k, _)| pressed(*k));
-            keys.extend(down.map(|(_, name)| name.to_string()));
+            let down = named.iter().chain(&pages).chain(&caret).filter(|(k, _)| pressed(*k));
+            for (key, name) in down {
+                named_keys.push((*key, *name));
+                keys.push(name.to_string());
+            }
         }
         if pressed(Key::Enter) && (text_kind.is_some() || host) {
             keys.push("Enter".into()); // E101-M4: or in an editing host
@@ -1168,14 +1216,16 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // The text input in which an uncancelled Enter was pressed.
         let mut entered = None;
         // The focused element took the Space key, so it must not scroll.
-        let mut space_used = false;
+        let mut space_used = space;
         // E108-M5: with nothing focused, the body takes them.
         if let Some(f) = self.state.focus.or_else(|| self.doc.body()) {
             for key in &keys {
                 let init = [("key", key.as_str())];
-                let (prevented, changed) = self.doc.event_with(f, "keydown", &init);
-                mutated |= changed;
-                if !prevented {
+                let types = key == "Enter" || key.chars().count() == 1;
+                if self.press_key(key, types, &mut mutated) {
+                    space_used |= key == " ";
+                    taken_keys.extend(named_keys.iter().filter(|(_, n)| n == key).map(|(k, _)| *k));
+                } else {
                     let edited = match key.as_str() {
                         // E114-M4: `move_caret` at a radio moves in its group.
                         "ArrowLeft" | "ArrowUp" | "ArrowRight" | "ArrowDown" if checkable => {
@@ -1191,7 +1241,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                         "Backspace" => self.doc.delete_backward(f),
                         "Delete" => self.doc.delete_forward(f),
                         // A caret move is no edit (no `input`), but shows.
-                        "ArrowLeft" | "ArrowRight" | "Home" | "End" => {
+                        "ArrowLeft" | "ArrowRight" | "Home" | "End" if text_kind.is_some() || host => {
                             let to = match key.as_str() {
                                 "ArrowLeft" => CaretMove::Left,
                                 "ArrowRight" => CaretMove::Right,
@@ -1208,7 +1258,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                             entered = Some(f);
                             false
                         }
-                        "Escape" => false,
+                        name if name.len() > 1 && name.is_ascii() => false, // no text
                         text => self.doc.insert_text(f, text),
                     };
                     // E101-M4: an editing host fired its own `input`.
@@ -1221,14 +1271,17 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                         };
                         self.doc.event_with(f, "input", what); // E108-M5
                     }
-                    // Space activates a focused checkbox / radio.
-                    // shortcut: no `click` event is fired for it; fire it once
-                    // the shell knows the element is a button-like control.
-                    let used = edited || (key == " " && activate(&mut self.doc, f));
-                    space_used |= used && key == " ";
-                    mutated |= used;
+                    space_used |= edited && key == " ";
+                    mutated |= edited;
                 }
                 mutated |= self.doc.event_with(f, "keyup", &init).1;
+            }
+        }
+        // E153-M3: of those that were told above, at what has the focus now.
+        let told = held.iter().map(String::as_str).chain(by_key).chain(tab.then_some("Tab"));
+        for key in told.collect::<Vec<_>>() {
+            if let Some(at) = self.state.focus.or_else(|| self.doc.body()) {
+                mutated |= self.doc.event_with(at, "keyup", &[("key", key)]).1;
             }
         }
         mutated |= self.compose(input); // E101-M5
@@ -1418,6 +1471,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 self.info = info;
                 self.band = rows;
                 self.composed = None;
+                // E153-M3: the events are fired a frame later, as Chrome does.
+                if self.state.focus.is_some_and(|f| !self.doc.shows(f)) {
+                    self.state.focus = None;
+                }
             }
             self.rendered_w = w;
         }
@@ -1452,7 +1509,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // editing matters.
         let in_text = self.state.focus.and_then(|f| self.doc.text_control(f));
         let pressed = |k| {
-            in_text.is_none() && !(arrow_used && matches!(k, Key::Up | Key::Down)) && pressed(k)
+            in_text.is_none()
+                && !(arrow_used && matches!(k, Key::Up | Key::Down))
+                && !taken_keys.contains(&k)
+                && pressed(k)
         };
         if pressed(Key::Down) {
             self.scroll += LINE;

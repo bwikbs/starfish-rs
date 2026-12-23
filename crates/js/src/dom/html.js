@@ -11,7 +11,7 @@
   };
   // E153-M2: a page puts properties of its own on elements (React `value` and `checked` on
   // each control) and prototypes: what these shims do for the browser goes by the first ones.
-  const { matches, closest, querySelectorAll, querySelector, getClientRects } = g.Element.prototype;
+  const { matches, closest, querySelectorAll, querySelector } = g.Element.prototype;
   const { getRootNode, contains } = g.Node.prototype;
   const { addEventListener } = g.EventTarget.prototype;
   const { getElementById } = g.Document.prototype;
@@ -67,7 +67,9 @@
       return true;
     },
     supports(t) {
-      const known = { rel: ['stylesheet', 'icon', 'noopener', 'noreferrer', 'opener'] }[this[ATTR]];
+      const known = {
+        rel: ['stylesheet', 'icon', 'modulepreload', 'noopener', 'noreferrer', 'opener'],
+      }[this[ATTR]];
       if (!known || this[ATTR] === 'class') throw new TypeError('This DOMTokenList has no supported tokens.');
       return known.includes(String(t).toLowerCase());
     },
@@ -243,6 +245,17 @@
   // `async` is on for a script made by `createElement` until it is set.
   // shortcut: such a script answers `false`; it loads the same either way.
   accessor(g.HTMLScriptElement.prototype, 'async', ...kinds.bool('async'));
+  // E147-M3
+  define(g.HTMLScriptElement, 'supports', {
+    value: function supports(type) {
+      if (!arguments.length) {
+        throw new TypeError("Failed to execute 'supports' on 'HTMLScriptElement': 1 argument "
+          + 'required, but only 0 present.');
+      }
+      return ['classic', 'module', 'importmap'].includes(String(type));
+    },
+    writable: true, enumerable: true, configurable: true,
+  });
   // From the page's corner, without transforms.
   const fromPage = (el, side) => {
     let v = el['offset' + side];
@@ -444,6 +457,15 @@
     // The stores of an origin, shared by the same-origin windows of the page
     // (kept on the top window), and those windows, for `storage` events.
     let entry = null;
+    // A frame navigated away or removed: its old window hears nothing more.
+    const shown = (w) => {
+      try {
+        const el = w.frameElement;
+        return !el || el.contentWindow === w;
+      } catch (err) {
+        return false;
+      }
+    };
     const shared = () => {
       if (entry) return entry;
       let reg = null;
@@ -456,6 +478,7 @@
       const origin = g.location.origin;
       if (!reg.has(origin)) reg.set(origin, { localStorage: native.localStorage, sessionStorage: native.sessionStorage, windows: [] });
       entry = reg.get(origin);
+      entry.windows = entry.windows.filter(shown); // E145-M10: nor is it kept
       entry.windows.push(g);
       return entry;
     };
@@ -486,15 +509,7 @@
     const announce = (name, key, oldValue, newValue) => {
       const url = g.location.href;
       const e = shared();
-      // A frame navigated away: its old window hears nothing more.
-      e.windows = e.windows.filter((w) => {
-        try {
-          const el = w.frameElement;
-          return !el || el.contentWindow === w;
-        } catch (err) {
-          return false;
-        }
-      });
+      e.windows = e.windows.filter(shown);
       for (const w of e.windows) {
         if (w === g) continue;
         g.setTimeout(() => {
@@ -1235,7 +1250,9 @@
       case 'label': {
         const c = controlOf(t);
         const inside = target instanceof Node && within(t, INTERACTIVE).some((x) => contains.call(x, target));
-        if (c && !inside && !contains.call(c, target)) click(c);
+        if (!c || inside || contains.call(c, target)) return;
+        if (focusable(c)) focus.call(c); // E153-M3
+        click(c);
         return;
       }
       case 'summary': {
@@ -1307,7 +1324,7 @@
   const rendered = (e) => {
     if (localName(e) === 'area') return true;
     if (g.getComputedStyle(e).display === 'contents') { const p = up(e); return !p || rendered(p); }
-    return getClientRects.call(e).length > 0 && g.getComputedStyle(e).visibility !== 'hidden';
+    return native.boxes(e).length > 0 && g.getComputedStyle(e).visibility !== 'hidden';
   };
   const focusable = (e) => connected(e) && !matches.call(e, ':disabled') && !native.inert(e)
     && (matches.call(e, FOCUSABLE) || (localName(e) === 'summary' && activates(e))) && rendered(e);
@@ -1321,9 +1338,11 @@
     }
     return null;
   };
+  let early = []; // the shadow roots made until the document is parsed
   methods(g.Element.prototype, {
     attachShadow(o) {
       const root = attachShadow.call(this, o);
+      if (early) early.push(root);
       if (o && o.delegatesFocus) DELEGATES.set(this, root);
       return root;
     },
@@ -1358,7 +1377,8 @@
   if (g.ShadowRoot) accessor(g.ShadowRoot.prototype, 'activeElement', function () { return seenFrom(this); });
   // Autofocus (HTML §6.6.7): once parsed, the first [autofocus] element that
   // can take the focus, unless something has it.
-  // shortcut: an element inserted later is no candidate.
+  // shortcut: an element inserted later is no candidate, nor one in a declarative
+  // shadow tree.
   const sameOriginUp = () => {
     try {
       for (let w = g; w.parent !== w; w = w.parent) if (w.parent.location.origin !== g.location.origin) return false;
@@ -1366,8 +1386,10 @@
     } catch (e) { return false; }
   };
   doc.addEventListener('DOMContentLoaded', () => task(() => {
+    const roots = [doc, ...early]; // E153-M8
+    early = null;
     if ((doc.activeElement && doc.activeElement !== doc.body) || !sameOriginUp()) return;
-    const e = within(doc, '[autofocus]').find(focusable);
+    const e = roots.flatMap((r) => within(r, '[autofocus]')).find(focusable);
     if (e) focus.call(e);
   }));
 
@@ -1546,11 +1568,28 @@
 
   // --- Iteration of the Rust-side pair lists ---
   const Params = g.URLSearchParams.prototype;
-  const pairs = (p) => { const out = []; p.forEach((v, k) => out.push([k, v])); return out; };
+  // E147-M7: an iterator goes over the pairs as they are when it comes to them.
+  const Pairs = Object.setPrototypeOf({
+    next() {
+      const pair = this[PAIRS] && native.param(this[PAIRS], this[AT]++);
+      if (!pair) return this[PAIRS] = null, { value: undefined, done: true };
+      return { value: this[PICK] === undefined ? pair : pair[this[PICK]], done: false };
+    },
+  }, Object.getPrototypeOf(Object.getPrototypeOf([].values())));
+  define(Pairs, Symbol.toStringTag, { value: 'URLSearchParams Iterator', configurable: true });
+  const PAIRS = Symbol('pairs'), AT = Symbol('at'), PICK = Symbol('pick');
+  const over = (params, pick) => {
+    native.param(params, 0); // throws for anything else
+    return Object.create(Pairs, {
+      [PAIRS]: { value: params, writable: true },
+      [AT]: { value: 0, writable: true },
+      [PICK]: { value: pick },
+    });
+  };
   methods(Params, {
-    entries() { return pairs(this).values(); },
-    keys() { return pairs(this).map((p) => p[0]).values(); },
-    values() { return pairs(this).map((p) => p[1]).values(); },
+    entries() { return over(this); },
+    keys() { return over(this, 0); },
+    values() { return over(this, 1); },
   });
   define(Params, Symbol.iterator, { value: Params.entries, writable: true, configurable: true });
   return { collection, cached, index }; // for `options.js`

@@ -138,7 +138,7 @@ impl Doc for Mock {
         let post = world.posts.get(&node).cloned();
         Some(Submission { url, post, asker: None })
     }
-    fn traverse(&mut self, url: &Url, id: Option<u32>) -> (bool, bool) {
+    fn traverse(&mut self, url: &Url, id: Option<u32>, _: bool) -> (bool, bool) {
         self.0
             .borrow_mut()
             .log
@@ -287,7 +287,8 @@ fn script_navigation() {
     assert_eq!(logged, ["load http://site.test/b"]);
     assert_eq!((shell.history.len(), shell.cur), (2, 1));
     // A fragment of the current document: a history entry, but no load.
-    assert!(go(&mut shell, HostRequest::Navigate(url("b#x"), None)).is_empty());
+    let logged = go(&mut shell, HostRequest::Navigate(url("b#x"), None));
+    assert_eq!(logged, ["traverse http://site.test/b#x None"]);
     assert_eq!((shell.history.len(), shell.cur), (3, 2));
     let logged = go(&mut shell, HostRequest::Reload);
     assert_eq!(logged, ["load http://site.test/b#x"]);
@@ -419,7 +420,7 @@ fn enter_in_a_text_input_submits() {
     click(&mut shell, 2);
     log(&world);
     enter(&mut shell);
-    assert_eq!(events(&world), ["keydown 2", "keyup 2"]);
+    assert_eq!(events(&world), ["keydown 2", "keypress 2", "keyup 2"]);
 
     // A cancelled `keydown` submits nothing.
     request(&mut shell, &world, vec![HostRequest::Focus(Some(n(1)))]);
@@ -432,6 +433,7 @@ fn enter_in_a_text_input_submits() {
         log(&world),
         [
             "keydown 1",
+            "keypress 1",
             "keyup 1",
             "submit 1",
             "load http://site.test/b?q=1"
@@ -782,9 +784,9 @@ fn caret_keys_move_the_caret() {
         // The page does not scroll.
         assert_eq!(shell.scroll, 40.0);
     }
-    // Up / Down are swallowed.
-    assert!(press(&mut shell, &world, Key::Up, false).is_empty());
-    assert!(press(&mut shell, &world, Key::Down, false).is_empty());
+    // Up / Down move nothing.
+    assert_eq!(press(&mut shell, &world, Key::Up, false), ["keydown 2", "keyup 2"]);
+    assert_eq!(press(&mut shell, &world, Key::Down, false), ["keydown 2", "keyup 2"]);
     assert_eq!(shell.scroll, 40.0);
     // A cancelled `keydown` moves nothing.
     world.borrow_mut().prevent.insert("keydown");
@@ -820,13 +822,18 @@ fn delete_key_deletes_forward() {
 fn editing_keys_outside_a_text_control() {
     // Node 1 is no text control.
     let (mut shell, world) = editing(1);
-    assert!(press(&mut shell, &world, Key::Left, false).is_empty());
-    assert!(press(&mut shell, &world, Key::Right, false).is_empty());
+    let told = ["keydown 1", "keyup 1"];
+    assert_eq!(press(&mut shell, &world, Key::Left, false), told);
+    assert_eq!(press(&mut shell, &world, Key::Right, false), told);
     assert_eq!(shell.scroll, 40.0);
-    // Home / End scroll the page.
-    assert!(press(&mut shell, &world, Key::End, false).is_empty());
+    // Home / End scroll the page, if it lets them (E153-M3).
+    assert_eq!(press(&mut shell, &world, Key::End, false), told);
     assert_eq!(shell.scroll, 100.0);
-    assert!(press(&mut shell, &world, Key::Home, false).is_empty());
+    world.borrow_mut().prevent.insert("keydown");
+    assert_eq!(press(&mut shell, &world, Key::Home, false), told);
+    assert_eq!(shell.scroll, 100.0);
+    world.borrow_mut().prevent.clear();
+    assert_eq!(press(&mut shell, &world, Key::Home, false), told);
     assert_eq!(shell.scroll, 0.0);
     // Delete is reported like Backspace, and edits nothing.
     assert_eq!(
@@ -1104,7 +1111,9 @@ fn fragment_entries_are_traversed() {
     let (mut shell, world) = open(World::default());
     idle(&mut shell);
     let to_x = vec![HostRequest::Navigate(url("a#x"), None)];
-    assert!(request(&mut shell, &world, to_x).is_empty());
+    // The page is told of the entry it got (E153-M4).
+    let told = ["traverse http://site.test/a#x None"];
+    assert_eq!(request(&mut shell, &world, to_x), told);
     assert_eq!(entries(&shell), (vec!["a", "a#x"], 1));
     assert_eq!(
         press(&mut shell, &world, Key::Left, true),

@@ -2243,6 +2243,21 @@ mod e143_m9_tests {
             "onclick = () => { queueMicrotask(() => { GO }) }",
             "onclick = async () => { await 0; GO }",
             "queueMicrotask(top.location.assign.bind(top.location, 'http://site.test/two.html'))",
+            "new ResizeObserver(() => Promise.resolve().then(() => { GO })).observe(document.body)",
+            "new IntersectionObserver(async () => { await 0; GO }).observe(document.body)",
+            "onerror = () => { Promise.resolve().then(() => { GO }) }; \
+             setTimeout(() => queueMicrotask(() => { throw 1 }))",
+            "onunhandledrejection = async () => { await 0; GO }; Promise.reject(1)",
+            "const c = new MessageChannel(); c.port1.onmessage = async () => { await 0; GO }; \
+             c.port2.postMessage(1)",
+            "document.fonts.ready.then(() => { GO })",
+            "new MutationObserver(() => { GO }).observe(document.body, { attributes: true }); \
+             document.body.title = 'x'",
+            "import('./two.html').finally(() => { GO })",
+            "top.setTimeout(() => { GO })",
+            "top.queueMicrotask(() => { GO })",
+            "top.Promise.resolve().then(async () => { await 0; GO })",
+            "top.addEventListener('q', () => { GO }); top.dispatchEvent(new Event('q'))",
         ] {
             let html = format!("<p style='BOX'>x</p><script>{}</script>", way.replace("GO", GO));
             let moved = |more: &str| {
@@ -2314,4 +2329,134 @@ mod e143_m9_tests {
         idle(&mut shell);
         assert_eq!(shell.info.title.as_deref(), Some("safe"));
     }
+}
+
+// --- E153: what pages of frameworks count on ---
+
+/// Opens a page with the script `const log = …` whose title is what was logged.
+#[cfg(feature = "js")]
+fn logging(body: &str) -> TestShell {
+    let html = format!(
+        "<title>-</title><script>const log = (...a) => {{ document.title += ' ' + a.join(':'); }},
+           $ = (i) => document.getElementById(i);
+         const on = (types) => {{ for (const t of types.split(' ')) addEventListener(t, (e) =>
+           log(t, e.target.id || 'body'), true); }};</script>{body}"
+    );
+    open(&[("a.html", &html)], "a.html").0
+}
+
+#[cfg(feature = "js")]
+fn logged(shell: &mut TestShell) -> String {
+    idle(shell);
+    idle(shell);
+    shell.info.title.clone().unwrap_or_default()
+}
+
+/// E153-M3: a click on a label is a click on its control too, which takes the focus if it
+/// is shown (the box of many a switch is not).
+#[cfg(feature = "js")]
+#[test]
+fn a_label_click_clicks_and_focuses_its_control() {
+    let mut shell = logging(
+        "<label id=l for=a>one</label><input id=a type=checkbox>
+         <label id=m>two<input id=b type=checkbox style='display:none'></label>
+         <script>on('click change focus')</script>",
+    );
+    for id in ["l", "m"] {
+        let at = center(&shell, id);
+        click(&mut shell, (at.0 - if id == "m" { 5.0 } else { 0.0 }, at.1));
+    }
+    let got = logged(&mut shell);
+    for want in ["click:l click:a change:a", "focus:a", "click:m click:b change:b"] {
+        assert!(got.contains(want), "{want} in {got}");
+    }
+    assert!(!got.contains("focus:b"), "{got}");
+}
+
+/// E153-M8: a label finds its control in the tree it is in.
+#[cfg(feature = "js")]
+#[test]
+fn a_label_in_a_shadow_tree_has_its_control_there() {
+    let mut shell = logging(
+        "<input id=a type=checkbox><div id=h></div><script>
+           const r = $('h').attachShadow({ mode: 'open' });
+           r.innerHTML = '<label for=a>label</label><input id=a type=checkbox>';
+           r.lastChild.onchange = () => log('changed', $('a').checked);</script>",
+    );
+    let at = center(&shell, "h");
+    let left = rect(&shell, "h").x + 5.0;
+    click(&mut shell, (left, at.1));
+    assert_eq!(logged(&mut shell), "- changed:false");
+}
+
+/// E153-M3: what is no longer shown loses the focus; a listener of `blur` that moves the
+/// focus has the last word.
+#[cfg(feature = "js")]
+#[test]
+fn hidden_elements_lose_the_focus() {
+    let mut shell = logging(
+        "<input id=a><input id=b><input id=c><script>on('blur');
+           $('a').oninput = () => { $('a').style.display = 'none'; };
+           $('b').onblur = () => $('c').focus(); $('b').oninput = () => $('b').blur();</script>",
+    );
+    let at = center(&shell, "a");
+    click(&mut shell, at);
+    type_text(&mut shell, "x");
+    assert_eq!(logged(&mut shell), "- blur:a");
+    assert_eq!(shell.state.focus, None);
+    let at = center(&shell, "b");
+    click(&mut shell, at);
+    type_text(&mut shell, "x");
+    assert_eq!(logged(&mut shell), "- blur:a blur:b");
+    assert_eq!(shell.state.focus, Some(node(&shell, "c")));
+}
+
+/// E153-M3: `keypress` for what types; `change` comes before the `submit` of Enter; Space
+/// clicks a button; a key a page takes for itself scrolls nothing.
+#[cfg(feature = "js")]
+#[test]
+fn keys_reach_the_page() {
+    let mut shell = logging(
+        "<form id=f onsubmit='return false'><input id=i></form><button id=b>b</button>
+         <p style='height:9000px'><script>on('keypress change submit click');
+           addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') e.preventDefault(); });
+         </script>",
+    );
+    let at = center(&shell, "i");
+    click(&mut shell, at);
+    type_text(&mut shell, "x");
+    key(&mut shell, Key::Enter);
+    let got = logged(&mut shell);
+    assert!(got.contains("keypress:i keypress:i change:i submit:"), "{got}");
+    key(&mut shell, Key::Tab);
+    type_text(&mut shell, " ");
+    assert!(logged(&mut shell).ends_with("keypress:b click:b"));
+    key(&mut shell, Key::Down);
+    assert_eq!(shell.scroll, 0.0);
+}
+
+/// E153-M4: a link to a fragment and `location.hash` make an entry and tell the page.
+#[cfg(feature = "js")]
+#[test]
+fn fragments_tell_the_page() {
+    let mut shell = logging(
+        "<a id=x href='#/x'>x</a><button id=b>b</button><script>
+           for (const t of ['popstate', 'hashchange']) addEventListener(t, () => log(t, location.hash));
+           $('b').onclick = () => { location.hash = '/y'; log('now', location.hash); };</script>",
+    );
+    for id in ["x", "b"] {
+        let at = center(&shell, id);
+        click(&mut shell, at);
+        idle(&mut shell);
+    }
+    let want = "- popstate:#/x hashchange:#/x now:#/y popstate:#/y hashchange:#/y";
+    let got = logged(&mut shell);
+    // (`popstate` may come before the script goes on, as in browsers.)
+    let sorted = |s: &str| {
+        let mut all: Vec<_> = s.split(' ').map(String::from).collect();
+        all.sort();
+        all
+    };
+    assert_eq!(sorted(&got), sorted(want), "{got}");
+    assert_eq!(shell.history.len(), 3);
 }

@@ -7,10 +7,15 @@ use starfish_net::{RouterLoader, Url};
 
 /// The console lines of `js` run after `body`.
 fn run(body: &str, js: &str) -> Vec<String> {
+    run_with("", body, js)
+}
+
+fn run_with(css: &str, body: &str, js: &str) -> Vec<String> {
     let html = format!("<!DOCTYPE html><body>{body}<script>{js}</script>");
     let base = Url::parse("http://page.test/index.html").unwrap();
     let mut doc = starfish_html::parse(&html);
-    let out = run_scripts(&mut doc, &base, &RouterLoader::new(), Rc::new(vec![]), 800.0);
+    let sheets = Rc::new(vec![starfish_css::parse_stylesheet(css)]);
+    let out = run_scripts(&mut doc, &base, &RouterLoader::new(), sheets, 800.0);
     assert!(out.errors.is_empty(), "{:?}", out.errors);
     out.console.into_iter().map(|m| m.text).collect()
 }
@@ -48,10 +53,49 @@ fn the_browser_does_not_use_what_a_page_redefined() {
     assert_eq!(
         run(body, js),
         [
-            " inputc,changec,inputr2,changer2,inputc,changec,submitform,resetform",
+            "inputc,changec,inputr2,changer2,inputc,changec,submitform,resetform",
             "false true false",
-            " 6",
+            "6",
             "false own dispatchEvent",
         ]
     );
+}
+
+/// E153-M7: what follows `:checked` is restyled when only the state of the control changed.
+#[test]
+fn rules_after_checked_follow_the_state() {
+    let js = "const s = getComputedStyle(p), out = [s.color]; c.checked = true; out.push(s.color);\
+        c.click(); out.push(s.color); console.log(out.join(' '));";
+    let css = "p { color: red } :checked + p { color: blue }";
+    let (red, blue) = ("rgb(255, 0, 0)", "rgb(0, 0, 255)");
+    assert_eq!(
+        run_with(css, "<input type=checkbox id=c><p id=p>x</p>", js),
+        [format!("{red} {blue} {red}")]
+    );
+}
+
+/// E153-M8: a value that is there already is not written again.
+#[test]
+fn the_same_style_is_no_change() {
+    let js = "const m = new MutationObserver(() => {}); m.observe(d, { attributes: true });\
+        d.style.display = 'none'; d.style.setProperty('color', 'red');\
+        console.log(m.takeRecords().length, d.getAttribute('style'));\
+        d.style.setProperty('display', 'none', 'important'); d.style.margin = '1px';\
+        d.style.margin = '1px'; console.log(m.takeRecords().length, d.getAttribute('style'));";
+    assert_eq!(
+        run("<div id=d style='display:none;color:red'></div>", js),
+        [
+            "0 display:none;color:red",
+            "2 display: none !important; color: red; margin: 1px;",
+        ]
+    );
+}
+
+/// E153-M8: `autofocus` in a shadow tree that was made while the document was parsed.
+#[test]
+fn autofocus_in_a_shadow_tree() {
+    let js = "const r = d.attachShadow({ mode: 'open' }); r.innerHTML = '<input autofocus>';\
+        setTimeout(() => console.log(document.activeElement.id,\
+            r.activeElement === r.firstChild), 50);";
+    assert_eq!(run("<div id=d></div>", js), ["d true"]);
 }

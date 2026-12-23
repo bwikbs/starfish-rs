@@ -61,6 +61,17 @@ where
     type Output = FormalParameterListOrExpression;
 
     fn parse(self, cursor: &mut Cursor<R>, interner: &mut Interner) -> ParseResult<Self::Output> {
+        // starfish: within the stack there is.
+        cursor.nested(interner, |cursor, interner| self.parse_nested(cursor, interner))
+    }
+}
+
+impl MemberExpression {
+    fn parse_nested<R: ReadChar>(
+        self,
+        cursor: &mut Cursor<R>,
+        interner: &mut Interner,
+    ) -> ParseResult<FormalParameterListOrExpression> {
         cursor.set_goal(InputElement::RegExp);
 
         let token = cursor.peek(0, interner).or_abrupt()?;
@@ -308,6 +319,7 @@ where
                 }
                 _ => break,
             }
+            cursor.one_more_level(2)?; // starfish
         }
 
         Ok(lhs.into())

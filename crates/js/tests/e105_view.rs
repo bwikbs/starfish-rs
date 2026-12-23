@@ -161,7 +161,7 @@ fn a_loading_document_is_written_after_the_script() {
     );
     assert_eq!(log, ["loading 1", "in", "10", "interactive", "complete"]);
     let html = doc.inner_html(doc.root()).replace('\n', "");
-    let html = html[html.find("<b id").unwrap()..].split("<script>").collect::<Vec<_>>();
+    let html = html[html.find("<b id=\"b\"").unwrap()..].split("<script>").collect::<Vec<_>>();
     assert_eq!(html[0], "<b id=\"b\">1</b><ul><li>x</li><li>y</li></ul>");
     assert!(html[1].ends_with("</script><i>2</i><u>3</u><s></s><p>z</p>"), "{html:?}");
 }
@@ -328,4 +328,47 @@ fn what_is_cut_away_or_on_a_hidden_side_is_not_hit() {
     ));
     // (What is turned on its own is seen from behind, too.)
     assert_eq!(log, ["cut none back,b,k b,k,out"]);
+}
+
+/// E151-M3: `getClientRects()` and `getBoundingClientRect()` of a Range: the parts of
+/// its text and the elements in it, also in a scrolled and a transformed box.
+#[test]
+fn a_range_has_rects() {
+    // (Without fonts a character is half its font size wide.)
+    let (_, log) = start(
+        "<div style='font-size:10px;line-height:20px'>\
+         <p id=p style='margin:0;width:70px'>one two <b>three</b> four</p>\
+         <div id=s style='height:20px;overflow:auto'><p id=q style='margin:0'>x<br>yy</p></div>\
+         <p id=t style='margin:0;transform:translate(5px,3px)'>ab</p>\
+         <a id=a><img style='display:block' width=9 height=8></a>\
+         <div id=f style='display:flex'><img width=7 height=8></div></div>\
+         <script>const box = (r) => [r.x, r.width].join('+'), of = (n, i, m, j) => {\
+           const r = document.createRange(); r.setStart(n, i); r.setEnd(m, j); return r; };\
+         const log = (n, r) => console.log(n, [...r.getClientRects()].map(box).join(' '),\
+           box(r.getBoundingClientRect()));\
+         const [text, b] = p.childNodes;\
+         log('word', of(text, 4, text, 7)); log('space', of(text, 3, text, 4));\
+         log('caret', of(text, 4, text, 4)); log('across', of(text, 4, b.firstChild, 2));\
+         log('all', of(p, 0, p, 3)); log('none', of(p, 1, p, 1));\
+         const y = of(q.lastChild, 0, q.lastChild, 1), at = y.getBoundingClientRect().y;\
+         s.scrollTop = 20; console.log(at - y.getBoundingClientRect().y);\
+         log('moved', of(t.firstChild, 1, t.firstChild, 2)); log('new', new Range());\
+         log('gone', of(document.createElement('p'), 0, document.createElement('p'), 0));\
+         console.log(box(a.getBoundingClientRect()),\
+           box(f.firstChild.getBoundingClientRect()))</script>",
+    );
+    let want = [
+        "word 20+15 20+15",
+        "space 15+5 15+5",
+        "caret 20+0 20+0",
+        "across 20+20 40+10 20+30",
+        "all 0+40 40+25 40+25 0+20 0+65",
+        "none  0+0",
+        "20",
+        "moved 10+5 10+5",
+        "new  0+0",
+        "gone  0+0",
+        "0+400 0+7",
+    ];
+    assert_eq!(log, want);
 }

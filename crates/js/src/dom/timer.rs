@@ -32,12 +32,18 @@ pub(crate) struct Timer {
     /// `requestAnimationFrame` callback: receives a virtual timestamp arg.
     #[unsafe_ignore_trace]
     pub is_raf: bool,
+    /// E147-M7: a task of the engine: a page that clears all its timers, by their
+    /// numbers, does not clear it.
+    #[unsafe_ignore_trace]
+    pub own: bool,
     /// E139-M9: that of a realm's animations: see `wake`.
     #[unsafe_ignore_trace]
     pub wake: bool,
     pub callback: JsObject,
     /// E144-M10: the realm of the window that set it.
     pub realm: Realm,
+    /// E145-M10: and the window whose script did.
+    pub by: Option<JsObject>,
     /// E105-M2: what the callback is called with (`setTimeout(f, ms, ...args)`).
     pub args: Vec<JsValue>,
 }
@@ -85,6 +91,7 @@ pub(crate) struct TimerStep {
     pub args: Vec<JsValue>,
     pub is_raf: bool,
     pub realm: Realm,
+    pub by: Option<JsObject>,
 }
 
 fn callable_arg(args: &[JsValue], i: usize) -> Option<JsObject> {
@@ -112,6 +119,7 @@ fn num_arg(args: &[JsValue], i: usize, ctx: &mut Context) -> u64 {
     }
 }
 
+/// Queue a task of the engine in the current realm's queue.
 pub(crate) fn enqueue(
     ctx: &mut Context,
     cb: JsObject,
@@ -120,7 +128,19 @@ pub(crate) fn enqueue(
     is_raf: bool,
     args: &[JsValue],
 ) -> u64 {
-    push(ctx, &ctx.realm().clone(), cb, delay_ms, interval, is_raf, args)
+    let (own, realm) = (ctx.global_object(), ctx.realm().clone());
+    crate::frames::run_as(Some(&own), ctx, |ctx| {
+        push(ctx, &realm, cb, delay_ms, (interval, is_raf, true), args)
+    })
+}
+
+/// E145-M10: a task of this window that the engine queues, whoever caused it.
+pub(crate) fn task(ctx: &mut Context, cb: JsObject) {
+    let own = ctx.global_object();
+    let top = top(ctx);
+    crate::frames::run_as(Some(&own), ctx, |ctx| {
+        push(ctx, &top, cb, 0, (None, false, true), &[])
+    });
 }
 
 fn push(
@@ -128,8 +148,7 @@ fn push(
     queue: &Realm,
     cb: JsObject,
     delay_ms: u64,
-    interval: Option<u64>,
-    is_raf: bool,
+    (interval, is_raf, own): (Option<u64>, bool, bool),
     args: &[JsValue],
 ) -> u64 {
     let hd = queue.host_defined();
@@ -145,9 +164,11 @@ fn push(
         due_ms: due,
         interval,
         is_raf,
+        own,
         wake: false,
         callback: cb,
         realm: ctx.realm().clone(),
+        by: crate::frames::registrant(ctx),
         args: args.to_vec(),
     });
     id
@@ -163,7 +184,7 @@ pub(crate) fn schedule(
     is_raf: bool,
     args: &[JsValue],
 ) -> u64 {
-    push(ctx, &top(ctx), cb, delay_ms, interval, is_raf, args)
+    push(ctx, &top(ctx), cb, delay_ms, (interval, is_raf, false), args)
 }
 
 fn top(ctx: &Context) -> Realm {
@@ -183,7 +204,7 @@ pub(crate) fn wake(ctx: &Context, cb: &JsObject, due: Option<u64>) {
         (q.now_ms, q.timers.len())
     };
     if let Some(due) = due {
-        push(ctx, &page, cb.clone(), due.saturating_sub(now), None, false, &[]);
+        push(ctx, &page, cb.clone(), due.saturating_sub(now), (None, false, true), &[]);
         state.timers.borrow_mut().timers[own].wake = true;
     }
 }
@@ -248,7 +269,7 @@ pub(crate) fn cancel_animation_frame(
 pub(crate) fn clear_timer(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = num_arg(args, 0, ctx);
     if let Some(state) = top(ctx).host_defined().get::<DomState>() {
-        state.timers.borrow_mut().timers.retain(|t| t.id != id || t.wake);
+        state.timers.borrow_mut().timers.retain(|t| t.own || t.wake || t.id != id);
     }
     Ok(JsValue::undefined())
 }
@@ -386,6 +407,7 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
     let cb = q.timers[idx].callback.clone();
     let is_raf = q.timers[idx].is_raf;
     let realm = q.timers[idx].realm.clone();
+    let by = q.timers[idx].by.clone();
     let args = if is_raf {
         vec![JsValue::from(q.timers[idx].due_ms as f64)]
     } else {
@@ -414,5 +436,6 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
         args,
         is_raf,
         realm,
+        by,
     })
 }

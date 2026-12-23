@@ -8,7 +8,7 @@ use std::cell::Cell;
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
-    Context, Finalize, JsObject, JsResult, JsString, JsValue, Source,
+    js_string, Context, Finalize, JsObject, JsResult, JsString, JsValue, Source,
     Trace,
 };
 use starfish_css::parse_media_query;
@@ -71,7 +71,7 @@ pub(crate) fn install(ctx: &mut Context) {
 fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = ctx.eval(Source::from_bytes(SHIM))?;
     let shim = shim.as_callable().ok_or_else(|| type_err("view shim is not a function"))?;
-    let natives: [(&str, NativeFn); 18] = [
+    let natives: [(&str, NativeFn); 19] = [
         ("size", size),
         ("offset", offset),
         ("scrollWindow", scroll_window),
@@ -79,6 +79,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("scrollable", scrollable),
         ("box", box_of),
         ("boxes", boxes_of),
+        ("rangeBoxes", range_boxes), // E151-M3
         ("elementsAt", elements_at),
         ("matches", matches),
         ("watch", watch),
@@ -131,8 +132,24 @@ fn hook(ctx: &mut Context, name: &str, args: &[JsValue]) {
     let hooks = with(ctx, |s| s.view.hooks.borrow().clone()).flatten();
     let call = hooks.and_then(|h| h.get(JsString::from(name), ctx).ok());
     if let Some(f) = call.as_ref().and_then(JsValue::as_callable) {
-        if let Err(e) = f.call(&JsValue::undefined(), args, ctx) {
+        let run = f.call(&JsValue::undefined(), args, ctx).and_then(|steps| in_steps(&steps, ctx));
+        if let Err(e) = run {
             super::script::record(ctx, format!("{e}"));
+        }
+    }
+}
+
+/// E145-M10: the rest of a hook that is a generator, with the microtasks after each step.
+fn in_steps(steps: &JsValue, ctx: &mut Context) -> JsResult<()> {
+    let Some(steps) = steps.as_object() else { return Ok(()) };
+    let next = steps.get(js_string!("next"), ctx)?;
+    let next = next.as_callable().ok_or_else(|| type_err("not a generator"))?;
+    loop {
+        let step = next.call(&steps.clone().into(), &[], ctx)?;
+        crate::after_callback(ctx);
+        let step = step.as_object().ok_or_else(|| type_err("not a step"))?;
+        if step.get(js_string!("done"), ctx)?.to_boolean() {
+            return Ok(());
         }
     }
 }
@@ -279,8 +296,17 @@ fn rect_array(r: starfish_layout::Rect, ctx: &mut Context) -> JsValue {
 }
 
 /// `boxes(element)`: the border box of each of its lines, as `box`.
-fn boxes_of(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+pub(super) fn boxes_of(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let rects = geometry::client_boxes(ctx, node_arg(args)?.id, "border")?;
+    let rects: Vec<_> = rects.into_iter().map(|r| rect_array(r, ctx)).collect();
+    Ok(JsArray::from_iter(rects, ctx).into())
+}
+
+/// `rangeBoxes(range)`: the boxes of what is in it, as `boxes`.
+fn range_boxes(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let range = args.first().cloned().unwrap_or_default();
+    let points = super::range::points_of(&range, ctx).ok_or_else(|| type_err("not a Range"))?;
+    let rects = geometry::range_boxes(ctx, (points.1, points.2))?;
     let rects: Vec<_> = rects.into_iter().map(|r| rect_array(r, ctx)).collect();
     Ok(JsArray::from_iter(rects, ctx).into())
 }

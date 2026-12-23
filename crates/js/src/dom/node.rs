@@ -2193,10 +2193,17 @@ pub(crate) fn move_focus(ctx: &mut Context, shared: &SharedDoc, to: Option<NodeI
         fire(ctx, o, "blur");
         fire(ctx, o, "focusout");
     }
+    // E153-M3: a listener that moved the focus has the last word.
+    if shared.borrow().interaction().focus.is_some() {
+        return;
+    }
     if let Some(n) = to {
         set(Some(n));
         fire(ctx, n, "focus");
         fire(ctx, n, "focusin");
+        if shared.borrow().interaction().focus != to {
+            return;
+        }
     }
     super::navigation::request(ctx, crate::HostRequest::Focused(to));
 }

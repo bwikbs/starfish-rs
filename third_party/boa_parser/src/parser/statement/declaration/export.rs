@@ -10,7 +10,7 @@
 //! [mdn]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/export
 
 use crate::{
-    lexer::{TokenKind, token::ContainsEscapeSequence},
+    lexer::{Token, TokenKind, token::ContainsEscapeSequence},
     parser::{
         Error, OrAbrupt, ParseResult, TokenParser,
         cursor::Cursor,
@@ -109,11 +109,15 @@ where
             TokenKind::Punctuator(Punctuator::OpenBlock) => {
                 let names = NamedExports.parse(cursor, interner)?;
 
-                let next = cursor.peek(0, interner).or_abrupt()?;
+                // starfish: the file may end here.
+                let next = cursor.peek(0, interner)?.map(Token::kind);
 
                 if matches!(
-                    next.kind(),
-                    TokenKind::IdentifierName((Sym::FROM, ContainsEscapeSequence(false)))
+                    next,
+                    Some(TokenKind::IdentifierName((
+                        Sym::FROM,
+                        ContainsEscapeSequence(false)
+                    )))
                 ) {
                     let specifier =
                         FromClause::new("export declaration").parse(cursor, interner)?;
@@ -166,6 +170,13 @@ where
             TokenKind::Keyword((Keyword::Default, false)) => {
                 cursor.advance(interner);
 
+                // starfish: `async () => 1` is an expression; so is `async` with
+                // `function` on the next line.
+                let line = cursor.peek_is_line_terminator(0, interner)? == Some(true);
+                let declares = matches!(
+                    cursor.peek_no_skip_line_term(1 + usize::from(line), interner)?.map(Token::kind),
+                    Some(TokenKind::Keyword((Keyword::Function, _)))
+                );
                 let tok = cursor.peek(0, interner).or_abrupt()?;
 
                 match tok.kind() {
@@ -183,7 +194,7 @@ where
                             )
                         }
                     }
-                    TokenKind::Keyword((Keyword::Async, false)) => {
+                    TokenKind::Keyword((Keyword::Async, false)) if declares => {
                         let next_token = cursor.peek(2, interner).or_abrupt()?;
                         if next_token.kind() == &TokenKind::Punctuator(Punctuator::Mul) {
                             AstExportDeclaration::DefaultAsyncGeneratorDeclaration(

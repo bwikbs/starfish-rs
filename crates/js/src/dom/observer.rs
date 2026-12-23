@@ -303,7 +303,8 @@ fn notify(ctx: &mut Context, rec: RecordData) {
     if !already {
         // E99-M3: in this realm (a frame's observers are its own).
         let realm = ctx.realm().clone();
-        ctx.enqueue_job(Job::from(PromiseJob::with_realm(deliver, realm)));
+        let run = |ctx: &mut Context| crate::frames::run_own(ctx, deliver); // E145-M10
+        ctx.enqueue_job(Job::from(PromiseJob::with_realm(run, realm)));
     }
 }
 
@@ -437,7 +438,8 @@ fn queue_delivery(ctx: &mut Context) {
     };
     if !already {
         let realm = ctx.realm().clone();
-        ctx.enqueue_job(Job::from(PromiseJob::with_realm(deliver, realm)));
+        let run = |ctx: &mut Context| crate::frames::run_own(ctx, deliver); // E145-M10
+        ctx.enqueue_job(Job::from(PromiseJob::with_realm(run, realm)));
     }
 }
 

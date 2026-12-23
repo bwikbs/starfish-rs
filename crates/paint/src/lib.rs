@@ -133,6 +133,7 @@ fn collect_author_sheets(
     let mut stack = vec![doc.root()];
     // DFS; children are pushed reversed so we visit them in document order.
     while let Some(id) = stack.pop() {
+        let from = sheets.len();
         match doc.tag_name(id) {
             Some("style") => {
                 let mut css = String::new();
@@ -174,6 +175,11 @@ fn collect_author_sheets(
                 }
             }
             _ => {}
+        }
+        // E151-M5: with those it imports.
+        if let Some(m) = doc.get_attribute(id, "media").filter(|_| sheets.len() > from) {
+            let sheets = sheets[from..].iter_mut();
+            sheets.for_each(|s| s.media = Some(starfish_css::parse_media_query(m)));
         }
         for c in doc.children(id).into_iter().rev() {
             stack.push(c);
@@ -316,6 +322,8 @@ fn prefetch_subresources(doc: &Document, base: &Url, vp: Viewport, loader: &dyn 
             Some("link") if links_sheet(doc, n) => {
                 (attr("href"), "style-src")
             }
+            // E147-M3: not what is for browsers without modules.
+            Some("script") if doc.get_attribute(n, "nomodule").is_some() => continue,
             Some("script") if doc.get_attribute(n, "type").is_none_or(classic) => {
                 (attr("src"), "script-src")
             }
@@ -357,8 +365,7 @@ fn rel_is_stylesheet(rel: Option<&str>) -> bool {
 
 /// E107-M1: push `sheet` after the sheets it `@import`s (fetched against
 /// `url`, the sheet's own URL, recursively). A failed fetch is skipped.
-/// shortcut: an import's media / layer / supports conditions are not kept and
-/// import cycles stop only at the depth cap; honour them when E107-M5 parses them.
+/// shortcut: import cycles stop only at the depth cap.
 /// E98-M2: imports without a charset decode with `encoding` (the document's).
 /// shortcut: the spec falls back to the importing sheet's encoding; pass it
 /// down if a legacy site mixes encodings across `@import`s.
@@ -372,8 +379,8 @@ fn push_with_imports(
     depth: usize,
 ) {
     if depth < 8 {
-        for href in &sheet.imports {
-            let Some(import_url) = url.join(href.trim()).ok() else {
+        for import in &sheet.imports {
+            let Some(import_url) = url.join(import.url.trim()).ok() else {
                 continue;
             };
             if !csp.allows_url("style-src", &import_url, None) {
@@ -383,7 +390,7 @@ fn push_with_imports(
             if let Some(res) = res.filter(|r| !r.blocked_by_nosniff(false)) {
                 let ct = res.content_type.as_deref();
                 let css = starfish_net::decode_subresource(&res.bytes, ct, encoding); // E98-M2
-                let imported = starfish_css::parse_stylesheet(&css);
+                let imported = starfish_css::parse_stylesheet(&css).imported(&sheet, import);
                 let at = res.final_url.unwrap_or(import_url);
                 push_with_imports(sheets, imported, &at, loader, encoding, csp, depth + 1);
             }
@@ -929,26 +936,39 @@ fn activate_default(doc: &mut Document, node: NodeId) {
     }
 }
 
+fn takes_click(doc: &Document, n: NodeId) -> bool {
+    matches!(doc.tag_name(n), Some("label" | "input" | "button" | "select" | "textarea" | "a"))
+}
+
+/// E153-M3: the control of the `<label>` that `node` is in. The nearest interactive
+/// element takes a click: a link or a button inside a label is not its control.
+fn labeled(doc: &Document, node: NodeId) -> Option<NodeId> {
+    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
+    let label = up(node).find(|&n| takes_click(doc, n))?;
+    if doc.tag_name(label) != Some("label") {
+        return None;
+    }
+    let is_control =
+        |n: &NodeId| matches!(doc.tag_name(*n), Some("input" | "textarea" | "select" | "button"));
+    let control = match doc.get_attribute(label, "for") {
+        Some(id) => {
+            let root = up(label).find(|&n| doc.shadow_mode(n).is_some());
+            let mut tree = subtree(doc, root.unwrap_or(doc.root())).into_iter();
+            tree.find(|&n| doc.get_attribute(n, "id") == Some(id)).filter(is_control)
+        }
+        None => subtree(doc, label).into_iter().find(is_control),
+    }?;
+    doc.get_attribute(control, "disabled").is_none().then_some(control)
+}
+
 /// The enabled checkbox / radio a click on `node` acts on, after resolving the
 /// nearest interactive ancestor and a `<label>` to its control.
 fn activation_target(doc: &Document, node: NodeId) -> Option<NodeId> {
     let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
-    // The nearest interactive element takes the click: a link or a button
-    // inside a <label> does not toggle the label's control.
-    let mut target = up(node).find(|&n| {
-        let tag = doc.tag_name(n);
-        matches!(tag, Some("label" | "input" | "button" | "select" | "textarea" | "a"))
-    })?;
-    if doc.tag_name(target) == Some("label") {
-        target = match doc.get_attribute(target, "for") {
-            Some(id) => subtree(doc, doc.root())
-                .into_iter()
-                .find(|&n| doc.get_attribute(n, "id") == Some(id)),
-            None => subtree(doc, target).into_iter().find(|&n| {
-                matches!(doc.tag_name(n), Some("input" | "textarea" | "select" | "button"))
-            }),
-        }?;
-    }
+    let target = match labeled(doc, node) {
+        Some(control) => control,
+        None => up(node).find(|&n| takes_click(doc, n))?,
+    };
     choice_input(doc, target)?;
     doc.get_attribute(target, "disabled").is_none().then_some(target)
 }
@@ -978,14 +998,10 @@ fn text_value(doc: &Document, n: NodeId) -> Option<String> {
 /// The selection of text control `n` (value `value`), in chars: (start, end,
 /// the caret — the end that moves). E101-M3: it is the document's
 /// (`Document::text_selection`, which scripts see too), clamped to the
-/// value; a control without one has its caret at the end (E84-M2).
-// shortcut: such an untouched control reports `selectionStart` 0 to scripts
-// (HTML's initial value) while the host's caret shows at the end; store the
-// end on focus when a page reads the offset before any typing.
+/// value; a control without one has its caret at the start (HTML's initial value).
 pub(crate) fn sel_at(doc: &Document, n: NodeId, value: &str) -> (usize, usize, usize) {
     let Some(s) = doc.text_selection(n) else {
-        let len = value.chars().count();
-        return (len, len, len);
+        return (0, 0, 0);
     };
     let (a, b) = (utf16_to_char(value, s.start), utf16_to_char(value, s.end));
     (a, b, if s.backward == Some(true) { a } else { b })
@@ -1460,8 +1476,10 @@ impl<'a> Page<'a> {
         let xml = ext.is_some_and(|e| ["xht", "xhtml", "xml", "svg"].contains(&e.as_str()));
         let mut doc = if xml {
             starfish_html::parse_xml(html)
-        } else {
+        } else if cfg!(feature = "js") {
             starfish_html::parse(html)
+        } else {
+            starfish_html::parse_without_scripts(html) // E151-M13
         };
         doc.set_encoding(encoding); // E98-M2
         if let Some((parent, el)) = container {
@@ -1999,6 +2017,40 @@ impl<'a> Page<'a> {
         activation_target(&self.doc, node)
     }
 
+    /// E153-M3: the enabled control a click on `node` goes on to, `node` being in its label.
+    pub fn labeled(&self, node: NodeId) -> Option<NodeId> {
+        if let Some(found) = frames::peek_node(self, node, |p, n| p.labeled(n)) {
+            return found;
+        }
+        labeled(&self.doc, node)
+    }
+
+    /// E153-M3: whether the last render shows `node`; what it does not cannot have the
+    /// focus (HTML's "focus fixup").
+    pub fn shows(&self, node: NodeId) -> bool {
+        if let Some(shows) = frames::peek(self, node, |p, n| Some(p.shows(n))) {
+            return shows.unwrap_or(true);
+        }
+        let (frame, stale) = (self.frame.borrow(), self.stale.borrow());
+        let last = frame.as_ref().or(stale.as_ref().map(|s| &s.frame));
+        last.is_none_or(|f| f.styled.rendered(&self.doc, node, false))
+    }
+
+    /// E153-M3: whether Space clicks `node`: a button, a checkbox, a radio, a summary.
+    pub fn takes_space(&self, node: NodeId) -> bool {
+        if let Some(takes) = frames::peek(self, node, |p, n| Some(p.takes_space(n))) {
+            return takes.unwrap_or(false);
+        }
+        const KINDS: [&str; 7] = ["button", "submit", "reset", "checkbox", "radio", "file", "color"];
+        let kind = self.doc.get_attribute(node, "type").unwrap_or("").to_ascii_lowercase();
+        let clicks = match self.doc.tag_name(node) {
+            Some("button" | "summary") => true,
+            Some("input") => KINDS.contains(&kind.as_str()),
+            _ => false,
+        };
+        clicks && self.doc.get_attribute(node, "disabled").is_none()
+    }
+
     /// Whether `node` is an editable text control, and of which kind:
     /// `Some(false)` = single-line (`<input>` of a text-like type),
     /// `Some(true)` = multi-line (`<textarea>`), `None` = not a text control /
@@ -2092,9 +2144,7 @@ impl<'a> Page<'a> {
     // version when arrow keys lag on large live pages.
     fn put_sel(&mut self, node: NodeId, value: &str, anchor: usize, focus: usize) -> bool {
         let now = (anchor.min(focus), anchor.max(focus), focus);
-        // E108-M6: one not stored yet is 0 to scripts, though at the end here.
-        let stored = self.doc.text_selection(node).is_some();
-        (!stored || now != sel_at(&self.doc, node, value))
+        now != sel_at(&self.doc, node, value)
             && self.mutate(|doc| set_sel(doc, node, value, anchor, focus))
     }
 
@@ -2492,8 +2542,9 @@ impl<'a> Page<'a> {
     /// `location` and `history.state` (`id` = the entry's state, `None` for
     /// an entry without one) and fire `popstate` (and `hashchange` when the
     /// fragment changed). Returns (unused, document changed) (E85).
-    pub fn traverse(&mut self, url: &Url, id: Option<u32>) -> (bool, bool) {
-        self.dispatch(|s| s.traverse(url, id))
+    /// E153-M4: `new`: the user followed a link to a fragment, which made the entry.
+    pub fn traverse(&mut self, url: &Url, id: Option<u32>, new: bool) -> (bool, bool) {
+        self.dispatch(|s| s.traverse(url, id, new))
     }
 
     /// The URL a form submission triggered at `node` loads: `node` is a submit
@@ -4362,6 +4413,22 @@ mod tests {
             has_color(&pm, |r, g, b| b > 120 && r < 80 && g < 80),
             "expected blue text"
         );
+    }
+
+    /// E151-M5: a sheet applies when the `media` of its element matches.
+    #[test]
+    fn a_sheet_for_print_does_not_apply() {
+        let green = |media: &str| {
+            let html = format!(
+                "<style>p{{background:lime}}</style>\
+                 <link rel='stylesheet' media='{media}' href='data:text/css,p{{background:red}}'>\
+                 <style media='{media}'>p{{background:red}}</style><p>hi</p>"
+            );
+            let pm = render_document(&html, &data_base(), 200.0, &RouterLoader::new());
+            px(&pm, 100, 20) == (0, 255, 0, 255)
+        };
+        assert!(green("print") && green("screen and (max-width: 100px)"));
+        assert!(!green("") && !green("all") && !green("(max-width: 300px)"));
     }
 
     #[test]
@@ -7126,6 +7193,10 @@ mod tests {
         let id = |p: &Page, s| p.fragment_target(s).unwrap();
         let (before, _) = page.render(200.0, 0.0);
         // Newlines never enter an <input>; a <textarea> keeps them (not `\r`).
+        // (The caret is at the start until something moves it.)
+        for s in ["i", "t", "m"] {
+            page.move_caret(id(&page, s), CaretMove::End);
+        }
         assert!(page.insert_text(id(&page, "i"), "b\r\nc"));
         assert_eq!(value(&page, "i"), "abc");
         assert_ne!(before.data(), page.render(200.0, 0.0).0.data());
@@ -7146,6 +7217,7 @@ mod tests {
 
         let base = Url::parse("http://example.com/").unwrap();
         let mut dead = Page::load(html, &base, 200.0, &LocalLoader, MediaPrefs::default());
+        dead.move_caret(id(&dead, "i"), CaretMove::End);
         assert!(dead.insert_text(id(&dead, "i"), "bc"));
         assert_eq!(value(&dead, "i"), "abc");
     }
@@ -7156,6 +7228,8 @@ mod tests {
             "<html><body><input id='i' value='a한'><textarea id='t'>xy</textarea></body></html>",
         );
         let (i, t) = (page.fragment_target("i").unwrap(), page.fragment_target("t").unwrap());
+        assert!(!page.delete_backward(i), "the caret is at the start");
+        assert!(page.move_caret(i, CaretMove::End) && page.move_caret(t, CaretMove::End));
         assert!(page.delete_backward(i));
         assert_eq!(value(&page, "i"), "a");
         assert!(page.delete_backward(i));
@@ -7386,6 +7460,7 @@ mod tests {
     fn caret_x_after(body: &str, text: &str) -> f32 {
         let mut page = load_e82(body);
         let i = page.fragment_target("i").unwrap();
+        page.move_caret(i, CaretMove::End);
         page.insert_text(i, text);
         caret_of(&mut page, "i").0.unwrap().x
     }
@@ -7566,7 +7641,7 @@ mod tests {
     fn caret_offset_counts_chars_and_mask_glyphs() {
         let mut page = load_e82("<input id='i' value='한글a'><input id='p' type='password'>");
         let (i, p) = (page.fragment_target("i").unwrap(), page.fragment_target("p").unwrap());
-        assert!(page.move_caret(i, CaretMove::Left) && page.move_caret(i, CaretMove::Left));
+        assert!(page.move_caret(i, CaretMove::Right));
         assert!(page.insert_text(i, "b"));
         assert_eq!(value(&page, "i"), "한b글a");
         assert!(page.delete_forward(i) && page.delete_backward(i) && page.delete_backward(i));
@@ -7586,6 +7661,7 @@ mod tests {
     fn caret_offset_past_a_shortened_value_is_the_end() {
         let mut page = load_e82("<input id='i' value='abcdefg'>");
         let i = page.fragment_target("i").unwrap();
+        assert!(page.move_caret(i, CaretMove::End));
         assert!(page.move_caret(i, CaretMove::Left) && page.move_caret(i, CaretMove::Left));
         assert_eq!(page.doc.text_selection(i).map(|s| s.end), Some(5)); // E101-M3
         assert!(page.mutate(|doc| doc.set_attribute(i, "value", "ab")));
@@ -7671,7 +7747,8 @@ mod tests {
     fn caret_offset_belongs_to_one_control() {
         let mut page = load_e82("<input id='a' value='abc'><input id='b' value='xyz'>");
         let (a, b) = (page.fragment_target("a").unwrap(), page.fragment_target("b").unwrap());
-        assert!(page.move_caret(a, CaretMove::Home));
+        assert!(!page.move_caret(a, CaretMove::Home), "it is there");
+        assert!(page.move_caret(b, CaretMove::End));
         let end = caret_x_after("<input id='a' value='abc'><input id='i' value='xyz'>", "");
         assert_eq!(cx(&mut page, "b"), end);
         assert!(page.insert_text(b, "!"));
@@ -7688,7 +7765,7 @@ mod tests {
         let i = page.fragment_target("i").unwrap();
         let (idle, _) = page.render(200.0, 0.0);
         caret_of(&mut page, "i");
-        assert!(page.move_caret(i, CaretMove::Left) && page.place_caret(i, (0.0, 0.0)));
+        assert!(page.move_caret(i, CaretMove::Right) && page.place_caret(i, (0.0, 0.0)));
         assert_eq!(idle.data(), page.render(200.0, 0.0).0.data());
     }
 }
@@ -7949,10 +8026,10 @@ mod e92_tests {
         });
         let (_, focused, ran) = frame(&page, &mut last);
         assert!(ran && focused.caret.is_some());
-        assert!(page.move_caret(i, CaretMove::Left));
+        assert!(page.move_caret(i, CaretMove::Right));
         let (_, moved, ran) = frame(&page, &mut last);
         assert!(ran, "caret moved");
-        assert!(moved.caret.unwrap().x < focused.caret.unwrap().x);
+        assert!(moved.caret.unwrap().x > focused.caret.unwrap().x);
         assert!(page.insert_text(i, "X"));
         assert!(frame(&page, &mut last).2, "value changed");
         assert!(!frame(&page, &mut last).2);
@@ -8201,7 +8278,13 @@ mod e107_tests {
         let url = file_url_from_path(&dir.join("css/main.css")).unwrap();
         let sheet_with = |css: &str, imports: &[&str]| {
             let mut s = starfish_css::parse_stylesheet(css);
-            s.imports = imports.iter().map(|s| s.to_string()).collect();
+            let import = |url: &&str| starfish_css::Import {
+                url: url.to_string(),
+                gates: Vec::new(),
+                layer: None,
+                layers: 0,
+            };
+            s.imports = imports.iter().map(import).collect();
             s
         };
         let mut sheets = Vec::new();

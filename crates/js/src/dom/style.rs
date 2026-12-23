@@ -461,13 +461,17 @@ fn set_prop(decls: &mut Vec<Decl>, prop: &str, value: &str, important: bool) -> 
     if !sets_only(&parsed, prop) {
         return false;
     }
+    let mut changed = false;
     for (name, v, _) in parsed {
-        match decls.iter_mut().find(|(n, _, _)| *n == name) {
-            Some(d) => *d = (name, v, important),
-            None => decls.push((name, v, important)),
+        let new = (name, v, important);
+        match decls.iter_mut().find(|(n, _, _)| *n == new.0) {
+            Some(d) if *d == new => continue, // E153-M8: nothing is written, as in browsers
+            Some(d) => *d = new,
+            None => decls.push(new),
         }
+        changed = true;
     }
-    true
+    changed
 }
 
 fn arg_str(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<String> {

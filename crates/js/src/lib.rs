@@ -23,6 +23,7 @@ mod collect;
 mod console;
 mod dom;
 mod frames; // E99-M3
+mod importmap; // E147-M4
 mod globals;
 #[cfg(feature = "idb")]
 mod idb; // E106-M2
@@ -392,10 +393,9 @@ impl ScriptSession {
         //    (globals reads `shared` for the document.title probe; M2 stores a clone).
         // E102-M5: the host hooks gate `eval` on CSP.
         let hooks = Rc::new(dom::csp::Hooks);
-        // E145-M6: modules are not supported yet: `import()` is refused.
         let mut ctx = Context::builder()
             .host_hooks(hooks)
-            .module_loader(Rc::new(boa_engine::module::IdleModuleLoader))
+            .module_loader(Rc::new(dom::module::Loader)) // E147-M2
             .build()
             .unwrap_or_default();
         let console_sink = console::install(&mut ctx);
@@ -813,11 +813,12 @@ impl ScriptSession {
     /// (`None` → null), then fire `popstate` (with `event.state`) and, when
     /// the fragment differs from the previous URL's, `hashchange` (with
     /// `oldURL` / `newURL`) at the window.
-    pub fn traverse(&mut self, url: &Url, id: Option<u32>) -> EventOutcome {
+    /// E153-M4: `new`: it made the entry, by a link to a fragment.
+    pub fn traverse(&mut self, url: &Url, id: Option<u32>, new: bool) -> EventOutcome {
         let Some(ctx) = self.ctx.as_mut() else {
             return EventOutcome::default();
         };
-        let mut errors: Vec<ScriptError> = dom::navigation::traverse(ctx, url, id)
+        let mut errors: Vec<ScriptError> = dom::navigation::traverse(ctx, url, id, new)
             .into_iter()
             .map(|message| ScriptError { message, src: None })
             .collect();
@@ -991,11 +992,36 @@ pub(crate) fn run_jobs(
     ctx: &mut Context,
     mut report: impl FnMut(&mut Context, &boa_engine::JsError),
 ) {
+    if DRAINING.replace(true) {
+        return; // HTML "performing a microtask checkpoint"
+    }
     for _ in 0..10_000 {
         match ctx.run_jobs() {
             Ok(()) => break,
-            Err(e) => report(ctx, &e),
+            Err(e) => {
+                // E145-M10: it is an error of the window that made the job.
+                let whose = dom::message::threw().map(JsValue::from);
+                let whose = whose.and_then(|w| frames::realm_of(ctx, Some(&w)));
+                let old = whose.map(|realm| frames::enter(ctx, realm));
+                report(ctx, &e);
+                if let Some(old) = old {
+                    frames::leave(ctx, old);
+                }
+            }
         }
+    }
+    DRAINING.set(false);
+}
+
+thread_local! {
+    static DRAINING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// E145-M10: the microtasks after a callback, if no script waits for it (HTML "clean up
+/// after running script").
+pub(crate) fn after_callback(ctx: &mut Context) {
+    if ctx.stack_trace().next().is_none() {
+        run_jobs(ctx, dom::script::record_throw);
     }
 }
 
@@ -1023,20 +1049,33 @@ fn run_microtasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     // E108-M2: listeners for what was not caught make more of them.
     for _ in 0..10 {
         run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
-        let left = dom::report::rejections(ctx);
-        if left.is_empty() {
+        let mut told = false;
+        in_realms(ctx, |ctx| {
+            let left = dom::report::rejections(ctx);
+            told |= left.is_some();
+            let left = left.into_iter().flatten();
+            errors.extend(left.map(|message| ScriptError { message, src: None }));
+        });
+        if !told {
             break;
         }
-        errors.extend(left.into_iter().map(|message| ScriptError { message, src: None }));
     }
     // E106-M2: what waits for the microtasks, and the microtasks it queues.
     for _ in 0..10 {
-        let due = ctx.realm().host_defined().get::<dom::DomState>().map(|s| std::mem::take(&mut *s.after_microtasks.borrow_mut()));
-        let Some(due) = due.filter(|d| !d.is_empty()) else { break };
-        for f in due {
-            if let Err(e) = f.call(&JsValue::undefined(), &[], ctx) {
-                thrown(ctx, &e, errors);
+        let mut any = false;
+        in_realms(ctx, |ctx| {
+            let realm = ctx.realm().clone();
+            let take = |s: &dom::DomState| std::mem::take(&mut *s.after_microtasks.borrow_mut());
+            let due = realm.host_defined().get::<dom::DomState>().map(take);
+            for f in due.unwrap_or_default() {
+                any = true;
+                if let Err(e) = f.call(&JsValue::undefined(), &[], ctx) {
+                    thrown(ctx, &e, errors);
+                }
             }
+        });
+        if !any {
+            break;
         }
         run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
     }
@@ -1044,6 +1083,12 @@ fn run_microtasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
     // E99-M3: and what scripts in the page's frames threw.
     let thrown = frames::take_errors(ctx).into_iter();
     errors.extend(thrown.map(|message| ScriptError { message, src: None }));
+}
+
+/// `f` in the current realm and in those of the frames in it, each as its window.
+fn in_realms(ctx: &mut Context, mut f: impl FnMut(&mut Context)) {
+    f(ctx);
+    frames::in_frames(ctx, f);
 }
 
 /// E99-M3: run a document's collected scripts in order in the current
@@ -1057,8 +1102,46 @@ fn run_collected(
     let mut executed = 0;
     dom::write::set_loading(ctx, true); // E105-M3b
     dom::script::scan(ctx); // E143-M5
-    for src in scripts {
+    let mut scripts = scripts.into_iter().peekable();
+    let mut ended = false;
+    while let Some(src) = scripts.next() {
+        if ended {
+            dom::script::run_written(ctx, Some(src.id)); // E147-M7
+        }
+        // E147-M3: what is not a classic script. The graphs the parser would start to
+        // load one after another are loaded together.
+        use collect::What;
+        match src.what {
+            What::Classic => {}
+            What::Load | What::Preload => {
+                let (mut links, mut modules) = (Vec::new(), Vec::new());
+                let mut next = Some(src);
+                while let Some(src) = next {
+                    let list = if src.what == What::Load { &mut modules } else { &mut links };
+                    list.push(src.id);
+                    next = scripts.next_if(|s| matches!(s.what, What::Load | What::Preload));
+                }
+                dom::module::start(ctx, &links, &modules, true);
+                continue;
+            }
+            What::ImportMap => {
+                dom::module::import_map(ctx, src.id);
+                continue;
+            }
+            What::Module => {
+                dom::module::run(ctx, src.id);
+                executed += 1;
+                run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
+                continue;
+            }
+            What::End => {
+                ended = true;
+                dom::write::become_ready(ctx, "interactive");
+                continue;
+            }
+        }
         dom::script::came_from(ctx, src.id, src.from); // E145-M4
+        dom::script::based_at(ctx, src.id, src.base);
         // E95-M6: `document.currentScript` is the element while it runs.
         let ran = src.code.as_ref().map(|code| dom::script::eval_as(ctx, Some(src.id), code));
         match ran {
@@ -1080,6 +1163,7 @@ fn run_collected(
             dom::script::run_pending(ctx);
         }
     }
+    dom::script::run_written(ctx, None); // E147-M7
     dom::write::set_loading(ctx, false);
     executed
 }
@@ -1217,11 +1301,13 @@ fn load_events(
 /// callbacks may have run.
 fn deliver_observers(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> bool {
     frames::resize_all(ctx); // E108-M4
-    let mut ran = dom::view::update(ctx, false);
-    frames::in_frames(ctx, |ctx| ran |= dom::view::update(ctx, false));
-    if ran {
-        run_microtasks(ctx, errors);
-    }
+    let mut ran = false;
+    in_realms(ctx, |ctx| {
+        if dom::view::update(ctx, false) {
+            ran = true;
+            run_microtasks(ctx, errors);
+        }
+    });
     ran
 }
 
@@ -1235,7 +1321,8 @@ fn run_step(ctx: &mut Context, step: &dom::timer::TimerStep, errors: &mut Vec<Sc
         return;
     }
     let old = frame.then(|| frames::enter(ctx, step.realm.clone()));
-    if let Err(e) = step.callback.call(&JsValue::undefined(), &step.args, ctx) {
+    let call = |ctx: &mut Context| step.callback.call(&JsValue::undefined(), &step.args, ctx);
+    if let Err(e) = frames::run_as(step.by.as_ref(), ctx, call) {
         thrown(ctx, &e, errors);
     }
     run_microtasks(ctx, errors);
@@ -1267,9 +1354,10 @@ fn animation_frame(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
         if TEST_RENDERED.get() {
             dom::animation::note_wait(ctx, |doc| waiting_root(doc).is_some());
         }
-        dom::animation::frame(ctx);
-        frames::in_frames(ctx, dom::animation::frame);
-        run_microtasks(ctx, errors);
+        in_realms(ctx, |ctx| {
+            dom::animation::frame(ctx);
+            run_microtasks(ctx, errors);
+        });
     }
 }
 
@@ -1679,14 +1767,14 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
     }
 
     #[test]
-    fn module_and_data_types_skipped() {
+    fn data_types_skipped() {
         let (_doc, out) = run("<script type='module'>console.log('m')</script>\
              <script type='application/json'>{}</script>\
              <script type='text/coffeescript'>console.log('c')</script>\
              <script type='text/javascript'>console.log('classic')</script>");
-        assert_eq!(out.executed, 1, "only the classic script runs");
-        assert_eq!(out.console.len(), 1);
-        assert_eq!(out.console[0].text, "classic");
+        assert_eq!(out.executed, 2, "the classic script and the module run");
+        let lines: Vec<&str> = out.console.iter().map(|m| m.text.as_str()).collect();
+        assert_eq!(lines, ["classic", "m"]); // E147-M3: a module runs after the parser
     }
 
     #[test]
@@ -6814,6 +6902,26 @@ mod e96_tests {
                 "error 0"
             ]
         );
+    }
+
+    /// E151-M13: where scripts run a `<noscript>` holds text, in the head too, and
+    /// `innerHTML` gives the text of a `<script>` as it is written.
+    #[test]
+    fn noscript_and_script_hold_text() {
+        let got = lines(
+            "<!DOCTYPE html><head><noscript><style>p{color:red}</style></noscript>\
+             <title>t</title></head>\
+             <body><noscript><img src=x><b>y</b></noscript>\
+             <script type=text/template id=t><b>a & b</b></script><script>\
+             const [a, b] = document.querySelectorAll('noscript');\
+             console.log(a.parentNode.localName, a.innerHTML, b.children.length,\
+               document.images.length);\
+             console.log(document.querySelector('title').parentNode.localName, t.innerHTML,\
+               b.outerHTML)</script>",
+        );
+        let noscript = "<noscript><img src=x><b>y</b></noscript>";
+        assert_eq!(got[0], "head <style>p{color:red}</style> 0 0");
+        assert_eq!(got[1], format!("head <b>a & b</b> {noscript}"));
     }
 
     /// E96-M2: `getClientRects()` (empty without a box), window scroll offsets,

@@ -16,6 +16,8 @@ Whatever a page does to its realm:
 - Each redirect is a request of its own for CORS, credentials, the referrer, the
   policy of the page and mixed content.
 - Its origin is the one it got when it was made: opaque when it is sandboxed.
+- What it runs later is its own: a message has the origin and the window of who sent it,
+  and an error or a rejection is told in the window it happened in.
 - Its window is read by its own origin only, for as long as anyone has it: also when
   its frame was removed, moved or shows another document.
 
@@ -96,6 +98,13 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
   so `cross`, which says what a script gets of a window, compares the origins the two
   realms were made with and does not look for the window in the page.
 
+- **M10**: what runs later runs as the window that made it. The hooks of the engine for
+  jobs (`make_job_callback`, `call_job_callback`), the timers and the listeners keep that
+  window; it is the one for messages, navigation and base URLs, and what a job throws is
+  told to it. An entered window counts only for realms of its own origin
+  (`frames::entered`). The microtasks run after each callback and before a window is
+  left, also those that handlers of errors make. A frame that was removed is freed.
+
 ## Milestones
 
 | # | What | Files | Check | Status |
@@ -108,6 +117,7 @@ with the setters of `URL`, which are missing, and that wrong value was sent.
 | **E145-M6** | `import()` is refused. | `js/src/lib.rs`, `js/src/worker/scope.rs` | `import_is_refused` | ✅ |
 | **E145-M7** | Files, secure pages, loads ahead with CORS, refused images, forms in frames. | `net/src/{fetch,loader,router,sse}.rs`, `layout/src/responsive.rs`, `paint/src/lib.rs`, `js/src/frames.rs`, `js/src/dom/report.rs` | `e145_netsec` | ✅ |
 | **E145-M9** | Windows that left the page. | `js/src/frames.rs`, `js/src/dom/csp.rs` | `e145_netsec` | ✅ |
+| **E145-M10** | Jobs, timers and listeners run as their window; removed frames are freed. | `js/src/{lib,frames}.rs`, `js/src/dom/{message,csp,report,view,timer,event}.rs`, `third_party/boa_engine` | `e145_netsec`, `e99_frames`, `boa_patches` | ✅ |
 | **E145-M8** | Integration. | | | |
 
 Tests: `crates/paint/tests/e145_netsec.rs` (pages that change the built-ins, over

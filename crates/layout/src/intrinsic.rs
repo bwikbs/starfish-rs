@@ -61,6 +61,12 @@ pub(crate) fn content_widths(
     cache: &LayoutCache,
 ) -> ContentWidths {
     let mut probe_box: Option<LayoutBox> = None;
+    // E151-M1: (its own edges are not taken from the room of its content).
+    let edges = {
+        let s = style_of(styled, b);
+        let sides = [&s.margin_left, &s.margin_right, &s.padding_left, &s.padding_right];
+        sides.iter().map(|l| resolve_or_zero(l, 0.0).max(0.0)).sum::<f32>()
+    };
     let mut probe = |width: f32, kind: MeasureKind, at_min: bool| {
         let mut key = MeasureKey::of(b, kind, 0.0);
         if let Some(k) = &mut key {
@@ -78,16 +84,17 @@ pub(crate) fn content_widths(
                 ..Dimensions::default()
             };
             let mut floats = FloatContext::default();
-            let before = cache.at_min.replace(at_min);
+            let before = (cache.at_min.replace(at_min), cache.at_max.replace(!at_min));
             layout_block_sized(
                 target, cb, None, None, def_h, styled, doc, m, images, &mut floats, cache,
             );
-            cache.at_min.set(before);
+            cache.at_min.set(before.0);
+            cache.at_max.set(before.1);
             content_extent(target, styled, at_min)
         };
         cache.measure(key, compute)
     };
-    let max = probe(MAX_PROBE, MeasureKind::MaxContent, false);
+    let max = probe(MAX_PROBE + edges, MeasureKind::MaxContent, false);
     let min = probe(0.0, MeasureKind::MinContent, true);
     ContentWidths {
         min: min.min(max),
@@ -151,6 +158,13 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
         let w = match row_flex && ratio(c) {
             true => Some(c.dimensions.margin_box().width),
             false => contribution(c, styled, at_min),
+        };
+        // E151-M7: the first line starts with the `text-indent` (a percentage is 0).
+        let w = match w {
+            Some(w) if n == 0 && c.kind == BoxKind::LineBox => {
+                Some((w + s.text_indent.resolve(0.0)).max(0.0))
+            }
+            w => w,
         };
         let w = match w {
             Some(w) if block => Some(beside_floats(c, w, styled, &mut beside)),
@@ -320,23 +334,33 @@ fn contribution(c: &LayoutBox, styled: &StyledTree, at_min: bool) -> Option<f32>
         || matches!(s.display, Display::Table | Display::InlineTable)
         || c.replaced_block
         || !matches!(c.kind, BoxKind::BlockContainer | BoxKind::AnonymousBlock);
+    // (Of what is part a percentage the rest counts for `min-width` only, CSS Sizing 3
+    // §5.2.1.)
+    let least = match s.min_width {
+        Length::Percent(_) => Length::Auto,
+        _ => s.min_width.clone(),
+    };
+    let most = match s.max_width {
+        Length::Px(_) => s.max_width.clone(),
+        _ => Length::Auto,
+    };
+    let pb = d.padding.left + d.padding.right + d.border.left + d.border.right;
     let inner = if let (Length::Px(w), BoxKind::BlockContainer, false) = (&s.width, c.kind, matches!(s.display, Display::Table | Display::InlineTable)) {
         // E108-M7: not what a flex container without room shrank it to.
-        let edges = d.padding.left + d.padding.right + d.border.left + d.border.right;
-        let limit = |l: &Length| if let Length::Percent(_) = l { Length::Auto } else { l.clone() };
-        let w = content_from_specified(*w, s.box_sizing, edges);
-        clamp_size(w, &limit(&s.min_width), &limit(&s.max_width), 0.0, s.box_sizing, edges)
+        let w = content_from_specified(*w, s.box_sizing, pb);
+        clamp_size(w, &least, &most, 0.0, s.box_sizing, pb)
     } else if fixed {
         d.content.width
     } else if crate::block::box_ratio(&s).is_some() && s.width == Length::Auto {
         // E119-M2: within the min / max-height transferred through the ratio.
         let mut t = std::borrow::Cow::Borrowed(&*s);
         crate::block::transfer_min_max(&mut t, 0.0, c.cb_height);
-        let edges = d.padding.left + d.padding.right + d.border.left + d.border.right;
         let w = content_extent(c, styled, at_min);
-        clamp_size(w, &t.min_width, &t.max_width, 0.0, s.box_sizing, edges)
+        clamp_size(w, &t.min_width, &t.max_width, 0.0, s.box_sizing, pb)
     } else {
-        content_extent(c, styled, at_min)
+        // E151-M17: its content, but no less and no more than it says.
+        let w = content_extent(c, styled, at_min);
+        clamp_size(w, &least, &most, 0.0, s.box_sizing, pb)
     };
     Some(inner + edges)
 }

@@ -19,9 +19,11 @@ impl Default for RuntimeLimits {
     fn default() -> Self {
         Self {
             loop_iteration: u64::MAX,
-            recursion: 512,
+            // starfish: about as deep as browsers go (RxJS and Angular need over 512); the
+            // native stack is looked at besides, see `check_stack`.
+            recursion: 10_000,
             backtrace_limit: 50,
-            stack_size: 1024 * 10,
+            stack_size: 1 << 19,
         }
     }
 }
