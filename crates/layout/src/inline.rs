@@ -611,6 +611,11 @@ fn is_start_edge(atomic: &LayoutBox) -> bool {
 /// E108-M7: how far over the end of a line counts as rounding.
 const FITS: f32 = 1.0 / 64.0;
 
+/// E151-M1: the same in a box `room` wide, where rounding grows with the numbers.
+pub(crate) fn slack(room: f32) -> f32 {
+    FITS.max(room.abs() * 1e-6)
+}
+
 /// E108-M7: after which of `items` a line may break (CSS Text §5): at a space,
 /// around an atomic inline and between CJK characters, whatever inline boxes
 /// start or end there; their edges stay with what is in them.
@@ -2780,7 +2785,6 @@ pub(crate) fn layout_inline(
                 // breaks eagerly to fill the remaining space. (E118-M2: so does
                 // `anywhere` only for min-content, css-text-3 §5.5.)
                 let eager = word_break == WordBreak::BreakAll;
-                let full_line = line_avail;
                 let word_w = m.measure(word, &q);
                 // E118-M4: preserved spaces a line starts with take room.
                 let lead = cur.is_empty() && !wrapped && space_w > 0.0 && style.white_space == WhiteSpace::PreWrap;
@@ -2797,7 +2801,7 @@ pub(crate) fn layout_inline(
                     word_w > remaining
                 } else {
                     // break-word: only when the word alone exceeds a full line.
-                    word_w > full_line + FITS
+                    word_w > line_avail + FITS
                 };
                 if need_split {
                     let chars: Vec<char> = word.chars().collect();
@@ -2854,7 +2858,7 @@ pub(crate) fn layout_inline(
                         } else {
                             cursor_x - line_start + if first_piece { space_w } else { 0.0 }
                         };
-                        let budget = (full_line + FITS - leading).max(0.0);
+                        let budget = (line_avail + FITS - leading).max(0.0);
                         // Largest char prefix that fits `budget`; at least 1 char.
                         let mut take = 0usize;
                         let mut piece = String::new();

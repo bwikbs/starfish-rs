@@ -61,6 +61,12 @@ pub(crate) fn content_widths(
     cache: &LayoutCache,
 ) -> ContentWidths {
     let mut probe_box: Option<LayoutBox> = None;
+    // E151-M1: (its own edges are not taken from the room of its content).
+    let edges = {
+        let s = style_of(styled, b);
+        let sides = [&s.margin_left, &s.margin_right, &s.padding_left, &s.padding_right];
+        sides.iter().map(|l| resolve_or_zero(l, 0.0).max(0.0)).sum::<f32>()
+    };
     let mut probe = |width: f32, kind: MeasureKind, at_min: bool| {
         let mut key = MeasureKey::of(b, kind, 0.0);
         if let Some(k) = &mut key {
@@ -87,7 +93,7 @@ pub(crate) fn content_widths(
         };
         cache.measure(key, compute)
     };
-    let max = probe(MAX_PROBE, MeasureKind::MaxContent, false);
+    let max = probe(MAX_PROBE + edges, MeasureKind::MaxContent, false);
     let min = probe(0.0, MeasureKind::MinContent, true);
     ContentWidths {
         min: min.min(max),

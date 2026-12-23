@@ -26,7 +26,9 @@ use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
 use crate::grid::content_offsets;
-use crate::inline::{drop_percent, first_baseline, replaced_ratio, replaced_size, translate_box};
+use crate::inline::{
+    drop_percent, first_baseline, replaced_ratio, replaced_size, slack, translate_box,
+};
 use crate::intrinsic::{content_widths, ContentWidths};
 use crate::measure::{ImageSource, TextMeasurer};
 
@@ -651,7 +653,7 @@ fn collect_lines(
     let (mut start, mut used) = (0, 0.0);
     for (i, it) in items.iter().enumerate() {
         let size = outer(it);
-        if i > start && used + size > room + EPSILON {
+        if i > start && used + size > room + slack(room) {
             lines.push(line(start..i));
             (start, used) = (i, 0.0);
         }

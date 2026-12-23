@@ -26,7 +26,7 @@ use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::flex::item_content_widths;
 use crate::float::FloatContext;
-use crate::inline::translate_box;
+use crate::inline::{slack, translate_box};
 use crate::intrinsic::ContentWidths;
 use crate::measure::{ImageSource, TextMeasurer};
 use crate::tracks::{size_tracks, Need, Room};
@@ -301,7 +301,8 @@ impl Axis {
             let sum = |l: &[TrackSize]| l.iter().map(|t| fixed_size(*t, room) + gap).sum::<f32>();
             let (others, each) = (sum(list), sum(&r.tracks));
             (at, len) = (r.at, r.tracks.len());
-            count = if each > 0.0 { ((room - others + gap) / each).floor() as usize } else { 1 };
+            let left = room - others + gap + slack(room); // E151-M1
+            count = if each > 0.0 { (left / each).floor() as usize } else { 1 };
             count = count.clamp(1, (MAX_TRACKS as usize / len).max(1));
             let repeated = r.tracks.iter().copied().cycle().take(len * count);
             tracks.splice(at..at, repeated);

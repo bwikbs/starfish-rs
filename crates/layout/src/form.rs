@@ -319,6 +319,7 @@ pub fn textarea_lines(
     width: f32,
     measure: &dyn Fn(&str) -> f32,
 ) -> Vec<std::ops::Range<usize>> {
+    use crate::inline::slack; // E151-M1
     let idx: Vec<(usize, char)> = value.char_indices().collect();
     let byte = |k: usize| idx.get(k).map_or(value.len(), |&(b, _)| b);
     let mut lines = Vec::new();
@@ -337,7 +338,9 @@ pub fn textarea_lines(
             }
             // `i > start`: every line takes at least one char, so this terminates.
             Some(c)
-                if c != ' ' && i > start && measure(&value[byte(start)..byte(i + 1)]) > width =>
+                if c != ' '
+                    && i > start
+                    && measure(&value[byte(start)..byte(i + 1)]) > width + slack(width) =>
             {
                 let brk = (start..i).rev().find(|&k| idx[k].1 == ' ');
                 let end = brk.map_or(i, |k| k + 1);
@@ -1006,6 +1009,8 @@ mod tests {
         assert_eq!(l("a\nb", 100.0), vec![0..1, 2..3]);
         assert_eq!(l("a\n", 100.0), vec![0..1, 2..2]);
         assert_eq!(l("a\r\nb", 100.0), vec![0..1, 3..4]);
+        // E151-M1: not by rounding.
+        assert_eq!(l("abcdef", 59.99), vec![0..6]);
         // Soft wrap at the last space that fits; the space stays on the upper line.
         assert_eq!(l("ab cd ef", 60.0), vec![0..6, 6..8]);
         assert_eq!(l("ab cd", 40.0), vec![0..3, 3..5]);

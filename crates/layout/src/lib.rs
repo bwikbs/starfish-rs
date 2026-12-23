@@ -8117,6 +8117,86 @@ mod tests {
         }
     }
 
+    /// E151-M1: thirds and columns of the whole width fit in it whatever it rounds to.
+    #[test]
+    fn parts_of_a_whole_fit_in_it() {
+        let items = "<i></i><i></i><i></i>";
+        let tops = |html: &str, css: &str| {
+            let css = format!("body{{margin:0}} i{{display:block;height:9px}} {css}");
+            let (doc, t) = build(html, &css);
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            let mut rows = std::collections::HashSet::new();
+            root.walk(&mut |b| {
+                if b.style(&t).is_some_and(|s| s.height == starfish_style::Length::Px(9.0)) {
+                    rows.insert(b.dimensions.content.y.to_bits());
+                }
+            });
+            rows.len()
+        };
+        let widths = (0..150).map(|i| 100.0 + i as f32 * 1.37);
+        let html: String =
+            widths.map(|w| format!("<div style='width:{w}px'>{items}</div>")).collect();
+        for (gap, each) in [
+            (10, "calc((100% - 20px) / 3)"),
+            (10, "minmax(calc((100% - 20px) / 3), 1fr)"),
+            (0, "calc(100% / 3)"),
+        ] {
+            let columns = format!("grid-template-columns:repeat(auto-fill,{each})");
+            let css = format!("div{{display:grid;gap:{gap}px;{columns}}}");
+            assert_eq!(tops(&html, &css), 150, "{each}");
+        }
+        for i in 0..150 {
+            let w = 9.0 + i as f32 * 0.137;
+            assert_eq!(crate::multicol::resolve_columns(3.0 * w, 0.0, None, Some(w)).0, 3);
+        }
+        let wide = format!("<div style='width:300001.37px'>{items}{items}<i></i></div>");
+        for css in ["i{float:left}", "div{display:flex;flex-wrap:wrap}"] {
+            assert_eq!(tops(&wide, &format!("i{{width:calc(100% / 7)}} {css}")), 1, "{css}");
+        }
+    }
+
+    /// E151-M1: the pieces of a long word have the room of the lines they are on.
+    #[test]
+    fn a_long_word_fills_each_line() {
+        let pieces = |css: &str, before: &str| {
+            let html = format!("<div>{before}<b>aaaaaaaaaaaaaaaaaaaa</b></div>");
+            let css = format!(
+                "body{{margin:0}} u{{float:left;width:30px;height:10px}}\
+                 div{{width:50px;font-size:10px;line-height:20px;{css}}}"
+            );
+            let (doc, t) = build(&html, &css);
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            let mut out = Vec::new();
+            root.walk(&mut |b| {
+                if b.kind == BoxKind::TextRun {
+                    out.push(b.text().unwrap().len());
+                }
+            });
+            out
+        };
+        for wrap in ["overflow-wrap:break-word;", "word-break:break-all;"] {
+            assert_eq!(pieces(&format!("{wrap}text-indent:30px"), ""), [4, 10, 6], "{wrap}");
+            assert_eq!(pieces(&format!("{wrap}text-indent:-30px"), ""), [16, 4], "{wrap}");
+            assert_eq!(pieces(wrap, "<u></u>"), [4, 10, 6], "{wrap}");
+        }
+    }
+
+    /// The width a float `#a` is shrunk to (a character is 5px).
+    fn shrunk(html: &str, css: &str) -> f32 {
+        let css = format!("div{{width:300000px;font-size:10px}} #a{{float:left}} {css}");
+        let (doc, t) = build(&format!("<div>{html}</div>"), &css);
+        let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+        box_for(&root, find_id(&doc, "a")).unwrap().dimensions.content.width
+    }
+
+    /// E151-M1: margins and paddings past the width of the probe.
+    #[test]
+    fn a_shrunk_box_far_off_holds_its_line() {
+        for css in ["", "a{margin-left:100000px}", "a{padding-left:150000px}"] {
+            assert_eq!(shrunk("<a id=a>ab cd</a>", css), 25.0, "{css}");
+        }
+    }
+
     /// E142-M3: the search for the height of the columns ends also where a step is
     /// less than such a number can show, and columns in columns in columns are not
     /// laid out many times for each level.

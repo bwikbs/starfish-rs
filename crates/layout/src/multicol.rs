@@ -21,7 +21,7 @@ use crate::boxtree::{is_out_of_flow, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::LayoutCache;
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
-use crate::inline::translate_box;
+use crate::inline::{slack, translate_box};
 use crate::margins::independent;
 use crate::measure::{ImageSource, TextMeasurer};
 
@@ -45,7 +45,7 @@ pub(crate) fn resolve_columns(
         if wg <= 0.0 {
             1
         } else {
-            (((u + gap) / wg).floor() as i32).max(1) as u32
+            (((u + gap + slack(u)) / wg).floor() as i32).max(1) as u32
         }
     };
     let used = match (count, width) {

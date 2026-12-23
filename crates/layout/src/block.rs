@@ -13,7 +13,7 @@ use crate::boxtree::{is_normal_flow, rides_line, style_of, BoxKind, BoxStyleRef,
 use crate::cache::{same_bits, LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::{ClearSides, FloatContext, FloatSide};
-use crate::inline::{align_fraction, layout_inline, translate_box};
+use crate::inline::{align_fraction, layout_inline, slack, translate_box};
 use crate::intrinsic::content_widths;
 use crate::margins::{independent, leading, Collapse, Strut};
 use crate::measure::{ImageSource, TextMeasurer};
@@ -1499,7 +1499,7 @@ pub(crate) fn place_float(
             FloatSide::Right => right_inset.max(floats.left_offset(y, fh, cb_right - fw)),
         };
         // Parts of a whole (3 × 33.3333%) may add up to a bit more.
-        let fits = fw <= avail + 0.01 || meets <= 0.01;
+        let fits = fw <= avail + slack(cb_right) || meets <= slack(cb_right);
         // Drop below the nearest float bottom and retry; with no lower band,
         // place at current y overflowing.
         if let Some(next) = floats.next_bottom(y).filter(|_| !fits) {
