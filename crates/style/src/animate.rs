@@ -513,11 +513,7 @@ fn set(
                     true => properties::substitute_vars(own, &style.custom_props, &mut Vec::new()),
                     false => Some(own.clone()),
                 };
-                let map = Rc::make_mut(&mut style.custom_props);
-                match v {
-                    Some(v) => drop(map.insert(decl.name.clone(), v)),
-                    None => drop(map.remove(&decl.name)),
-                }
+                Rc::make_mut(&mut style.custom_props).animate(&decl.name, v.as_deref());
                 continue;
             }
             None => {

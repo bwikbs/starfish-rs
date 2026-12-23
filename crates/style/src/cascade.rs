@@ -604,18 +604,19 @@ fn compute_matches(
 /// takes the parent's value instead — custom properties are inherited, so
 /// `unset` = `inherit`; `initial` (or no parent value) leaves it undefined.
 fn set_custom(
-    map: &mut HashMap<String, Vec<starfish_css::Component>>,
+    map: &mut crate::custom::CustomProps,
     decl: &Declaration,
     parent: &ComputedStyle,
 ) {
     let value = match css_wide_keyword(decl) {
         None => Some(&decl.value.components),
         Some("initial") => None,
-        Some(_) => parent.custom_props.get(&decl.name),
+        Some("inherit") => parent.custom_props.get(&decl.name),
+        Some(_) => parent.custom_props.get(&decl.name).filter(|_| map.inherits(&decl.name)),
     };
     match value {
-        Some(v) => map.insert(decl.name.clone(), v.clone()),
-        None => map.remove(&decl.name),
+        Some(v) => map.set(&decl.name, v),
+        None => map.reset(&decl.name),
     };
 }
 
@@ -1157,7 +1158,7 @@ fn apply_rules(
     // order, before any `var()` is consumed. Only rebuild the Rc map if at least
     // one custom prop is declared on this element; otherwise the inherited Rc is
     // shared unchanged (the common, byte-identical case).
-    let mut custom_map: Option<HashMap<String, Vec<starfish_css::Component>>> = None;
+    let mut custom_map: Option<crate::custom::CustomProps> = None;
     for m in matched
         .iter()
         .filter(|m| m.declaration.name.starts_with("--"))
@@ -1166,7 +1167,9 @@ fn apply_rules(
         set_custom(map, m.declaration, parent);
     }
     if let Some(map) = custom_map {
-        style.custom_props = Rc::new(map);
+        let names = matched.iter().map(|m| m.declaration.name.as_str());
+        let names = names.filter(|n| n.starts_with("--"));
+        style.custom_props = map.declared(&style.custom_props, names);
     }
     let custom = style.custom_props.clone();
 
@@ -1429,7 +1432,7 @@ pub(crate) fn cascade_pseudo(
 
     // Custom properties declared on the pseudo (E13-M2), resolved before any
     // `var()`. The pseudo inherits the element's custom props via `inherit_from`.
-    let mut custom_map: Option<HashMap<String, Vec<starfish_css::Component>>> = None;
+    let mut custom_map: Option<crate::custom::CustomProps> = None;
     for m in matched
         .iter()
         .filter(|m| m.declaration.name.starts_with("--"))
@@ -1438,7 +1441,9 @@ pub(crate) fn cascade_pseudo(
         set_custom(map, m.declaration, element_style);
     }
     if let Some(map) = custom_map {
-        style.custom_props = Rc::new(map);
+        let names = matched.iter().map(|m| m.declaration.name.as_str());
+        let names = names.filter(|n| n.starts_with("--"));
+        style.custom_props = map.declared(&style.custom_props, names);
     }
     let custom = style.custom_props.clone();
 

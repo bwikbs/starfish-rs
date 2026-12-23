@@ -141,7 +141,7 @@ mod tests {
         assert_eq!(p.name, "--gap");
         assert_eq!(p.syntax, "<length>");
         assert!(!p.inherits);
-        assert!(!p.initial.is_empty());
+        assert!(p.initial.is_some());
         let s2 = parse_stylesheet("@property --x { syntax: \"<color>\" }");
         assert!(s2.property_rules.is_empty());
     }

@@ -819,7 +819,7 @@ impl<'a> Parser<'a> {
         }
         let mut syntax = None;
         let mut inherits = None;
-        let mut initial = Vec::new();
+        let mut initial = None; // E151-M6
         for d in &decls {
             match d.name.as_str() {
                 "syntax" => {
@@ -833,7 +833,7 @@ impl<'a> Parser<'a> {
                     )
                 }
                 "inherits" => inherits = Some(d.value.raw.trim().eq_ignore_ascii_case("true")),
-                "initial-value" => initial.clone_from(&d.value.components),
+                "initial-value" => initial = Some(d.value.components.clone()),
                 _ => {}
             }
         }
@@ -841,7 +841,8 @@ impl<'a> Parser<'a> {
         let inherits = inherits?;
         // E30-M3: the initial value must parse against the (subset) syntax,
         // unless syntax is the universal `*` (which needs no initial).
-        if syntax != "*" && !initial_matches_syntax(&syntax, &initial) {
+        let value = initial.as_deref().unwrap_or_default();
+        if syntax != "*" && !initial_matches_syntax(&syntax, value) {
             return None;
         }
         Some(PropertyRule {
@@ -2103,7 +2104,9 @@ impl<'a> Parser<'a> {
         }
         // empty value → bad declaration. E127-M1: a custom property's is a
         // value (`--a: ;`).
-        if value.raw.is_empty() && value.components.is_empty() && !name.starts_with("--") {
+        // (E151-M6: so can the `initial-value` of one be.)
+        let custom = name.starts_with("--") || name == "initial-value";
+        if value.raw.is_empty() && value.components.is_empty() && !custom {
             return None;
         }
         // E121-M3: a `!` that is not `!important` makes it invalid (one in a

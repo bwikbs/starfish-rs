@@ -10,6 +10,7 @@ mod cascade;
 mod computed;
 mod container;
 mod counters;
+mod custom; // E151-M6
 mod gradient; // E108-M9
 mod grammar; // E113-M1
 mod grid;
@@ -1202,14 +1203,14 @@ fn root_parent_style(author_sheets: &[Stylesheet]) -> ComputedStyle {
     // E30-M2: seed the root's custom properties with every @property's
     // initial-value, so an unresolved `var(--registered)` falls back to it
     // (inherited down the tree). A real `--x` declaration overrides it.
-    let mut registered: HashMap<String, Vec<starfish_css::Component>> = HashMap::new();
+    let mut registered = HashMap::new();
     for s in author_sheets {
         for pr in &s.property_rules {
-            registered.insert(pr.name.clone(), pr.initial.clone());
+            registered.insert(pr.name.clone(), (pr.inherits, pr.initial.clone()));
         }
     }
     if !registered.is_empty() {
-        parent_initial.custom_props = std::rc::Rc::new(registered);
+        parent_initial.custom_props = std::rc::Rc::new(custom::CustomProps::initial(registered));
     }
     parent_initial
 }
@@ -2670,6 +2671,18 @@ mod tests {
         // var(--c) with no declared --c falls back to the @property initial.
         let css = "@property --c { syntax: \"<color>\"; inherits: false; initial-value: red } \
                    p { color: var(--c) }";
+        let (d, t) = style("<p>x</p>", css);
+        assert_eq!(t.computed(find(&d, "p")).color, red());
+        // E151-M6: without an initial value the fallback of `var()` counts, and
+        // `inherits: false` starts anew in a child.
+        let css = "@property --a { syntax: \"*\"; inherits: false }\
+                   div { --a: blue; --b: red } p, div { color: var(--a, var(--b, lime)) }";
+        let (d, t) = style("<div><p>x</p></div>", css);
+        assert_eq!(t.computed(find(&d, "p")).color, red());
+        assert_eq!(t.computed(find(&d, "div")).color, Rgba { r: 0, g: 0, b: 255, a: 255 });
+        // (An empty one is a value.)
+        let css = "@property --e { syntax: \"*\"; inherits: false; initial-value: ; }\
+                   p { --f: var(--e) red; color: var(--f, blue) }";
         let (d, t) = style("<p>x</p>", css);
         assert_eq!(t.computed(find(&d, "p")).color, red());
         // A real --c declaration overrides the initial.

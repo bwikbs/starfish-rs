@@ -337,8 +337,9 @@ pub struct PropertyRule {
     /// The `syntax` descriptor, unquoted (e.g. `<length>`, `<color>`, `*`).
     pub syntax: String,
     pub inherits: bool,
-    /// The `initial-value` parsed into components (empty for `syntax: "*"`).
-    pub initial: Vec<Component>,
+    /// The `initial-value` parsed into components. E151-M6: `None`: there is none, as
+    /// `syntax: "*"` allows (an empty one is a value).
+    pub initial: Option<Vec<Component>>,
 }
 
 // E42-M3: a captured `@counter-style <name> { … }` rule. Only the descriptors
