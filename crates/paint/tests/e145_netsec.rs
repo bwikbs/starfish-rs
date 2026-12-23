@@ -111,11 +111,47 @@ const VALUES: &str = "Promise.resolve().then(() => { throw 'secret1'; });\
     Promise.reject('secret4'); new Promise((_, no) => setTimeout(() => no('secret5')));\
     Promise.resolve().then(() => { throw 'secret6'; }).then(() => 1);";
 
+/// What the documents of both origins share (`/kept`). `read(window)`: is it open? If
+/// not, that is an error of this origin, and its safe members are closed as well.
+const KEPT: &str = "\
+    var secret = 'S', kept = {}, waits = [], seen = [];\
+    const own = (o) => o.constructor.constructor('return origin')() === origin;\
+    const read = (...all) => all.map((w) => {\
+      for (const k of ['secret', 'document', 'eval', 'Object', 'localStorage'])\
+        try { w[k]; return 'open'; }\
+        catch (e) { if (e.name !== 'SecurityError' || !own(e)) return e.name; }\
+      for (const k of ['parent', 'top', 'self', 'opener']) {\
+        const v = w[k]; if (!v) continue;\
+        try { if (v.origin !== origin) return k; } catch (e) { if (!own(e)) return k; } }\
+      return own(w.postMessage) ? 'closed' : 'postMessage'; }).join();\
+    onmessage = async ({ data, source }) => {\
+      if (data.code) source.postMessage({ id: data.id, r: await (0, eval)(data.code) }, '*');\
+      else if (data.id >= 0) waits[data.id](data.r); else seen.push(source); };\
+    const ask = (w, code) => new Promise((r) => setTimeout(() => {\
+      w.postMessage({ id: waits.push(r) - 1, code }, '*'); }));\
+    const loaded = (f) => new Promise((r) => { f.onload = r; });\
+    const frame = async (src, d = document) => { const f = d.createElement('iframe');\
+      f.src = src; const p = loaded(f), at = d.createElement('div');\
+      d.body.append(at); at.append(f); await p; return f; };";
+
+/// How the document of the frame `f` leaves its place.
+const LEAVE: &str = "\
+    const LEAVE = { stays: () => 1, removed: (f) => f.remove(),\
+      gone: (f) => { f.parentNode.textContent = ''; },\
+      own: (f) => { f.src = '/kept?1'; return loaded(f); },\
+      other: (f) => { f.src = 'X/kept?1'; return loaded(f); },\
+      srcdoc: (f) => { f.srcdoc = 'x'; return loaded(f); },\
+      again: (f) => { f.parentNode.append(f); return loaded(f); },\
+      moved: async (f) => { const to = await frame('/kept');\
+        to.contentDocument.body.append(f); return loaded(f); } };";
+
 /// The other origin. `/to?U` goes to `U`, with CORS as `/cto?U`.
 fn other() -> Server {
     serve(|path| match path.split_once('?') {
+        Some(("/kept", _)) => kept_page(),
         Some(("/to", to)) => (302, vec![format!("Location: {to}")], String::new()),
         Some(("/cto", to)) => (302, vec![format!("Location: {to}"), h(ANY)], String::new()),
+        _ if path == "/kept" => kept_page(),
         _ if path == "/cors" => (200, vec![h(ANY), h("Set-Cookie: s=1")], h("shared")),
         _ if path == "/events" => {
             (200, vec![h(ANY), h("Content-Type: text/event-stream")], h("data: 1\n\n"))
@@ -144,6 +180,10 @@ fn other() -> Server {
     })
 }
 
+fn kept_page() -> Answer {
+    (200, vec![h("Content-Type: text/html")], format!("<body><script>{KEPT}</script>"))
+}
+
 /// What a sandboxed frame gets from its own server.
 const FRAME: &str = "<script>(async () => { const saw = [];\
     await fetch('/own').then(() => saw.push('read'), (e) => saw.push(e.name));\
@@ -160,12 +200,14 @@ fn run(csp: Option<&'static str>, body: &str) -> (Vec<String>, Server, Server) {
     let x = other();
     let page = body.replace("X/", &format!("{}/", x.base));
     let own = serve(move |path| match path.split_once('?') {
+        Some(("/kept", _)) => kept_page(),
         Some(("/to", to)) => (307, vec![format!("Location: {to}")], String::new()),
         _ if path == "/p" => {
             let csp = csp.map(|c| format!("Content-Security-Policy: {c}"));
             let headers = csp.into_iter().chain([h("Content-Type: text/html")]).collect();
             (200, headers, page.clone())
         }
+        _ if path == "/kept" => kept_page(),
         _ if path == "/in" => (200, vec![h("Content-Type: text/html")], h(FRAME)),
         _ if path == "/lib.js" => (200, vec![], h(LIB)),
         _ if path == "/a.js" => (200, vec![], h("window.ran=1")),
@@ -446,6 +488,73 @@ fn a_message_says_who_sent_it_and_opens_no_window() {
         postMessage(1, '*');</script><iframe src=X/frame></iframe>";
     let (saw, own, x) = run(None, page);
     assert_eq!(saw, [format!("{}_object", own.base), format!("{}_SecurityError", x.base)]);
+}
+
+/// `script` (it makes `f` and returns what to ask for after that) says the same for each
+/// way the document of `f` leaves: `want`.
+fn after_leaving(script: &str, want: &str) {
+    let page = format!(
+        "<body><script src=/lib.js></script><script>{KEPT}{LEAVE}</script><script>\
+         const run = async (leave) => {{ {script} }};\
+         (async () => {{ for (const way in LEAVE) {{ document.body.textContent = '';\
+           seen.length = 0; await T(way, () => run(LEAVE[way])); }} end(); }})()</script>"
+    );
+    let ways = ["stays", "removed", "gone", "own", "other", "srcdoc", "again", "moved"];
+    assert_eq!(run(None, &page).0, ways.map(|way| format!("{way}={want}")));
+}
+
+#[test]
+fn a_page_reads_no_window_of_another_origin_it_kept() {
+    let script = "const f = await frame('X/kept'), w = f.contentWindow, i = frames[0];\
+        const { location: l, parent: p } = w;\
+        await ask(w, \"parent.postMessage(1, '*')\"); w.postMessage(1, '*');\
+        w.postMessage({ code: \"for (const n of [2, 3]) parent.postMessage(n, '*')\" }, '*');\
+        while (seen.length < 2) await new Promise((r) => setTimeout(r));\
+        await leave(f); await new Promise((r) => setTimeout(r, 5));\
+        let at; try { at = l.href; } catch (e) { at = e.name; }\
+        return [read(w, i, seen[0], seen.at(-1)), at, p === self].join()";
+    after_leaving(script, "closed,closed,closed,closed,SecurityError,true");
+}
+
+#[test]
+fn a_frame_reads_no_page_of_another_origin_it_kept() {
+    // `by`: a frame of the same origin that stays, and has the window of `f`.
+    let script = "const by = (await frame('X/kept')).contentWindow;\
+        const f = await frame('/kept'), d = f.contentDocument;\
+        await frame('X/kept', d);\
+        await ask(by, `kept.f = parent.frames[1][0]; kept.p = kept.f.parent;\
+          kept.look = kept.f.eval('() => read(parent, top, parent.parent)'); 1`);\
+        await leave(f);\
+        return ask(by, '[kept.look(), kept.f.eval(\"read(parent)\"), kept.f.secret].join()')";
+    after_leaving(script, "closed,closed,closed,closed,S");
+}
+
+#[test]
+fn a_frame_reads_no_frame_of_another_origin_it_kept() {
+    let script = "const by = (await frame('X/kept')).contentWindow;\
+        const f = await frame('/kept'), y = f.contentWindow;\
+        await ask(by, 'kept.y = parent.frames[1]; 1');\
+        await ask(y, \"parent.frames[0].postMessage(1, '*')\");\
+        await leave(f); y.eval(\"kept.by = parent.frames[0]\");\
+        return [read(y.kept.by), y.secret,\
+          await ask(by, '[seen.length, read(kept.y, seen[0], kept.y.parent)].join()')].join()";
+    after_leaving(script, "closed,S,1,closed,closed,closed");
+}
+
+#[test]
+fn nested_frames_that_left_are_read_by_their_own_origin_only() {
+    let script = "const f = await frame('/kept'), m = f.contentWindow;\
+        const inner = await frame('X/kept', m.document), n = m.frames[0];\
+        const opened = m.document.createElement('p'); if (n !== m[0]) return 'other';\
+        await leave(f); m.document.body.append(opened);\
+        const g = await frame('X/kept'), a = g.contentWindow;\
+        await ask(a, \"frame('\" + origin + \"/kept?2').then(() => 1)\");\
+        const b = a[0], up = b.eval('() => read(parent, parent.parent.frames[0])');\
+        b.eval('kept.up = parent');  await leave(g);\
+        m.document.open(); m.document.write('<p>'); m.document.close();\
+        return [read(n, a, b.kept.up), b.eval('read(kept.up)'), b.secret, typeof b.document.body,\
+          m.secret, opened.isConnected].join()";
+    after_leaving(script, "closed,closed,closed,closed,S,object,S,false");
 }
 
 #[test]
