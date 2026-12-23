@@ -335,6 +335,7 @@
   eventIface('TransitionEvent', Event, [['propertyName', ''], ...played]);
   eventIface('SubmitEvent', Event, [['submitter', null]]);
   eventIface('ToggleEvent', Event, [['oldState', ''], ['newState', ''], ['source', null]]); // E108-M5: source
+  eventIface('CommandEvent', Event, [['command', ''], ['source', null]]); // E154-M4
   eventIface('BeforeUnloadEvent', Event, []);
   eventIface('ClipboardEvent', Event, [['clipboardData', null]]);
 
@@ -453,8 +454,7 @@
         'toggleAttribute'],
       'HTMLElement SVGElement MathMLElement': ['style', 'blur', 'focus'],
       'Document HTMLElement': ['title'],
-      HTMLElement: ['offsetHeight', 'offsetLeft', 'offsetParent', 'offsetTop', 'offsetWidth', 'showPopover', 'hidePopover',
-        'togglePopover'],
+      HTMLElement: ['offsetHeight', 'offsetLeft', 'offsetParent', 'offsetTop', 'offsetWidth'],
       HTMLSlotElement: ['assignedElements', 'assignedNodes', 'assign'],
       HTMLTemplateElement: ['content'],
       HTMLCanvasElement: ['getContext'],

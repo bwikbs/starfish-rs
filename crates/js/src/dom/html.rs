@@ -38,6 +38,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<JsValu
         .function(NativeFunction::from_fn_ptr(on_user), js_string!("onUser"), 1) // E153-M9
         .function(super::on_arg(open_in), js_string!("openIn"), 2) // E143-M3
         .function(super::on_arg(top_layer), js_string!("topLayer"), 2)
+        .function(super::on_arg(popover), js_string!("popover"), 2) // E154-M4
         .function(super::on_arg(inert), js_string!("inert"), 1)
         .function(super::on_arg(super::view::boxes_of), js_string!("boxes"), 1) // E153-M2
         .function(super::on_arg(reset), js_string!("reset"), 1) // E114-M3
@@ -93,6 +94,14 @@ fn top_layer(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<
     let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
     let on = args.get(1).is_some_and(JsValue::to_boolean);
     h.shared.borrow_mut().set_in_top_layer(h.id, on);
+    Ok(JsValue::undefined())
+}
+
+/// E154-M4: `popover(element, open)`: what `:popover-open` matches.
+fn popover(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    let on = args.get(1).is_some_and(JsValue::to_boolean);
+    h.shared.borrow_mut().set_popover_open(h.id, on);
     Ok(JsValue::undefined())
 }
 

@@ -1360,6 +1360,12 @@ impl Document {
             (n.parent, n.prev_sibling, n.next_sibling)
         };
         let Some(parent) = parent else { return };
+        if !self.popover_open.is_empty() {
+            // E154-M4: a popover that is taken out closes, without events.
+            let mut open = std::mem::take(&mut self.popover_open);
+            open.retain(|&p| !std::iter::successors(Some(p), |&n| self.parent(n)).any(|n| n == id));
+            self.popover_open = open;
+        }
         self.relist(parent);
         self.note(|_| Some(Change::Detached { parent, node: id, prev, next })); // E109-M2
         match prev {

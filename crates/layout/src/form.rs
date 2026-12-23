@@ -238,7 +238,7 @@ fn submitter(doc: &Document, node: NodeId) -> Option<(NodeId, NodeId, bool)> {
     let from = up(node).find(|n| by_form || button(n))?;
     let kind = attr(from, "type").unwrap_or("").trim().to_ascii_lowercase();
     let submit = match doc.tag_name(from) {
-        Some("button") => !matches!(kind.as_str(), "button" | "reset"),
+        Some("button") => doc.button_kind(from) == Some("submit"),
         Some("input") => matches!(kind.as_str(), "submit" | "image"),
         _ => false,
     };

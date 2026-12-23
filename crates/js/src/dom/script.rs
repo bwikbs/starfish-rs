@@ -18,7 +18,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 
-use boa_engine::{Context, JsObject, JsResult, JsValue, NativeFunction};
+use boa_engine::{Context, JsError, JsObject, JsResult, JsValue, NativeFunction};
 use starfish_dom::{Document, NodeId};
 use starfish_net::Url;
 
@@ -385,6 +385,14 @@ pub(crate) fn outside<R>(ctx: &mut Context, f: impl FnOnce(&mut Context) -> R) -
     r
 }
 
+/// E154-M4: the microtask checkpoint after script `id` ran: it is still
+/// `document.currentScript` there (HTML "execute the script element").
+pub(crate) fn checkpoint(ctx: &mut Context, id: NodeId, f: impl FnMut(&mut Context, &JsError)) {
+    let prev = with(ctx, |s| s.current.replace(Some(id))).flatten();
+    crate::run_jobs(ctx, f);
+    with(ctx, |s| s.current.set(prev));
+}
+
 fn execute(ctx: &mut Context, id: NodeId, code: &str) {
     let depth = with(ctx, |s| s.depth.get()).unwrap_or(0);
     if depth >= MAX_DEPTH {
@@ -437,6 +445,7 @@ fn run_next(ctx: &mut Context) -> bool {
         Ok(code) => {
             came_from(ctx, id, from);
             execute(ctx, id, &code);
+            checkpoint(ctx, id, record_throw);
             fire(ctx, id, "load");
         }
         Err(msg) => {

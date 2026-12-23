@@ -1155,13 +1155,12 @@ fn run_collected(
         }
         // E143-M5: a microtask checkpoint after each script and its event; what
         // stays rejected is told of after the last one.
-        for fire in [false, true] {
-            if fire && src.external {
-                let ended = if src.code.is_some() { "load" } else { "error" };
-                dom::script::fire(ctx, src.id, ended);
-            }
-            run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
+        dom::script::checkpoint(ctx, src.id, |ctx, e| thrown(ctx, e, errors));
+        if src.external {
+            let ended = if src.code.is_some() { "load" } else { "error" };
+            dom::script::fire(ctx, src.id, ended);
         }
+        run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
         // E105-M3b: the parser waits for scripts `document.write()` made.
         if dom::write::wrote(ctx) {
             dom::script::run_pending(ctx);
@@ -1732,17 +1731,41 @@ console.log(log.join(' '));\
         assert!(!doc.is_popover_open(p));
     }
 
-    // E36-M3: showPopover on an element without a `popover` attribute is a no-op
-    // (lenient MVP — the spec throws).
+    /// E154-M4: the stack, the events, the buttons.
     #[test]
-    fn popover_no_attr_is_noop() {
-        let (doc, out) = run(
-            "<body><div id=p>x</div></body><script>\
-document.getElementById('p').showPopover();\
-</script>",
+    fn popovers_and_their_buttons() {
+        let (_, out) = run(
+            "<body><p id=no></p><div id=a popover><button id=b popovertarget=c></button></div><div id=c popover=hint></div>\
+             <div id=d popover></div><div id=m popover=manual></div><dialog id=g></dialog><button id=k commandfor=g command=show-modal></button><script>\
+             const at = (i) => document.getElementById(i), open = () => [...document.querySelectorAll('div')].filter((e) => e.matches(':popover-open')).map((e) => e.id).join('');\
+             try { at('no').showPopover(); } catch (e) { console.log(e.name, at('no').popover, at('c').popover); }\
+             at('d').addEventListener('beforetoggle', (e) => console.log(e.oldState, e.newState, e.source === null));\
+             at('m').showPopover(); at('a').showPopover(); at('b').click(); console.log(open());\
+             at('d').showPopover(); console.log(open()); at('d').remove(); console.log(open(), at('m').togglePopover(true), at('m').togglePopover());\
+             at('g').addEventListener('command', (e) => console.log(e.command, e.source.id)); at('k').click(); console.log(at('g').open, at('g').matches(':modal'));</script>",
         );
         assert!(out.errors.is_empty(), "errors: {:?}", out.errors);
-        assert!(!doc.is_popover_open(find_id_by_tag(&doc, "div")));
+        let lines: Vec<_> = out.console.iter().map(|c| c.text.as_str()).collect();
+        let want = ["NotSupportedError null hint", "acm", "closed open true", "dm", "m true false", "show-modal k", "true true"];
+        assert_eq!(lines, want);
+    }
+
+    /// E154-M4: found on sites.
+    #[test]
+    fn scripts_that_sites_have() {
+        let (_, out) = run(
+            "<body><iframe id=f></iframe><script id=s>\
+             Promise.resolve().then(() => console.log(document.currentScript.id));\
+             const d = document.getElementById('f').contentDocument; d.open(); d.close(); console.log(!!d.head, !!d.body);\
+             const e = document.createElement('script'); e.innerHTML = 'if (1<b) \"<p>\"'; console.log(e.textContent, e.children.length);\
+             const o = {}; Error.captureStackTrace(o); console.log(typeof o.stack);\
+             console.log(document.getElementById('f').sandbox.supports('allow-scripts'));</script>\
+             <script>console.log(document.currentScript.id === ''); (async () => { const z = new Blob(['hello']).stream().pipeThrough(new CompressionStream('gzip'));\
+             console.log(await new Response(z.pipeThrough(new DecompressionStream('gzip'))).text()); })()</script>",
+        );
+        assert!(out.errors.is_empty(), "errors: {:?}", out.errors);
+        let lines: Vec<_> = out.console.iter().map(|c| c.text.as_str()).collect();
+        assert_eq!(lines, ["true true", "if (1<b) \"<p>\" 0", "string", "true", "s", "true", "hello"]);
     }
 
     // --- E33-M2: <slot> distribution accessors ---

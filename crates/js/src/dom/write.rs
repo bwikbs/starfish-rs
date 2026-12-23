@@ -156,10 +156,15 @@ fn put(this: &JsValue, args: &[JsValue], end: &str, ctx: &mut Context) -> JsResu
     if !open {
         begin(ctx, &h);
     }
+    whole(ctx, &h, &text)
+}
+
+/// Write `text` into the document that was opened.
+fn whole(ctx: &mut Context, h: &NodeHandle, text: &str) -> JsResult<JsValue> {
     let Some(mut w) = with(ctx, |w| w.whole.borrow_mut().take()).flatten() else {
         return Ok(JsValue::undefined());
     };
-    w.html += &text;
+    w.html += text;
     let parsed = starfish_html::parse(&w.html);
     let added = {
         let mut doc = h.shared.borrow_mut();
@@ -270,7 +275,11 @@ fn fresh_scripts(ctx: &Context, w: &mut Writer) -> Vec<NodeId> {
 
 /// `document.close()`: the document is complete; its `load` is a task.
 pub(crate) fn close(this: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    own_document(this, ctx)?;
+    let h = own_document(this, ctx)?;
+    // E154-M4: an empty document has its `<html>`, `<head>` and `<body>` as well.
+    if with(ctx, |w| w.whole.borrow().as_ref().is_some_and(|w| w.nodes.is_empty())) == Some(true) {
+        whole(ctx, &h, "")?;
+    }
     if with(ctx, |w| w.whole.borrow_mut().take()).flatten().is_some() {
         let task = NativeFunction::from_fn_ptr(|_, _, ctx| {
             let shared = super::doc_state_shared(ctx)?;

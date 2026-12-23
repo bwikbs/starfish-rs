@@ -75,7 +75,8 @@ pub(crate) fn streams(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResu
     let shim = crate::frames::eval(ctx, include_str!("streams.js"))?;
     let shim = shim.as_callable().ok_or_else(|| type_err("not a function"))?;
     let private = super::private(ctx)?;
-    let api = shim.call(&JsValue::undefined(), &[private.into()], ctx)?;
+    let codec = super::compression::native(ctx);
+    let api = shim.call(&JsValue::undefined(), &[private.into(), codec.into()], ctx)?;
     let api = api.as_object().ok_or_else(|| type_err("not an object"))?;
     ctx.realm().host_defined_mut().insert(Streams(api.clone()));
     Ok(api.into())

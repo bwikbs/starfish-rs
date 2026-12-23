@@ -87,6 +87,23 @@ impl Document {
         Some(kind_of(self.get_attribute(id, "type")))
     }
 
+    /// E154-M4: what `<button>` `id` does: `submit` unless it says another thing, or has a
+    /// command and does not say. `None` when `id` is not a `<button>`.
+    pub fn button_kind(&self, id: NodeId) -> Option<&'static str> {
+        if self.tag_name(id) != Some("button") {
+            return None;
+        }
+        let kind = self.get_attribute(id, "type").unwrap_or("").to_ascii_lowercase();
+        let commands = || ["command", "commandfor"].iter().any(|a| self.get_attribute(id, a).is_some());
+        Some(match &*kind {
+            "reset" => "reset",
+            "button" => "button",
+            "submit" => "submit",
+            _ if commands() => "button",
+            _ => "submit",
+        })
+    }
+
     /// E143-M1: whether `id` shows the image its `src` names: an `<img>`, an
     /// `<input type=image>`.
     pub fn is_image(&self, id: NodeId) -> bool {

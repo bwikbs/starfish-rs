@@ -97,6 +97,8 @@ the same file:
   expression around it: `try { f(1, g()) } catch {}` in a loop filled it.
 - `eval` in a static field; a `var` named as a parameter beside default values; a `const`
   that a `switch` skipped or that is assigned before it is there: a `ReferenceError`.
+- `Error.captureStackTrace` and `Error.isError` (E154-M4), which sites call without a look
+  whether they are there.
 - `/a\/b/.source` had the `\` twice; `split` with `/x|/u` cut characters; `intersection` and
   `isDisjointFrom` with a set-like that empties the set.
 

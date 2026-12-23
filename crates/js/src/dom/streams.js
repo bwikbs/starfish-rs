@@ -7,7 +7,7 @@
 // of another frame works as well.
 // shortcut: no BYOB readers (`getReader({ mode: 'byob' })` throws and
 // `byobRequest` is null); add them when a page reads into its own buffers.
-(function (store) {
+(function (store, codecs) {
   'use strict';
   const g = globalThis;
   const { AbortController, DOMException, TextDecoder, TextEncoder, queueMicrotask } = g;
@@ -974,6 +974,32 @@
     expose(TextEncoderStream, ['encoding']);
     expose(TextDecoderStream, ['encoding', 'fatal', 'ignoreBOM']);
   }
+
+  // --- CompressionStream / DecompressionStream (Compression §5) ---
+  const FORMATS = ['deflate', 'deflate-raw', 'gzip'];
+  const compression = (name, compress) => {
+    const C = { [name]: class {
+      constructor(format) {
+        if (arguments.length === 0) throw new TypeError("Failed to construct '" + name + "': 1 argument required, but only 0 present.");
+        format = String(format);
+        if (!FORMATS.includes(format)) throw new TypeError("Failed to construct '" + name + "': Unsupported compression format: '" + format + "'");
+        const state = codecs.make(FORMATS.indexOf(format), compress);
+        const step = (t, chunk) => {
+          const { bytes, ok } = codecs.step(state, chunk);
+          if (bytes.byteLength) transformEnqueue(t, new Uint8Array(bytes));
+          if (!ok) throw new TypeError('The compressed data was not valid.');
+        };
+        codec(this, (chunk, t) => {
+          if (!ArrayBuffer.isView(chunk) && !(chunk instanceof ArrayBuffer)) throw new TypeError('The chunk is not a BufferSource');
+          step(t, chunk);
+        }, step);
+      }
+    } }[name];
+    pairOf(C);
+    expose(C, []);
+  };
+  compression('CompressionStream', true);
+  compression('DecompressionStream', false);
 
   // --- for the platform ---
   // The bytes of a body or a blob as a byte stream, in one chunk.

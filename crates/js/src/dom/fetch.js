@@ -418,7 +418,7 @@
     'ReadableByteStreamController', 'WritableStream', 'WritableStreamDefaultWriter',
     'WritableStreamDefaultController', 'TransformStream', 'TransformStreamDefaultController',
     'CountQueuingStrategy', 'ByteLengthQueuingStrategy', 'TextEncoderStream',
-      'TextDecoderStream']) {
+      'TextDecoderStream', 'CompressionStream', 'DecompressionStream']) {
     defineProperty(g, name, {
       get() { return replaced.has(name) ? replaced.get(name) : streams().interfaces[name]; },
       set(value) { replaced.set(name, value); },

@@ -778,6 +778,9 @@ pub(crate) fn dispatch_from_host(
     }
     let (prevented, mut errors) = dispatch_host_event(target, ty, init, ctx);
     changed.append(&mut errors);
+    if ty == "click" && !prevented {
+        by_user(&[js_string!("click").into()], target, ctx); // E154-M4
+    }
     if ty == "keydown" && !prevented {
         if let Some((_, key)) = init.strings.iter().find(|(k, _)| *k == "key") {
             let args = [js_string!("key").into(), JsString::from(*key).into(), init.modifiers[1].into()];

@@ -19,7 +19,7 @@ use crate::{
     error::{IgnoreEq, JsNativeError},
     js_string,
     object::{JsObject, internal_methods::get_prototype_from_constructor},
-    property::Attribute,
+    property::{Attribute, PropertyDescriptor},
     realm::Realm,
     string::StaticJsStrings,
     vm::{
@@ -203,8 +203,10 @@ impl IntrinsicObject for Error {
                 accessor_attribute,
             );
 
-        #[cfg(feature = "experimental")]
-        let builder = builder.static_method(Error::is_error, js_string!("isError"), 1);
+        // starfish: every browser has these two (`isError` is ES2026).
+        let builder = builder
+            .static_method(Error::is_error, js_string!("isError"), 1)
+            .static_method(Error::capture_stack_trace, js_string!("captureStackTrace"), 2);
 
         builder.build();
     }
@@ -221,7 +223,7 @@ impl BuiltInObject for Error {
 impl BuiltInConstructor for Error {
     const CONSTRUCTOR_ARGUMENTS: usize = 1;
     const PROTOTYPE_STORAGE_SLOTS: usize = 5;
-    const CONSTRUCTOR_STORAGE_SLOTS: usize = 1;
+    const CONSTRUCTOR_STORAGE_SLOTS: usize = 2; // starfish
 
     const STANDARD_CONSTRUCTOR: fn(&StandardConstructors) -> &StandardConstructor =
         StandardConstructors::error;
@@ -316,18 +318,41 @@ impl Error {
 
         // 5. Let stackString be an implementation-defined String value representing the call stack.
         // 6. Return stackString.
-        if let Some(backtrace) = error_data.stack.0.backtrace() {
-            let stack_string = backtrace
-                .iter()
-                .rev()
-                .fold(String::new(), |mut output, entry| {
-                    let _ = writeln!(&mut output, "    at {}", entry.display(true));
-                    output
-                });
-            return Ok(js_string!(stack_string).into());
-        }
-
         // 7. If no stack trace is available, return undefined.
+        Ok(error_data.stack_text())
+    }
+
+    fn stack_text(&self) -> JsValue {
+        let Some(backtrace) = self.stack.0.backtrace() else {
+            return JsValue::undefined();
+        };
+        let stack_string = backtrace
+            .iter()
+            .rev()
+            .fold(String::new(), |mut output, entry| {
+                let _ = writeln!(&mut output, "    at {}", entry.display(true));
+                output
+            });
+        js_string!(stack_string).into()
+    }
+
+    // starfish: `Error.captureStackTrace(object)`: `object.stack` tells where this is.
+    // shortcut: the frames above the function given second are not left out.
+    fn capture_stack_trace(
+        _: &JsValue,
+        args: &[JsValue],
+        context: &mut Context,
+    ) -> JsResult<JsValue> {
+        let Some(object) = args.get_or_undefined(0).as_object() else {
+            return Err(JsNativeError::typ().with_message("Invalid object passed to captureStackTrace").into());
+        };
+        let stack = Error::with_caller_position(ErrorKind::Error, context).stack_text();
+        let stack = PropertyDescriptor::builder()
+            .value(stack)
+            .writable(true)
+            .enumerable(false)
+            .configurable(true);
+        object.define_property_or_throw(js_string!("stack"), stack, context)?;
         Ok(JsValue::undefined())
     }
 
@@ -424,7 +449,6 @@ impl Error {
     /// Returns a boolean indicating whether the argument is a built-in Error instance or not.
     ///
     /// [spec]: https://tc39.es/proposal-is-error/#sec-error.iserror
-    #[cfg(feature = "experimental")]
     #[allow(clippy::unnecessary_wraps)]
     fn is_error(_: &JsValue, args: &[JsValue], _: &mut Context) -> JsResult<JsValue> {
         // 1. Return IsError(arg).

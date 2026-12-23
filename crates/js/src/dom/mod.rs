@@ -26,6 +26,7 @@ pub(crate) mod blob; // E98-M1
 #[cfg(feature = "canvas")] // E104-M5
 pub(crate) mod canvas;
 pub(crate) mod clipboard; // E101-M3
+pub(crate) mod compression; // E154-M4
 pub(crate) mod computed;
 pub(crate) mod cssom; // E52-M1
 pub(crate) mod csp; // E102-M5

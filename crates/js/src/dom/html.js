@@ -68,7 +68,11 @@
     },
     supports(t) {
       const known = {
-        rel: ['stylesheet', 'icon', 'modulepreload', 'noopener', 'noreferrer', 'opener'],
+        rel: this[OF] instanceof g.HTMLLinkElement ? ['stylesheet', 'icon', 'alternate', 'canonical', 'manifest', 'modulepreload',
+          'preload', 'prefetch', 'preconnect', 'dns-prefetch'] : ['noopener', 'noreferrer', 'opener'],
+        sandbox: ['downloads', 'forms', 'modals', 'orientation-lock', 'pointer-lock', 'popups', 'popups-to-escape-sandbox', 'presentation',
+          'same-origin', 'scripts', 'storage-access-by-user-activation', 'top-navigation', 'top-navigation-by-user-activation',
+          'top-navigation-to-custom-protocols'].map((t) => 'allow-' + t),
       }[this[ATTR]];
       if (!known || this[ATTR] === 'class') throw new TypeError('This DOMTokenList has no supported tokens.');
       return known.includes(String(t).toLowerCase());
@@ -1119,10 +1123,10 @@
   const task = (f) => g.setTimeout(f, 0);
   // One `toggle` task per element; a change before it runs updates it.
   const TOGGLING = new WeakMap();
-  const queueToggle = (e, oldState, now) => {
+  const queueToggle = (e, oldState, now, source = null) => {
     const was = TOGGLING.get(e);
-    if (was) { was.newState = now; return; }
-    const t = { oldState, newState: now };
+    if (was) { was.newState = now; was.source = source; return; }
+    const t = { oldState, newState: now, source };
     TOGGLING.set(e, t);
     task(() => {
       TOGGLING.delete(e);
@@ -1138,21 +1142,22 @@
     return CLOSED_BY.includes(v) ? v : d[MODAL] ? 'closerequest' : 'none';
   };
   const flag = (d, k, value) => define(d, k, { value, writable: true, configurable: true });
-  const open = (d, modal) => {
+  const open = (d, modal, source = null) => {
     if (hasAttribute.call(d, 'open')) {
       if (!!d[MODAL] === modal) return;
       throw invalid('The dialog is already open.');
     }
     if (modal && !connected(d)) throw invalid('The element is not in a Document.');
     if (modal && matches.call(d, ':popover-open')) throw invalid('The dialog is a showing popover.');
-    if (!fire(d, new ToggleEvent('beforetoggle', { cancelable: true, oldState: 'closed', newState: 'open' }))) return;
+    if (!fire(d, new ToggleEvent('beforetoggle', { cancelable: true, oldState: 'closed', newState: 'open', source }))) return;
     if (hasAttribute.call(d, 'open') || (modal && !connected(d))) return;
     flag(d, MODAL, modal);
     setAttribute.call(d, 'open', '');
-    queueToggle(d, 'closed', 'open');
+    queueToggle(d, 'closed', 'open', source);
     if (modal) native.topLayer(d, true);
     OPENED.push(d);
     flag(d, BEFORE, seenFrom(doc));
+    hideUntil(nearest(d), false); // E154-M4
     focusDialog(d);
   };
   // The dialog focusing steps: its autofocus element, else its first
@@ -1166,11 +1171,11 @@
     }
     if (to === d) nativeFocus.call(d); else focus.call(to);
   };
-  const close = (d, result) => {
+  const close = (d, result, source = null) => {
     if (!hasAttribute.call(d, 'open')) return;
-    fire(d, new ToggleEvent('beforetoggle', { oldState: 'open', newState: 'closed' }));
+    fire(d, new ToggleEvent('beforetoggle', { oldState: 'open', newState: 'closed', source }));
     if (!hasAttribute.call(d, 'open')) return;
-    queueToggle(d, 'open', 'closed');
+    queueToggle(d, 'open', 'closed', source);
     removeAttribute.call(d, 'open');
     if (d[MODAL]) native.topLayer(d, false);
     flag(d, MODAL, false);
@@ -1186,8 +1191,8 @@
     task(() => fire(d, new Event('close')));
   };
   // A close request (Escape, a light dismiss, requestClose()): `cancel`, then close.
-  const request = (d, result) => {
-    if (fire(d, new Event('cancel', { cancelable: true }))) close(d, result);
+  const request = (d, result, source) => {
+    if (fire(d, new Event('cancel', { cancelable: true }))) close(d, result, source);
   };
   methods(g.HTMLDialogElement.prototype, {
     show() { open(this, false); },
@@ -1209,23 +1214,196 @@
   g.addEventListener('keydown', (e) => {
     if (!e.isTrusted || e.key !== 'Escape') return;
     task(() => {
+      const p = !e.defaultPrevented && shown().pop();
+      if (p) { hide(p, true); return; }
       const d = !e.defaultPrevented && topmost();
       if (d && closedBy(d) !== 'none') request(d);
     });
   });
   // Light dismiss: a press and a release both outside the topmost dialog,
   // when it is closedby=any.
-  let pressed = null;
+  let pressed = null, pressedIn = null;
   const outside = (d, e) => !(e.target instanceof g.Node) || !contains.call(d, e.target);
   g.addEventListener('pointerdown', (e) => {
     const d = e.isTrusted && topmost();
     pressed = d && closedBy(d) === 'any' && outside(d, e) ? d : null;
+    pressedIn = e.isTrusted && shown().length ? [under(e)] : null;
   }, true);
   g.addEventListener('pointerup', (e) => {
     const d = pressed;
     pressed = null;
+    if (pressedIn && e.isTrusted && under(e) === pressedIn[0]) hideUntil(pressedIn[0], false);
+    pressedIn = null;
     if (d && e.isTrusted && d === topmost() && outside(d, e)) request(d);
   }, true);
+
+  // --- Popovers (HTML §6.12) and the buttons that open them (§4.10.6) --- E154-M4
+  // The open `auto` and `hint` ones are a stack: one that opens closes those it is not
+  // in, a press outside or Escape closes the last.
+  const STACK = [], INVOKER = new WeakMap(), RESTORE = new WeakMap(), TARGET = new WeakMap(), CHANGING = new WeakSet();
+  const isOpen = (e) => matches.call(e, ':popover-open');
+  const shown = () => {
+    for (let i = STACK.length - 1; i >= 0; i--) if (!isOpen(STACK[i])) STACK.splice(i, 1);
+    return [...STACK];
+  };
+  const popoverType = (e) => typeOfPopover(getAttribute.call(e, 'popover'));
+  const typeOfPopover = (v) => {
+    if (v === null) return null;
+    const low = v.toLowerCase();
+    return low === '' || low === 'auto' ? 'auto' : low === 'hint' ? 'hint' : 'manual';
+  };
+  // The last of the stack that holds `e` (or is it), itself or through the button that opened it.
+  const nearest = (e, invoker, self) => {
+    const all = shown();
+    let best = -1;
+    for (let start of [self ? e : parentOf(e), invoker]) {
+      for (const seen = new Set(); start && !seen.has(start); start = parentOf(start)) {
+        seen.add(start);
+        const i = all.indexOf(start);
+        if (i >= 0 && (self || start !== e)) { best = Math.max(best, i); break; }
+      }
+    }
+    return best < 0 ? null : all[best];
+  };
+  const under = (ev) => {
+    if (!(ev.target instanceof g.Node)) return null;
+    const all = shown();
+    let best = all.indexOf(nearest(ev.target, null, true));
+    for (let b = ev.target; b; b = parentOf(b)) {
+      const t = nodeType(b) === 1 && (targetOf(b, 'popovertarget') || targetOf(b, 'commandfor'));
+      if (t) { best = Math.max(best, all.indexOf(t)); break; }
+    }
+    return best < 0 ? null : all[best];
+  };
+  // Close those opened after `end` (null: all) that `which` lets.
+  const hideUntil = (end, back, which = () => true) => {
+    const all = shown();
+    for (const p of all.slice(all.indexOf(end) + 1).reverse()) if (which(p) && isOpen(p)) hide(p, back);
+  };
+  const isHint = (p) => popoverType(p) === 'hint';
+  // Whether `p` was opened in `e`, or in one that was.
+  const inside = (e) => (p) => {
+    while (p && p !== e) p = nearest(p, INVOKER.get(p));
+    return !!p;
+  };
+  const failed = (m) => new DOMException(m, 'InvalidStateError');
+  const ready = (e, want) => {
+    if (popoverType(e) === null) throw new DOMException("Not supported on elements that do not have a valid value for the 'popover' attribute.", 'NotSupportedError');
+    if (isOpen(e) !== want) return false;
+    if (!connected(e)) throw failed('Invalid on disconnected popover elements.');
+    if (!want && localName(e) === 'dialog' && hasAttribute.call(e, 'open')) throw failed('The dialog is already open.');
+    return true;
+  };
+  const show = (e, invoker = null) => {
+    if (!ready(e, false)) return;
+    // Neither in one that opens or closes.
+    for (let p = e; p; p = parentOf(p)) if (CHANGING.has(p)) throw failed('The popover is already being shown or hidden.');
+    CHANGING.add(e);
+    try {
+      if (!fire(e, new ToggleEvent('beforetoggle', { cancelable: true, oldState: 'closed', newState: 'open', source: invoker }))) return;
+      if (!ready(e, false)) return;
+      const type = popoverType(e), before = seenFrom(doc);
+      let first = false;
+      if (type !== 'manual') {
+        hideUntil(nearest(e, invoker), false, type === 'hint' ? isHint : undefined);
+        if (popoverType(e) !== type) throw failed('The value of the popover attribute was changed while hiding the popover.');
+        if (!ready(e, false)) return;
+        first = !shown().length;
+        STACK.push(e);
+      }
+      INVOKER.set(e, invoker);
+      native.popover(e, true);
+      const to = localName(e) === 'dialog' ? e : hasAttribute.call(e, 'autofocus') ? e : within(e, '[autofocus]').find(focusable);
+      if (to) { if (localName(to) === 'dialog') focusDialog(to); else focus.call(to); }
+      RESTORE.delete(e);
+      if (first && before) RESTORE.set(e, before);
+      queueToggle(e, 'closed', 'open', invoker);
+    } finally { CHANGING.delete(e); }
+  };
+  const hide = (e, back, source = null, changed = false) => {
+    if (changed ? !isOpen(e) : !ready(e, true)) return;
+    if (STACK.includes(e)) hideUntil(e, back, isHint(e) ? isHint : (p) => !isHint(p) || inside(e)(p));
+    const nested = CHANGING.has(e);
+    CHANGING.add(e);
+    try { fire(e, new ToggleEvent('beforetoggle', { oldState: 'open', newState: 'closed', source })); } finally { if (!nested) CHANGING.delete(e); }
+    if (!isOpen(e) || !changed && popoverType(e) === null) return;
+    const now = seenFrom(doc), before = RESTORE.get(e);
+    const within = now && contains.call(e, now);
+    native.popover(e, false);
+    INVOKER.delete(e);
+    RESTORE.delete(e);
+    queueToggle(e, 'open', 'closed', source);
+    if (back && before && connected(before) && (within || !now || now === doc.body)) focus.call(before);
+    if (within) g.requestAnimationFrame(() => { const a = seenFrom(doc); if (a && contains.call(e, a) && !isOpen(e)) a.blur(); });
+  };
+  const sourceOf = (o) => {
+    if (!o || typeof o !== 'object' || o.source === undefined) return null;
+    if (!(o.source instanceof g.HTMLElement)) throw new TypeError("Failed to read the 'source' property: Failed to convert value to 'HTMLElement'.");
+    return o.source;
+  };
+  methods(g.HTMLElement.prototype, {
+    showPopover() { show(this, sourceOf(arguments[0])); },
+    hidePopover() { hide(this, true); },
+    togglePopover() {
+      const o = arguments[0], force = typeof o === 'boolean' ? o : o && o.force;
+      if (isOpen(this)) { if (force !== true) hide(this, true); } else if (force !== false) show(this, sourceOf(o));
+      else if (popoverType(this) === null || !connected(this)) ready(this, false);
+      return isOpen(this);
+    },
+  });
+  accessor(g.HTMLElement.prototype, 'popover', function () { return popoverType(this); }, function (v) {
+    if (v === null || v === undefined) removeAttribute.call(this, 'popover'); else setAttribute.call(this, 'popover', String(v));
+  });
+  // The element an attribute names: by its id, or the one a script gave.
+  const targetOf = (e, name) => {
+    if (!hasAttribute.call(e, name)) return null;
+    const id = getAttribute.call(e, name), root = getRootNode.call(e), given = (TARGET.get(e) || {})[name];
+    if (given && id === '') return getRootNode.call(given) === root ? given : null;
+    return id && root.getElementById ? root.getElementById(id) : null;
+  };
+  const targets = (iface, prop, name) => accessor(g[iface].prototype, prop, function () { return targetOf(this, name); }, function (v) {
+    if (v === null || v === undefined) { TARGET.delete(this); removeAttribute.call(this, name); return; }
+    if (!(v instanceof g.Element)) throw new TypeError("Failed to set the '" + prop + "' property on '" + iface + "': Failed to convert value to 'Element'.");
+    setAttribute.call(this, name, '');
+    TARGET.set(this, { ...TARGET.get(this), [name]: v });
+  });
+  for (const iface of ['HTMLButtonElement', 'HTMLInputElement']) {
+    targets(iface, 'popoverTargetElement', 'popovertarget');
+    reflect(iface, { enumerated: 'popoverTargetAction=toggle|toggle|toggle|show|hide' });
+  }
+  targets('HTMLButtonElement', 'commandForElement', 'commandfor');
+  const COMMANDS = ['toggle-popover', 'show-popover', 'hide-popover', 'show-modal', 'close', 'request-close'];
+  const commandOf = (b) => {
+    const v = getAttribute.call(b, 'command') || '', low = v.toLowerCase();
+    return v.startsWith('--') ? v : COMMANDS.includes(low) ? low : '';
+  };
+  accessor(g.HTMLButtonElement.prototype, 'command', function () { return commandOf(this); }, function (v) { setAttribute.call(this, 'command', String(v)); });
+  // What a click on button `b` does besides its form.
+  const invoke = (b, target) => {
+    // In a form it has to say that it is no submit button.
+    if (owner(b) && (attr(b, 'type') || '').toLowerCase() !== 'button') return;
+    const to = localName(b) === 'button' && targetOf(b, 'commandfor');
+    if (to) {
+      const command = commandOf(b), dialog = localName(to) === 'dialog' && connected(to), opened = hasAttribute.call(to, 'open');
+      const popover = command.endsWith('-popover') && popoverType(to) !== null;
+      if (!command.startsWith('--') && !(to instanceof HTMLElement && (command.endsWith('-popover') || dialog && command))) return;
+      if (!fire(to, new g.CommandEvent('command', { command, source: b, cancelable: true }))) return;
+      if (popover && popoverType(to) !== null && connected(to)) {
+        if (isOpen(to)) { if (command !== 'show-popover') hide(to, true, b); } else if (command !== 'hide-popover') show(to, b);
+      } else if (dialog && connected(to)) {
+        const value = hasAttribute.call(b, 'value') ? getAttribute.call(b, 'value') : undefined;
+        if (command === 'show-modal') { if (!opened && !isOpen(to)) open(to, true, b); } else if (!opened) return;
+        else if (command === 'close') close(to, value, b);
+        else if (command === 'request-close') request(to, value, b);
+      }
+      return;
+    }
+    const p = targetOf(b, 'popovertarget');
+    if (!p || popoverType(p) === null || !connected(p)) return;
+    if (b !== p && contains.call(b, p) && target instanceof Node && contains.call(p, target)) return;
+    const how = (getAttribute.call(b, 'popovertargetaction') || '').toLowerCase();
+    if (isOpen(p)) { if (how !== 'show') hide(p, true, b); } else if (how !== 'hide') show(p, b);
+  };
 
   // --- <details> toggling (HTML §4.11.1) --- E108-M5
   // E143-M1: `opened` is undefined for one that came into a tree or got a
@@ -1235,7 +1413,11 @@
   const rivals = (d) =>
     (attr(d, 'name') ? within(getRootNode.call(d), 'details[open]').filter((x) => x !== d
       && attr(x, 'name') === attr(d, 'name')) : []);
-  native.onElement((d, opened) => {
+  native.onElement((d, opened, name, was) => {
+    if (name && name.toLowerCase() === 'popover') {
+      if (typeOfPopover(was) !== popoverType(d)) hide(d, true, null, true);
+      return;
+    }
     if (opened === undefined) {
       if (!SEEN.has(d)) queueToggle(d, 'closed', 'open');
       SEEN.add(d);
@@ -1264,7 +1446,7 @@
     switch (localName(e)) {
       case 'a': case 'area': return hasAttribute.call(e, 'href');
       case 'button': case 'label': return true;
-      case 'input': { const t = typeOf(e); return CHOICE.test(t) || SUBMIT.test(t) || t === 'reset'; }
+      case 'input': { const t = typeOf(e); return CHOICE.test(t) || SUBMIT.test(t) || t === 'reset' || t === 'button'; }
       case 'summary': { const d = parentNode(e); return !!d && nodeType(d) === 1 && localName(d) === 'details' && summaryOf(d) === e; }
       default: return false;
     }
@@ -1289,9 +1471,10 @@
         // falls through: submit, image, reset
       case 'button': {
         const type = typeOf(t), form = owner(t);
-        if (disabledControl(t) || !form) return;
-        if (type === 'submit' || type === 'image') FORM.requestSubmit.call(form, t);
-        else if (type === 'reset') FORM.reset.call(form);
+        if (disabledControl(t)) return;
+        if (form && SUBMIT.test(type)) FORM.requestSubmit.call(form, t);
+        else if (form && type === 'reset') FORM.reset.call(form);
+        else invoke(t, target);
         return;
       }
       case 'label': {
@@ -1320,6 +1503,13 @@
   const LINE = { Home: 'backward lineboundary', End: 'forward lineboundary', ArrowUp: 'backward line', ArrowDown: 'forward line' };
   const { modify } = g.Selection.prototype, { getSelection } = g;
   native.onUser((what, at, key, shift) => {
+    if (what === 'click') {
+      let b = at;
+      while (b && !(nodeType(b) === 1 && activates(b))) b = parentOf(b);
+      if (!b || !/^(button|input)$/.test(localName(b)) || disabledControl(b)) return;
+      invoke(b, at);
+      return;
+    }
     if (what === 'submit') {
       const t = closest.call(at, 'button,input'), form = t && owner(t);
       if (!form) return false;

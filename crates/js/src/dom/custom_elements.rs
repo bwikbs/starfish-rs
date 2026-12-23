@@ -269,6 +269,7 @@ pub(crate) fn react_attribute_changed(
         let told = match (doc.tag_name(id)?, &*name.to_ascii_lowercase()) {
             ("details", "open") => old.is_some() != new.is_some(),
             ("details", "name") => doc.get_attribute(id, "open").is_some(),
+            (_, "popover") => doc.is_popover_open(id), // E154-M4
             ("video" | "audio" | "track", "src") => new.is_some(),
             _ => false,
         };
@@ -278,7 +279,9 @@ pub(crate) fn react_attribute_changed(
         if let Ok(el) = wrap_node(id, ctx) {
             let open = name.eq_ignore_ascii_case("open").then_some(new.is_some());
             let open = open.map_or_else(JsValue::undefined, JsValue::from);
-            let _ = hook.call(&JsValue::undefined(), &[el.into(), open], ctx);
+            let was = old.as_deref().map_or_else(JsValue::null, |s| JsString::from(s).into());
+            let args = [el.into(), open, JsString::from(name).into(), was];
+            let _ = hook.call(&JsValue::undefined(), &args, ctx);
         }
     }
     // E154-M3

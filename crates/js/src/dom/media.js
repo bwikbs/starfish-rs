@@ -459,8 +459,8 @@
   for (const k of ['videoWidth', 'videoHeight']) accessor(g.HTMLVideoElement.prototype, k, () => 0);
 
   // An attribute of `e` changed, or it came into a tree.
-  const others = native.onElement((e, opened) => {
-    if (e.localName === 'details') return others(e, opened); // html.js
+  const others = native.onElement((e, opened, name, was) => {
+    if (e.localName === 'details' || /^popover$/i.test(name)) return others(e, opened, name, was); // html.js
     if (e instanceof Track) return trackChanged(e);
     if (isMedia(e)) {
       const m = state(e), src = getAttribute.call(e, 'src');
