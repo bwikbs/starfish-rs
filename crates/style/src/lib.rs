@@ -8709,6 +8709,24 @@ mod tests {
         assert_eq!(t.computed(find(&d, "p")).color, black());
     }
 
+    /// E152-M1: how sheets ask for variable fonts.
+    #[test]
+    fn supports_font_settings() {
+        for (condition, holds) in [
+            ("font-variation-settings: normal", true),
+            ("font-variation-settings: 'wght' 700", true),
+            ("font-variation-settings: thick", false),
+            ("font-feature-settings: normal", true),
+            ("font-stretch: normal", true),
+            ("font-optical-sizing: auto", true),
+            ("font-synthesis: none", true),
+            ("font-synthesis: thick", false),
+        ] {
+            let p = font_p(&format!("@supports ({condition}) {{ p {{ font-size: 7px }} }}"));
+            assert_eq!(p.font_size == 7.0, holds, "{condition}");
+        }
+    }
+
     #[test]
     fn supports_not_and_or() {
         // not (unsupported) → matches.

@@ -426,6 +426,8 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     clip-path:circle(7px);outline-width:7px;outline-style:solid;outline-offset:7px;\
     border-image-outset:7px;border-image-width:7px;border-image-repeat:round;border-image-source:url(x);\
     text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;\
+    font-variation-settings:'wght' 7;font-feature-settings:'liga' 0;font-stretch:50%;\
+    font-optical-sizing:none;font-synthesis:none;\
     text-spacing-trim:space-all;font-variant-east-asian:ruby;clip:rect(1px,2px,3px,4px);\
     overflow-clip-margin:7px;break-before:column;break-after:column;break-inside:avoid;\
     orphans:7;widows:7;\
