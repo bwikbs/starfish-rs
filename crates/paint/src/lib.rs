@@ -7362,8 +7362,6 @@ mod tests {
         assert!(!checked(&page, "off"));
     }
 
-    // E80-M2: event fields reach the listener through Page.
-    #[cfg(feature = "js")] // E104-M5
     /// E157-M5.
     #[test]
     fn up_and_down_go_by_lines_in_a_textarea() {
@@ -7374,6 +7372,8 @@ mod tests {
         assert_eq!([off(12, false), off(8, false), off(6, false), off(2, false)], [Some(8), Some(5), Some(1), None]);
     }
 
+    // E80-M2: event fields reach the listener through Page.
+    #[cfg(feature = "js")] // E104-M5
     #[test]
     fn dispatch_event_with_passes_event_fields() {
         let mut page = live(
