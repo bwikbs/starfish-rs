@@ -14,6 +14,7 @@ mod e103_tests; // E103-M3
 mod flex;
 mod float;
 mod form;
+mod fragments; // E151-M3
 mod grid;
 mod inline;
 mod margins;
@@ -41,6 +42,7 @@ use starfish_style::Viewport;
 pub use boxtree::{takes_emphasis_mark, transform_node_text, transform_text}; // E105-M5
 pub use boxtree::{parse_view_box, BoxKind, BoxStyleRef, LayoutBox, ViewBox};
 pub use dimensions::{Dimensions, EdgeSizes, Rect};
+pub use fragments::{Contents, TextCursor}; // E151-M3
 pub use form::{
     collect_select_options, form_entries, form_request, FormRequest, // E143-M3
     control_label, file_input_label, form_control_kind, input_display,

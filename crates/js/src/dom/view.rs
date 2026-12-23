@@ -71,7 +71,7 @@ pub(crate) fn install(ctx: &mut Context) {
 fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = ctx.eval(Source::from_bytes(SHIM))?;
     let shim = shim.as_callable().ok_or_else(|| type_err("view shim is not a function"))?;
-    let natives: [(&str, NativeFn); 18] = [
+    let natives: [(&str, NativeFn); 19] = [
         ("size", size),
         ("offset", offset),
         ("scrollWindow", scroll_window),
@@ -79,6 +79,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("scrollable", scrollable),
         ("box", box_of),
         ("boxes", boxes_of),
+        ("rangeBoxes", range_boxes), // E151-M3
         ("elementsAt", elements_at),
         ("matches", matches),
         ("watch", watch),
@@ -281,6 +282,15 @@ fn rect_array(r: starfish_layout::Rect, ctx: &mut Context) -> JsValue {
 /// `boxes(element)`: the border box of each of its lines, as `box`.
 fn boxes_of(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let rects = geometry::client_boxes(ctx, node_arg(args)?.id, "border")?;
+    let rects: Vec<_> = rects.into_iter().map(|r| rect_array(r, ctx)).collect();
+    Ok(JsArray::from_iter(rects, ctx).into())
+}
+
+/// `rangeBoxes(range)`: the boxes of what is in it, as `boxes`.
+fn range_boxes(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let range = args.first().cloned().unwrap_or_default();
+    let points = super::range::points_of(&range, ctx).ok_or_else(|| type_err("not a Range"))?;
+    let rects = geometry::range_boxes(ctx, (points.1, points.2))?;
     let rects: Vec<_> = rects.into_iter().map(|r| rect_array(r, ctx)).collect();
     Ok(JsArray::from_iter(rects, ctx).into())
 }

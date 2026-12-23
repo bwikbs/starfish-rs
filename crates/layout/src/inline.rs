@@ -4281,7 +4281,7 @@ fn lookup_style<'a>(
     .unwrap_or(fallback)
 }
 
-fn font_query<'a>(
+pub(crate) fn font_query<'a>(
     style: &'a ComputedStyle,
     features: &'a [([u8; 4], u32)],
 ) -> FontQuery<'a> {

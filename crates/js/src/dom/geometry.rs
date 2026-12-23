@@ -11,13 +11,14 @@
 //! Images have the size `resource.rs` found when they loaded.
 
 use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use boa_engine::{Context, JsNativeError, JsResult, JsValue};
-use starfish_dom::{Document, NodeId};
+use starfish_dom::{Document, NodeId, NodeKind};
 use starfish_layout::{
-    has_plane, preserves_3d, transform_of, BoxKind, BoxStyleRef, DefaultMeasurer, Dimensions,
-    LayoutBox, Line, Place, Rect, Rects,
+    has_plane, preserves_3d, transform_of, BoxKind, BoxStyleRef, Contents, DefaultMeasurer,
+    Dimensions, LayoutBox, Line, Place, Rect, Rects,
     TextMeasurer,
 };
 use starfish_style::{Position, StyledTree, Visibility};
@@ -345,6 +346,52 @@ pub(crate) fn client_boxes(ctx: &mut Context, id: NodeId, which: &str) -> JsResu
     let scroll = ctx.realm().host_defined().get::<DomState>().map(|s| s.view.scroll.get());
     let (x, y) = scroll.unwrap_or_default();
     Ok(rects.into_iter().map(|r| Rect { x: r.x - x, y: r.y - y, ..r }).collect())
+}
+
+/// E151-M3: the rectangles of what is between two boundary points in the window
+/// (CSSOM View §Range): of the elements in it whose parent is not, and of the text.
+pub(crate) fn range_boxes(
+    ctx: &mut Context,
+    (start, end): ((NodeId, u32), (NodeId, u32)),
+) -> JsResult<Vec<Rect>> {
+    let host = ctx.realm().host_defined();
+    let state = host
+        .get::<DomState>()
+        .ok_or_else(|| JsNativeError::typ().with_message("DOM not initialized"))?;
+    let shown = state.laid_out();
+    let root = shown.root.as_ref().expect("laid out");
+    let (doc, measurer) = (state.doc.borrow(), state.measurer.borrow());
+    let up = |n| std::iter::successors(Some(n), |&n| doc.parent(n));
+    let after = |n| up(n).find_map(|n| doc.next_sibling(n));
+    // The nodes from the first in it to the first past it, in tree order.
+    let at = |(n, i): (NodeId, u32)| {
+        let mut kids = std::iter::successors(doc.first_child(n), |&n| doc.next_sibling(n));
+        kids.nth(i as usize).or_else(|| after(n))
+    };
+    let is_text = |n| matches!(doc.kind(n), NodeKind::Text(_));
+    let first = if is_text(start.0) { Some(start.0) } else { at(start) };
+    let past = if is_text(end.0) { after(end.0) } else { at(end) };
+    let around: HashSet<_> = up(start.0).chain(up(end.0)).collect();
+    let next = |&n: &NodeId| doc.first_child(n).or_else(|| after(n));
+    let (mut order, mut elements, mut texts) = (Vec::new(), HashSet::new(), HashMap::new());
+    for n in std::iter::successors(first, next).take_while(|n| Some(*n) != past) {
+        if is_text(n) {
+            let from = if n == start.0 { start.1 } else { 0 };
+            texts.insert(n, (from, if n == end.0 { end.1 } else { u32::MAX }));
+        } else if doc.tag_name(n).is_none() || around.contains(&n) {
+            continue;
+        } else if doc.parent(n).is_none_or(|p| around.contains(&p)) {
+            elements.insert(n);
+        }
+        order.push(n);
+    }
+    let measurer = &**measurer;
+    let contents =
+        Contents { doc: &doc, styled: &shown.styled, measurer, elements, around, texts };
+    let mut found = contents.rects(root);
+    let (x, y) = state.view.scroll.get();
+    let rects = order.into_iter().filter_map(|n| found.remove(&n)).flatten();
+    Ok(rects.map(|r| Rect { x: r.x - x, y: r.y - y, ..r }).collect())
 }
 
 /// The box around them.
