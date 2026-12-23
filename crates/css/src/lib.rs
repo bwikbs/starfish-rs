@@ -15,6 +15,8 @@ mod math;
 pub use math::{math_types, serialize_specified_math}; // E109-M3, E110-M5
 pub mod parser;
 pub use parser::parse_media_query;
+pub use parser::{absolute_urls, font_format_supported, font_tech_supported}; // E152-M1
+pub use parser::{font_descriptor, font_face, font_faces}; // E152-M3
 pub mod selector;
 pub mod tokenizer;
 
@@ -1247,6 +1249,45 @@ mod tests {
                 },
             ]
         );
+    }
+
+    /// E152-M1: an entry of `src` that is not valid or not for us does not count.
+    #[test]
+    fn font_face_formats_and_techs() {
+        let of = |src: &str| {
+            let sheet = parse_stylesheet(&format!("@font-face {{ font-family: F; src: {src} }}"));
+            let of = |s: &FontSrc| match s {
+                FontSrc::Url { url, .. } => url.clone(),
+                FontSrc::Local(name) => format!("local {name}"),
+            };
+            let all = sheet.font_faces.iter().flat_map(|f| f.src.iter().map(of));
+            all.collect::<Vec<_>>().join(" ")
+        };
+        assert_eq!(of("url(a) format(woff2) tech(variations), url(b) format('WOFF')"), "a b");
+        assert_eq!(of("url(a) format('embedded-opentype'), url(b) format('svg'), url(c)"), "c");
+        assert_eq!(of("url(a) tech(color-COLRv1), url(b) tech(features-opentype)"), "b");
+        assert_eq!(of("url(a) tech(variations) format(woff2), url(b) format(), url(c) x()"), "");
+        let src = "local(inherit), local('inherit'), local(A B) format(woff)";
+        assert_eq!(of(src), "local inherit");
+        let holds = |c: &str| {
+            let sheet = parse_stylesheet(&format!("@supports {c} {{ p {{ color: red }} }}"));
+            matches!(sheet.supports_blocks[0].condition, SupportsCondition::And(_))
+        };
+        assert!(holds("font-format(woff2)") && holds("font-tech(variations)"));
+        assert!(!holds("font-format(svg)") && !holds("font-tech(color-SVG)"));
+    }
+
+    /// E152-M1: what a sheet names is found from the sheet.
+    #[test]
+    fn urls_of_a_sheet_are_made_absolute() {
+        let of = |css: &str| absolute_urls(css, |u| Some(format!("http://h/{u}")));
+        let absolute = "a{b:url(\"http://h/x.png\") url(\"http://h/y\" )}";
+        assert_eq!(of("a{b:url(x.png) url( 'y' )}"), absolute);
+        let same = "/* url(a) */ a::before{content:'url(b)\\'url(c)';fill:url(#d)} xurl(e) é";
+        assert_eq!(of(same), same);
+        for broken in ["url(", "url('", "/*", "'\\", "\\", "a:url(é", "url(\"a\\\"b\""] {
+            of(broken);
+        }
     }
 
     #[test]

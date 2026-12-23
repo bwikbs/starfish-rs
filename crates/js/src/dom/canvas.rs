@@ -176,9 +176,21 @@ fn measure(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
         variations: &[],
     };
     // A worker has no document: the default measurer.
-    let m = ctx.realm().host_defined().get::<super::DomState>().map(|s| s.measurer.borrow().clone());
+    let host = ctx.realm().host_defined();
+    let state = host.get::<super::DomState>();
+    if let Some(s) = &state {
+        s.use_font_faces(&s.sheets()); // E152-M3
+    }
+    let m = state.as_ref().map(|s| s.measurer.borrow().clone());
     let m = m.unwrap_or_else(super::geometry::text_measurer);
-    let line = m.line_metrics(&q);
+    let line = loop {
+        let (line, _) = (m.line_metrics(&q), m.measure(&text, &q));
+        // E152-M3: with the fonts it needs.
+        if !state.as_ref().is_some_and(|s| s.load_fonts()) {
+            break line;
+        }
+    };
+    drop(host);
     let all = [m.measure(&text, &q), line.ascent, line.descent].map(JsValue::from);
     Ok(JsArray::from_iter(all, ctx).into())
 }
@@ -551,9 +563,11 @@ fn pattern_transform(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
 /// that bitmap from then on, so each of them is drawn once.
 fn bitmap(h: &NodeHandle, ctx: &mut Context) -> Arc<CanvasPixels> {
     let realm = crate::frames::realm_with(ctx, &h.shared).unwrap_or(ctx.realm().clone());
-    let state = realm.host_defined().get::<super::DomState>().map(|s| s.measurer.borrow().clone());
-    let fonts = state.unwrap_or_else(super::geometry::text_measurer);
-    let mut doc = h.shared.borrow_mut();
+    let host = realm.host_defined();
+    let state = host.get::<super::DomState>();
+    let fonts = state.as_ref().map(|s| s.measurer.borrow().clone());
+    let fonts = fonts.unwrap_or_else(super::geometry::text_measurer);
+    let doc = h.shared.borrow();
     let dim = |k: &str, d: u32| {
         doc.get_attribute(h.id, k)
             .and_then(|s| s.trim().parse::<f64>().ok())
@@ -568,10 +582,16 @@ fn bitmap(h: &NodeHandle, ctx: &mut Context) -> Arc<CanvasPixels> {
         }
     }
     let draw = RASTERIZER.with(Cell::get);
-    match draw.and_then(|f| f(ops, size, &*fonts)) {
+    let mut drawn = draw.and_then(|f| f(ops, size, &*fonts));
+    // E152-M3: again with the fonts its text needs.
+    while state.as_ref().is_some_and(|s| s.load_fonts()) {
+        drawn = draw.and_then(|f| f(ops, size, &*fonts));
+    }
+    drop(doc);
+    match drawn {
         Some(p) => {
             let p = Arc::new(p);
-            doc.canvas_settle(h.id, p.clone());
+            h.shared.borrow_mut().canvas_settle(h.id, p.clone());
             p
         }
         None => Arc::new(CanvasPixels { width: 0, height: 0, data: Vec::new() }),

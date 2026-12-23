@@ -595,7 +595,12 @@ fn create(
     // E143-M6: an `about:blank` / `srcdoc` document resolves against its
     // creator's base URL as it is now (HTML "fallback base URL").
     let base = host(parent, |_, ds| ds.document_base()).filter(|_| url.scheme() == "about");
-    host(&realm, |_, ds| *ds.fallback_base.borrow_mut() = base);
+    host(&realm, |_, ds| {
+        *ds.fallback_base.borrow_mut() = base;
+        // E152-M3: it has fonts of its own.
+        let fonts = ds.measurer.borrow().web_fonts().map(|w| w.fresh());
+        fonts.into_iter().for_each(|f| _ = ds.measurer.replace(f));
+    });
     ctx.enter_realm(old);
     resize(ctx, parent, element, &realm);
     Some(realm)
@@ -1723,17 +1728,19 @@ fn snapshots_of(realm: &Realm) -> Vec<FrameSnapshot> {
                     ds.current_url.borrow().clone(),
                     ds.doc.borrow().clone(),
                     live,
+                    Some(ds.measurer.borrow().clone()),
                 )
             })
         });
         // Not loaded yet: empty, so the render does not load it by itself.
-        let (url, doc, live) =
-            loaded.unwrap_or_else(|| (blank_url(), starfish_html::parse(""), None));
+        let (url, doc, live, fonts) =
+            loaded.unwrap_or_else(|| (blank_url(), starfish_html::parse(""), None, None));
         FrameSnapshot {
             element,
             url,
             doc,
             live,
+            fonts,
             asker: realm.as_ref().and_then(asker), // E143-M9
             frames: realm.as_ref().map(snapshots_of).unwrap_or_default(),
         }

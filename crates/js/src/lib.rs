@@ -157,6 +157,8 @@ pub struct FrameSnapshot {
     /// offset, the interaction state) write to, and its identity. `None`
     /// while the frame has not loaded.
     pub live: Option<Rc<RefCell<Document>>>,
+    /// E152-M3: what its scripts measure text with: its own fonts.
+    pub fonts: Option<Rc<dyn starfish_layout::TextMeasurer>>,
 }
 
 /// Execute every `<script>` in `doc` in document order against a single shared

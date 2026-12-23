@@ -11,6 +11,8 @@
   const { EventTarget, MessageEvent, ErrorEvent, URL } = g;
   const dispatch = EventTarget.prototype.dispatchEvent;
 
+  const fonts = g.document.fonts; // E152-M4
+
   // shortcut: a fixed list (plus the HTML* / SVG* interfaces) of window-only
   // globals; derive it from [Exposed] once the interfaces carry it.
   const WINDOW_ONLY = ['window', 'parent', 'top', 'frames', 'document', 'location', 'history',
@@ -70,6 +72,7 @@
   const WorkerLocation = iface('WorkerLocation', null);
   const WorkerNavigator = iface('WorkerNavigator', null);
   const WGS = WorkerGlobalScope.prototype;
+  getter(WGS, 'fonts', () => fonts);
   const DWGS = DedicatedWorkerGlobalScope.prototype;
   Object.setPrototypeOf(g, DWGS);
 

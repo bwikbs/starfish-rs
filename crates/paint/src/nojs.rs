@@ -62,6 +62,7 @@ pub struct FrameSnapshot {
     pub frames: Vec<FrameSnapshot>,
     pub asker: Option<starfish_net::csp::Asker>,
     pub live: Option<Rc<RefCell<Document>>>,
+    pub fonts: Option<Rc<dyn starfish_layout::TextMeasurer>>,
 }
 
 #[derive(Debug, Default)]

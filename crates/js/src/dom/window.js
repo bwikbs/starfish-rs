@@ -441,48 +441,4 @@
       getter(g.Selection.prototype, k, function () { return this[from]; });
     }
   }
-
-  // --- Font loading ---
-  // shortcut: the fonts of `@font-face` are loaded when the page is painted, and a
-  // `FontFace` made by a script is not used at all; add its bytes to the engine's
-  // fonts when a page draws with one.
-  class FontFace {
-    #family;
-    #loaded;
-    constructor(family, source, descriptors) {
-      if (arguments.length < 2) throw new TypeError("Failed to construct 'FontFace': 2 arguments required, but only " + arguments.length + ' present.');
-      this.#family = String(family);
-      this.#loaded = null;
-      Object.assign(this, { style: 'normal', weight: 'normal', stretch: 'normal', unicodeRange: 'U+0-10FFFF', featureSettings: 'normal', variationSettings: 'normal', display: 'auto' }, descriptors);
-    }
-    get family() { return this.#family; }
-    set family(v) { this.#family = String(v); }
-    get status() { return this.#loaded ? 'loaded' : 'unloaded'; }
-    get loaded() { return this.load(); }
-    load() { return this.#loaded || (this.#loaded = Promise.resolve(this)); }
-  }
-  expose(FontFace);
-  class FontFaceSet extends EventTarget {
-    #faces = new Set();
-    #ready = null;
-    constructor(key) { if (key !== illegal) illegal(); super(); }
-    get ready() { return this.#ready || (this.#ready = Promise.resolve(this)); }
-    get status() { return 'loaded'; }
-    get size() { return this.#faces.size; }
-    add(face) { if (!(face instanceof FontFace)) throw new TypeError("Failed to execute 'add' on 'FontFaceSet': parameter 1 is not of type 'FontFace'."); this.#faces.add(face); return this; }
-    delete(face) { return this.#faces.delete(face); }
-    has(face) { return this.#faces.has(face); }
-    clear() { this.#faces.clear(); }
-    forEach(f, that) { this.#faces.forEach((x) => f.call(that, x, x, this)); }
-    keys() { return this.#faces.keys(); }
-    values() { return this.#faces.values(); }
-    entries() { return this.#faces.entries(); }
-    [Symbol.iterator]() { return this.#faces.values(); }
-    check() { return true; }
-    load() { return Promise.resolve([]); }
-  }
-  for (const k of ['onloading', 'onloadingdone', 'onloadingerror']) FontFaceSet.prototype[k] = null;
-  expose(FontFaceSet);
-  const fonts = new FontFaceSet(illegal);
-  getter(D, 'fonts', () => fonts);
 })

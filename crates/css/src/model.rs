@@ -357,9 +357,9 @@ pub struct CounterStyleRule {
     pub suffix: Option<String>,
 }
 
-/// A captured `@font-face` rule (E6-M2). Only the descriptors used for loading
-/// and matching are kept; unknown descriptors (font-display, …) are ignored.
-#[derive(Debug, PartialEq)]
+/// A captured `@font-face` rule (E6-M2): what is used for loading and matching, and
+/// what it says (`raw`).
+#[derive(Debug, Clone, PartialEq)]
 pub struct FontFaceRule {
     /// The author-chosen family name (the `font-family` descriptor), unquoted.
     pub family: String,
@@ -370,6 +370,8 @@ pub struct FontFaceRule {
     /// `font-style` descriptor. `None` ⇒ default Normal at match time.
     pub style: Option<FontFaceStyle>,
     pub descriptors: FaceDescriptors,
+    /// E152-M4: every descriptor as it was written, for scripts.
+    pub raw: Vec<(String, String)>,
 }
 
 /// E149-M2: the descriptors that say what a face is used for and how it is drawn.
@@ -382,6 +384,8 @@ pub struct FaceDescriptors {
     pub slant: Option<(f32, f32)>,
     /// `font-variation-settings`
     pub variations: Vec<([u8; 4], f32)>,
+    /// E152-M1: `font-feature-settings`
+    pub features: Vec<([u8; 4], u32)>,
     /// `unicode-range`: the characters it is for; empty: all.
     pub unicode_range: Vec<(u32, u32)>,
     /// `size-adjust`; 1 is 100%.
@@ -407,7 +411,7 @@ pub fn font_stretch_keyword(word: &str) -> Option<f32> {
 }
 
 /// One `src` entry of an `@font-face` rule.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum FontSrc {
     /// `url("…") format("…")` — the URL string + optional format hint
     /// (lowercased, e.g. "truetype", "woff2"); used to skip unsupported formats.
