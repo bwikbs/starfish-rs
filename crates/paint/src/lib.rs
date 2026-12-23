@@ -5373,6 +5373,7 @@ mod tests {
         STANDARD.encode(bytes)
     }
 
+    #[cfg(feature = "web-fonts")] // E104-M5
     #[test]
     fn font_face_file_url_drives_layout() {
         // @font-face served as a file:// ttf; the <p> using it measures with the
@@ -5402,6 +5403,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "web-fonts")] // E104-M5
     #[test]
     fn font_face_data_url_loads() {
         // @font-face via a base64 data: URL ttf, rendered through RouterLoader.
