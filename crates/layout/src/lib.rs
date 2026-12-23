@@ -44,7 +44,7 @@ pub use boxtree::{parse_view_box, BoxKind, BoxStyleRef, LayoutBox, ViewBox};
 pub use dimensions::{Dimensions, EdgeSizes, Rect};
 pub use fragments::{Contents, TextCursor}; // E151-M3
 pub use form::{
-    collect_select_options, form_entries, form_request, submits, FormRequest, // E143-M3
+    collect_select_options, entries_by_control, form_entries, form_request, submits, FormRequest, // E143-M3
     control_label, file_input_label, form_control_kind, input_display,
     meter_region, option_is_selected, range_fraction, range_values, select_listbox_rows,
     select_listbox_rows_list, select_option_label, selected_option_text, textarea_lines, textarea_value,

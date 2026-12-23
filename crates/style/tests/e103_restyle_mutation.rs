@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use starfish_css::{parse_stylesheet, Stylesheet};
-use starfish_dom::{Document, NodeId};
+use starfish_dom::{Document, NodeId, NodeKind, ShadowMode};
 use starfish_style::{
     apply_animations, restyle_mutation, style_tree_vp, RestyleDamage, StyledTree, Viewport,
     REFLOW_FIELDS, REPAINT_FIELDS,
@@ -46,7 +46,8 @@ fn nodes(doc: &Document) -> (NodeId, Vec<NodeId>, Vec<NodeId>) {
     };
     let inside: Vec<NodeId> = all.filter(under).filter(|&n| connected(doc, n)).collect();
     let is_el = |n: &&NodeId| doc.tag_name(**n).is_some();
-    let texts = inside.iter().filter(|n| !is_el(n)).copied().collect();
+    let is_text = |n: &&NodeId| matches!(doc.kind(**n), NodeKind::Text(_));
+    let texts = inside.iter().filter(is_text).copied().collect();
     (body, inside.iter().filter(is_el).copied().collect(), texts)
 }
 
@@ -116,6 +117,20 @@ fn mutate(doc: &mut Document, rng: &mut Rng) {
 /// damage list). Returns how many answered.
 fn run(html: &str, css: &str, seed: u64) -> usize {
     let mut doc = starfish_html::parse(html);
+    // E154-M5: an `<i class=host>` has a shadow tree: a `<slot>` in a `<b>`.
+    let all = (0..doc.node_count()).map(NodeId::from_index);
+    for t in all.filter(|&n| doc.tag_name(n) == Some("i")).collect::<Vec<_>>() {
+        if doc.get_attribute(t, "class") != Some("host") {
+            continue;
+        }
+        let root = doc.attach_shadow(t, ShadowMode::Open);
+        let (style, b, slot) =
+            (doc.create_element("style"), doc.create_element("b"), doc.create_element("slot"));
+        doc.append_text(style, ":host(.a) { color: red } ::slotted(.b) { margin: 1px } .c { top: 1px }");
+        doc.append_child(root, style);
+        doc.append_child(root, b);
+        doc.append_child(b, slot);
+    }
     let sheets = [parse_stylesheet(css)];
     let vp = Viewport::from_width(800.0);
     let mut rng = Rng(seed);
@@ -126,6 +141,14 @@ fn run(html: &str, css: &str, seed: u64) -> usize {
         // E139-M23: some frames have several.
         for _ in 0..if step % 6 == 5 { 4 } else { 1 } {
             mutate(&mut doc, &mut rng);
+        }
+        // E154-M5
+        let popovers = nodes(&doc).1.into_iter().filter(|&n| doc.get_attribute(n, "popover").is_some());
+        if let Some(n) = popovers.collect::<Vec<_>>().first().filter(|_| rng.below(4) == 0) {
+            match rng.below(2) {
+                0 => doc.set_popover_open(*n, !doc.is_popover_open(*n)),
+                _ => doc.set_in_top_layer(*n, !doc.is_modal(*n)),
+            }
         }
         let was = |n: NodeId| (n.index() < old.node_count()).then(|| old.node(n).clone());
         let changed: HashMap<_, _> =
@@ -150,7 +173,7 @@ fn run(html: &str, css: &str, seed: u64) -> usize {
     answered
 }
 
-const HTML: [&str; 6] = [
+const HTML: [&str; 11] = [
     "<html><body><div class=a id=x><p class=b>one <span class=c>two</span></p>\
      <p>three</p><ul><li>1</li><li class=a>2</li><li>3</li><li>4</li></ul></div>\
      <div class=d><span>s</span><i>i</i><b></b></div><p class='c d'>tail</p></body></html>",
@@ -170,9 +193,28 @@ const HTML: [&str; 6] = [
      </body></html>",
     "<html><body><div class=a><p class=a>1</p><p class=b>2</p><p class=c>3</p><p>4</p></div>\
      <section class=d><p>1</p><li class=b>2</li><p>3</p></section></body></html>",
+    // E154-M5: a shadow tree beside the rest.
+    "<html><body><div class=a><p class=a>1</p><p class=b>2</p><p class=c>3</p><p>4</p></div>\
+     <div class=b><p>5</p><i class=host><span class=b>6</span>7</i><p class=d>8</p></div>\
+     <ul class=d><li>9</li><li class=a>10</li></ul></body></html>",
+    // E154-M5: `:nth-child(… of S)`.
+    "<html><body><ul class=a><li>1</li><li class=b>2</li><li class=c>3</li><li>4</li></ul>\
+     <div class=b><p>1</p><span class=a>2</span><p class=c>3</p><i>4</i><p>5</p></div>\
+     </body></html>",
+    // E154-M5: counters, quotes and popovers beside what changes.
+    "<html><body><pre class=a><code>1</code><code class=b>2</code><code>3</code></pre>\
+     <div class=b><q>a <q class=c>b</q></q><p popover>5</p><p class=c>6</p><q>c</q></div>\
+     <div popover class=d><p>7</p></div><p>8</p><pre><code>9</code></pre></body></html>",
+    // E154-M5: what the arguments of `:has()` read.
+    "<html><body><div class=a><p class=b>1 <span class=c>2</span></p><p>3</p></div>\
+     <section><div class=d><li>4</li><li class=c id=x>5</li></div><p title=t>6</p></section>\
+     </body></html>",
+    "<html><body><div class=a><p class=b>1 <span class=c>2</span></p><p>3</p></div>\
+     <section><div class=d><input><li class=c id=x></li></div><p title=t>6</p></section>\
+     </body></html>",
 ];
 
-const CSS: [&str; 6] = [
+const CSS: [&str; 11] = [
     // Combinators and structural pseudo-classes.
     ".a .b { color: red } .a > p { margin-left: 4px } .b + p { color: green }
      .a ~ .d span { font-size: 20px } li:nth-child(2n) { background-color: silver }
@@ -207,6 +249,21 @@ const CSS: [&str; 6] = [
     ".a + .b ~ .c > * { color: red } p:nth-last-of-type(2) { color: blue } .b ~ p { opacity: 0.5 }
      .d:not(:only-child, .c + *) { padding: 1px } li:nth-child(-n + 2) span { color: teal }
      :is(.a ~ .d, .b:first-child) + p { margin: 2px } .c:has(+ .b) { height: 3px }",
+    ":host { color: red } .a .b { color: green } .a + .b { padding: 2px } .d > * { font-size: 20px }
+     p:first-child { color: blue } .b p ~ p { opacity: 0.5 } .c b { margin: 1px }",
+    ":nth-child(2 of .a, .b) { color: red } li:nth-last-child(1 of :not(.c)) { padding: 2px }
+     :nth-child(odd of .a + *) span { opacity: 0.5 } .d > :nth-child(1 of [title]) ~ p { margin: 3px }
+     :not(:nth-child(1 of .b .c)) > i { color: teal }",
+    "pre { counter-reset: line } code::before { counter-increment: line; content: counter(line) }
+     .a code { color: red } .b.a code::before { content: 'x' } .c::after { content: close-quote }
+     .d > code::before { color: teal } :popover-open { color: red } :popover-open + p { top: 1px }
+     .b :popover-open > p, :not(:popover-open) > .c { margin: 2px } div:has(> :popover-open) { width: 9px }
+     :modal { left: 1px } :modal ~ p { right: 1px }",
+    "body:has(.a .c) p { color: red } div:has(> .b) > * { padding: 1px } :has(#x) + p { top: 2px }
+     section:has([title]) li { margin: 3px } .d:has(q.e) { width: 5px } .a:has(li) span { left: 4px }",
+    "body:has(li:empty) p { color: red } div:has(> .b + .c) > * { padding: 1px }
+     :has(:placeholder-shown) + p { top: 2px } section:has(p:first-child) li { margin: 3px }
+     :has(+ .c) span { left: 4px } .a:has(:is(.b, .d) .c:lang(fr)) { width: 5px }",
 ];
 
 #[test]

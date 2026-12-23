@@ -133,7 +133,7 @@ pub(crate) fn collect_scripts(
                     let nonce = doc.get_attribute(id, "nonce");
                     if code.trim().is_empty() {
                         // nothing to run
-                    } else if csp.allows_inline("script-src", nonce, Some(&code)) {
+                    } else if csp.allows_inline("script-src", nonce, Some(&code), true) {
                         let base = Some(base.clone());
                         out.push(ScriptSource { code: Some(code), base, ..step(What::Classic) });
                     } else {

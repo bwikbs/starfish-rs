@@ -1629,6 +1629,12 @@ impl<'a> Parser<'a> {
                 [Token::Ident(s)] => Some(PseudoClass::Dir(s.to_ascii_lowercase())),
                 _ => None,
             }
+        } else if name.eq_ignore_ascii_case("state") {
+            // E154-M3
+            match self.toks[lo..hi].iter().map(|s| &s.tok).filter(|t| !matches!(t, Token::Whitespace)).collect::<Vec<_>>().as_slice() {
+                [Token::Ident(s)] => Some(PseudoClass::State(s.clone())),
+                _ => None,
+            }
         } else {
             // any other unknown functional pseudo → invalidate.
             None
@@ -2358,6 +2364,8 @@ fn bare_pseudo(name: &str) -> PseudoClass {
         PseudoClass::Checked
     } else if name.eq_ignore_ascii_case("indeterminate") {
         PseudoClass::Indeterminate // E114-M3
+    } else if name.eq_ignore_ascii_case("defined") {
+        PseudoClass::Defined // E154-M3
     } else if name.eq_ignore_ascii_case("disabled") {
         PseudoClass::Disabled
     } else if name.eq_ignore_ascii_case("enabled") {

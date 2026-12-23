@@ -240,6 +240,8 @@ fn pseudo_is_position_dependent(pc: &PseudoClass) -> bool {
         // cache key captures those via `collect_attr_names`), so position-
         // INDEPENDENT — the cache stays ON.
         PseudoClass::Checked
+        | PseudoClass::Defined // E154-M3: the element's name and state are in the key
+        | PseudoClass::State(_)
         | PseudoClass::Disabled
         | PseudoClass::Enabled
         | PseudoClass::Required
@@ -297,6 +299,7 @@ fn collect_attr_names(c: &Compound, names: &mut Vec<String>) {
                 names.push("selected".into());
                 names.push("type".into());
             }
+            PseudoClass::Defined => names.push("is".into()),
             PseudoClass::Disabled | PseudoClass::Enabled => {
                 names.push("disabled".into());
                 names.push("type".into());
@@ -399,6 +402,8 @@ struct ElementKey {
     /// E114-M1: the form control state (`:checked`, the validity pseudos and
     /// `:placeholder-shown` read it, not the attributes).
     state: Option<starfish_dom::ControlState>,
+    /// E154-M3: what `:invalid` reads beyond the element: a radio's group, a form's controls.
+    around: Option<bool>,
 }
 
 /// E36-M3: whether any sheet selector references `:popover-open` (recursing into
@@ -473,6 +478,8 @@ pub(crate) struct CascadeCache {
     shared: HashMap<ShareKey, (Rc<ComputedStyle>, Rc<ComputedStyle>)>,
     /// E139-M5: the declarations animations add to an element's.
     pub(crate) animated: Animated,
+    /// E154-M5: the custom properties the next element had before.
+    pub(crate) props: Option<Rc<crate::custom::CustomProps>>,
 }
 
 pub(crate) type Animated = HashMap<NodeId, Vec<(Origin, Declaration)>>;
@@ -554,6 +561,7 @@ impl CascadeCache {
             anc: Rc::default(),
             shared: HashMap::new(),
             animated: HashMap::new(),
+            props: None,
         }
     }
 
@@ -571,6 +579,7 @@ impl CascadeCache {
                 .collect(),
             popover_open: self.facts.uses_popover_open && doc.is_popover_open(element),
             disabled: doc.form_disabled(element),
+            around: crate::matching::invalid_around(doc, element),
             modal: doc.is_modal(element),
             state: doc.control_state(element).cloned(),
         }
@@ -605,10 +614,10 @@ fn set_custom(
     parent: &ComputedStyle,
 ) {
     let value = match css_wide_keyword(decl) {
-        None => Some(&decl.value.components),
+        None => Some(&decl.value.components[..]),
         Some("initial") => None,
-        Some("inherit") => parent.custom_props.get(&decl.name),
-        Some(_) => parent.custom_props.get(&decl.name).filter(|_| map.inherits(&decl.name)),
+        Some("inherit") => parent.custom_props.get(&decl.name).map(|v| &**v),
+        Some(_) => parent.custom_props.get(&decl.name).filter(|_| map.inherits(&decl.name)).map(|v| &**v),
     };
     match value {
         Some(v) => map.set(&decl.name, v),
@@ -656,7 +665,7 @@ fn apply_scheme(
     style: &mut ComputedStyle,
     matched: &[MatchedDecl],
     ctx: EmContext<'_>,
-    custom: &HashMap<String, Vec<starfish_css::Component>>,
+    custom: &crate::custom::Values,
     parent: &ComputedStyle,
 ) {
     for m in matched {
@@ -681,7 +690,7 @@ fn apply_cascaded(
     style: &mut ComputedStyle,
     decl: &Declaration,
     ctx: EmContext<'_>,
-    custom: &HashMap<String, Vec<starfish_css::Component>>,
+    custom: &crate::custom::Values,
     parent: &ComputedStyle,
     border_color_set: &mut [bool; 4],
 ) {
@@ -950,6 +959,13 @@ pub(crate) fn cascade_shared(
         scope_blocks,
         cache.animated.get(&element).map_or(&[], |d| d),
     );
+    // E154-M5: those it had, when they are the same: then so are its children's, without
+    // a look at each of hundreds.
+    if let Some(was) = &cache.props {
+        if !Rc::ptr_eq(was, &style.custom_props) && was.same(&style.custom_props) {
+            style.custom_props = was.clone();
+        }
+    }
     // E108-M4: a flex / grid item does not float (Flexbox §3).
     // shortcut: not for a child of a `display: contents` box in between, nor
     // a pseudo-element, and `getComputedStyle` says `none` too; pass the
@@ -1518,7 +1534,9 @@ pub(crate) fn cascade_pseudo(
             // E120-M3: an invalid one is dropped.
             match decl {
                 Some(decl) if content_valid(&decl) => {
-                    counters.touched |= content_uses_counters(&decl); // E95-M2
+                    if content_uses_counters(&decl) {
+                        counters.touch(); // E95-M2
+                    }
                     content_decl = Some(decl); // E105-M5: the last one, below
                 }
                 Some(_) => {}
@@ -1571,7 +1589,7 @@ pub(crate) fn cascade_pseudo(
             && style.display != crate::Display::None
             && !matches!(content, Content::None | Content::Normal)
         {
-            counters.touched = true;
+            counters.touch();
             counters.apply(&style);
             depth = counters.quote_depth;
             let mut quote = |op| crate::counters::quote_mark(&mut depth, op, &pairs());

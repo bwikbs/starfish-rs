@@ -1931,9 +1931,13 @@ pub(crate) fn patch_box_tree(
 ) -> Option<(std::collections::HashSet<NodeId>, std::collections::HashSet<NodeId>)> {
     use std::collections::HashSet;
     let _numbers = KeepNumbers::new(); // E146-M9
-    // shortcut: a document with shadow trees is built whole (a shadow root
-    // has no parent link to climb); follow the hosts when a page needs it.
-    if !doc.shadow_hosts().is_empty() || damage.nodes.contains(&doc.root()) {
+    // shortcut: E154-M5: a change in a shadow tree, or in what its slots show, builds the
+    // boxes whole; follow the slots when a page needs it.
+    let shadows = || {
+        let mut damaged = damage.nodes.iter().chain(damage.styles.iter().map(|d| &d.0));
+        doc.has_manual_slots() || damaged.any(|&n| n.index() < doc.node_count() && doc.near_shadow(n))
+    };
+    if doc.has_shadow_trees() && shadows() || damage.nodes.contains(&doc.root()) {
         return None;
     }
     let hidden = |n: NodeId| styled.get(n).is_some_and(|s| s.display == Display::None);

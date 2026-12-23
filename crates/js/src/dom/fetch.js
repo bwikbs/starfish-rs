@@ -295,8 +295,12 @@
             throw new g.DOMException("The submitter is not owned by the form.", 'NotFoundError');
           }
         }
+        const files = new Map();
         for (const [n, v] of native.formEntries(form, submitter)) {
-          list.push([n, v === null ? new g.File([], '', { type: 'application/octet-stream' }) : v]);
+          if (v !== null && typeof v === 'object') { // E154-M3: the next file of a custom element
+            if (!files.has(v)) files.set(v, [...native.customForms().files(v)]);
+            list.push(entry([n, files.get(v).shift()], 'append'));
+          } else list.push([n, v === null ? new g.File([], '', { type: 'application/octet-stream' }) : v]);
         }
       }
       FD.set(this, list);
@@ -414,7 +418,7 @@
     'ReadableByteStreamController', 'WritableStream', 'WritableStreamDefaultWriter',
     'WritableStreamDefaultController', 'TransformStream', 'TransformStreamDefaultController',
     'CountQueuingStrategy', 'ByteLengthQueuingStrategy', 'TextEncoderStream',
-      'TextDecoderStream']) {
+      'TextDecoderStream', 'CompressionStream', 'DecompressionStream']) {
     defineProperty(g, name, {
       get() { return replaced.has(name) ? replaced.get(name) : streams().interfaces[name]; },
       set(value) { replaced.set(name, value); },

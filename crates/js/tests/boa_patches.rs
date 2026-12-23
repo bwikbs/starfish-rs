@@ -613,15 +613,16 @@ fn depth_is_an_error_a_script_can_catch() {
         for (const code of [rp('(') + '1' + rp(')'), rp('[') + rp(']'), rp('{') + rp('}'),
           rp('a=>') + '1', rp('if(0);else ') + '1', 'var ' + rp('[') + 'a' + rp(']') + '=[]'])
           out.push(name(() => (0, eval)(code)));
-        const wrap = (o, f) => { for (let i = 0; i < N; i++) o = f(o); return o; };
+        const wrap = (o, f, n = N) => { for (let i = 0; i < n; i++) o = f(o); return o; };
         out.push(name(() => wrap({}, (o) => new Proxy(o, {})).x));
-        out.push(name(() => 'x' in wrap({}, (o) => Object.create(o))));
+        out.push(name(() => 'x' in wrap({}, (o) => Object.create(o), 5 * N)));
         const f = () => f(), g = () => [1].map(g), h = { get a() { return h.a; } };
         out.push(name(f), name(g), name(() => h.a));
         out.join()";
     let (syntax, range) = ("SyntaxError,", "RangeError,");
     let want = format!("{}{}", syntax.repeat(6), range.repeat(5));
-    // What is too deep depends on the stack.
+    // What is too deep depends on the stack, and the libc may give one four times as large
+    // that another thread had.
     let small = std::thread::Builder::new().stack_size(2 << 20);
     let got = small.spawn(move || eval(code)).unwrap().join().unwrap();
     assert_eq!(got + ",", want);
@@ -681,6 +682,17 @@ fn patterns_and_sets_as_specified() {
         out.join(' ')";
     let got = eval(code);
     assert_eq!(got, r"a\/b \/ /a\/b/ [/] true 😀-😀 1 true  true");
+}
+
+/// E154-M4
+#[test]
+fn errors_have_what_browsers_give_them() {
+    let code = r"
+        const o = {}, d = (Error.captureStackTrace(o), Object.getOwnPropertyDescriptor(o, 'stack'));
+        let thrown; try { Error.captureStackTrace(1) } catch (e) { thrown = e.name }
+        [typeof o.stack, d.enumerable, d.writable, thrown, Error.isError(new TypeError),
+         Error.isError({ __proto__: Error.prototype })].join(' ')";
+    assert_eq!(eval(code), "string false true TypeError true false");
 }
 
 /// E145-M10: a realm nobody has any more is freed.

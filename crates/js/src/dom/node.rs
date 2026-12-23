@@ -63,9 +63,6 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
     accessor(class, "slotAssignment", get_slot_assignment, None); // E112-M1
     method(class, "assign", 0, assign_slot); // E112-M1
     // E36-M3
-    method(class, "showPopover", 0, show_popover);
-    method(class, "hidePopover", 0, hide_popover);
-    method(class, "togglePopover", 0, toggle_popover);
     // E33-M2: slot distribution accessors.
     method(class, "assignedNodes", 0, assigned_nodes);
     method(class, "assignedElements", 0, assigned_elements);
@@ -454,15 +451,14 @@ fn get_type(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsVa
     let Some((h, tag)) = form_tag(this, &["input", "button", "script"])? else {
         return Ok(JsValue::undefined());
     };
-    // E95-M6: `script.type` reflects too (no default).
-    let default = match tag {
-        "input" => "text",
-        "button" => "submit",
-        _ => "",
-    };
     let doc = h.shared.borrow();
-    let ty = doc.get_attribute(h.id, "type").unwrap_or(default);
-    Ok(JsString::from(ty.to_ascii_lowercase()).into())
+    // E95-M6: `script.type` reflects too (no default), as it is written.
+    let ty = match tag {
+        "input" => doc.input_kind(h.id).unwrap_or("text"),
+        "button" => doc.button_kind(h.id).unwrap_or("submit"),
+        _ => doc.get_attribute(h.id, "type").unwrap_or(""),
+    };
+    Ok(JsString::from(ty).into())
 }
 
 fn set_type(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
@@ -1176,41 +1172,6 @@ fn get_shadow_root(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResul
     }
 }
 
-// --- E36-M3: Popover API ---
-
-/// Set the element's internal popover open flag to `open`, but only if the
-/// element carries a `popover` attribute. MVP is lenient: no attribute → no-op
-/// (the spec throws). Returns whether the flag was actually set.
-fn set_popover(h: &NodeHandle, open: bool) {
-    let mut doc = h.shared.borrow_mut();
-    if doc.get_attribute(h.id, "popover").is_some() {
-        doc.set_popover_open(h.id, open);
-    }
-}
-
-/// `element.showPopover()` → set the open flag (reflected by `:popover-open`).
-fn show_popover(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    set_popover(&h, true);
-    Ok(JsValue::undefined())
-}
-
-/// `element.hidePopover()` → clear the open flag.
-fn hide_popover(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    set_popover(&h, false);
-    Ok(JsValue::undefined())
-}
-
-/// `element.togglePopover()` → flip the open flag (the optional force arg is
-/// ignored for MVP).
-fn toggle_popover(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
-    let h = NodeHandle::from_this(this)?;
-    let cur = h.shared.borrow().is_popover_open(h.id);
-    set_popover(&h, !cur);
-    Ok(JsValue::undefined())
-}
-
 /// E33-M2: `slot.assignedNodes()` → the distributed light-DOM nodes (the
 /// optional `{flatten}` arg is ignored for MVP). Empty array for a non-slot.
 fn assigned_nodes(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
@@ -1453,6 +1414,26 @@ pub(crate) fn parse_fragment(html: &str, doc: &Document, context: NodeId) -> (Do
     // shortcut: the context element (HTML §13.4) counts only for the parts of
     // tables (E108-M7).
     let context = doc.tag_name(context).unwrap_or("template");
+    // E154-M4: what these hold is text, whatever is in it.
+    let raw = match context {
+        "script" | "style" | "xmp" | "iframe" | "noembed" | "noframes" | "noscript" => true,
+        "textarea" | "title" => false,
+        _ => return parse_markup(html, doc, context),
+    };
+    let text = html.replace("\r\n", "\n").replace('\r', "\n").replace('\0', "\u{fffd}");
+    let mut frag = Document::new();
+    if !raw {
+        // Character references count, tags do not.
+        let markup = format!("<textarea>\n{}", text.replace("</", "&lt;/"));
+        let (frag, roots) = parse_markup(&markup, doc, "template");
+        let roots = roots.first().map(|&r| frag.children(r)).unwrap_or_default();
+        return (frag, roots);
+    }
+    let roots = if text.is_empty() { Vec::new() } else { vec![frag.create_text(&text)] };
+    (frag, roots)
+}
+
+fn parse_markup(html: &str, doc: &Document, context: &str) -> (Document, Vec<NodeId>) {
     let frag = starfish_html::parse_in_mode(&format!("<body>{html}"), Some(context), doc.mode());
     let roots = find_body(&frag)
         .map(|b| frag.children(b))
@@ -1497,7 +1478,8 @@ fn set_inner_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
         }
         (target, removed, added)
     };
-    super::observer::record_childlist(ctx, target, added, removed);
+    super::observer::record_childlist(ctx, target, added.clone(), removed);
+    super::custom_elements::react_parsed(ctx, &added);
     Ok(JsValue::undefined())
 }
 
@@ -1528,7 +1510,8 @@ fn set_outer_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
         }
         added
     };
-    super::observer::record_childlist(ctx, parent, added, vec![h.id]);
+    super::observer::record_childlist(ctx, parent, added.clone(), vec![h.id]);
+    super::custom_elements::react_parsed(ctx, &added);
     Ok(JsValue::undefined())
 }
 
@@ -1591,7 +1574,8 @@ fn insert_adjacent_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
         }
     };
     if let Some((parent, added)) = inserted {
-        super::observer::record_childlist(ctx, parent, added, Vec::new());
+        super::observer::record_childlist(ctx, parent, added.clone(), Vec::new());
+        super::custom_elements::react_parsed(ctx, &added);
     }
     Ok(JsValue::undefined())
 }
@@ -1607,6 +1591,7 @@ fn clone_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
             doc.clone_node_shallow(h.id)
         }
     };
+    super::script::cloned(ctx, &h.shared, h.id, new_id); // E154-M1
     super::custom_elements::react_cloned(ctx, new_id, Some(h.id)); // E144-M2
     Ok(wrap_node(new_id, ctx)?.into())
 }
@@ -1890,7 +1875,7 @@ fn replace_with(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
 fn matches(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let sel = arg_str(args, 0, ctx)?;
-    let sels = selectors_or_throw(&sel)?; // E96-M2
+    let sels = selectors_or_throw(&sel, ctx)?; // E96-M2
     let doc = h.shared.borrow();
     if doc.tag_name(h.id).is_none() {
         return Ok(JsValue::from(false));
@@ -1903,7 +1888,7 @@ fn matches(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
 fn closest(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let sel = arg_str(args, 0, ctx)?;
-    let sels = selectors_or_throw(&sel)?; // E96-M2
+    let sels = selectors_or_throw(&sel, ctx)?; // E96-M2
     let found = {
         let doc = h.shared.borrow();
         let mut cur = Some(h.id);

@@ -12,7 +12,7 @@ use crate::{
     realm::Realm,
     script::Script,
     vm::opcode::{OPCODE_HANDLERS, OPCODE_HANDLERS_BUDGET},
-    vm::shadow_stack::ErrorStack,
+    vm::shadow_stack::{ErrorStack, ShadowEntry},
 };
 use boa_gc::{Finalize, Gc, Trace, custom_trace};
 use shadow_stack::ShadowStack;
@@ -854,6 +854,8 @@ impl Context {
 
         if let Some(native) = err.as_native_mut()
             && let ErrorStack::Position(position) = &mut native.stack.0
+            // starfish: E154-M1: a file that cannot be parsed says itself where.
+            && !matches!(position, ShadowEntry::Bytecode { .. })
         {
             let backtrace = self.vm.shadow_stack.take_and_push(
                 self.vm.runtime_limits.backtrace_limit(),

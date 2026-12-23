@@ -152,6 +152,10 @@ pub enum PseudoClass {
     Lang(String),
     /// E108-M5: `:dir(ltr | rtl)`; any other ident is valid and never matches.
     Dir(String),
+    /// E154-M3: `:defined` — not a custom element that waits for its definition.
+    Defined,
+    /// E154-M3: `:state(x)` — a custom element with the state `x`.
+    State(String),
     /// `:not(<complex-selector-list>)` (E136-M1: was one compound).
     Not(Vec<Selector>),
     /// `:checked` — a checked checkbox/radio or a selected `<option>` (E14-M3).

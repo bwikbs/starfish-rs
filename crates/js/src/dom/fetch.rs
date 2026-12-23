@@ -36,7 +36,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let natives: [(&str, super::NativeFn, usize); 8] = [
+    let natives: [(&str, super::NativeFn, usize); 9] = [
         ("request", request, 11),
         ("bytes", bytes, 1),
         ("encode", encode, 1),
@@ -45,6 +45,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("origin", origin, 1),
         ("streams", streams, 0),
         ("formEntries", super::formdata::entries, 2),
+        ("customForms", super::custom_elements::forms, 0), // E154-M3
     ];
     let mut init = ObjectInitializer::new(ctx);
     for (name, f, len) in natives {
@@ -74,7 +75,8 @@ pub(crate) fn streams(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResu
     let shim = crate::frames::eval(ctx, include_str!("streams.js"))?;
     let shim = shim.as_callable().ok_or_else(|| type_err("not a function"))?;
     let private = super::private(ctx)?;
-    let api = shim.call(&JsValue::undefined(), &[private.into()], ctx)?;
+    let codec = super::compression::native(ctx);
+    let api = shim.call(&JsValue::undefined(), &[private.into(), codec.into()], ctx)?;
     let api = api.as_object().ok_or_else(|| type_err("not an object"))?;
     ctx.realm().host_defined_mut().insert(Streams(api.clone()));
     Ok(api.into())

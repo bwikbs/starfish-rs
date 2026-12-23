@@ -574,6 +574,7 @@ fn r_create_contextual_fragment(this: &JsValue, args: &[JsValue], ctx: &mut Cont
     for n in scripts {
         super::script::created(ctx, &shared.borrow(), n);
     }
+    super::custom_elements::react_parsed(ctx, &[holder]);
     Ok(wrap_node(holder, ctx)?.into())
 }
 

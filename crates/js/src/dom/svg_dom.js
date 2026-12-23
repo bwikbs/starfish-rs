@@ -735,6 +735,14 @@
   const in1 = { in1: ['string', 'in'] };
 
   reflect(I('SVGElement'), { className: ['string', 'class'] });
+  for (const name of ['ownerSVGElement', 'viewportElement']) {
+    Object.defineProperty(I('SVGElement').prototype, name, { get() {
+      let p = this.parentNode;
+      // The nearest <symbol> or so is no viewport here: Chrome's are the same two.
+      while (p && !(p instanceof I('SVGSVGElement'))) p = p.parentNode;
+      return p || null;
+    }, enumerable: true, configurable: true });
+  }
   reflect(I('SVGGraphicsElement'), { transform: ['transformList', 'transform'] });
   reflect(I('SVGGeometryElement'), { pathLength: num('pathLength') });
   reflect(I('SVGRectElement'), { ...xywh(), rx: len('rx', 0, 'x'), ry: len('ry', 0, 'y') });

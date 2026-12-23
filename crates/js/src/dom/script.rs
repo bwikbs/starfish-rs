@@ -6,18 +6,19 @@
 //! when inserted during loading — then `load` (or `error`, without running)
 //! fires at it. Each element runs at most once.
 //!
-//! Only `createElement`-made scripts can run: parser-made ones ran (or not)
-//! at load, and `innerHTML` / `insertAdjacentHTML` / `DOMParser` scripts are
-//! "already started" per spec.
-// shortcut: a script cloned (`cloneNode`, `importNode`, template content) or
-// made by `createContextualFragment` never runs; add when a site needs it.
+//! Only `createElement`-made scripts can run, those in the content of the
+//! document's `<template>`s, and the clones of both (E154-M1): other parser-made
+//! ones ran (or not) at load, and `innerHTML` / `insertAdjacentHTML` / `DOMParser`
+//! scripts are "already started" per spec.
+// shortcut: a clone `Range.cloneContents()` makes never runs; add when a site needs it.
 // shortcut: every dynamic external script runs in insertion order (`async`
 // is ignored), fine while fetches are synchronous.
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::rc::Rc;
 
-use boa_engine::{Context, JsObject, JsResult, JsValue, NativeFunction};
+use boa_engine::{Context, JsError, JsObject, JsResult, JsValue, NativeFunction};
 use starfish_dom::{Document, NodeId};
 use starfish_net::Url;
 
@@ -103,14 +104,48 @@ pub(crate) fn scan(ctx: &mut Context) {
         return;
     };
     let doc = state.doc.borrow();
-    let mut stack = vec![doc.root()];
-    while let Some(n) = stack.pop() {
-        let idle = || kind(&doc, n) == Kind::Other;
+    let mut stack = vec![(doc.root(), false)];
+    while let Some((n, inert)) = stack.pop() {
+        let idle = || inert || kind(&doc, n) == Kind::Other;
         if doc.tag_name(n) == Some("script") && idle() {
             state.scripts.fresh.borrow_mut().insert(n.index());
+            state.scripts.made.borrow_mut().insert(n.index()); // no parser runs it
         }
-        stack.extend(doc.children(n));
+        // E154-M1: what a template holds was not started either.
+        let content = doc.template_content_of(n);
+        stack.extend(content.into_iter().flat_map(|c| doc.children(c)).map(|c| (c, true)));
+        stack.extend(doc.children(n).into_iter().map(|c| (c, inert)));
     }
+}
+
+/// E154-M1: the subtree `new` is a clone of `old`, a node of `from` (the document of the
+/// current realm or of another frame): the scripts not started yet can run there, too.
+pub(crate) fn cloned(ctx: &Context, from: &Rc<RefCell<Document>>, old: NodeId, new: NodeId) {
+    let here = ctx.realm().host_defined().get::<DomState>().map(|s| s.doc.clone());
+    let Some(to) = here else { return };
+    let mut fresh = Vec::new();
+    let find = |s: &DomState| {
+        let started = s.scripts.fresh.borrow();
+        if started.is_empty() {
+            return; // the common case
+        }
+        let (from, to) = (from.borrow(), to.borrow());
+        let mut stack = vec![(old, new)];
+        while let Some((old, new)) = stack.pop() {
+            if started.contains(&old.index()) {
+                fresh.push(new.index());
+            }
+            stack.extend(from.children(old).into_iter().zip(to.children(new)));
+            if let Some(contents) = from.template_content_of(old).zip(to.template_content_of(new)) {
+                stack.push(contents);
+            }
+        }
+    };
+    crate::frames::with_owner(ctx, from, find);
+    with(ctx, |s| {
+        s.fresh.borrow_mut().extend(&fresh);
+        s.made.borrow_mut().extend(&fresh);
+    });
 }
 
 /// E99-M3: node `old` of another frame's document (`from`) was adopted as
@@ -226,7 +261,9 @@ fn prepare(ctx: &mut Context, id: NodeId) {
         Kind::ImportMap => return super::module::import_map(ctx, id),
         Kind::Module => {
             let parser = !by_script(ctx, id);
-            super::module::start(ctx, &[], &[id], parser);
+            if !super::module::start(ctx, &[], &[id], parser) {
+                return; // E154-M1: refused
+            }
             let waits = parser && super::write::loading(ctx) && {
                 shared.borrow().get_attribute(id, "async").is_none()
             };
@@ -348,6 +385,14 @@ pub(crate) fn outside<R>(ctx: &mut Context, f: impl FnOnce(&mut Context) -> R) -
     r
 }
 
+/// E154-M4: the microtask checkpoint after script `id` ran: it is still
+/// `document.currentScript` there (HTML "execute the script element").
+pub(crate) fn checkpoint(ctx: &mut Context, id: NodeId, f: impl FnMut(&mut Context, &JsError)) {
+    let prev = with(ctx, |s| s.current.replace(Some(id))).flatten();
+    crate::run_jobs(ctx, f);
+    with(ctx, |s| s.current.set(prev));
+}
+
 fn execute(ctx: &mut Context, id: NodeId, code: &str) {
     let depth = with(ctx, |s| s.depth.get()).unwrap_or(0);
     if depth >= MAX_DEPTH {
@@ -400,6 +445,7 @@ fn run_next(ctx: &mut Context) -> bool {
         Ok(code) => {
             came_from(ctx, id, from);
             execute(ctx, id, &code);
+            checkpoint(ctx, id, record_throw);
             fire(ctx, id, "load");
         }
         Err(msg) => {

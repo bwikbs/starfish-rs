@@ -775,8 +775,8 @@ fn root(ctx: &mut Context, id: NodeId, parser: bool) -> Option<Root> {
 }
 
 /// Prepare the module scripts `scripts`; [`run`] runs one. `parser`: they were parsed,
-/// with the `links` that preload modules.
-pub(crate) fn start(ctx: &mut Context, links: &[NodeId], scripts: &[NodeId], parser: bool) {
+/// with the `links` that preload modules. `false`: the page's policy lets none run.
+pub(crate) fn start(ctx: &mut Context, links: &[NodeId], scripts: &[NodeId], parser: bool) -> bool {
     let also = links.iter().filter_map(|&id| preloaded(ctx, id)).collect();
     let mut roots = Vec::new();
     let mut ids = Vec::new();
@@ -786,9 +786,11 @@ pub(crate) fn start(ctx: &mut Context, links: &[NodeId], scripts: &[NodeId], par
             ids.push(id);
         }
     }
+    let some = !ids.is_empty();
     for (id, result) in ids.into_iter().zip(load(ctx, also, roots)) {
         with(ctx, |s| s.modules.ready.borrow_mut().insert(id.index(), result));
     }
+    some
 }
 
 /// Run the module script `id` that [`start`] prepared, and fire its event. `false`:
@@ -880,7 +882,9 @@ fn preloaded(ctx: &Context, id: NodeId) -> Option<Want> {
             "text" => Kind::Text,
             // What is loaded, but as no module; other words mean nothing.
             "audio" | "document" | "embed" | "fetch" | "font" | "frame" | "iframe" | "image"
-            | "manifest" | "object" | "report" | "track" | "video" | "xslt" => return None,
+            | "manifest" | "object" | "report" | "track" | "video" | "webidentity" | "xslt" => {
+                return None
+            }
             _ => Kind::Js,
         };
         let integrity = doc.get_attribute(id, "integrity").map(str::to_string);

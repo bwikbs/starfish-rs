@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
-    Context, Finalize, JsObject, JsResult, JsString, JsValue, NativeFunction, Source,
+    Context, Finalize, JsArgs, JsObject, JsResult, JsString, JsValue, NativeFunction, Source,
     Trace,
 };
 use starfish_dom::{Document, NodeId, NodeKind};
@@ -212,6 +212,25 @@ pub(crate) fn react_cloned(ctx: &mut Context, node: NodeId, source: Option<NodeI
     react(ctx, out.unwrap_or_default());
 }
 
+/// E154-M3: `added` was parsed into a tree that is not the document's: a script's markup
+/// is upgraded there too, but not in a template.
+pub(crate) fn react_parsed(ctx: &mut Context, added: &[NodeId]) {
+    if !active(ctx) {
+        return;
+    }
+    for &node in added {
+        let Ok(shared) = super::doc_state_shared(ctx) else { return };
+        let inert = {
+            let doc = shared.borrow();
+            let top = std::iter::successors(Some(node), |&n| doc.parent(n)).last();
+            top.is_none_or(|t| doc.is_template_content(t) || matches!(doc.kind(t), NodeKind::Document))
+        };
+        if !inert {
+            react_cloned(ctx, node, None);
+        }
+    }
+}
+
 fn tracked(ctx: &Context, id: NodeId) -> bool {
     with(ctx, |r, _| r.elements.borrow().contains_key(&id.index())).unwrap_or(false)
 }
@@ -250,6 +269,7 @@ pub(crate) fn react_attribute_changed(
         let told = match (doc.tag_name(id)?, &*name.to_ascii_lowercase()) {
             ("details", "open") => old.is_some() != new.is_some(),
             ("details", "name") => doc.get_attribute(id, "open").is_some(),
+            (_, "popover") => doc.is_popover_open(id), // E154-M4
             ("video" | "audio" | "track", "src") => new.is_some(),
             _ => false,
         };
@@ -259,8 +279,19 @@ pub(crate) fn react_attribute_changed(
         if let Ok(el) = wrap_node(id, ctx) {
             let open = name.eq_ignore_ascii_case("open").then_some(new.is_some());
             let open = open.map_or_else(JsValue::undefined, JsValue::from);
-            let _ = hook.call(&JsValue::undefined(), &[el.into(), open], ctx);
+            let was = old.as_deref().map_or_else(JsValue::null, |s| JsString::from(s).into());
+            let args = [el.into(), open, JsString::from(name).into(), was];
+            let _ = hook.call(&JsValue::undefined(), &args, ctx);
         }
+    }
+    // E154-M3
+    if name.eq_ignore_ascii_case("disabled") && old.is_some() != new.is_some() && active(ctx) {
+        let inside = with(ctx, |_, s| {
+            let doc = s.doc.borrow();
+            let all = if doc.tag_name(id) == Some("fieldset") { subtree(&doc, id) } else { Vec::new() };
+            all.into_iter().filter(|n| *n != id && doc.is_form_custom(*n)).collect::<Vec<_>>()
+        });
+        react(ctx, inside.unwrap_or_default().into_iter().map(|n| (n, "formDisabled", Vec::new())).collect());
     }
     if !tracked(ctx, id) {
         return;
@@ -318,7 +349,7 @@ pub(crate) fn install(ctx: &mut Context) {
 fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = ctx.eval(Source::from_bytes(SHIM))?;
     let shim = shim.as_callable().ok_or_else(|| type_err("not a function"))?;
-    let natives: [(&str, super::NativeFn); 7] = [
+    let natives: [(&str, super::NativeFn); 11] = [
         ("report", super::report::report_error),
         ("htmlInterface", html_interface),
         ("create", create),
@@ -326,6 +357,10 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("attributes", super::members::attribute_list),
         ("defined", defined),
         ("upgrade", upgrade),
+        ("state", set_state), // E154-M3
+        ("form", form_of),
+        ("disabled", is_disabled),
+        ("shadow", shadow_of),
     ];
     let mut native = ObjectInitializer::new(ctx);
     for (name, f) in natives {
@@ -386,6 +421,68 @@ fn defined(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
         subtree(&doc, doc.root()).into_iter().filter(fits).collect::<Vec<_>>()
     });
     super::node::nodes_to_array(&found.unwrap_or_default(), ctx)
+}
+
+/// E154-M3: `state(el, what, value)`: what custom element `el` says of itself
+/// ([`starfish_dom::CustomState`]). `form` is the first (`value`: its class is
+/// form-associated), `defined` the last of an upgrade, `undefined` takes all back.
+fn set_state(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let el = super::node::arg_node(args, 0)?;
+    let what = super::node::arg_str(args, 1, ctx)?;
+    let value = args.get_or_undefined(2);
+    let on = value.to_boolean();
+    let mut list = Vec::new();
+    if let Some(array) = value.as_object().and_then(|o| JsArray::from_object(o).ok()) {
+        for i in 0..array.length(ctx)? {
+            let item = array.get(i, ctx)?;
+            list.push(if item.is_null() { None } else { Some(item.to_string(ctx)?.to_std_string_lossy()) });
+        }
+    }
+    el.shared.borrow_mut().update_control_state(el.id, |s| {
+        if what == "undefined" {
+            s.custom = None;
+            return;
+        }
+        let custom = s.custom.get_or_insert_default();
+        match &*what {
+            "form" => custom.form = on,
+            "defined" => custom.defined = true,
+            "invalid" => custom.invalid = on,
+            "states" => custom.states = list.into_iter().flatten().collect(),
+            // Name, value, name, value, …
+            _ => custom.entries = list.chunks_exact(2).map(|e| (e[0].clone(), e[1].clone())).collect(),
+        }
+    });
+    Ok(JsValue::undefined())
+}
+
+/// `form(el)`: the form that owns it, or null.
+fn form_of(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let el = super::node::arg_node(args, 0)?;
+    let form = el.shared.borrow().form_owner(el.id);
+    form.map_or(Ok(JsValue::null()), |f| Ok(wrap_node(f, ctx)?.into()))
+}
+
+fn is_disabled(_t: &JsValue, args: &[JsValue], _: &mut Context) -> JsResult<JsValue> {
+    let el = super::node::arg_node(args, 0)?;
+    let disabled = el.shared.borrow().form_disabled(el.id);
+    Ok(disabled.into())
+}
+
+/// `shadow(el)`: its shadow root, a closed one too.
+fn shadow_of(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let el = super::node::arg_node(args, 0)?;
+    let root = el.shared.borrow().shadow_root(el.id);
+    root.map_or(Ok(JsValue::null()), |r| Ok(wrap_node(r, ctx)?.into()))
+}
+
+/// E154-M3: what the forms ask of custom elements (`custom_elements.js`); undefined
+/// before `customElements` is there.
+pub(crate) fn forms(_t: &JsValue, _: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    match with(ctx, |r, _| r.hooks.borrow().clone()).flatten() {
+        Some(hooks) => hooks.get(boa_engine::js_string!("forms"), ctx),
+        None => Ok(JsValue::undefined()),
+    }
 }
 
 /// `customElements.upgrade(root)`.

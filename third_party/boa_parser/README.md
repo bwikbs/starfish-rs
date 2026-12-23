@@ -10,6 +10,7 @@ without its tests, used through `[patch.crates-io]` in the workspace's
 - Modules as minifiers write them (E147-M7): `export { a }` at the end of a file
   without a semicolon, `export default async () => {}`, `async` as the name of an
   import or as the last word of a file. Test: the same file.
+- `Error::position` says where an error is (E154-M1).
 - `using` is a name but where a declaration starts (E150-M9): RxJS has a function of it.
   Test: the same file.
 - What is nested too deep for the stack is a syntax error (`Cursor::nested`,

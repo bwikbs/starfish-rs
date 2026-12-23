@@ -106,7 +106,10 @@ impl Script {
             parser.set_strict();
         }
         let scope = context.realm().scope().clone();
-        let (mut code, source) = parser.parse_script_with_source(&scope, context.interner_mut())?;
+        let (mut code, source) = parser
+            .parse_script_with_source(&scope, context.interner_mut())
+            // starfish: E154-M1
+            .map_err(|e| crate::JsNativeError::from_parser(&e, path.clone()))?;
         if !context.optimizer_options().is_empty() {
             context.optimize_statement_list(code.statements_mut());
         }

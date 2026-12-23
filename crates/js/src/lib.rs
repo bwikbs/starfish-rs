@@ -30,6 +30,8 @@ mod idb; // E106-M2
 #[cfg(feature = "webcrypto")]
 mod crypto; // E106-M3
 mod inspect; // E105-M2
+#[cfg(not(feature = "intl"))]
+mod intl; // E154-M2
 mod memory; // E104-M2
 pub mod tasks; // E102-M1
 pub use dom::animation::ScriptAnimations; // E100-M4
@@ -1153,13 +1155,12 @@ fn run_collected(
         }
         // E143-M5: a microtask checkpoint after each script and its event; what
         // stays rejected is told of after the last one.
-        for fire in [false, true] {
-            if fire && src.external {
-                let ended = if src.code.is_some() { "load" } else { "error" };
-                dom::script::fire(ctx, src.id, ended);
-            }
-            run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
+        dom::script::checkpoint(ctx, src.id, |ctx, e| thrown(ctx, e, errors));
+        if src.external {
+            let ended = if src.code.is_some() { "load" } else { "error" };
+            dom::script::fire(ctx, src.id, ended);
         }
+        run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
         // E105-M3b: the parser waits for scripts `document.write()` made.
         if dom::write::wrote(ctx) {
             dom::script::run_pending(ctx);
@@ -1730,17 +1731,41 @@ console.log(log.join(' '));\
         assert!(!doc.is_popover_open(p));
     }
 
-    // E36-M3: showPopover on an element without a `popover` attribute is a no-op
-    // (lenient MVP — the spec throws).
+    /// E154-M4: the stack, the events, the buttons.
     #[test]
-    fn popover_no_attr_is_noop() {
-        let (doc, out) = run(
-            "<body><div id=p>x</div></body><script>\
-document.getElementById('p').showPopover();\
-</script>",
+    fn popovers_and_their_buttons() {
+        let (_, out) = run(
+            "<body><p id=no></p><div id=a popover><button id=b popovertarget=c></button></div><div id=c popover=hint></div>\
+             <div id=d popover></div><div id=m popover=manual></div><dialog id=g></dialog><button id=k commandfor=g command=show-modal></button><script>\
+             const at = (i) => document.getElementById(i), open = () => [...document.querySelectorAll('div')].filter((e) => e.matches(':popover-open')).map((e) => e.id).join('');\
+             try { at('no').showPopover(); } catch (e) { console.log(e.name, at('no').popover, at('c').popover); }\
+             at('d').addEventListener('beforetoggle', (e) => console.log(e.oldState, e.newState, e.source === null));\
+             at('m').showPopover(); at('a').showPopover(); at('b').click(); console.log(open());\
+             at('d').showPopover(); console.log(open()); at('d').remove(); console.log(open(), at('m').togglePopover(true), at('m').togglePopover());\
+             at('g').addEventListener('command', (e) => console.log(e.command, e.source.id)); at('k').click(); console.log(at('g').open, at('g').matches(':modal'));</script>",
         );
         assert!(out.errors.is_empty(), "errors: {:?}", out.errors);
-        assert!(!doc.is_popover_open(find_id_by_tag(&doc, "div")));
+        let lines: Vec<_> = out.console.iter().map(|c| c.text.as_str()).collect();
+        let want = ["NotSupportedError null hint", "acm", "closed open true", "dm", "m true false", "show-modal k", "true true"];
+        assert_eq!(lines, want);
+    }
+
+    /// E154-M4: found on sites.
+    #[test]
+    fn scripts_that_sites_have() {
+        let (_, out) = run(
+            "<body><iframe id=f></iframe><script id=s>\
+             Promise.resolve().then(() => console.log(document.currentScript.id));\
+             const d = document.getElementById('f').contentDocument; d.open(); d.close(); console.log(!!d.head, !!d.body);\
+             const e = document.createElement('script'); e.innerHTML = 'if (1<b) \"<p>\"'; console.log(e.textContent, e.children.length);\
+             const o = {}; Error.captureStackTrace(o); console.log(typeof o.stack);\
+             console.log(document.getElementById('f').sandbox.supports('allow-scripts'));</script>\
+             <script>console.log(document.currentScript.id === ''); (async () => { const z = new Blob(['hello']).stream().pipeThrough(new CompressionStream('gzip'));\
+             console.log(await new Response(z.pipeThrough(new DecompressionStream('gzip'))).text()); })()</script>",
+        );
+        assert!(out.errors.is_empty(), "errors: {:?}", out.errors);
+        let lines: Vec<_> = out.console.iter().map(|c| c.text.as_str()).collect();
+        assert_eq!(lines, ["true true", "if (1<b) \"<p>\" 0", "string", "true", "s", "true", "hello"]);
     }
 
     // --- E33-M2: <slot> distribution accessors ---
@@ -6402,6 +6427,89 @@ el.remove();\
              console.log(['나', '가', '다'].sort(new Intl.Collator('ko').compare).join(''), new Intl.PluralRules('en').select(1));</script>",
         );
         assert_eq!(lines, ["1970년 1월 1일", "1,234,567.5 오전 12:00:00", "가나다 one"]);
+    }
+
+    /// E154-M2: the own `Intl`; what Chrome gives for the same calls.
+    #[cfg(not(feature = "intl"))]
+    #[test]
+    fn intl_formats_numbers_dates_and_lists() {
+        let lines = lines_of(
+            "<script>const n = (l, v, o) => new Intl.NumberFormat(l, o).format(v), T = { timeZone: 'UTC' }, d = new Date(Date.UTC(2023, 8, 3, 15, 7, 8));\
+             console.log((1234567.891).toLocaleString(), n('de', 1234.5, { style: 'currency', currency: 'EUR' }), n('ko', 12345678, { notation: 'compact' }), n('en', 0.256, { style: 'percent' }), 10n.toLocaleString());\
+             console.log(n('en', 1.005, { maximumFractionDigits: 2 }), n('en', 2.5, { maximumFractionDigits: 0, roundingMode: 'halfEven' }), n('en', 999999, { notation: 'compact' }), n('en', -5, { style: 'currency', currency: 'USD', currencySign: 'accounting' }));\
+             console.log(d.toLocaleDateString('ko', T), '|', d.toLocaleString('en-US', T), '|', d.toLocaleTimeString('de', T), '|', d.toLocaleDateString('ja', { ...T, dateStyle: 'full' }));\
+             console.log(d.toLocaleString('en', { timeZone: 'America/New_York', timeZoneName: 'short' }), new Date(NaN).toLocaleString());\
+             console.log(new Intl.RelativeTimeFormat('ko', { numeric: 'auto' }).format(-1, 'day'), new Intl.RelativeTimeFormat('en').format(3, 'weeks'), new Intl.ListFormat('en').format(['a', 'b', 'c']));\
+             console.log(new Intl.PluralRules('en', { type: 'ordinal' }).select(22), new Intl.DisplayNames('ko', { type: 'region' }).of('US'), String(new Intl.Locale('zh-tw').maximize()));\
+             console.log(['b', 'a', 'B', 'ä', 'A', '10', '9'].sort(new Intl.Collator('en', { numeric: true }).compare).join(''), ['z', 'é', 'e'].sort((a, b) => a.localeCompare(b)).join(''));\
+             console.log([...new Intl.Segmenter('en', { granularity: 'word' }).segment('Hi, you')].filter(s => s.isWordLike).map(s => s.segment).join('|'), new Intl.NumberFormat('sv').resolvedOptions().locale);\
+             for (const f of [() => n('en', 1, { style: 'currency' }), () => new Intl.DateTimeFormat('en', { timeZone: '../../etc/passwd' }), () => n('x', 1), () => d.toLocaleString.call(1)]) try { f(); console.log('no'); } catch (e) { console.log(e.name); }\
+             console.log(typeof Intl, String(Intl), Intl === window.Intl, Object.keys(window).includes('Intl'), Intl.NumberFormat('en') instanceof Intl.NumberFormat);</script>",
+        );
+        assert_eq!(
+            lines,
+            [
+                "1,234,567.891 1.234,50\u{a0}€ 1235만 26% 10",
+                "1.01 2 1M ($5.00)",
+                "2023. 9. 3. | 9/3/2023, 3:07:08 PM | 15:07:08 | 2023年9月3日日曜日",
+                "9/3/2023, 11:07:08 AM EDT Invalid Date",
+                "어제 in 3 weeks a, b, and c",
+                "two 미국 zh-Hant-TW",
+                "910aAäbB eéz",
+                "Hi|you en-US",
+                "TypeError",
+                "RangeError",
+                "RangeError",
+                "TypeError",
+                "object [object Intl] true false true",
+            ]
+        );
+    }
+
+    /// E154-M3: a custom element that belongs to a form.
+    #[test]
+    fn element_internals_make_a_control_of_a_custom_element() {
+        let lines = lines_of(
+            "<form id=f><label id=l>L <x-a name=n id=a></x-a></label><fieldset id=s><x-a id=b name=m></x-a></fieldset><input required id=i></form><x-b id=c></x-b>\
+             <script>const $ = (id) => document.getElementById(id), log = [];\
+             console.log(document.querySelectorAll(':defined').length === document.querySelectorAll('*').length - 3);\
+             class A extends HTMLElement { static formAssociated = true;\
+               constructor() { super(); this.i = this.attachInternals(); this.attachShadow({ mode: 'closed' }); }\
+               formAssociatedCallback(f) { log.push(this.id + ':' + (f && f.id)); }\
+               formDisabledCallback(d) { log.push(this.id + ':' + d); }\
+               formResetCallback() { log.push(this.id + ':reset'); } }\
+             customElements.define('x-a', A); const a = $('a'), b = $('b'), f = $('f');\
+             console.log(log.splice(0).join(), a.matches(':defined'), $('c').matches(':defined'), a.i.shadowRoot.mode, a.i.form === f, a.i.labels[0] === $('l'), $('l').control === a);\
+             a.i.states.add('on'); console.log(a.matches(':state(on)'), a.i.states.delete('on'), a.matches(':state(on)'), a.i.states.size);\
+             a.i.setFormValue('v'); const d = new FormData(); d.append('p', '1'); d.append('q', new File(['z'], 'z.txt')); b.i.setFormValue(d);\
+             console.log([...new FormData(f)].map(([k, v]) => k + '=' + (v.name || v)).join('&'), [...f.elements].map((e) => e.id).join());\
+             $('s').disabled = true; console.log(log.splice(0).join(), b.matches(':disabled'), a.matches(':enabled'), b.i.willValidate, [...new FormData(f)].length); $('s').disabled = false;\
+             a.addEventListener('invalid', () => log.push('invalid')); a.i.setValidity({ customError: true }, 'no', a.i.shadowRoot.appendChild(document.createElement('p')));\
+             console.log(a.matches(':invalid'), a.i.validity.customError, a.i.validity.valid, a.i.validationMessage, a.i.checkValidity(), f.checkValidity(), log.splice(0).join());\
+             a.i.setValidity({}); $('i').value = 'x'; console.log(a.matches(':valid'), f.checkValidity());\
+             f.reset(); console.log(log.splice(0).join()); a.remove(); console.log(log.splice(0).join(), a.i.form);\
+             class B extends HTMLElement {} customElements.define('x-b', B);\
+             for (const t of [() => a.attachInternals(), () => document.body.attachInternals(), () => $('c').attachInternals().form, () => a.i.setValidity({ badInput: true }), () => new ElementInternals()]) try { t(); console.log('no'); } catch (e) { console.log(e.name); }</script>",
+        );
+        assert_eq!(
+            lines,
+            [
+                "true",
+                "a:f,b:f true false closed true true true",
+                "true true false 0",
+                "n=v&p=1&q=z.txt a,s,b,i",
+                "b:true true true false 1",
+                "true true false no false false b:false,invalid,invalid",
+                "true true",
+                "a:reset,b:reset",
+                "a:null null",
+                "NotSupportedError",
+                "NotSupportedError",
+                "NotSupportedError",
+                "TypeError",
+                "TypeError",
+            ]
+        );
     }
 
     /// E109-M1: `innerText` follows `white-space`, `display` and

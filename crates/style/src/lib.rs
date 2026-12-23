@@ -303,11 +303,16 @@ pub struct StyledTree {
     unsampled: HashMap<NodeId, Rc<ComputedStyle>>,
     /// E103-M2: the elements with a pseudo-element whose `content` reads the
     /// counter / quote state (`CounterState::touched`): cascading one again
-    /// alone cannot reproduce it. Not part of `==`.
-    counted: HashSet<NodeId>,
+    /// alone cannot reproduce it. E154-M5: with the state before and after each of those.
+    /// Not part of `==`.
+    counted: HashMap<NodeId, Vec<(PseudoElement, Box<Counted>)>>,
+    /// E154-M5: `Document::raised` of the styles. Not part of `==`.
+    raised: HashSet<(NodeId, bool)>,
     /// E105-M3b: the viewport the styles are for, which layout uses as well.
     /// Not part of `==`: a change of it starts over anyway.
     viewport: Option<Viewport>,
+    /// E154-M5: `Document::shadow_version` of the styles. Not part of `==`.
+    shadow_version: u64,
     /// E139-M1: the CSS animations and transitions are not this tree's to
     /// sample: `apply_overrides` puts them in. Not part of `==`.
     scripted: bool,
@@ -688,7 +693,9 @@ fn style_tree_impl(
         scoped_active.insert(*sr, sa);
     }
 
-    let mut tree = StyledTree { viewport: Some(vp), ..StyledTree::default() };
+    let shadow_version = doc.shadow_version();
+    let raised = doc.raised();
+    let mut tree = StyledTree { viewport: Some(vp), shadow_version, raised, ..StyledTree::default() };
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
     let parent_initial = Rc::new(root_parent_style(doc, author_sheets, vp));
     let counter_styles = counter_style_map(author_sheets);
@@ -766,8 +773,13 @@ pub fn restyle_interaction(
     // with what they were; empty = no style changed.
     use matching::{ACTIVE, FOCUS, FOCUS_WITHIN, HOVER, TARGET};
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
-    // Shadow scopes and `@scope` roots: matched against other trees / roots.
-    if !doc.shadow_hosts().is_empty()
+    // `@scope` roots: matched against other roots. E154-M5: in a shadow tree, or in what
+    // its slots show, the rules of that tree count (`:host(:hover)`, `::slotted(:hover)`).
+    let now = doc.interaction();
+    let nodes = [old.hover, old.active, old.focus, old.target, now.hover, now.active, now.focus, now.target];
+    let hosted = |n: NodeId| std::iter::successors(Some(n), |&c| doc.parent(c)).any(|c| doc.shadow_root(c).is_some());
+    if doc.has_shadow_trees()
+        && (tree.shadow_version != doc.shadow_version() || nodes.into_iter().flatten().any(hosted))
         || std::iter::once(&*ua)
             .chain(author_sheets)
             .any(|s| !s.scope_blocks.is_empty())
@@ -801,7 +813,6 @@ pub fn restyle_interaction(
     }
 
     // The elements entering or leaving each state some rule uses.
-    let now = doc.interaction();
     let is_el = |n: &NodeId| doc.tag_name(*n).is_some();
     let chain = |n: Option<NodeId>| -> Vec<NodeId> {
         std::iter::successors(n, |&c| doc.parent(c))
@@ -904,16 +915,12 @@ fn restyle_marked(
         forced,
         marks,
         below,
-        counters: counters::CounterState::default(),
         out: Vec::new(),
         changed: false,
     };
     let parent = Rc::new(root_parent_style(doc, author_sheets, vp));
     for child in doc.children(doc.root()) {
         walk.node(child, &parent, parent.font_size, false).ok()?;
-    }
-    if walk.counters.touched {
-        return None; // counters / quotes run in document order: not reusable.
     }
     let (out, any, mut cache) = (walk.out, walk.changed, walk.cache);
     let mut changed = Vec::new(); // E103-M5
@@ -981,6 +988,9 @@ fn pseudo_damage(
     }
 }
 
+/// E154-M5: the counters before and after a pseudo-element.
+type Counted = (counters::CounterState, counters::CounterState);
+
 /// E95-M2: the pseudo-elements `style_node` cascades per element.
 const PSEUDO_SIDES: [PseudoElement; 6] = [
     PseudoElement::Before,
@@ -1013,8 +1023,6 @@ struct Restyle<'a> {
     marks: HashSet<NodeId>,
     /// E139-M10: the marked children of each marked node (in no order).
     below: HashMap<NodeId, Vec<NodeId>>,
-    /// Only to see whether a pseudo's `content` uses counters / quotes.
-    counters: counters::CounterState,
     /// Cascaded elements whose styles changed: (sampled) style, unsampled
     /// style when sampling applies, pseudo-element entries.
     out: Vec<(
@@ -1040,7 +1048,7 @@ impl Restyle<'_> {
     ) -> Result<(), ()> {
         let doc = self.doc;
         let Some(tag) = doc.tag_name(node) else {
-            return Ok(());
+            return if doc.shadow_mode(node).is_some() { Err(()) } else { Ok(()) };
         };
         let forced = forced || self.forced.contains(&node);
         if !forced && !self.marks.contains(&node) {
@@ -1066,9 +1074,10 @@ impl Restyle<'_> {
             }
             return Ok(());
         }
-        // E103-M2: its pseudo content read the counters / quotes, which a
-        // cascade of this element alone does not have.
-        if tree.counted.contains(&node) {
+        // shortcut: E154-M5: the style sheets of shadow trees are not here. All is
+        // cascaded when one inherits another style; give the walk the scopes of
+        // `style_node` when a page of web components needs it.
+        if doc.near_shadow(node) {
             return Err(());
         }
         let ctx = EmContext {
@@ -1078,6 +1087,7 @@ impl Restyle<'_> {
             counter_styles: self.counter_styles,
         };
         let none = ContainerEnv::none(); // the first (container-unaware) pass
+        self.cache.props = old_raw.map(|s| s.custom_props.clone()); // E154-M5
         let style = element_style(
             doc,
             node,
@@ -1094,7 +1104,9 @@ impl Restyle<'_> {
         // Counters run in document order: a changed reset / increment shifts
         // later elements' counters; the root font size is `apply_animations`'.
         let ops = |s: &ComputedStyle| {
-            [s.counter_reset.clone(), s.counter_increment.clone(), s.counter_set.clone()]
+            // E154-M5: one that is not displayed changes none.
+            let shown = |ops: &Vec<_>| if s.display == Display::None { Vec::new() } else { ops.clone() };
+            [shown(&s.counter_reset), shown(&s.counter_increment), shown(&s.counter_set)]
         };
         let font_size = old_raw.map_or(f32::NAN, |o| o.font_size);
         if restyled
@@ -1111,6 +1123,10 @@ impl Restyle<'_> {
         let mut pseudos = Vec::with_capacity(PSEUDO_SIDES.len());
         let mut pseudo_changed = false;
         for side in PSEUDO_SIDES {
+            // E154-M5: the state it started with, which is what it was: what changes a
+            // counter stays as it is. It must leave the one it left then.
+            let counted = tree.counted.get(&node).and_then(|c| c.iter().find(|c| c.0 == side));
+            let mut counters = counted.map(|c| c.1 .0.clone()).unwrap_or_default();
             let mut p = cascade_pseudo(
                 doc,
                 node,
@@ -1120,9 +1136,13 @@ impl Restyle<'_> {
                 &index,
                 &anc,
                 ctx,
-                &mut self.counters,
+                &mut counters,
                 &[],
             );
+            let read = counters.touched.take().is_some();
+            if counted.map_or(read, |c| c.1 .1 != counters) {
+                return Err(());
+            }
             // The sampling passes cover `::before` / `::after` only.
             if let Some(entry) = p.as_mut().filter(|_| side == PseudoElement::Before) {
                 let own = &entry.0;
@@ -1205,7 +1225,7 @@ fn root_parent_style(doc: &Document, author_sheets: &[Stylesheet], vp: Viewport)
     let mut registered = HashMap::new();
     for s in author_sheets {
         for pr in &s.property_rules {
-            registered.insert(pr.name.clone(), (pr.inherits, pr.initial.clone()));
+            registered.insert(pr.name.as_str().into(), (pr.inherits, pr.initial.as_deref().map(Into::into)));
         }
     }
     if !registered.is_empty() {
@@ -1644,7 +1664,7 @@ fn style_node(
     // an `open-quote` in `::before` raises the quote depth seen by descendants and
     // a `close-quote` in `::after` lowers it once the subtree is done (correct
     // nesting for `<q><q></q></q>`).
-    counters.touched = false; // E103-M2: by this element's pseudos (`counted`)
+    let mut counted = Vec::new(); // E103-M2, E154-M5
     for side in [
         PseudoElement::Before,
         PseudoElement::Marker,
@@ -1653,7 +1673,7 @@ fn style_node(
         PseudoElement::FirstLine, // E115-M3
     ] {
         // E33-M3: pseudo-elements cascade in the node's own scope sheets.
-        if let Some(entry) = cascade_pseudo(
+        let entry = cascade_pseudo(
             doc,
             node,
             side.clone(),
@@ -1664,7 +1684,9 @@ fn style_node(
             ctx,
             counters,
             &foreign_rules(doc, node, Some(&side), scopes.scoped_active),
-        ) {
+        );
+        counted.extend(counters.take_touched().map(|c| (side.clone(), c)));
+        if let Some(entry) = entry {
             match side {
                 PseudoElement::Before => tree.before.insert(node, entry),
                 PseudoElement::Marker => tree.marker.insert(node, entry),
@@ -1686,7 +1708,6 @@ fn style_node(
     // size becomes the scope for descendants (block extent only for `size`
     // containers; `inline-size` containers leave the block axis unqueryable).
     // Otherwise descendants inherit the current nearest container.
-    let mut counted = counters.touched; // E103-M2
     let own = sizes.filter(|_| style.container_type != ContainerType::Normal);
     let own = own.and_then(|m| m.get(&node));
     // shortcut: `width` and `cqw` are those of the inline axis, also in vertical text;
@@ -1730,7 +1751,6 @@ fn style_node(
     // E53-M3: `::after` is resolved AFTER the subtree so a `close-quote` lowers the
     // quote depth only once all descendants (which may themselves open/close
     // quotes) have been processed. Other pseudos are resolved before the subtree.
-    counters.touched = false; // E103-M2
     if let Some(entry) = cascade_pseudo(
         doc,
         node,
@@ -1745,9 +1765,9 @@ fn style_node(
     ) {
         tree.after.insert(node, entry);
     }
-    counted |= counters.touched; // E103-M2
-    if counted {
-        tree.counted.insert(node);
+    counted.extend(counters.take_touched().map(|c| (PseudoElement::After, c)));
+    if !counted.is_empty() {
+        tree.counted.insert(node, counted); // E103-M2
     }
 
     // E120-M2: what its pseudo-elements and children made ends here.
@@ -1838,7 +1858,7 @@ pub fn parse_easing(value: &str) -> Option<Easing> {
         viewport: Viewport::from_width(800.0),
         counter_styles: &no_counter_styles,
     };
-    properties::apply_declaration(&mut style, &decl, ctx, &HashMap::new());
+    properties::apply_declaration(&mut style, &decl, ctx, &Default::default());
     style.animation.first().map(|a| a.timing.clone())
 }
 
@@ -10449,18 +10469,18 @@ mod e95_tests {
     }
 
     #[test]
-    fn state_dependent_counters_and_quotes_fall_back() {
-        // A restyled `q`'s UA open-quote reads the document-order quote depth.
+    fn state_dependent_counters_fall_back_and_quotes_do_not() {
+        // E154-M5: a restyled `q`'s quote marks are made with the depth they had.
         let html = "<p id='p'>a <q id='q'>b</q></p>";
         let doc = starfish_html::parse(html);
         let states = hovers(&doc);
         assert_eq!(
             walk_in(html, "q:hover { color: red }", &states, 0.0),
-            states.len() - 2
+            states.len()
         );
         assert_eq!(
             walk_in(html, "p:hover q { color: red }", &states, 0.0),
-            states.len() - 3
+            states.len()
         );
         let doc = starfish_html::parse(HTML);
         let at = |id| {

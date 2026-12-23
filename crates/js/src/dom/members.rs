@@ -1002,6 +1002,7 @@ fn import_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<
             }
         }
         drop(doc);
+        super::script::cloned(ctx, &node.shared, node.id, id); // E154-M1
         super::custom_elements::react_cloned(ctx, id, None); // E144-M2
         return Ok(wrap_node(id, ctx)?.into());
     }
@@ -1014,6 +1015,7 @@ fn import_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<
         }
     };
     copy_ns(ctx, node.id, id);
+    super::script::cloned(ctx, &node.shared, node.id, id); // E154-M1
     super::custom_elements::react_cloned(ctx, id, None); // E144-M2
     Ok(wrap_node(id, ctx)?.into())
 }

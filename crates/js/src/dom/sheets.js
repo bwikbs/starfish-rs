@@ -139,7 +139,15 @@
     get style() { return this._style || (this._style = wrapDecl(native.style(this))); },
     set style(v) { this.style.cssText = String(v); },
   });
-  const block = (r) => { const d = native.block(r._text, r.type === 5); return d ? ' ' + d + ' ' : ' '; };
+  // E154-M5: made once for a text: a page may read the `cssText` of all its rules often.
+  const block = (r) => {
+    if (r._blockOf !== r._text) {
+      const d = native.block(r._text, r.type === 5);
+      r._block = d ? ' ' + d + ' ' : ' ';
+      r._blockOf = r._text;
+    }
+    return r._block;
+  };
 
   class CSSStyleRule extends CSSRule {
     get type() { return 1; }
@@ -534,21 +542,41 @@
     for (const root of adopters) if ((adopted.get(root) || []).includes(sheet)) push(root);
   }
   function push(root) {
-    const list = (adopted.get(root) || []).filter((s) => !s.disabled);
+    const list = (adopted.get(root) || []).filter((s) => s && !s.disabled);
     native.adopt(root, list.map((s) => s._rules.map((r) => r._css()).join('\n')));
+  }
+  const adoptable = (s, P) => {
+    if (!(s instanceof CSSStyleSheet)) throw new TypeError("Failed to set the 'adoptedStyleSheets' property on '" + P.name + "': Failed to convert value to 'CSSStyleSheet'.");
+    if (!s._constructed) throw new DOMException("Failed to set the 'adoptedStyleSheets' property on '" + P.name + "': Can't adopt non-constructed stylesheets.", 'NotAllowedError');
+  };
+  // E154-M3: the array a script sees: `adoptedStyleSheets.push(sheet)` styles too.
+  const views = new WeakMap();
+  function observed(root, P) {
+    if (views.has(root)) return views.get(root);
+    const list = [], told = () => { adopters.add(root); push(root); return true; };
+    const view = new Proxy(list, {
+      set(t, k, v) {
+        if (k === 'length' && v === t.length) return true;
+        if (typeof k === 'string' && /^\d+$/.test(k)) adoptable(v, P);
+        t[k] = v;
+        return told();
+      },
+      deleteProperty(t, k) { return delete t[k] && told(); },
+    });
+    adopted.set(root, list);
+    views.set(root, view);
+    return view;
   }
   for (const P of [g.Document, g.ShadowRoot]) {
     if (!P) continue;
     define(P.prototype, {
       get styleSheets() { return sheetList(this); },
-      get adoptedStyleSheets() { return adopted.get(this) || (adopted.set(this, []), adopted.get(this)); },
+      get adoptedStyleSheets() { return observed(this, P); },
       set adoptedStyleSheets(v) {
         const list = Array.from(v);
-        for (const s of list) {
-          if (!(s instanceof CSSStyleSheet)) throw new TypeError("Failed to set the 'adoptedStyleSheets' property on '" + P.name + "': Failed to convert value to 'CSSStyleSheet'.");
-          if (!s._constructed) throw new DOMException("Failed to set the 'adoptedStyleSheets' property on '" + P.name + "': Can't adopt non-constructed stylesheets.", 'NotAllowedError');
-        }
-        adopted.set(this, list);
+        for (const s of list) adoptable(s, P);
+        observed(this, P);
+        adopted.get(this).splice(0, Infinity, ...list);
         adopters.add(this);
         push(this);
       },

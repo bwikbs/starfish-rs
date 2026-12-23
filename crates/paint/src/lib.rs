@@ -150,7 +150,7 @@ fn collect_author_sheets(
                     }
                 }
                 let nonce = doc.get_attribute(id, "nonce");
-                if !csp.allows_inline("style-src", nonce, Some(&text)) {
+                if !csp.allows_inline("style-src", nonce, Some(&text), true) {
                     continue; // E102-M5 (a <style> has only text children)
                 }
                 // E108-M3: rules the CSSOM changed, while the text is the same.
@@ -231,7 +231,7 @@ fn apply_csp(
         }
     }
     doc.set_csp(url.to_string(), policies);
-    if !Csp::of(doc.csp()).allows_inline("style-src", None, None) {
+    if !Csp::of(doc.csp()).allows_inline("style-src", None, None, true) {
         for n in subtree(doc, doc.root()) {
             doc.remove_attribute(n, "style");
         }
@@ -908,7 +908,7 @@ fn labeled(doc: &Document, node: NodeId) -> Option<NodeId> {
         return None;
     }
     let is_control =
-        |n: &NodeId| matches!(doc.tag_name(*n), Some("input" | "textarea" | "select" | "button"));
+        |n: &NodeId| matches!(doc.tag_name(*n), Some("input" | "textarea" | "select" | "button")) || doc.is_form_custom(*n);
     let control = match doc.get_attribute(label, "for") {
         Some(id) => {
             let root = up(label).find(|&n| doc.shadow_mode(n).is_some());

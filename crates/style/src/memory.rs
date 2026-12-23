@@ -78,8 +78,7 @@ impl MemoryReport for StyledTree {
         let mut style = |s: &ComputedStyle, heaps: &mut usize| {
             *heaps += heap(s);
             if props.insert(Rc::as_ptr(&s.custom_props)) {
-                custom += s.custom_props.capacity() * size_of::<(String, Vec<Component>)>();
-                custom += s.custom_props.iter().map(|(k, v)| k.capacity() + vec(v)).sum::<usize>();
+                custom += s.custom_props.bytes();
             }
         };
         for rc in self.styles.values().chain(self.unsampled.values()) {
@@ -105,7 +104,7 @@ impl MemoryReport for StyledTree {
         let slot = size_of::<(NodeId, usize)>();
         let tables = (self.styles.capacity() + self.unsampled.capacity()) * slot
             + maps.iter().map(|m| m.capacity() * slot).sum::<usize>()
-            + self.counted.capacity() * size_of::<NodeId>();
+            + self.counted.capacity() * size_of::<(NodeId, usize)>();
         vec![
             ("computed styles", structs),
             ("style vectors", heaps),

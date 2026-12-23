@@ -21,7 +21,7 @@
 //! ancestors and the earlier siblings of every element that changed are
 //! cascaded again too — and, for a `:has()` left of a combinator, the
 //! subtrees of those its compound matches. Whatever is not modelled (a
-//! nested `:has()`, `:nth-child(… of S)`, shadow trees, `@scope`, counters
+//! nested `:has()`, what is in shadow trees, `@scope`, counters
 //! that would shift) returns `None`: the caller styles in full.
 
 use std::collections::{HashMap, HashSet};
@@ -53,13 +53,16 @@ struct Reach<'a> {
     /// `:hover` and the like: they follow the hovered node's ancestors.
     state: bool,
     /// `:popover-open` (the UA sheet's): a flag of the document, not a node.
-    popover: bool,
+    popover: Option<u8>,
+    /// `:modal`, the same.
+    modal: Option<u8>,
     /// Some compound has a `:has()`; `in_has`: its arguments are being read.
     has: bool,
     in_has: bool,
     /// The compounds with a `:has()` left of a combinator, without it, each
     /// with its level: an element matching one may restyle that far.
     has_left: Vec<(Compound, u8)>,
+    args: Args<'a>,
     /// E139-M18: the compounds that read the element's place among its siblings,
     /// or these, each with its level: an element for which the answer is another
     /// restyles so far.
@@ -68,6 +71,73 @@ struct Reach<'a> {
     beside: bool,
     /// A rule reads more of a changed list of children than that.
     whole: bool,
+}
+
+/// E154-M5: what the arguments of all `:has()` read: with none of it changed the answers
+/// are what they were. (A page with one changes an attribute in each frame.)
+#[derive(Default)]
+struct Args<'a> {
+    classes: HashSet<&'a str>,
+    ids: HashSet<&'a str>,
+    attrs: HashSet<&'a str>,
+    /// A pseudo-class that reads an attribute (`ATTRS`) or the state of a control.
+    other: bool,
+    /// One that reads the text or the children of an element.
+    content: bool,
+    /// The place among siblings counts: any other list of children may be an answer.
+    places: bool,
+    /// The last compounds, without their pseudo-classes: what is found.
+    found: Vec<Compound>,
+}
+
+/// The attributes pseudo-classes read (`matching::pseudo_matches`, `forms`).
+const ATTRS: [&str; 28] = [
+    "checked", "command", "commandfor", "contenteditable", "dir", "disabled", "form", "hidden",
+    "href", "id", "is", "lang", "max", "maxlength", "min", "minlength", "multiple", "name", "open",
+    "pattern", "placeholder", "popover", "readonly", "required", "selected", "step", "type", "value",
+];
+
+impl Args<'_> {
+    /// Whether an element that was `old` and is `new` may be another answer.
+    fn read(&self, old: &Node, new: &Node) -> bool {
+        let states = match (&old.kind, &new.kind) {
+            (NodeKind::Element(a), NodeKind::Element(b)) => a.state != b.state,
+            _ => true,
+        };
+        let names = attrs(old).iter().chain(attrs(new)).map(|a| a.name.as_str());
+        let mut other = names.filter(|&n| attr(old, n) != attr(new, n));
+        states && (self.other || self.content)
+            || other.any(|name| {
+                let [was, now] = [old, new].map(|n| attr(n, name).unwrap_or(""));
+                self.attrs.contains(name)
+                    || (self.other || self.content) && (ATTRS.contains(&name) || name.contains(':'))
+                    || match name {
+                        "class" => {
+                            let mut all = was.split_ascii_whitespace().chain(now.split_ascii_whitespace());
+                            all.any(|c| self.classes.contains(c))
+                        }
+                        "id" => self.ids.contains(was) || self.ids.contains(now),
+                        _ => false,
+                    }
+            })
+    }
+
+    /// Whether `n` coming or going, with what is in it, may be another answer.
+    fn may_find(&self, doc: &Document, changed: &HashMap<NodeId, Option<Node>>, n: NodeId) -> bool {
+        let (top, mut stack) = (n, vec![n]);
+        while let Some(n) = stack.pop() {
+            // (What went out of it before is not in it any more.)
+            let links = |x: &Node| if n == top { x.links()[1..3].to_vec() } else { x.links().to_vec() };
+            let other = changed.get(&n).and_then(Option::as_ref).is_some_and(|old| {
+                old.kind != doc.node(n).kind || links(old) != links(doc.node(n))
+            });
+            if other || self.found.iter().any(|c| compound_matches(doc, n, c, None)) {
+                return true;
+            }
+            stack.extend(doc.children(n));
+        }
+        false
+    }
 }
 
 /// E139-M23: what a compound asks about the siblings of its element.
@@ -154,7 +224,7 @@ impl<'a> Reach<'a> {
                 }
                 SelectorPart::Combinator(
                     Combinator::NextSibling | Combinator::SubsequentSibling,
-                ) => level = 2,
+                ) => level = level.max(2),
             }
         }
         Ok(())
@@ -169,6 +239,11 @@ impl<'a> Reach<'a> {
     }
 
     fn compound(&mut self, c: &'a Compound, level: u8) -> Result<(), ()> {
+        if self.in_has {
+            self.args.classes.extend(c.classes.iter().map(String::as_str));
+            self.args.ids.extend(c.ids.iter().map(String::as_str));
+            self.args.attrs.extend(c.attrs.iter().map(|a| a.name.as_str()));
+        }
         for class in &c.classes {
             widen(&mut self.classes, class, level);
         }
@@ -195,6 +270,21 @@ impl<'a> Reach<'a> {
         let lines = Some(PseudoElement::FirstLine);
         self.whole |= c.pseudo_element == lines; // which children are on it
         for p in &c.pseudos {
+            if self.in_has {
+                use PseudoClass::{Empty, FirstChild, FirstOfType, InRange, Invalid, Is, LastChild};
+                use PseudoClass::{LastOfType, Not, NthChild, NthLastChild, NthLastOfType, NthOfType};
+                use PseudoClass::{OnlyChild, OnlyOfType, OutOfRange, PlaceholderShown, Root, Valid, Where};
+                match p {
+                    Is(_) | Not(_) | Where(_) | Root => {}
+                    FirstChild | LastChild | OnlyChild | NthChild(_) | NthLastChild(_) | FirstOfType
+                    | LastOfType | OnlyOfType | NthOfType(_) | NthLastOfType(_) => self.args.places = true,
+                    Empty | PlaceholderShown | Valid | Invalid | InRange | OutOfRange => {
+                        (self.args.content, self.args.places) = (true, true)
+                    }
+                    // (Which `<option>` is chosen, which `<legend>` is the first.)
+                    _ => (self.args.other, self.args.places) = (true, true),
+                }
+            }
             // Exhaustive: a new pseudo-class must say what it reads.
             match p {
                 // The element's place among its siblings: a parent whose
@@ -214,6 +304,17 @@ impl<'a> Reach<'a> {
                 | PseudoClass::Visited
                 | PseudoClass::NeverMatch => {}
                 PseudoClass::Empty => self.content = self.content.max(Some(level)),
+                // E154-M3: a form's follows the controls in it.
+                // shortcut: only where the selector names it, not `.x:invalid`.
+                PseudoClass::Valid | PseudoClass::Invalid
+                    if matches!(c.tag.as_deref(), Some("form" | "fieldset")) =>
+                {
+                    self.has = true;
+                    (self.args.content, self.args.places) = (true, true);
+                    if level > 0 {
+                        self.has_left.push((bare(c), level));
+                    }
+                }
                 PseudoClass::PlaceholderShown
                 | PseudoClass::Valid
                 | PseudoClass::Invalid
@@ -227,7 +328,8 @@ impl<'a> Reach<'a> {
                 | PseudoClass::Default
                 | PseudoClass::Lang(_)
                 | PseudoClass::Dir(_) // E108-M5
-                | PseudoClass::Modal // E108-M5: `open` changes with it
+                | PseudoClass::Defined // E154-M3
+                | PseudoClass::State(_)
                 | PseudoClass::Indeterminate // E114-M3
                 | PseudoClass::Checked
                 | PseudoClass::Disabled
@@ -248,11 +350,25 @@ impl<'a> Reach<'a> {
                 PseudoClass::Has(list) if !self.in_has => {
                     (self.has, self.in_has) = (true, true);
                     for r in list {
+                        let last = r.selector.parts.iter().rev().find_map(|p| match p {
+                            SelectorPart::Compound(c) => Some(bare(c)),
+                            _ => None,
+                        });
+                        self.args.found.extend(last);
+                        self.args.places |= r.selector.parts.iter().any(|p| {
+                            matches!(
+                                p,
+                                SelectorPart::Combinator(
+                                    Combinator::NextSibling | Combinator::SubsequentSibling
+                                )
+                            )
+                        });
                         self.beside |= matches!(
                             r.combinator,
                             Combinator::NextSibling | Combinator::SubsequentSibling
                         );
                         self.whole |= self.beside;
+                        self.args.places |= self.beside;
                         self.selector(&r.selector, 0)?;
                     }
                     self.in_has = false;
@@ -267,17 +383,22 @@ impl<'a> Reach<'a> {
                         self.selector(s, level)?;
                     }
                 }
-                // Every `[popover]` element is cascaded again (below).
-                PseudoClass::PopoverOpen if level == 0 => self.popover = true,
-                // shortcut: `:nth-child(… of S)` reaches across the
-                // siblings; a sheet using it (or `:popover-open` left of a
-                // combinator, or a nested `:has()`) restyles in
-                // full — model them when such pages show up in mutation
+                PseudoClass::Modal => self.modal = self.modal.max(Some(level)),
+                PseudoClass::PopoverOpen => self.popover = self.popover.max(Some(level)),
+                // shortcut: a sheet with a nested `:has()` restyles in
+                // full — model it when such pages show up in mutation
                 // profiles.
-                PseudoClass::Has(_)
-                | PseudoClass::NthChildOf { .. }
-                | PseudoClass::PopoverOpen
-                | PseudoClass::Host(_) => return Err(()),
+                PseudoClass::Has(_) => return Err(()),
+                // E154-M5: what `S` reads counts for all siblings.
+                PseudoClass::NthChildOf { .. } if self.in_has => return Err(()),
+                PseudoClass::NthChildOf { of, .. } => {
+                    self.whole = true;
+                    for s in of {
+                        self.selector(s, 3)?;
+                    }
+                }
+                // E154-M5: no element is one: there is no shadow tree here.
+                PseudoClass::Host(_) => {}
             }
         }
         Ok(())
@@ -317,8 +438,12 @@ pub fn restyle_mutation(
     from_tree: Option<&StyledTree>,
 ) -> Option<(Vec<(NodeId, RestyleDamage)>, Vec<crate::Restyled>)> {
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
-    // Shadow scopes and `@scope` roots: matched against other trees / roots.
-    if !doc.shadow_hosts().is_empty()
+    // `@scope` roots: matched against other roots. E154-M5: what is in a shadow tree or
+    // may come into its slots is cascaded with the rest.
+    let shadows = doc.has_shadow_trees()
+        && (tree.shadow_version != doc.shadow_version()
+            || changed.keys().any(|&n| n.index() < doc.node_count() && doc.near_shadow(n)));
+    if shadows
         || std::iter::once(&*ua)
             .chain(author_sheets)
             .any(|s| !s.scope_blocks.is_empty())
@@ -348,8 +473,8 @@ pub fn restyle_mutation(
     let (mut parents, mut gone) = (HashSet::new(), Vec::new());
     // Elements whose text (theirs or a descendant's) may differ.
     let mut texts = HashSet::new();
-    // Elements with a changed attribute.
-    let mut edited = Vec::new();
+    // E154-M5: elements in which a `:has()` may find something else.
+    let mut asked = Vec::new();
     for (&n, old) in changed {
         if n.index() >= doc.node_count() {
             return None;
@@ -397,10 +522,15 @@ pub fn restyle_mutation(
                         }
                     }
                     marks.push((n, level));
-                    edited.push(n);
+                    if reach.has && reach.args.read(old, new) {
+                        asked.push(n);
+                    }
                 }
                 (NodeKind::Text(_), NodeKind::Text(_))
-                | (NodeKind::Comment(_), NodeKind::Comment(_)) => texts.extend(doc.parent(n)),
+                | (NodeKind::Comment(_), NodeKind::Comment(_)) => {
+                    texts.extend(doc.parent(n));
+                    asked.extend(doc.parent(n).filter(|_| reach.args.content));
+                }
                 _ => return None,
             }
         }
@@ -410,6 +540,16 @@ pub fn restyle_mutation(
         }
         if (parent, prev, next) != (now[0], now[3], now[4]) {
             parents.extend(now[0]);
+        }
+    }
+
+    // E154-M5: what is open, and what is modal, is not in `changed`.
+    let raised = doc.raised();
+    for &(n, modal) in tree.raised.symmetric_difference(&raised) {
+        let level = if modal { reach.modal } else { reach.popover };
+        if let Some(level) = level.filter(|_| connected(n)) {
+            marks.push((n, level));
+            asked.push(n);
         }
     }
 
@@ -432,6 +572,9 @@ pub fn restyle_mutation(
             cur = old.and_then(|o| o.links()[4]);
         }
         let now: Vec<NodeId> = doc.children(p).into_iter().filter(is_el).collect();
+        if reach.args.content {
+            asked.push(p); // its text
+        }
         if was(p).is_some() && before == now {
             continue; // only text / comment children changed
         }
@@ -441,6 +584,10 @@ pub fn restyle_mutation(
         let head = now.iter().zip(&before).take_while(same).count();
         let (n, b) = (&now[head..], &before[head..]);
         let tail = n.iter().rev().zip(b.iter().rev()).take_while(same).count();
+        let mut other = n[..n.len() - tail].iter().chain(&b[..b.len() - tail]);
+        if reach.has && (reach.args.places || other.any(|&x| reach.args.may_find(doc, changed, x))) {
+            asked.push(p);
+        }
         let (mid, was_mid) = (&n[..n.len() - tail], &b[..b.len() - tail]);
         let here: HashSet<NodeId> = mid.iter().copied().collect();
         let old: HashSet<NodeId> = was_mid.iter().copied().collect();
@@ -515,7 +662,7 @@ pub fn restyle_mutation(
         let mut stack = new.clone();
         while let Some(n) = stack.pop() {
             let style = tree.unsampled.get(&n).or(tree.styles.get(&n));
-            if style.is_some_and(|s| crate::counters::counts(s)) {
+            if style.is_some_and(|s| crate::counters::counts(s)) || tree.counted.contains_key(&n) {
                 return None;
             }
             stack.extend(doc.children(n).into_iter().filter(is_el));
@@ -536,9 +683,11 @@ pub fn restyle_mutation(
         marks.extend(up.filter(|&a| is_el(&a) && is_auto_direction(doc, a)).map(|a| (a, 0)));
     }
     if reach.has {
-        // What a `:has()` may have read: anything about an element that
-        // changed, from it, an ancestor or (`beside`) an earlier sibling of it.
-        for &t in edited.iter().chain(&texts) {
+        // What a `:has()` may have read about an element that changed, from it,
+        // an ancestor or (`beside`) an earlier sibling of it.
+        asked.sort_unstable_by_key(|n| n.index());
+        asked.dedup();
+        for &t in &asked {
             let up = std::iter::successors(Some(t), |&c| doc.parent(c));
             let back = std::iter::successors(doc.prev_element_sibling(t), |&s| {
                 doc.prev_element_sibling(s)
@@ -568,8 +717,11 @@ pub fn restyle_mutation(
     // What left the tree: no counter may have left with it.
     let mut removed = Vec::new();
     while let Some(n) = gone.pop() {
+        if doc.shadow_root(n).is_some() {
+            return None; // E154-M5: and its shadow tree
+        }
         if let Some(style) = tree.unsampled.get(&n).or(tree.styles.get(&n)) {
-            if crate::counters::counts(style) || tree.counted.contains(&n) {
+            if crate::counters::counts(style) || tree.counted.contains_key(&n) {
                 return None;
             }
             removed.push(n);
@@ -586,12 +738,9 @@ pub fn restyle_mutation(
         if level == 2 {
             forced.extend(later(n));
         }
-    }
-    if reach.popover && doc.had_popovers() {
-        // The open flags are not in `changed`: any may have flipped.
-        // E139-M10: in the order they are stored in, which is faster.
-        let all = (0..doc.node_count()).map(NodeId::from_index);
-        dirty.extend(all.filter(|&n| doc.get_attribute(n, "popover").is_some()));
+        if level == 3 {
+            forced.extend(doc.parent(n));
+        }
     }
     // E103-M6: with the changed elements' styles from before, for a
     // paint-only frame (`Restyled`).
@@ -599,6 +748,7 @@ pub fn restyle_mutation(
         doc, author_sheets, &active, vp, tree, dirty, forced, at_seconds, from_tree,
         Default::default(),
     )?;
+    tree.raised = raised;
     for &n in &removed {
         tree.styles.remove(&n);
         tree.unsampled.remove(&n);

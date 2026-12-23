@@ -96,9 +96,17 @@ impl Csp {
     /// May inline content run (`<script>` / `<style>` text, or with `text`
     /// `None` an `on*` / `style=""` attribute)? CSP3 §6.7.3.3: a matching
     /// nonce or hash, else `'unsafe-inline'` unless a nonce or hash is listed.
-    pub fn allows_inline(&self, directive: &str, nonce: Option<&str>, text: Option<&str>) -> bool {
+    /// E154-M1: with `'strict-dynamic'` also a script no parser made (`parser`).
+    pub fn allows_inline(
+        &self,
+        directive: &str,
+        nonce: Option<&str>,
+        text: Option<&str>,
+        parser: bool,
+    ) -> bool {
         self.policies.iter().all(|p| match p.list(directive) {
             None => true,
+            Some(list) if text.is_some() && !parser && is_strict(list) => true,
             Some(list) => {
                 let strict = is_strict(list) // E147-M7
                     || list.iter().any(|s| is_nonce(s) || hash_of(s).is_some());
@@ -216,7 +224,7 @@ impl Asker {
     pub fn may_run(&self, origin: &str, csp: Option<&(String, Vec<String>)>) -> bool {
         self.origin == origin
             && !Csp::of(csp).sandboxed("allow-scripts")
-            && Csp::of(self.csp.as_ref()).allows_inline("script-src", None, None)
+            && Csp::of(self.csp.as_ref()).allows_inline("script-src", None, None, true)
     }
 }
 
@@ -440,15 +448,15 @@ mod e102_tests {
     #[test]
     fn nonce_and_unsafe_inline() {
         let c = csp(&["script-src 'self' 'unsafe-inline'"]);
-        assert!(c.allows_inline("script-src", None, Some("x()")));
+        assert!(c.allows_inline("script-src", None, Some("x()"), true));
         let c = csp(&["script-src 'self'"]);
-        assert!(!c.allows_inline("script-src", None, Some("x()")));
+        assert!(!c.allows_inline("script-src", None, Some("x()"), true));
         // A nonce disables 'unsafe-inline' and allows only its own scripts.
         let c = csp(&["script-src 'nonce-abc' 'unsafe-inline'"]);
-        assert!(c.allows_inline("script-src", Some("abc"), Some("x()")));
-        assert!(!c.allows_inline("script-src", Some("ABC"), Some("x()")));
-        assert!(!c.allows_inline("script-src", None, Some("x()")));
-        assert!(!c.allows_inline("script-src", Some("abc"), None)); // attributes
+        assert!(c.allows_inline("script-src", Some("abc"), Some("x()"), true));
+        assert!(!c.allows_inline("script-src", Some("ABC"), Some("x()"), true));
+        assert!(!c.allows_inline("script-src", None, Some("x()"), true));
+        assert!(!c.allows_inline("script-src", Some("abc"), None, true)); // attributes
                                                                     // External script: a nonce allows another origin.
         let other = u("http://elsewhere.test/x.js");
         assert!(c.allows_url("script-src", &other, Some("abc")));
@@ -486,8 +494,8 @@ mod e102_tests {
         // sha256("alert(1);")
         let h = "'sha256-5jFwrAK0UV47oFbVg/iCCBbxD8X1w+QvoOUepu4C2YA='";
         let c = csp(&[&format!("script-src {h}")]);
-        assert!(c.allows_inline("script-src", None, Some("alert(1);")));
-        assert!(!c.allows_inline("script-src", None, Some("alert(2);")));
+        assert!(c.allows_inline("script-src", None, Some("alert(1);"), true));
+        assert!(!c.allows_inline("script-src", None, Some("alert(2);"), true));
         // Every policy must allow.
         let c = csp(&["img-src *", "img-src 'self'"]);
         assert!(c.allows_url("img-src", &u("http://a.test:8000/i"), None));
@@ -513,15 +521,15 @@ mod e99_tests {
         let url = |s: &str| Url::parse(s).unwrap();
         let none = csp("sandbox");
         assert!(none.sandboxed("allow-scripts") && none.sandboxed("allow-forms"));
-        assert!(!none.allows_inline("script-src", None, Some("x")));
-        assert!(!none.allows_inline("script-src", None, None));
+        assert!(!none.allows_inline("script-src", None, Some("x"), true));
+        assert!(!none.allows_inline("script-src", None, None, true));
         assert!(!none.allows_url("script-src", &url("http://a.test/s.js"), None));
         assert!(!none.allows_eval());
         // Other loads are not the sandbox's business.
         assert!(none.allows_url("img-src", &url("http://b.test/i"), None));
         let some = csp("sandbox ALLOW-SCRIPTS allow-popups");
         assert!(!some.sandboxed("allow-scripts") && some.sandboxed("allow-same-origin"));
-        assert!(some.allows_inline("script-src", None, Some("x")) && some.allows_eval());
+        assert!(some.allows_inline("script-src", None, Some("x"), true) && some.allows_eval());
         // Not sandboxed at all.
         assert!(!csp("img-src *").sandboxed("allow-scripts"));
         assert!(!Csp::default().sandboxed("allow-scripts"));

@@ -1573,9 +1573,9 @@ fn cascade_animated(
     let dirty = decls.keys().copied().collect();
     let mut changed = Vec::new();
     // shortcut: where one element cannot be cascaded alone (counters, `@scope`,
-    // shadow trees) the values stay on the animated elements; cascade all of
+    // in shadow trees) the values stay on the animated elements; cascade all of
     // the page when one shows up.
-    if doc.shadow_hosts().is_empty() && sheets.iter().all(|s| s.scope_blocks.is_empty()) {
+    if sheets.iter().all(|s| s.scope_blocks.is_empty()) {
         let run = crate::restyle_marked(
             doc,
             sheets,
