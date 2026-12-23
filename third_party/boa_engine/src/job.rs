@@ -1025,18 +1025,26 @@ impl JobExecutor for SimpleJobExecutor {
                 return Err(err);
             }
 
-            let jobs = mem::take(&mut *self.promise_jobs.borrow_mut());
-            for job in jobs {
+            // starfish: what throws does not take the jobs behind it away, nor those it
+            // queued: the caller reports the error and goes on.
+            let mut jobs = mem::take(&mut *self.promise_jobs.borrow_mut());
+            while let Some(job) = jobs.pop_front() {
                 if let Err(err) = job.call(&mut context.borrow_mut()) {
-                    self.clear();
+                    let mut queued = self.promise_jobs.borrow_mut();
+                    jobs.append(&mut queued);
+                    *queued = jobs;
                     return Err(err);
                 }
             }
 
-            let jobs = mem::take(&mut *self.generic_jobs.borrow_mut());
-            for job in jobs {
+            // starfish: what throws does not take the jobs behind it away, nor those it
+            // queued: the caller reports the error and goes on.
+            let mut jobs = mem::take(&mut *self.generic_jobs.borrow_mut());
+            while let Some(job) = jobs.pop_front() {
                 if let Err(err) = job.call(&mut context.borrow_mut()) {
-                    self.clear();
+                    let mut queued = self.generic_jobs.borrow_mut();
+                    jobs.append(&mut queued);
+                    *queued = jobs;
                     return Err(err);
                 }
             }

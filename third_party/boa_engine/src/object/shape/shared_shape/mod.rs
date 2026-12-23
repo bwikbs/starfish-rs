@@ -118,7 +118,7 @@ impl SharedShape {
         &self.inner.property_table
     }
     /// Return the property count that this shape owns in the [`PropertyTable`].
-    fn property_count(&self) -> u32 {
+    pub(super) fn property_count(&self) -> u32 {
         self.inner.property_count
     }
     /// Return the index to the property in the [`PropertyTable`].
@@ -368,6 +368,8 @@ impl SharedShape {
         let mut transitions: IndexMap<PropertyKey, SlotAttributes, RandomState> =
             IndexMap::default();
 
+        // starfish: a property was configured since `key` was inserted.
+        let mut configured = false;
         let mut current = Some(self);
         let base = loop {
             let Some(current_shape) = current else {
@@ -386,30 +388,63 @@ impl SharedShape {
             }
 
             let (current_property_key, slot) = current_shape.property();
+            let is_insert = current_shape.flags().is_insert_transition_type();
+            configured |= !is_insert;
 
-            if current_shape.flags().is_insert_transition_type() && &current_property_key == key {
+            if is_insert && &current_property_key == key {
                 let base = if let Some(base) = current_shape.previous() {
                     base.clone()
                 } else {
                     // It's the root, because it doesn't have previous.
                     current_shape.clone()
                 };
-                break base;
+                break if configured {
+                    self.with_attributes_of_now(&base)
+                } else {
+                    base
+                };
             }
 
             // Do not add property that we are trying to delete.
             // this can happen if a configure was called after inserting it into the shape
             if &current_property_key != key {
                 // Only take the latest changes to a property. To try to build a smaller tree.
+                // starfish: the attributes it has now. Upstream takes those it was inserted
+                // with, so what `defineProperty` hid was there again after a `delete`.
+                let now = self.lookup(&current_property_key).unwrap_or(slot);
                 transitions
                     .entry(current_property_key)
-                    .or_insert(slot.attributes);
+                    .or_insert(now.attributes);
             }
 
             current = current_shape.previous();
         };
 
         (base, prototype, transitions)
+    }
+
+    /// starfish: the properties of `base`, an earlier shape of this one, with the
+    /// attributes they were given since.
+    fn with_attributes_of_now(&self, base: &Self) -> Self {
+        let count = base.property_count() as usize;
+        let keys = self.property_table().inner().borrow().keys[..count].to_vec();
+        if keys.iter().all(|(key, slot)| base.lookup(key) == Some(*slot)) {
+            return base.clone();
+        }
+        let mut root = base;
+        while root.property_count() > 0
+            && let Some(previous) = root.previous()
+        {
+            root = previous;
+        }
+        let mut shape = root.change_prototype_transition(base.prototype());
+        for (property_key, slot) in keys {
+            shape = shape.insert_property_transition(TransitionKey {
+                property_key,
+                attributes: slot.attributes,
+            });
+        }
+        shape
     }
 
     /// Remove a property from [`SharedShape`], returning the new [`SharedShape`].
