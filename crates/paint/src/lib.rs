@@ -1984,6 +1984,20 @@ impl<'a> Page<'a> {
         Some(Position { node, offset: 0 })
     }
 
+    /// E156-M3: the innermost element both nodes are in, on one page.
+    pub fn common(&self, a: NodeId, b: NodeId) -> Option<NodeId> {
+        let (of_a, of_b) = (frames::node_of(self, a), frames::node_of(self, b));
+        if of_a.map(|n| n.0) != of_b.map(|n| n.0) {
+            return None;
+        }
+        if let Some((_, b)) = of_b {
+            return frames::peek_node(self, a, |p, a| p.common(a, b))?;
+        }
+        let up = |n| std::iter::successors(Some(n), |&n| self.doc.composed_parent(n));
+        let over: Vec<NodeId> = up(b).collect();
+        up(a).find(|n| over.contains(n)).filter(|&n| self.doc.tag_name(n).is_some())
+    }
+
     /// E156-M4: whether a press on `node` leaves the selection as it is: on a control
     /// that is no text, a picture, and what may not be selected.
     pub fn keeps_selection(&self, node: NodeId) -> bool {

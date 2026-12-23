@@ -453,6 +453,10 @@ pub trait Doc {
     fn caret_place(&self, _over: NodeId, at: Option<starfish_paint::Position>) -> Option<starfish_paint::Position> {
         at
     }
+    /// E156-M3: the innermost element both nodes are in.
+    fn common(&self, a: NodeId, b: NodeId) -> Option<NodeId> {
+        (a == b).then_some(a)
+    }
     /// E156-M4: whether a press on `node` leaves the selection as it is.
     fn keeps_selection(&self, _node: NodeId) -> bool {
         false
@@ -1042,10 +1046,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             mutated |= self.doc.mouse(n, "mouseup", client, self.scroll).1;
         }
         let press = if down { None } else { self.press.take() };
-        // A release over the element the press started on is a click.
-        // shortcut: the same element, not the common ancestor of the two as in
-        // browsers; needs the ancestors from `Doc` as well.
-        let pointer_click = up.filter(|&n| Some(n) == press);
+        // A release is a click on what the press and it are both in (E156-M3: an icon
+        // has many shapes).
+        let pointer_click = up.zip(press).and_then(|(n, press)| self.doc.common(n, press));
         let alt = input.alt;
         // A key shows where the focus is.
         let typed = !(alt || input.ctrl || input.keys.is_empty() && input.text.is_empty());
@@ -1174,7 +1177,12 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             let link = if pointer_click.is_some() {
                 // One in what is edited is text there.
                 let edited = pointer_click.is_some_and(|n| self.doc.editing_host(n));
-                mouse.filter(|_| !edited).and_then(|(x, y)| link_at(&self.info.links, x, y + top))
+                // The press was in the link, too.
+                let whole = pointer_click == up || {
+                    let holder = |n: Option<NodeId>| n.and_then(|n| self.doc.focusable_ancestor(n));
+                    holder(pointer_click) == holder(up)
+                };
+                mouse.filter(|_| !edited && whole).and_then(|(x, y)| link_at(&self.info.links, x, y + top))
             } else if enter {
                 // Enter on a focused link is a click on it.
                 self.state.focus.and_then(|n| link_of(&self.info, n))

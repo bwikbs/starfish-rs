@@ -267,6 +267,9 @@ impl Doc for PageDoc {
     fn position_at(&self, page: (f32, f32)) -> Option<starfish_paint::Position> {
         self.page.position_at(page)
     }
+    fn common(&self, a: NodeId, b: NodeId) -> Option<NodeId> {
+        self.page.common(a, b)
+    }
     fn keeps_selection(&self, node: NodeId) -> bool {
         self.page.keeps_selection(node)
     }

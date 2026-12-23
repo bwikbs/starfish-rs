@@ -2671,6 +2671,30 @@ mod e156_tests {
     }
 
     #[test]
+    fn a_click_is_on_what_the_press_and_the_release_are_in() {
+        let mut shell = page(
+            "<button id=b style='position: absolute; left: 0; top: 0; width: 100px; height: 50px; padding: 0; border: 0'>\
+             <svg id=s width=100 height=50><rect id=r width=50 height=50 /><rect id=q x=50 width=50 height=50 /></svg></button>\
+             <p id=p style='margin-top: 60px'>text</p><p><a id=a href='#x'>link</a></p>\
+             <script>on('click')</script>",
+        );
+        let drag = |shell: &mut TestShell, from: (f32, f32), to: (f32, f32)| {
+            mouse(shell, from.0, from.1, true);
+            mouse(shell, to.0, to.1, true);
+            mouse(shell, to.0, to.1, false);
+        };
+        drag(&mut shell, (40.0, 20.0), (60.0, 20.0));
+        assert_eq!(logged(&mut shell), "- click:s");
+        // A link that only the release is on is not followed.
+        let [p, a] = ["p", "a"].map(|id| center(&shell, id));
+        drag(&mut shell, (a.0, p.1), a);
+        assert_eq!(logged(&mut shell), "- click:s click:body");
+        assert_eq!(shell.history.len(), 1);
+        click(&mut shell, a);
+        assert_eq!(shell.history.len(), 2);
+    }
+
+    #[test]
     fn a_pressed_summary_has_the_focus() {
         let mut shell = page("<details><summary id=s>s</summary><p>t</p></details>");
         let at = center(&shell, "s");
