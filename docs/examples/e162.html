@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Epic 162: loads beside each other</title>
+<style>body { font: 16px sans-serif; margin: 16px } li { margin: 4px 0 }</style>
+<h1>What comes first runs first</h1>
+<p>Serve this directory over HTTP; the example asks its own server only.</p>
+<ul id="log"></ul>
+<script>
+  const log = (text) => document.querySelector('#log').append(Object.assign(document.createElement('li'), { textContent: text }));
+  const made = document.createElement('script');
+  log('A script made by a script is async: ' + made.async);
+
+  // Eight requests at once, and the page goes on.
+  Promise.all(Array.from({ length: 8 }, (_, i) => fetch('demo.html?' + i).then((r) => r.status)))
+    .then((all) => log('Eight answers: ' + all.join(' ')), () => log('No server: open this over HTTP'));
+  log('Asked, and not waited');
+
+  // An abort takes effect at once.
+  const stop = new AbortController();
+  fetch('demo.html?stop', { signal: stop.signal }).catch((e) => log('Stopped: ' + e.name));
+  stop.abort();
+
+  addEventListener('load', () => log('load'));
+</script>
