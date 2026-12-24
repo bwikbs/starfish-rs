@@ -16,19 +16,19 @@
   const childAt = (w, i) => clean(native.childAt, w, i);
   const define = Object.defineProperty;
   const data = (o, k, v) => define(o, k, { value: v, writable: true, enumerable: true, configurable: true });
-  const DOMException = g.DOMException;
-  const deny = () => {
-    throw new DOMException('Blocked a frame from accessing a cross-origin frame.', 'SecurityError');
-  };
+  // (Not `native.deny` itself: it is called as a trap, too.)
+  const deny = () => native.deny();
 
   // --- cross-origin windows (HTML §7.2.3.3, approximated with a Proxy) ---
-  // shortcut: one proxy per (this realm, target window), with no
-  // cross-origin `Location` object beyond `href =` / `replace()` and no
-  // per-realm identity of the safe methods; make it exact when a page
+  // E166-M1: one proxy per (origin that looks, target window), so that
+  // `parent.parent === top` holds; who asks is known at each use, not here.
+  // shortcut: no cross-origin `Location` object beyond `href =` / `replace()`
+  // and no per-realm identity of the safe methods; make it exact when a page
   // compares them.
-  const proxies = new WeakMap();
+  const made = new WeakMap();
   // E143-M9: its methods are handed the windows: the page's own do not get them.
-  for (const k of ['get', 'set']) define(proxies, k, { value: WeakMap.prototype[k] });
+  for (const k of ['get', 'set']) define(made, k, { value: WeakMap.prototype[k] });
+  const proxies = native.proxies(made);
   const INDEX = /^(0|[1-9]\d*)$/;
   const SAFE = ['window', 'self', 'location', 'close', 'closed', 'focus', 'blur', 'frames', 'length',
     'top', 'opener', 'parent', 'postMessage'];
@@ -37,13 +37,13 @@
     if (p) return p;
     const methods = {
       // E144-M10: by this realm's own steps (`message.js`).
-      postMessage() { native.private.get(g).post(t, arguments); },
+      postMessage() { native.private.get(native.asking()).post(t, arguments); },
       close() {},
       focus() {},
       blur() {},
     };
     const location = new Proxy(Object.create(null), {
-      // E143-M9: the native knows that this realm asks.
+      // E143-M9: the native knows which window asks.
       get(_, k) { return k === 'replace' ? (url) => native.navigate(t, url) : deny(); },
       set(_, k, v) {
         if (k !== 'href') deny();

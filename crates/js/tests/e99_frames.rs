@@ -277,6 +277,32 @@ fn cross_origin_frame_is_closed() {
     assert_eq!(text(&out.frames[1].doc), "");
 }
 
+/// E166-M1: a window of another origin is one object to all frames of an origin, also
+/// when the frame that saw it first is gone; the errors are those of the frame that asks.
+#[test]
+fn a_window_of_another_origin_is_one_object() {
+    let files = Files(&[
+        ("http://other/mid.html", "<iframe src=leaf.html></iframe>", &[]),
+        (
+            "http://other/leaf.html",
+            "<script>const up = parent.parent, m = new Map([[top, 1]]);\
+             const error = () => { try { up.document } catch (e) { return e instanceof DOMException } };\
+             onmessage = (e) => top.postMessage([e.data, error(), e.source === top].join(), '*');\
+             up.postMessage([up === top, parent.top === top, m.has(up), error()].join(), '*')</script>",
+            &[],
+        ),
+        ("http://other/first.html", "<script>top.length</script>", &[]),
+    ]);
+    let out = run(
+        "<iframe id=a src=http://other/first.html></iframe><iframe src=http://other/mid.html></iframe>\
+         <script>let mid; onmessage = (e) => { const told = mid; mid ??= frames[1];\
+         console.log(e.data, e.source === mid.frames[0]);\
+         if (told) return; document.getElementById('a').remove(); e.source.postMessage('again', '*') }</script>",
+        &files,
+    );
+    assert_eq!(lines(&out), ["true,true,true,true true", "again,true,true true"]);
+}
+
 #[test]
 fn nested_frames_and_refused_loops() {
     let files = Files(&[
