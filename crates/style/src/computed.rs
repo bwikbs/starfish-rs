@@ -2320,6 +2320,8 @@ pub struct ComputedStyle {
     /// E108-M9: `image-orientation: none`, INHERITED. The URLs of the style's
     /// images then end in [`AS_STORED`].
     pub image_orientation_none: bool,
+    /// E164-M1: a declaration here says `inherit`: any property of the parent counts.
+    pub(crate) takes_parent: bool,
 
     // text / font
     pub font_size: f32,
@@ -2751,6 +2753,7 @@ pub const REPAINT_FIELDS: &[&str] = &[
     "visibility", "cursor", "user_select", "column_rule_color", "clip_path", "clip",
     "clip_geometry_box", "appearance_fallback", // E116-M1
     "svg", // E137-M1
+    "takes_parent", // E164-M1
 ];
 
 /// E103-M2: the properties a box's size, position or line breaking reads,
@@ -2826,6 +2829,7 @@ impl ComputedStyle {
                 "z_index" => self.z_index.clone_from(&old.z_index),
                 "background_blend_mode" => self.background_blend_mode.clone_from(&old.background_blend_mode),
                 "backdrop_filter" => self.backdrop_filter.clone_from(&old.backdrop_filter),
+                "takes_parent" => self.takes_parent = old.takes_parent,
                 "image_rendering" => self.image_rendering.clone_from(&old.image_rendering),
                 "text_decoration_color" => self.text_decoration_color.clone_from(&old.text_decoration_color),
                 "text_decoration_style" => self.text_decoration_style.clone_from(&old.text_decoration_style),
@@ -2996,6 +3000,17 @@ impl ComputedStyle {
         // E148-M2: CSS Transforms 2 §4.2, §8.
         let moved = moved || self.transform_style_preserve3d || self.perspective().is_some();
         moved || filtered || self.contain_layout || self.contain_paint || self.will_change_cb
+    }
+
+    /// E164-M1: whether a child that says `inherit` nowhere gets the same style from this
+    /// parent as from `old`: all that `cascade` reads of a parent.
+    pub(crate) fn passes_on_as(&self, old: &ComputedStyle) -> bool {
+        let items = |s: &ComputedStyle| {
+            matches!(s.display, Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid)
+        };
+        items(self) == items(old)
+            && self.custom_props == old.custom_props
+            && self.inherit_from() == old.inherit_from()
     }
 
     /// E103-M1: the damage of going from `old` to this style.
@@ -3331,6 +3346,7 @@ impl ComputedStyle {
             image_orientation_none: false,
             font_size: 16.0,
             font_size_absolute: false,
+            takes_parent: false,
             font_weight: FontWeight(400),
             font_style: FontStyle::Normal,
             line_height: LineHeight::Normal,

@@ -2094,14 +2094,14 @@ impl Document {
         self.count_siblings(id, true, true)
     }
 
-    /// `:empty` — `id` has no element children and no Text child containing a
-    /// non-whitespace character. Comments are ignored. (Caller guarantees `id`
+    /// `:empty` — `id` has no element children and no text in it, not even
+    /// white space. Comments are ignored. (Caller guarantees `id`
     /// is an Element.)
     pub fn is_empty_element(&self, id: NodeId) -> bool {
         for c in self.children(id) {
             match self.kind(c) {
                 NodeKind::Element(_) => return false,
-                NodeKind::Text(t) if t.chars().any(|ch| !ch.is_whitespace()) => return false,
+                NodeKind::Text(t) if !t.is_empty() => return false,
                 _ => {}
             }
         }
@@ -2949,11 +2949,11 @@ mod tests {
         let mut doc = Document::new();
         let empty = doc.create_element("p");
         assert!(doc.is_empty_element(empty));
-        // <p>  </p> whitespace only
+        // <p>  </p> whitespace only: text, as in browsers
         let ws = doc.create_element("p");
         let t = doc.create_text("   \n");
         doc.append_child(ws, t);
-        assert!(doc.is_empty_element(ws));
+        assert!(!doc.is_empty_element(ws));
         // <p><!--c--></p>
         let comm = doc.create_element("p");
         let c = doc.create_comment("c");

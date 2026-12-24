@@ -704,7 +704,10 @@ fn apply_cascaded(
     // E137-M1
     if crate::svg::is_property(&decl.name) {
         match kw {
-            Some(kw) => return crate::svg::set_wide(style, &decl.name, kw, parent),
+            Some(kw) => {
+                style.takes_parent |= kw == "inherit"; // E164-M1
+                return crate::svg::set_wide(style, &decl.name, kw, parent);
+            }
             None if crate::properties::has_var(&decl.value.components) => {
                 crate::svg::set_wide(style, &decl.name, "unset", parent);
             }
@@ -712,6 +715,7 @@ fn apply_cascaded(
         }
     }
     if let Some(kw) = kw {
+        let takes = style.takes_parent || kw == "inherit"; // E164-M1
         // E94-M5: `inherit` copies from `parent` itself, not a clone of it.
         let owned;
         let src = match kw {
@@ -731,7 +735,9 @@ fn apply_cascaded(
                 &owned
             }
         };
-        if copy_property(style, src, &decl.name) {
+        let copied = copy_property(style, src, &decl.name);
+        style.takes_parent = takes;
+        if copied {
             // An inherited border color is explicit; the initial one is
             // currentColor again.
             let sides = if decl.name == "all" {
@@ -1255,7 +1261,10 @@ fn apply_rules(
         };
         let name = m.declaration.name.as_str();
         let sides = crate::properties::border_sides(style, name).map(|s| s.0);
-        if !copy_property(style, ua, name) {
+        let takes = style.takes_parent || ua.takes_parent; // E164-M1
+        let copied = copy_property(style, ua, name);
+        style.takes_parent = takes;
+        if !copied {
             return false;
         }
         let sides = if name == "all" {

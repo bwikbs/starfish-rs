@@ -80,7 +80,7 @@ pub use space::{Mat4, Space, SpaceFn, TransformBox, IDENTITY4};
 pub use computed::{REFLOW_FIELDS, REPAINT_FIELDS}; // E103-M2
 pub use computed::AS_STORED; // E108-M9
 pub use computed::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
-pub use restyle_mutation::restyle_mutation; // E103-M2
+pub use restyle_mutation::{prepare_restyle, restyle_mutation}; // E103-M2
 pub use matching::{language, matches, with_scope};
 pub use memory::sheets_memory; // E104-M2
 pub use selection::selection_colors; // E101-M2
@@ -1228,8 +1228,15 @@ impl Restyle<'_> {
             pseudos.push(p);
         }
         let rfs = if tag == "html" { style.font_size } else { rfs };
-        for child in doc.composed_children(node) {
-            self.node(child, &style, rfs, forced || restyled)?;
+        // E164-M1: only the children that this is about.
+        let children = doc.composed_children(node);
+        let same = restyled && !forced && !children.is_empty() && old_raw.is_some_and(|o| style.passes_on_as(o));
+        for child in children {
+            let takes = || {
+                let old = tree.unsampled.get(&child).or(tree.styles.get(&child));
+                old.is_none_or(|s| s.takes_parent)
+            };
+            self.node(child, &style, rfs, forced || restyled && (!same || takes()))?;
         }
         self.changed |= changed || pseudo_changed;
         if restyled || changed || pseudo_changed {

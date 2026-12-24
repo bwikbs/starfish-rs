@@ -14,7 +14,7 @@ use std::rc::Rc;
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{damaged_node, relayout, LayoutBox, LayoutDamage, Rect};
 use starfish_style::{apply_overrides, restyle_interaction, Changes, Restyled}; // E139-M2, M10
-use starfish_style::{restyle_mutation, style_tree_vp, RestyleDamage, StyledTree};
+use starfish_style::{prepare_restyle, restyle_mutation, style_tree_vp, RestyleDamage, StyledTree};
 
 use super::DomState;
 
@@ -222,10 +222,12 @@ impl DomState {
         // E139-M10: from the styles without the animations.
         let base = |s: &mut Shown| s.styled.take_off().map(|was| s.changed(was)).is_some();
         if !kept.is_some_and(|s| base(s) && s.restyle(&doc, self)) {
+            let mut styled = style_tree_vp(&doc, &sheets, self.viewport.get());
+            prepare_restyle(&doc, &sheets, self.viewport.get(), &mut styled);
             *shown = Some(Shown {
                 version,
                 doc: doc.clone(),
-                styled: style_tree_vp(&doc, &sheets, self.viewport.get()),
+                styled,
                 sheets,
                 root: None,
                 stale: None,
