@@ -107,6 +107,8 @@ the same file:
 - `const { a: { b }, ...rest } = o` left `a` in `rest` (E157-M1).
 - `/a\/b/.source` had the `\` twice; `split` with `/x|/u` cut characters; `intersection` and
   `isDisjointFrom` with a set-like that empties the set.
+- `JsObject::stand_in` (E167-M1): an object that passes everything on to another, which may
+  change (HTML's `WindowProxy`); `Realm::global_this` is public. Tests: `crates/js/tests/e99_frames.rs`.
 
 When Boa is updated: run that test without the patch, and drop this directory
 if it passes.
