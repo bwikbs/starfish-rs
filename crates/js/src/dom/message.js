@@ -213,7 +213,7 @@
   function arrive(id, sent) {
     const s = listening[id];
     if (!s) return;
-    if (s.kind === 'channel') heard(s, native.unseal(sent).data, s.origin);
+    if (s.kind === 'channel') heard(s, native.unseal(sent).data, originOf(g));
     else show(s, open(sent));
   }
 
@@ -425,15 +425,13 @@
       if (arguments.length < 1) throw new TypeError("Failed to construct 'BroadcastChannel': 1 argument required");
       super();
       const s = {
-        __proto__: null, kind: 'channel', name: String(name), origin: originOf(g), closed: false,
+        __proto__: null, kind: 'channel', name: String(name), origin: native.originKey(), closed: false,
         port: this, env, end: null, id: 0, next: null, onmessage: null, onmessageerror: null,
       };
       remember(this, s);
       let last = channels;
       while (last.next) last = last.next;
       last.next = s;
-      // An opaque origin has no other thread.
-      if (s.origin === 'null') return;
       s.end = native.join(s.origin, s.name);
       env.listen(s);
     }
@@ -444,12 +442,11 @@
       if (s.closed) throw new DOMException('The channel is closed.', 'InvalidStateError');
       const data = native.write(message, []); // a DataCloneError is the sender's
       if (!native.active()) return;
-      const { name, origin } = s;
+      const { name, origin } = s, from = originOf(g);
       for (let c = channels.next; c; c = c.next) {
-        const near = c.env === s.env || origin !== 'null' && c.origin === origin;
-        if (c !== s && near && c.name === name) c.env.hear(c, data, origin);
+        if (c !== s && c.origin === origin && c.name === name) c.env.hear(c, data, from);
       }
-      if (s.end) native.broadcast(origin, name, data);
+      native.broadcast(origin, name, data);
     }
     close() {
       const s = channelOf(this);
@@ -458,7 +455,7 @@
       let before = channels;
       while (before.next !== s) before = before.next;
       before.next = s.next;
-      if (s.end) s.env.unlisten(s, true);
+      s.env.unlisten(s, true);
     }
   }
   defineProperty(BroadcastChannel.prototype, Symbol.toStringTag, { value: 'BroadcastChannel', configurable: true });

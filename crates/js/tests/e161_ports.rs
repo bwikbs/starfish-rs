@@ -15,12 +15,16 @@ impl ResourceLoader for Files {
 
 /// The console of a page whose script has `worker(js)`, sorted.
 fn lines(js: &str) -> Vec<String> {
+    lines_at("http://page.test/index.html", js)
+}
+
+fn lines_at(url: &str, js: &str) -> Vec<String> {
     let html = format!(
         "<script>const L = console.log, name = (f) => {{ try {{ f(); return 'ok' }} catch (e) {{ return e.name }} }};\
          const worker = (js) => new Worker(URL.createObjectURL(new Blob([js])));{js}</script>"
     );
     let mut doc = starfish_html::parse(&html);
-    let base = Url::parse("http://page.test/index.html").unwrap();
+    let base = Url::parse(url).unwrap();
     let out = starfish_js::run_scripts(&mut doc, &base, &Files, Rc::new(Vec::new()), 800.0);
     assert!(out.errors.is_empty(), "{:?}", out.errors);
     let mut lines: Vec<_> = out.console.into_iter().map(|m| m.text).collect();
@@ -122,4 +126,5 @@ fn a_channel_reaches_workers() {
          const code = `const c = new BroadcastChannel('n'); c.onmessage = (e) => { c.postMessage('got ' + e.data + e.origin); c.close(); close() }; postMessage(0)`;\
          const w = worker(code); w.onmessage = () => b.postMessage('hi '); b.onmessage = (e) => L(e.data);";
     assert_eq!(lines(js), ["got hi http://page.test"]);
+    assert_eq!(lines_at("file:///x/index.html", js), ["got hi null"]);
 }

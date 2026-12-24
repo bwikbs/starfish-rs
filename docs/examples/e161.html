@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Epic 161: ports and channels between the threads of a page</title>
+<style>body { font: 16px sans-serif; margin: 16px } li { margin: 4px 0 }</style>
+<h1>Talking to workers</h1>
+<ul id="log"></ul>
+<script>
+  const log = (text) => { document.querySelector('#log').append(Object.assign(document.createElement('li'), { textContent: text })); };
+  const worker = (code) => new Worker(URL.createObjectURL(new Blob([code])));
+
+  // Two workers with a channel between them.
+  const channel = new MessageChannel();
+  const ask = worker(`onmessage = ({ ports: [port] }) => {
+    port.onmessage = (e) => postMessage(e.data);
+    port.postMessage(20);
+  }`);
+  const answer = worker(`onmessage = ({ ports: [port] }) => {
+    port.onmessage = (e) => port.postMessage(e.data * 2 + 2);
+  }`);
+  ask.onmessage = (e) => log('One worker asked the other: ' + e.data);
+  ask.postMessage('', [channel.port1]);
+  answer.postMessage('', [channel.port2]);
+
+  // A buffer that moves.
+  const bytes = new Uint8Array([1, 2, 3]);
+  const sum = worker(`onmessage = (e) => postMessage(e.data.reduce((a, b) => a + b))`);
+  sum.onmessage = (e) => log('Sum of the buffer: ' + e.data + '; left here: ' + bytes.length + ' bytes');
+  sum.postMessage(bytes, [bytes.buffer]);
+
+  // Everyone who listens.
+  const news = new BroadcastChannel('news');
+  news.onmessage = (e) => log('On the channel: ' + e.data);
+  worker(`new BroadcastChannel('news').postMessage('hello from a worker')`);
+
+  // A clock.
+  worker(`const start = performance.now();
+    setTimeout(() => postMessage(performance.now() - start >= 199), 200)`)
+    .onmessage = (e) => log('A timer of 200 ms took that long: ' + e.data);
+</script>

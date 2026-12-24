@@ -295,13 +295,26 @@ fn text(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<Vec<u16>> {
     Ok(args.get(i).cloned().unwrap_or_default().to_string(ctx)?.to_vec())
 }
 
+/// `originKey()`: what tells the origin of this realm from others.
+pub(crate) fn origin_key(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let origin = crate::frames::asker(ctx.realm()).map_or("null".into(), |a| a.origin);
+    Ok(boa_engine::JsString::from(origin).into())
+}
+
+/// An opaque origin (`null#1`) is one only in its thread.
+fn shared(origin: &str) -> bool {
+    !origin.starts_with("null")
+}
+
 /// `join(origin, name)`: the end that hears what other threads broadcast there.
 pub(crate) fn join(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let origin = String::from_utf16_lossy(&text(args, 0, ctx)?);
     let name = text(args, 1, ctx)?;
     let inbox = Arc::<Mailbox>::default();
     let thread = std::thread::current().id();
-    channels().push(Channel { page: page(), thread, origin, name, inbox: Arc::downgrade(&inbox) });
+    if shared(&origin) {
+        channels().push(Channel { page: page(), thread, origin, name, inbox: Arc::downgrade(&inbox) });
+    }
     Ok(hold(End { inbox, outbox: Arc::default() }).into())
 }
 
@@ -322,6 +335,9 @@ pub(crate) fn broadcast(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
     let packed = args.get(2).and_then(JsValue::as_object);
     let packed = packed.ok_or_else(|| type_err("no message"))?;
     let packed = packed.downcast_ref::<Packed>().ok_or_else(|| type_err("no message"))?;
+    if !shared(&origin) {
+        return Ok(JsValue::undefined());
+    }
     let (page, thread) = (page(), std::thread::current().id());
     let to = |c: &&Channel| c.page == page && c.thread != thread && c.origin == origin && c.name == name;
     let to: Vec<_> = channels().iter().filter(to).filter_map(|c| c.inbox.upgrade()).collect();
