@@ -8,12 +8,13 @@ rust-version.workspace = true
 
 # E104-M5: feature gates (docs/design/E104-M5.md); `default` is the full build.
 [features]
-default = ["js", "canvas", "svg-filters", "workers", "websocket", "web-fonts"]
+default = ["js", "canvas", "svg-filters", "workers", "websocket", "wasm", "web-fonts"]
 js = ["dep:starfish-js"]
 canvas = ["starfish-js?/canvas"]
 svg-filters = []
 workers = ["starfish-js?/workers"]
 websocket = ["starfish-js?/websocket", "starfish-net/websocket"]
+wasm = ["starfish-js?/wasm"] # E165
 idb = ["starfish-js?/idb"] # E106-M1
 webcrypto = ["starfish-js?/webcrypto"]
 intl = ["starfish-js?/intl"]

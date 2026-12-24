@@ -23,10 +23,11 @@ const USER_AGENT: &str = concat!("starfish-rs/", env!("CARGO_PKG_VERSION"));
 const MAX_REDIRECTS: u32 = 10;
 
 /// Hard cap on response body bytes read into memory (anti-OOM).
-const MAX_BODY_BYTES: usize = 10 * 1024 * 1024; // 10 MiB
+/// E165-M4: a WebAssembly module of 50 MB is not rare.
+const MAX_BODY_BYTES: usize = 128 * 1024 * 1024;
 
 /// E152-M6: and how many times that a compressed one may unpack to.
-const MAX_UNPACKED: usize = 16;
+const MAX_UNPACKED: usize = 2;
 
 /// Default overall connect/read timeout.
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);

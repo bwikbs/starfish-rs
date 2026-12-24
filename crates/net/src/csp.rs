@@ -133,6 +133,12 @@ impl Csp {
         })
     }
 
+    /// May bytes be compiled as WebAssembly?
+    pub fn allows_wasm(&self) -> bool {
+        let allows = |s: &String| keyword(s, "'unsafe-eval'") || keyword(s, "'wasm-unsafe-eval'");
+        self.policies.iter().all(|p| p.list("script-src").is_none_or(|l| l.iter().any(allows)))
+    }
+
     /// CSP3 §6.7.2.6 "does url match expression in origin".
     fn matches(&self, expr: &str, url: &Url, redirected: bool) -> bool {
         let scheme = url.scheme();
@@ -508,6 +514,10 @@ mod e102_tests {
         assert!(!csp(&["script-src 'self'"]).allows_eval());
         assert!(!csp(&["default-src *"]).allows_eval());
         assert!(csp(&["default-src 'none'; script-src 'UNSAFE-EVAL'"]).allows_eval());
+        let c = csp(&["script-src 'self' 'wasm-unsafe-eval'"]);
+        assert!(c.allows_wasm() && !c.allows_eval());
+        assert!(csp(&["script-src 'unsafe-eval'"]).allows_wasm());
+        assert!(!csp(&["script-src 'self'"]).allows_wasm());
     }
 }
 
