@@ -1332,7 +1332,7 @@ fn apply_rules(
         (style.contain_layout, style.contain_paint) = (false, false);
     }
     finish_images(style, parent);
-    style.appearance_fallback = disables_appearance(&matched);
+    style.appearance_fallback = disables_appearance(&matched, || crate::matching::is_drop_down(doc, element));
     // E159-M1: a native checkbox or radio button has no padding and no border.
     if !style.appearance_none && crate::matching::is_check(doc, element) {
         let none = Length::Px(0.0);
@@ -1391,7 +1391,7 @@ fn is_revert(decl: &Declaration) -> bool {
 /// background (CSS UI 4 §7.1.2).
 // shortcut: a shorthand and its longhand count apart (`border: …` then a UA
 // `border-top-color` wins over neither), as no page relies on it.
-fn disables_appearance(matched: &[MatchedDecl]) -> bool {
+fn disables_appearance(matched: &[MatchedDecl], drop_down: impl Fn() -> bool) -> bool {
     let disabling = |n: &str| {
         (n.starts_with("background") || n.starts_with("border"))
             && !matches!(
@@ -1407,8 +1407,9 @@ fn disables_appearance(matched: &[MatchedDecl]) -> bool {
         .iter()
         .rev()
         .find(|m| m.declaration.name == "appearance");
+    // E159-M4: a drop-down with a box of its own; for all others it is `auto`.
     if appearance.is_some_and(|m| keyword(m.declaration, "menulist-button")) {
-        return false;
+        return drop_down();
     }
     let mut seen: Vec<&str> = Vec::new();
     for m in matched.iter().rev() {

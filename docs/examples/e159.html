@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Epic 159: controls and inline boxes as in Chrome</title>
+<style>
+  body { margin: 16px; width: 640px; font: 16px serif }
+  p { margin: 8px 0 }
+  mark { padding: 0 6px 0 2px; border: 1px solid }
+</style>
+<p><input value="text"> <input disabled value="disabled"> <button>button</button> <button disabled>disabled</button>
+  <select><option>select</select> <select style="background: gold"><option>its own</select></p>
+<p><input type="checkbox"> <input type="checkbox" checked> <input type="checkbox" checked disabled>
+  <input type="checkbox" checked style="accent-color: yellow">
+  <input type="radio"> <input type="radio" checked> <input type="range"> <input type="color" value="#ff8800"></p>
+<p><progress value=".4"></progress> <meter value=".6"></meter> <meter value=".1" low=".3"></meter>
+  <input type="file"></p>
+<p><input type="date" value="2024-03-05"> <input type="time" value="13:05"> <input type="month"></p>
+<p>a space<u> in a line </u>and<span style="background: gold"> in a box </span>of its own</p>
+<p dir="rtl">שלום <mark>עולם abc</mark> (אב) <button>x</button> hello!</p>
+<p>say <bdi>שלום!</bdi> 12 <bdo dir="rtl">abc</bdo> <mark dir="rtl">אב 34</mark></p>

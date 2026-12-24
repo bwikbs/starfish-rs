@@ -40,6 +40,22 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 159 — controls and inline boxes as in Chrome (2026-12-24, release, `--jobs 6`, three lists at a time)
+
+All testdriver, testharness and reftest lists. Testdriver is as before (448 tests), testharness 2,189 →
+2,188 (`css/cssom/resolved-border-width.html`: the border of a native checkbox). Reftests are 8,519 → 8,535
+of 8,967. Two that passed do not: `transform-input-009` by five pixels of a rounded corner, and
+`compute-kind-widget-no-fallback-props-001`, which differs from its reference in Chrome, too.
+
+| List | Reftests |
+|---|---|
+| `css_CSS2` | 2,862 → 2,871 / 2,936 |
+| `css_css-text` | 556 → 562 / 607 |
+| `css_css-transforms` | 357 → 356 / 362 |
+| `css_css-ui` | 500 → 499 / 500 |
+| `css_css-writing-modes` | 57 → 58 / 67 |
+| `css_selectors` | 79 → 81 / 81 |
+
 ## Epic 158 — text as wide as in Chrome (2026-12-24, release, `--jobs 6`, three lists at a time)
 
 All testdriver, testharness and reftest lists. The first two are as before (448 and 2,189 tests).

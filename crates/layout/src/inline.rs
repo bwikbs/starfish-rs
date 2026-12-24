@@ -577,13 +577,13 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     let mut right = px(&style.margin_right) + style.border_right_width + px(&style.padding_right);
     // E90-M3: a part split around a block keeps only its outer edges.
     let rtl = style.direction == Direction::Rtl;
-    let (first, last) = if rtl { (&mut right, &mut left) } else { (&mut left, &mut right) };
     if ib.split_edges.0 {
-        *first = 0.0;
+        left = 0.0;
     }
     if ib.split_edges.1 {
-        *last = 0.0;
+        right = 0.0;
     }
+    let goes_on = if rtl { ib.split_edges.0 } else { ib.split_edges.1 };
     let visible = style.background_color.a != 0
         || !style.background_layers.is_empty()
         || !style.box_shadow.is_empty() // E138-M5
@@ -604,7 +604,7 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     // The edge placeholder is an `InlineBox` leaf; margin.left marks a left one.
     let edge = |c: &mut Collector, w: f32, start: bool| {
         // E108-M7: a space the box ends with is in it, too.
-        if w == 0.0 && (start || ib.split_edges.1 || c.pending_space.is_none()) {
+        if w == 0.0 && (start || goes_on || c.pending_space.is_none()) {
             return;
         }
         let mut e = LayoutBox::new(BoxKind::InlineBox, ib.style.clone());
@@ -2985,6 +2985,10 @@ pub(crate) fn layout_inline(
             }
             _ => 0.0,
         };
+        let first_atom = match line.first() {
+            Some(PlacedItem::Atomic { atom, .. }) => Some(*atom),
+            _ => None,
+        };
         let mut line = if turns { bidi.reorder(line, &atomics, l_start) } else { line };
 
         // E22-M2 justify: widen inter-word gaps so the last fragment reaches the
@@ -3068,7 +3072,7 @@ pub(crate) fn layout_inline(
         };
 
         let mut edge = l_start; // the right of what is before
-        for (item_i, item) in line.into_iter().enumerate() {
+        for item in line {
             let (PlacedItem::Word { x, space_from, .. } | PlacedItem::Atomic { x, space_from, .. }) = &item;
             let gap = x - edge;
             let space = space_from.filter(|_| gap > 0.0 && !vertical).map(|n| (n, gap));
@@ -3129,7 +3133,7 @@ pub(crate) fn layout_inline(
                         if !vertical && !inline_level(st.display) {
                             // E133-M1: at the start edge, wherever the line starts.
                             target.x = origin.x + if rtl { origin.width } else { 0.0 };
-                            target.y += if item_i > 0 { line_height } else { 0.0 };
+                            target.y += if first_atom != Some(atom) { line_height } else { 0.0 };
                         }
                         // E133-M1: in rtl its right edge is there; E141-M6: so it
                         // is on a line of `vertical-rl`.

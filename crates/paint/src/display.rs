@@ -1891,7 +1891,7 @@ fn emit_self(
         BoxKind::BlockContainer | BoxKind::InlineBlock
             if matches!(b.style, BoxStyleRef::Node(n) if doc.tag_name(n) == Some("button")) =>
         {
-            emit_control_box(b, styled, fonts, images, out)
+            emit_control_box(b, styled, fonts, images, None, out)
         }
         _ => emit_box(b, styled, fonts, images, true, out),
     }
@@ -2041,9 +2041,9 @@ fn emit_form_control(
         FormControl::Radio { checked } => look.radio(content, checked, out),
         // E116-M2: without its native look a select keeps its text, a gauge
         // draws its primitive bar.
-        FormControl::Select => emit_select(b, styled, fonts, images, doc, !appearance_none, out),
+        FormControl::Select => emit_select(b, styled, fonts, images, doc, look, !appearance_none, out),
         FormControl::Color => {
-            emit_control_box(b, styled, fonts, images, out);
+            emit_control_box(b, styled, fonts, images, None, out);
             emit_color(b, doc, out);
         }
         FormControl::Range => {
@@ -2193,6 +2193,7 @@ fn emit_primitive_gauge(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 /// Emit `<select>` (E14-M2): the UA field box (`emit_box`), the selected option's
 /// text (left, vertically centered, clipped to the text slot), then an arrow on the
 /// right.
@@ -2202,10 +2203,11 @@ fn emit_select(
     fonts: &FontDb,
     images: &ImageStore,
     doc: &Document,
+    look: native::Look,
     arrow: bool, // E116-M2: `false` with `appearance: none`
     out: &mut Vec<PaintCmd>,
 ) {
-    emit_control_box(b, styled, fonts, images, out);
+    emit_control_box(b, styled, fonts, images, Some(look.fill()), out);
 
     let initial = ComputedStyle::initial();
     let style = b.style(styled).unwrap_or(&initial);
@@ -2444,7 +2446,7 @@ fn emit_text_control(
     kind: FormControl,
     out: &mut Vec<PaintCmd>,
 ) {
-    emit_control_box(b, styled, fonts, images, out);
+    emit_control_box(b, styled, fonts, images, None, out);
 
     let initial = ComputedStyle::initial();
     let style = b.style(styled).unwrap_or(&initial);
@@ -2677,18 +2679,22 @@ fn emit_file_input(
 }
 
 /// E159-M4: `emit_box` for a control: with its native look a rounded box of its colours
-/// with a line of 1px, however wide its border is.
-fn emit_control_box(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, images: &ImageStore, out: &mut Vec<PaintCmd>) {
+/// (or of `fill`) with a line of 1px, however wide its border is.
+fn emit_control_box(
+    b: &LayoutBox,
+    styled: &StyledTree,
+    fonts: &FontDb,
+    images: &ImageStore,
+    fill: Option<Rgba>,
+    out: &mut Vec<PaintCmd>,
+) {
     match b.style(styled) {
         Some(s) if !s.appearance_none && !s.appearance_fallback => {
             let bb = b.painted_dimensions().border_box();
             let radius: Radii = [2.0; 4].into();
             s.box_shadow.iter().rev().filter(|s| !s.inset).for_each(|s| emit_shadow(bb, radius, *s, out));
-            native::field(bb, 2.0, s.background_color, s.border_color[0], out);
-            let o = s.outline;
-            if !o.style.is_none() && o.width > 0.0 && o.color.a != 0 {
-                emit_outline(bb, radius, o, out);
-            }
+            native::field(bb, 2.0, fill.unwrap_or(s.background_color), s.border_color[0], out);
+            emit_rules_and_outline(b, s, bb, radius, out);
         }
         _ => emit_box(b, styled, fonts, images, true, out),
     }
@@ -2763,6 +2769,10 @@ fn emit_box(
         }
     }
 
+    emit_rules_and_outline(b, style, bb, radius, out);
+}
+
+fn emit_rules_and_outline(b: &LayoutBox, style: &ComputedStyle, bb: Rect, radius: Radii, out: &mut Vec<PaintCmd>) {
     // column rules (E18-M2): a vertical stroke centered in each inter-column gap.
     // Skipped entirely for non-multicol boxes and invisible rules (byte-identical).
     if (style.column_count.is_some() || style.column_width.is_some())

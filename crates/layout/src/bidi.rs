@@ -1,6 +1,8 @@
 //! E159-M3: the visual order of what is on a line (UAX #9, CSS Writing Modes 4 §2.4):
 //! text, the spaces between, atomic inlines and the edges of inline boxes.
 
+use std::collections::{HashMap, HashSet};
+
 use starfish_dom::{Document, NodeId};
 use starfish_style::{ComputedStyle, Direction, Display, StyledTree, UnicodeBidi};
 use unicode_bidi::{bidi_class, BidiClass, Level, ParagraphBidiInfo};
@@ -34,7 +36,10 @@ fn controls(s: &ComputedStyle) -> (&'static str, &'static str) {
         UnicodeBidi::Embed => (pick("\u{202B}", "\u{202A}"), "\u{202C}"),
         UnicodeBidi::BidiOverride => (pick("\u{202E}", "\u{202D}"), "\u{202C}"),
         UnicodeBidi::Isolate => (pick("\u{2067}", "\u{2066}"), "\u{2069}"),
-        UnicodeBidi::IsolateOverride => (pick("\u{2067}\u{202E}", "\u{2066}\u{202D}"), "\u{202C}\u{2069}"),
+        UnicodeBidi::IsolateOverride => (
+            pick("\u{2067}\u{202E}", "\u{2066}\u{202D}"),
+            "\u{202C}\u{2069}",
+        ),
         UnicodeBidi::Plaintext => ("\u{2068}", "\u{2069}"),
     }
 }
@@ -43,10 +48,28 @@ fn controls(s: &ComputedStyle) -> (&'static str, &'static str) {
 // shortcut: the usual brackets, not all of BidiMirroring.txt.
 fn mirrored(c: char) -> char {
     const PAIRS: [(char, char); 14] = [
-        ('(', ')'), ('[', ']'), ('{', '}'), ('<', '>'), ('«', '»'), ('‹', '›'), ('≤', '≥'),
-        ('（', '）'), ('［', '］'), ('｛', '｝'), ('「', '」'), ('『', '』'), ('《', '》'), ('〈', '〉'),
+        ('(', ')'),
+        ('[', ']'),
+        ('{', '}'),
+        ('<', '>'),
+        ('«', '»'),
+        ('‹', '›'),
+        ('≤', '≥'),
+        ('（', '）'),
+        ('［', '］'),
+        ('｛', '｝'),
+        ('「', '」'),
+        ('『', '』'),
+        ('《', '》'),
+        ('〈', '〉'),
     ];
-    let other = |&(a, b): &(char, char)| if a == c { Some(b) } else { (b == c).then_some(a) };
+    let other = |&(a, b): &(char, char)| {
+        if a == c {
+            Some(b)
+        } else {
+            (b == c).then_some(a)
+        }
+    };
     PAIRS.iter().find_map(other).unwrap_or(c)
 }
 
@@ -66,38 +89,63 @@ impl Bidi<'_> {
 
     /// `n` and the elements around it in the block with a `unicode-bidi`.
     fn isolates(&self, n: NodeId) -> impl Iterator<Item = (NodeId, &ComputedStyle)> {
-        std::iter::successors(Some(n), |&n| self.doc.parent(n))
+        std::iter::successors(Some(n), |&n| self.doc.composed_parent(n))
             .take_while(|&n| n != self.container)
-            .map_while(|n| Some((n, self.styled.get(n).filter(|s| s.display == Display::Inline)?)))
-            .filter(|(_, s)| s.unicode_bidi != UnicodeBidi::Normal)
+            .map_while(|n| Some((n, self.styled.get(n)?)))
+            .take_while(|(_, s)| matches!(s.display, Display::Inline | Display::Contents))
+            .filter(|(_, s)| s.display == Display::Inline && s.unicode_bidi != UnicodeBidi::Normal)
     }
 
-    fn holds(&self, element: NodeId, n: NodeId) -> bool {
-        std::iter::successors(Some(n), |&n| self.doc.parent(n)).any(|n| n == element)
+    /// `n` and the elements around it, up to the block.
+    fn around(&self, n: NodeId) -> impl Iterator<Item = NodeId> + '_ {
+        std::iter::successors(Some(n), |&n| self.doc.composed_parent(n))
+            .take_while(|&n| n != self.container)
     }
 
     /// The items of a line in visual order, placed from `start` on.
-    pub fn reorder(&self, line: Vec<PlacedItem>, atomics: &[LayoutBox], start: f32) -> Vec<PlacedItem> {
+    pub fn reorder(
+        &self,
+        line: Vec<PlacedItem>,
+        atomics: &[LayoutBox],
+        start: f32,
+    ) -> Vec<PlacedItem> {
         let node = |i: &PlacedItem| match i {
             PlacedItem::Word { style_ref, .. } => style_ref.node(),
             PlacedItem::Atomic { atom, .. } => atomics[*atom].style.node(),
         };
         let edge = |i: &PlacedItem| matches!(i, PlacedItem::Atomic { atom, .. } if is_edge(&atomics[*atom]));
-        let empty = |i: &PlacedItem| {
-            let own = node(i);
-            !line.iter().any(|k| {
-                !edge(k) && self.holds(own, node(k))
-                    || matches!(k, PlacedItem::Word { space_from: Some(n), .. } | PlacedItem::Atomic { space_from: Some(n), .. } if self.holds(own, *n))
-            })
-        };
+        // What there are pieces of, below: the items, and the spaces with a width.
+        let mut full: HashSet<NodeId> = HashSet::new();
+        let mut right = start;
+        for i in &line {
+            let (PlacedItem::Word { x, space_from, .. } | PlacedItem::Atomic { x, space_from, .. }) =
+                i;
+            let space = (x - right != 0.0).then(|| space_from.unwrap_or(node(i)));
+            right = i.right_edge();
+            for n in space.into_iter().chain((!edge(i)).then(|| node(i))) {
+                self.around(n)
+                    .take_while(|&n| full.insert(n))
+                    .for_each(drop);
+            }
+        }
         // The edges of a box go around what is in it, wherever that is.
-        let around: Vec<bool> = line.iter().map(|i| edge(i) && !empty(i)).collect();
+        let around: Vec<bool> = line
+            .iter()
+            .map(|i| edge(i) && full.contains(&node(i)))
+            .collect();
 
         // The text of the line; for each token where it starts there.
         let mut text = String::new();
         let mut open: Vec<(NodeId, &str)> = Vec::new();
-        if matches!(self.style.unicode_bidi, UnicodeBidi::BidiOverride | UnicodeBidi::IsolateOverride) {
-            text.push(if self.dir == Direction::Rtl { '\u{202E}' } else { '\u{202D}' });
+        if matches!(
+            self.style.unicode_bidi,
+            UnicodeBidi::BidiOverride | UnicodeBidi::IsolateOverride
+        ) {
+            text.push(if self.dir == Direction::Rtl {
+                '\u{202E}'
+            } else {
+                '\u{202D}'
+            });
         }
         let mut tokens: Vec<(NodeId, usize, Token)> = Vec::new();
         let mut edges: Vec<(NodeId, PlacedItem)> = Vec::new();
@@ -106,7 +154,11 @@ impl Bidi<'_> {
         let enter = |text: &mut String, open: &mut Vec<(NodeId, &str)>, n: NodeId| {
             let mut chain: Vec<_> = self.isolates(n).collect();
             chain.reverse();
-            let same = open.iter().zip(&chain).take_while(|(a, b)| a.0 == b.0).count();
+            let same = open
+                .iter()
+                .zip(&chain)
+                .take_while(|(a, b)| a.0 == b.0)
+                .count();
             open.drain(same..).rev().for_each(|o| text.push_str(o.1));
             for (n, s) in &chain[same..] {
                 let (from, to) = controls(s);
@@ -115,7 +167,8 @@ impl Bidi<'_> {
             }
         };
         for (item, around) in line.into_iter().zip(around) {
-            let (PlacedItem::Word { x, space_from, .. } | PlacedItem::Atomic { x, space_from, .. }) = &item;
+            let (PlacedItem::Word { x, space_from, .. } | PlacedItem::Atomic { x, space_from, .. }) =
+                &item;
             let (n, from, gap) = (node(&item), *space_from, x - right);
             right = item.right_edge();
             if gap != 0.0 {
@@ -131,14 +184,16 @@ impl Bidi<'_> {
             // (An atomic inline is outside of what its own `unicode-bidi` is about.)
             let outer = match &item {
                 PlacedItem::Word { .. } => n,
-                PlacedItem::Atomic { .. } => self.doc.parent(n).unwrap_or(n),
+                PlacedItem::Atomic { .. } => self.doc.composed_parent(n).unwrap_or(n),
             };
             enter(&mut text, &mut open, outer);
             let at = text.len();
             match &item {
                 PlacedItem::Word { text: t, .. } if !t.is_empty() => text.push_str(t),
                 PlacedItem::Word { width, .. } if *width > 0.0 => text.push('\t'),
-                PlacedItem::Atomic { atom, .. } if !atomics[*atom].oof_on_line => text.push('\u{FFFC}'),
+                PlacedItem::Atomic { atom, .. } if !atomics[*atom].oof_on_line => {
+                    text.push('\u{FFFC}')
+                }
                 _ => text.push('\u{200B}'),
             }
             tokens.push((n, at, Token::Item(item)));
@@ -148,19 +203,37 @@ impl Bidi<'_> {
             return edges.into_iter().map(|e| e.1).collect();
         }
 
-        let base = if self.dir == Direction::Rtl { Level::rtl() } else { Level::ltr() };
+        let base = if self.dir == Direction::Rtl {
+            Level::rtl()
+        } else {
+            Level::ltr()
+        };
         let info = ParagraphBidiInfo::new(&text, Some(base));
         let by_byte = info.reordered_levels(0..text.len());
         let mut levels = Vec::new();
         let mut pieces: Vec<(NodeId, Option<Token>)> = Vec::new();
         for (n, at, token) in tokens {
             match token {
-                Token::Item(PlacedItem::Word { text, style_ref, y, x, width, spaces_before, space_w, half, space_from })
-                    if !text.is_empty() =>
-                {
+                Token::Item(PlacedItem::Word {
+                    text,
+                    style_ref,
+                    y,
+                    x,
+                    width,
+                    spaces_before,
+                    space_w,
+                    half,
+                    space_from,
+                }) if !text.is_empty() => {
                     let level = |i: usize| by_byte[at + i];
-                    let mut cuts: Vec<usize> = text.char_indices().map(|c| c.0).filter(|&i| i > 0).collect();
-                    cuts.retain(|&i| level(i) != level(text[..i].char_indices().next_back().map_or(0, |c| c.0)));
+                    let mut cuts: Vec<usize> = text
+                        .char_indices()
+                        .map(|c| c.0)
+                        .filter(|&i| i > 0)
+                        .collect();
+                    cuts.retain(|&i| {
+                        level(i) != level(text[..i].char_indices().next_back().map_or(0, |c| c.0))
+                    });
                     cuts.push(text.len());
                     let (whole, mut from) = (cuts.len() == 1, 0);
                     for to in cuts {
@@ -168,15 +241,30 @@ impl Bidi<'_> {
                         from = to;
                         let style = lookup_style(&style_ref, self.styled, self.style);
                         let feats = style.run_features(half);
-                        let width = if whole { width } else { self.m.measure(piece, &font_query(style, &feats)) };
+                        let width = if whole {
+                            width
+                        } else {
+                            self.m.measure(piece, &font_query(style, &feats))
+                        };
                         // Shaping goes by the letters: without any from right to left, turn it here.
-                        let strong = |c: char| matches!(bidi_class(c), BidiClass::R | BidiClass::AL);
+                        let strong =
+                            |c: char| matches!(bidi_class(c), BidiClass::R | BidiClass::AL);
                         let piece = match level.is_rtl() && !piece.contains(strong) {
                             true => piece.chars().rev().map(mirrored).collect(),
                             false => piece.to_string(),
                         };
                         let style_ref = style_ref.clone();
-                        let word = PlacedItem::Word { text: piece, style_ref, y, x, width, spaces_before, space_w, half, space_from };
+                        let word = PlacedItem::Word {
+                            text: piece,
+                            style_ref,
+                            y,
+                            x,
+                            width,
+                            spaces_before,
+                            space_w,
+                            half,
+                            space_from,
+                        };
                         levels.push(level);
                         pieces.push((n, Some(Token::Item(word))));
                     }
@@ -188,17 +276,30 @@ impl Bidi<'_> {
             }
         }
         let mut order = ParagraphBidiInfo::reorder_visual(&levels);
-        // The edges, those of the inner boxes first.
-        edges.sort_by_key(|(n, _)| std::cmp::Reverse(std::iter::successors(Some(*n), |&n| self.doc.parent(n)).count()));
-        for (n, item) in edges {
-            let left = matches!(&item, PlacedItem::Atomic { atom, .. } if is_left_edge(&atomics[*atom]));
-            let within = |&i: &usize| self.holds(n, pieces[i].0);
-            let at = match left {
-                true => order.iter().position(within).unwrap_or(0),
-                false => order.iter().rposition(within).map_or(order.len(), |i| i + 1),
-            };
-            order.insert(at, pieces.len());
-            pieces.push((n, Some(Token::Item(item))));
+        // The edges go before the first and after the last piece in their box, those of
+        // the inner boxes nearer to it.
+        if !edges.is_empty() {
+            let mut ends: HashMap<NodeId, (usize, usize)> = HashMap::new();
+            for (at, &i) in order.iter().enumerate() {
+                for n in self.around(pieces[i].0) {
+                    ends.entry(n).or_insert((at, at)).1 = at;
+                }
+            }
+            edges.sort_by_cached_key(|(n, _)| std::cmp::Reverse(self.around(*n).count()));
+            let mut beside: Vec<(Vec<usize>, Vec<usize>)> = vec![Default::default(); order.len()];
+            for (n, item) in edges {
+                let left = matches!(&item, PlacedItem::Atomic { atom, .. } if is_left_edge(&atomics[*atom]));
+                let (first, last) = ends[&n];
+                match left {
+                    true => beside[first].0.push(pieces.len()),
+                    false => beside[last].1.push(pieces.len()),
+                }
+                pieces.push((n, Some(Token::Item(item))));
+            }
+            let all = order.into_iter().zip(beside);
+            order = all
+                .flat_map(|(i, (l, r))| l.into_iter().rev().chain([i]).chain(r))
+                .collect();
         }
 
         let mut out: Vec<PlacedItem> = Vec::with_capacity(order.len());
@@ -212,7 +313,8 @@ impl Bidi<'_> {
                     space = from.map(|n| (n, cursor));
                 }
                 Some(Token::Item(mut item)) => {
-                    let (PlacedItem::Word { x, space_from, .. } | PlacedItem::Atomic { x, space_from, .. }) = &mut item;
+                    let (PlacedItem::Word { x, space_from, .. }
+                    | PlacedItem::Atomic { x, space_from, .. }) = &mut item;
                     (*x, *space_from) = (cursor, space.take().map(|s| s.0));
                     cursor = item.right_edge();
                     out.push(item);

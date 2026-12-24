@@ -1,210 +1,210 @@
 [
   {
     "kind": "reftest",
-    "ms": 245,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/caret-color-visited-inheritance.html"
   },
   {
     "kind": "reftest",
-    "ms": 202,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/dir-pseudo-update-document-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 226,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/dir-selector-change-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/dir-selector-rtl-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/dir-selector-white-space-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
-    "outcome": "fail",
+    "ms": 67,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/dir-style-01a.html"
   },
   {
     "kind": "reftest",
-    "ms": 129,
-    "outcome": "fail",
+    "ms": 148,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/dir-style-01b.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/dir-style-03a.html"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 208,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/dir-style-03b.html"
   },
   {
     "kind": "reftest",
-    "ms": 145,
+    "ms": 154,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/dir-style-04.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/featureless-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/featureless-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 282,
+    "ms": 303,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/focus-within-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/historical-xmlid.xht"
   },
   {
     "kind": "reftest",
-    "ms": 201,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/invalidation/any-link-attribute-removal.html"
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/invalidation/class-id-attr.html"
   },
   {
     "kind": "reftest",
-    "ms": 124,
+    "ms": 178,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/invalidation/negated-is-always-matches-negated-first-of-type-when-ancestor-changes.html"
   },
   {
     "kind": "reftest",
-    "ms": 135,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/invalidation/negated-is-always-matches-negated-last-of-type-when-ancestor-changes.html"
   },
   {
     "kind": "reftest",
-    "ms": 129,
+    "ms": 156,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/invalidation/sheet-going-away-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/is-default-ns-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/is-default-ns-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 40,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/is-default-ns-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/not-default-ns-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 41,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/not-default-ns-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/not-default-ns-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/not-links.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/nth-child-of-complex-selector-many-children-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-148.xml"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 42,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-154.xml"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 43,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-155.xml"
@@ -218,70 +218,70 @@
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-155b.xml"
   },
   {
     "kind": "reftest",
-    "ms": 38,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-155c.xml"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-156.xml"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-157.xml"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-158.xml"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-160.xml"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-168.xml"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-168a.xml"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-169.xml"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-169a.xml"
@@ -295,273 +295,273 @@
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-175b.xml"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-176.xml"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-177b.xml"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-178.xml"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-179.xml"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-184d.xml"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-184e.xml"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-184f.xml"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-54.xml"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-55.xml"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-56.xml"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 64,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-59.xml"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-60.xml"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-7b.xml"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-87.xml"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/old-tests/css3-modsel-90.xml"
   },
   {
     "kind": "reftest",
-    "ms": 133,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selector-placeholder-shown-type-change-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 199,
+    "ms": 173,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selector-placeholder-shown-type-change-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 134,
+    "ms": 220,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selector-placeholder-shown-type-change-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 152,
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selector-read-write-type-change-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 132,
+    "ms": 173,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selector-required-type-change-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selectors-4/lang-000.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selectors-4/lang-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 49,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selectors-4/lang-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selectors-4/lang-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selectors-4/lang-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selectors-4/lang-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selectors-4/lang-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selectors-4/lang-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selectors-attr-many.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/selectors-namespace-001.xml"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 45,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/sharing-in-svg-use.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/text-emphasis-visited-inheritance.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/text-fill-color-visited-inheritance.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/text-stroke-color-visited-inheritance.html"
   },
   {
     "kind": "reftest",
-    "ms": 207,
+    "ms": 307,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/visited-in-visited-compound.html"
   },
   {
     "kind": "reftest",
-    "ms": 154,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/visited-inheritance.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/visited-nested.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/selectors/xml-class-selector.xml"
