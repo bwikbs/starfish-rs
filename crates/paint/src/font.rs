@@ -8,6 +8,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 
@@ -382,7 +383,8 @@ pub struct FontDb {
     /// Which of `ranged` are for a character: a Korean family has some 120.
     covering: RefCell<HashMap<char, Covering>>,
     /// E158-M3: what two characters have between them, per pixel of the font size.
-    kerns: RefCell<HashMap<(ID, char, char), f32>>,
+    /// (E162-M4: the last: a hash of what else of the query shapes them.)
+    kerns: RefCell<HashMap<(ID, char, char, u64), f32>>,
 }
 
 /// Families and faces of `FontDb::ranged`, by their places.
@@ -1442,6 +1444,10 @@ impl FontDb {
             return 0.0;
         }
         let id = self.resolve_id(q);
+        let mut hasher = std::hash::DefaultHasher::new();
+        (q.weight.0, q.features).hash(&mut hasher);
+        q.variations.iter().for_each(|(tag, v)| (tag, v.to_bits()).hash(&mut hasher));
+        let how = hasher.finish();
         let pair = |a: char, b: char| {
             let measure = || {
                 let features = [&[(*b"liga", 0), (*b"clig", 0)], q.features].concat();
@@ -1449,14 +1455,11 @@ impl FontDb {
                 let width = |t: String| self.shape_uncached(&t, &q).iter().map(|g| g.x_advance).sum::<f32>();
                 (width(format!("{a}{b}")) - width(a.into()) - width(b.into())) / q.size.max(1.0)
             };
-            if !q.features.is_empty() || !q.variations.is_empty() {
-                return measure();
-            }
-            if let Some(&k) = self.kerns.borrow().get(&(id, a, b)) {
+            if let Some(&k) = self.kerns.borrow().get(&(id, a, b, how)) {
                 return k;
             }
             let k = measure();
-            self.kerns.borrow_mut().insert((id, a, b), k);
+            self.kerns.borrow_mut().insert((id, a, b, how), k);
             k
         };
         q.size * if spaced { pair(a, ' ') + pair(' ', b) } else { pair(a, b) }
@@ -1937,6 +1940,11 @@ mod tests {
         assert_eq!([kern('A', false, 'V'), kern('x', false, 'x'), kern('f', false, 'i')], [-13.0, 0.0, 0.0]);
         let none = FontQuery { kerning: FontKerning::None, ..query };
         assert_eq!(f.kern('A', false, 'V', &none), 0.0);
+        // E162-M4: measured once, and apart, for each set of features.
+        let before = SHAPE_UNCACHED_CALLS.with(|c| c.get());
+        let off = FontQuery { features: &[(*b"kern", 0)], ..query };
+        assert_eq!([(); 3].map(|()| f.kern('A', false, 'V', &off)), [0.0; 3]);
+        assert_eq!(SHAPE_UNCACHED_CALLS.with(|c| c.get()) - before, 3);
     }
 
     #[test]
