@@ -397,7 +397,7 @@ mod e94_tests {
         );
         let author = parse_stylesheet(
             ".c .t:has(.x) th, .c:has(> .y) table, li:has(+ .y), li:has(~ .y)::before, \
-             ul:has(li:has(.x)) li, :not(.c):has(.x) > *, :is(.t:has(th)) tr { color: red; \
+             ul:has(li .x) li, :not(.c):has(.x) > *, :is(.t:has(th)) tr { color: red; \
              content: 'x' } .t:has(.nope) th { color: blue }",
         );
         let sheets = vec![(

@@ -1876,6 +1876,28 @@ mod tests {
     // E62-M3: the nesting selector `&` parses to `PseudoClass::Scope` (modeled
     // the same as `:scope`); `& p` becomes a `:scope`-rooted descendant rule.
     #[test]
+    fn a_has_takes_no_other_and_no_invalid_selector() {
+        let rules = |css: &str| parse_stylesheet(css).rules.len();
+        for bad in ["a:has(b:has(i))", "a:has(:not(b:has(i)))", "a:has(::before)", "a:has(b, 1)", "a:has()", "a, b:has(> c:has(d))"] {
+            assert_eq!(rules(&format!("{bad} {{ top: 0 }} p {{ top: 0 }}")), 1, "{bad}");
+        }
+        for good in ["a:has(b):has(i)", "a:has(:is(b:has(i), u))", "a:has(b), i:has(u)"] {
+            assert_eq!(rules(&format!("{good} {{ top: 0 }} p {{ top: 0 }}")), 2, "{good}");
+        }
+    }
+
+    // E163-M4: `&` is the parent as a whole, wherever that begins.
+    #[test]
+    fn nesting_amp_is_the_whole_parent() {
+        let last = |css: &str| parse_stylesheet(css).rules.last().unwrap().selectors[0].parts.clone();
+        for css in [".a .b { i & { top: 0 } }", ".a > .b { i:has(> &) { top: 0 } }"] {
+            assert!(format!("{:?}", last(css)).contains("Is([Selector"), "{css}");
+        }
+        assert_eq!(last(".a .b { & i { top: 0 } }").len(), 5);
+        assert_eq!(last(".a { i & { top: 0 } }").len(), 3);
+    }
+
+    #[test]
     fn nesting_amp_parses_as_scope() {
         let sheet = parse_stylesheet("@scope (.card) { & p { color: red } }");
         let sb = &sheet.scope_blocks[0];

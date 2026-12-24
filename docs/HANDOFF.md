@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: #53. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–162 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: #54. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–163 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -281,6 +281,8 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
       `on…` 처리기의 순서. WPT는 목록 340개를 모두 돌립니다(156–160은 155개를 빠뜨렸음).
     - 162(#53): 요청이 엔진 스레드를 막지 않음(`net/src/flight.rs`, `RouterLoader::spawn`). 스크립트·이미지·프레임·`fetch`·XHR은
       `Ticket`을 받아 두고 `settle`이 도착을 확인합니다. 스레드가 없는 로더(테스트, `data:`, `file:`)는 전처럼 바로 읽습니다.
+    - 163(#54): 바뀐 만큼만 스타일 재계산. `@scope`가 있어도 부분 계산, `Reach`는 시트가 같으면 재사용, 조합자 왼쪽 `:has()`의
+      답을 `StyledTree::has_answers`에 보관. `:has()`는 기준 요소에서 앞으로 맞춥니다(`matching::has_from`). `&`는 `:is(부모)`입니다.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.
