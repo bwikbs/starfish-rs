@@ -864,20 +864,20 @@
   }
   // `streamed`: the body was a stream: it asks first and goes once (Fetch §5.4, §4.4).
   function send(s, body, streamed) {
-    let done;
-    const later = new Promise((ok, no) => {
-      done = (res) => (res ? ok(response(s, res)) : no(new TypeError('Failed to fetch')));
-      s.signal.addEventListener('abort', () => {
-        if (typeof res === 'function') res();
-        no(s.signal.reason);
-      });
-    });
+    let ok, no;
     const res = netFetch({
       method: s.method, url: stripFragment(s.url), headers: hs(s.headers).list, body,
       mode: s.mode, credentials: s.credentials, redirect: s.redirect, referrer: s.referrer,
       referrerPolicy: s.referrerPolicy, integrity: s.integrity, streamed,
-    }, done);
-    return typeof res === 'function' ? later : response(s, res);
+    }, (res) => (res ? ok(response(s, res)) : no(new TypeError('Failed to fetch'))));
+    if (typeof res !== 'function') return response(s, res);
+    return new Promise((y, n) => {
+      [ok, no] = [y, n];
+      s.signal.addEventListener('abort', () => {
+        res();
+        no(s.signal.reason);
+      });
+    });
   }
   function response(s, res) {
     const st = baseState();

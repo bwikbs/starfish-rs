@@ -126,3 +126,14 @@ fn an_opened_document_hears_nothing_of_its_past() {
     );
     assert_eq!(said, ["load", "new"]);
 }
+
+/// An abort after an answer that was there at once is nobody's rejection.
+#[test]
+fn a_late_abort_is_no_error() {
+    let (said, _) = run(
+        "<script>onunhandledrejection = () => console.log('unhandled'); const c = new AbortController();\
+         fetch('data:,x', { signal: c.signal }).then((r) => r.text()).then((t) => { console.log(t); c.abort() });\
+         setTimeout(() => console.log('end'), 50)</script>",
+    );
+    assert_eq!(said, ["x", "end"]);
+}
