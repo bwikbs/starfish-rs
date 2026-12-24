@@ -1331,6 +1331,11 @@ pub(crate) fn run_tasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> boo
     ran
 }
 
+/// E162-M3: how many loads ran since then, at most [`MAX_LOADS`].
+pub(crate) fn loads(ctx: &Context) -> u32 {
+    host(ctx.realm(), |fs, _| fs.loads.get()).unwrap_or(0)
+}
+
 /// A fresh budget of frame loads for the next host event.
 pub(crate) fn reset_budget(ctx: &Context) {
     host(ctx.realm(), |fs, _| fs.loads.set(0));

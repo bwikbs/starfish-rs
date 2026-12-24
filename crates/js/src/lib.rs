@@ -1481,11 +1481,12 @@ fn converse(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
 /// no task came for [`tasks::IDLE_MS`], or after [`tasks::TOTAL_MS`] —
 /// then the rest drains in virtual time.
 /// (E162-M3: `start`: when the waiting began. With `loading`, only until nothing is left
-/// that the `load` event waits for, or that takes too long.)
+/// that the `load` event waits for, or that takes too long. The time in which frames load
+/// is no waiting.)
 fn settle(
     ctx: &mut Context,
     errors: &mut Vec<ScriptError>,
-    start: std::time::Instant,
+    mut start: std::time::Instant,
     loading: bool,
 ) {
     use std::time::{Duration, Instant};
@@ -1512,9 +1513,13 @@ fn settle(
             paced = Some((now, clock));
             dom::timer::pace(ctx, Some(clock.as_millis() as u64));
         }
+        let (at, loads) = (Instant::now(), frames::loads(ctx));
         let (ran, live) = run_external(ctx, errors);
         if ran {
             last = Instant::now();
+        }
+        if frames::loads(ctx) != loads {
+            start += at.elapsed();
         }
         let idle = last.elapsed() >= Duration::from_millis(idle_ms);
         let over = start.elapsed() >= Duration::from_millis(total_ms);
