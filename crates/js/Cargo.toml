@@ -8,10 +8,11 @@ rust-version.workspace = true
 
 # E104-M5: feature gates (docs/design/E104-M5.md); `default` is the full build.
 [features]
-default = ["canvas", "workers", "websocket"]
+default = ["canvas", "workers", "websocket", "wasm"]
 canvas = []
 workers = []
 websocket = ["starfish-net/websocket"]
+wasm = ["dep:wasmi"] # E165
 # E106-M1: off by default, as in C++ (`IDB`, `WEBCRYPTO`, `RUNTIME_ICU`).
 idb = []
 webcrypto = ["dep:ring"]
@@ -27,6 +28,8 @@ getrandom = "0.3"
 flate2 = "1" # E154-M4: CompressionStream; already in the tree (PNG, HTTP)
 ring = { version = "0.17", optional = true } # E106-M3: already in the tree (TLS)
 serde_json = "1"
+# E165: the WebAssembly interpreter (pure Rust, no JIT). No `wat`: text is not for the web.
+wasmi = { version = "2.0.6", optional = true, default-features = false, features = ["stable", "std", "validate", "auto-dispatch", "simd", "memory64"] }
 starfish-dom = { workspace = true }
 starfish-net = { workspace = true }
 starfish-css = { workspace = true }

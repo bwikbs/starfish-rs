@@ -53,6 +53,11 @@ workspace's `Cargo.toml`. The changes are marked `// starfish:`.
   it was changed to, and each holds its realm. They are found by address
   (`object/shape/shared_shape/forward_transition.rs`). Test: the same file.
 
+- An `ArrayBuffer` may be over memory of the host, with no copy, until it is detached:
+  `JsArrayBuffer::lent` (`builtins/array_buffer/mod.rs`, E165-M2), for the memory of a
+  WebAssembly instance. A buffer with a detach key keeps its bytes when `transfer()` is
+  refused. Test: `crates/js/src/wasm/tests.rs`.
+
 Speed (E150). The tests are in the same file:
 
 - `+=`, templates and `concat` use `JsString::append` (`../boa_string`).

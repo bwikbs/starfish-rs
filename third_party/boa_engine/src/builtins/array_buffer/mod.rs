@@ -197,12 +197,55 @@ impl BufferObject {
     }
 }
 
+// starfish: a block of its own, or one that the host lends (the memory of a wasm instance).
+#[derive(Debug)]
+enum Block {
+    Own(AlignedVec<u8>),
+    Lent {
+        ptr: *mut u8,
+        len: usize,
+        /// Keeps the block alive.
+        _owner: std::rc::Rc<dyn std::any::Any>,
+    },
+}
+
+impl Deref for Block {
+    type Target = [u8];
+
+    #[inline]
+    fn deref(&self) -> &[u8] {
+        match self {
+            Self::Own(vec) => vec,
+            // SAFETY: what `ArrayBuffer::lent` asks of its caller.
+            Self::Lent { ptr, len, .. } => unsafe { std::slice::from_raw_parts(*ptr, *len) },
+        }
+    }
+}
+
+impl DerefMut for Block {
+    #[inline]
+    fn deref_mut(&mut self) -> &mut [u8] {
+        match self {
+            Self::Own(vec) => vec,
+            // SAFETY: what `ArrayBuffer::lent` asks of its caller.
+            Self::Lent { ptr, len, .. } => unsafe { std::slice::from_raw_parts_mut(*ptr, *len) },
+        }
+    }
+}
+
+/// A copy is its own: the lender knows of one buffer only.
+impl Clone for Block {
+    fn clone(&self) -> Self {
+        Self::Own(AlignedVec::from_slice(64, self))
+    }
+}
+
 /// The internal representation of an `ArrayBuffer` object.
 #[derive(Debug, Clone, Trace, Finalize, JsData)]
 pub struct ArrayBuffer {
     /// The `[[ArrayBufferData]]` internal slot.
     #[unsafe_ignore_trace]
-    data: Option<AlignedVec<u8>>,
+    data: Option<Block>,
 
     /// The `[[ArrayBufferMaxByteLength]]` internal slot.
     max_byte_len: Option<u64>,
@@ -214,14 +257,30 @@ pub struct ArrayBuffer {
 impl ArrayBuffer {
     pub(crate) fn from_data(data: AlignedVec<u8>, detach_key: JsValue) -> Self {
         Self {
-            data: Some(data),
+            data: Some(Block::Own(data)),
             max_byte_len: None,
             detach_key,
         }
     }
 
+    /// starfish: a buffer over the `len` bytes at `ptr`, which `owner` keeps.
+    ///
+    /// # Safety
+    ///
+    /// Until the buffer is detached (with `detach_key`, which is not to be undefined) the
+    /// bytes stay where they are while `owner` lives, and nothing else reads or writes them
+    /// while code of this engine runs.
+    pub(crate) unsafe fn lent(
+        ptr: *mut u8,
+        len: usize,
+        owner: std::rc::Rc<dyn std::any::Any>,
+        detach_key: JsValue,
+    ) -> Self {
+        Self { data: Some(Block::Lent { ptr, len, _owner: owner }), max_byte_len: None, detach_key }
+    }
+
     pub(crate) fn len(&self) -> usize {
-        self.data.as_ref().map_or(0, AlignedVec::len)
+        self.data.as_ref().map_or(0, |data| data.len())
     }
 
     pub(crate) fn bytes(&self) -> Option<&[u8]> {
@@ -233,7 +292,10 @@ impl ArrayBuffer {
     }
 
     pub(crate) fn vec_mut(&mut self) -> Option<&mut AlignedVec<u8>> {
-        self.data.as_mut()
+        match self.data.as_mut() {
+            Some(Block::Own(vec)) => Some(vec),
+            _ => None,
+        }
     }
 
     /// Sets the maximum byte length of the buffer, returning the previous value if present.
@@ -306,7 +368,10 @@ impl ArrayBuffer {
                 .into());
         }
 
-        Ok(self.data.take())
+        Ok(self.data.take().map(|data| match data {
+            Block::Own(vec) => vec,
+            Block::Lent { .. } => AlignedVec::new(64), // starfish: that is the lender's
+        }))
     }
 
     /// `IsDetachedBuffer ( arrayBuffer )`
@@ -787,8 +852,16 @@ impl ArrayBuffer {
             new_length.to_index(context)?
         };
 
+        // 8. If arrayBuffer.[[ArrayBufferDetachKey]] is not undefined, throw a TypeError exception.
+        // starfish: before the block is taken; both are a TypeError.
+        if !buf.borrow().data().detach_key.is_undefined() {
+            return Err(JsNativeError::typ()
+                .with_message("cannot transfer a buffer with a detach key")
+                .into());
+        }
+
         // 5. If IsDetachedBuffer(arrayBuffer) is true, throw a TypeError exception.
-        let Some(mut bytes) = buf.borrow_mut().data_mut().data.take() else {
+        let Some(Block::Own(mut bytes)) = buf.borrow_mut().data_mut().data.take() else {
             return Err(JsNativeError::typ()
                 .with_message("cannot transfer a detached buffer")
                 .into());
@@ -805,14 +878,6 @@ impl ArrayBuffer {
             .max_byte_len
             .filter(|_| !TO_FIXED_LENGTH);
 
-        // 8. If arrayBuffer.[[ArrayBufferDetachKey]] is not undefined, throw a TypeError exception.
-        if !buf.borrow().data().detach_key.is_undefined() {
-            buf.borrow_mut().data_mut().data = Some(bytes);
-            return Err(JsNativeError::typ()
-                .with_message("cannot transfer a buffer with a detach key")
-                .into());
-        }
-
         // Effectively, the next steps only create a new object for the same vec, so we can skip all
         // those steps and just make a single check + trigger the realloc.
 
@@ -827,7 +892,7 @@ impl ArrayBuffer {
         // 16. Return newBuffer.
         if let Some(new_max_len) = new_max_len {
             if new_len > new_max_len {
-                buf.borrow_mut().data_mut().data = Some(bytes);
+                buf.borrow_mut().data_mut().data = Some(Block::Own(bytes));
                 return Err(JsNativeError::range()
                     .with_message("`length` cannot be bigger than `maxByteLength`")
                     .into());
@@ -851,7 +916,7 @@ impl ArrayBuffer {
             context.root_shape(),
             prototype,
             ArrayBuffer {
-                data: Some(bytes),
+                data: Some(Block::Own(bytes)),
                 max_byte_len: new_max_len,
                 detach_key: JsValue::undefined(),
             },
@@ -904,7 +969,7 @@ impl ArrayBuffer {
             Self {
                 // 6. Set obj.[[ArrayBufferData]] to block.
                 // 7. Set obj.[[ArrayBufferByteLength]] to byteLength.
-                data: Some(block),
+                data: Some(Block::Own(block)),
                 // 8. If allocatingResizableBuffer is true, then
                 //    c. Set obj.[[ArrayBufferMaxByteLength]] to maxByteLength.
                 max_byte_len,

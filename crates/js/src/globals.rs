@@ -109,6 +109,8 @@ pub(crate) fn install(
     crate::dom::animation::install(ctx); // E100-M4
     #[cfg(feature = "workers")] // E104-M5
     crate::worker::install(ctx); // E102-M4
+    #[cfg(feature = "wasm")]
+    crate::wasm::install(ctx); // E165: after `fetch`
     #[cfg(feature = "idb")]
     crate::idb::install(ctx); // E106-M2
     #[cfg(feature = "webcrypto")]

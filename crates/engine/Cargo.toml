@@ -12,12 +12,13 @@ name = "starfish"
 
 # E104-M5: feature gates (docs/design/E104-M5.md); `default` is the full build.
 [features]
-default = ["js", "canvas", "svg-filters", "workers", "websocket", "web-fonts"]
+default = ["js", "canvas", "svg-filters", "workers", "websocket", "wasm", "web-fonts"]
 js = ["starfish-paint/js"]
 canvas = ["starfish-paint/canvas"]
 svg-filters = ["starfish-paint/svg-filters"]
 workers = ["starfish-paint/workers"]
 websocket = ["starfish-paint/websocket", "starfish-net/websocket"]
+wasm = ["starfish-paint/wasm"] # E165
 idb = ["starfish-paint/idb"] # E106-M1
 webcrypto = ["starfish-paint/webcrypto"]
 intl = ["starfish-paint/intl"]

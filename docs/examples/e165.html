@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Epic 165: WebAssembly</title>
+<style>
+  body { font: 16px sans-serif; margin: 16px }
+  canvas { border: 1px solid #999 }
+</style>
+<h1>A module draws, a script shows it</h1>
+<canvas width="300" height="240"></canvas>
+<p id="said"></p>
+<script>
+  // It fills its memory with the picture and tells the page of each line.
+  const code = 'AGFzbQEAAAABCgJgAX8AYAJ/fwACDQEEcGFnZQRsaW5lAAADAgEBBQQBAQFkBxECBm1lbW9yeQIABGRyYXcAAQqCAgH/AQIEfwV8IAAgAWxBBGxBgIAEbkAAGgNAQQAhAgNAIAK4RAAAAAAAAAhAoiAAuKNEmpmZmZmZAUChIQkgA7hEMzMzMzMzA0CiIAG4o0QzMzMzMzPzP6EhCkQAAAAAAAAAACEGRAAAAAAAAAAAIQdBACEEAkADQCAEQTxPDQEgBiAGoiAHIAeioEQAAAAAAAAQQGQNASAGIAaiIAcgB6KhIAmgIQggBiAHokQAAAAAAAAAQKIgCqAhByAIIQYgBEEBaiEEDAALCyAFQYDAgHsgBEEEbEEIdHI2AgAgBUEEaiEFIAJBAWoiAiAASQ0ACyADEAAgA0EBaiIDIAFJDQALCw==';
+  const bytes = Uint8Array.from(atob(code), (c) => c.charCodeAt(0));
+  let lines = 0;
+  WebAssembly.instantiate(bytes, { page: { line() { lines++; } } }).then(({ instance }) => {
+    const { draw, memory } = instance.exports;
+    const [w, h] = [300, 240];
+    draw(w, h);
+    const picture = new ImageData(new Uint8ClampedArray(memory.buffer, 0, w * h * 4), w, h);
+    document.querySelector('canvas').getContext('2d').putImageData(picture, 0, 0);
+    let error;
+    try { draw(9000, 9000); } catch (e) { error = e; }
+    document.querySelector('#said').textContent =
+      `${lines >= h} lines; ${memory.buffer.byteLength / 65536} pages; ${error.name}: ${error.message}`;
+  });
+</script>
+</html>

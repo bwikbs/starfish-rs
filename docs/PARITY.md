@@ -34,7 +34,7 @@ Legend:
   rows: core DOM / CSS / parsing gaps → E107, which is done — its rows that
   are still partial moved to `later`; `later` = backlog with no epic yet); `—` when done or
   out of scope per the plan's non-goals (GPU/WebGL/WebGPU, WebRTC, WebAudio,
-  real media playback and MSE, Shared/Service Workers, WebAssembly, Tizen
+  real media playback and MSE, Shared/Service Workers, Tizen
   ports).
 - **WPT lists**: a `crash:` list belongs to the row that cites the `th:` or
   `ref:` list of the same name; rows name `crash:` only when there is none.
@@ -66,7 +66,7 @@ objects are plain objects with no global constructor.
 | B11 | CSS transitions & animations (`STARFISH_ENABLE_ANIMATION`) | yes | partial | later | th:css_css-animations, th:css_css-transitions | th 8/19, th 4/21 | see C36–C37; Web Animations entry points none (D20) |
 | B12 | CSS `-webkit-` aliases | yes | partial | later | — | — | see C50 |
 | B13 | Obsolete spec (`STARFISH_ENABLE_OBSOLETE_SPEC`) | yes | none | later | — | — | `member window.event undefined` (O1) |
-| B14 | WebAssembly (`ENABLE_WASM`) | flag | none | — | — | — | non-goal; `global WebAssembly undefined` |
+| B14 | WebAssembly (`ENABLE_WASM`) | flag | partial | — (exceptions, GC, threads) | th:wasm_* | th 58/164, th 9/26, th 27/56 | feature `wasm`, on by default (E165, `docs/ROADMAP-epic165.md`); `global WebAssembly object` |
 | B15 | WebCrypto (`WEBCRYPTO=1`) | flag | partial | later (RSA, ECDH, AES-CBC/CTR/KW, P-521: no crate) | th:webcrypto | th 2/93 | feature `webcrypto`, off by default like C++ (E106-M3, `docs/design/E106-M3.md`): with it, `tests/wpt/features/webcrypto.res` 41/93 tests, 24,247/27,359 subtests, over `ring`. Default build: `global crypto.subtle undefined` |
 | B16 | `Intl` (`RUNTIME_ICU`) | yes | partial | later (default build, gaps) | — | — | feature `intl` (E106-M4, `docs/design/E106-M4.md`): Boa's ICU4X `Intl` and `Temporal`, +17.9 MB; off by default (C++ has it on). Default build: `global Intl undefined`; `member newDate(0).toLocaleDateString('ko-KR') throws` |
 | B17 | Web Device API `window.tizen` | flag | none | — | — | — | non-goal (Tizen port); `global tizen undefined` |

@@ -132,6 +132,26 @@ impl JsArrayBuffer {
         Ok(Self { inner: obj })
     }
 
+    /// starfish: a buffer over memory of the host, detached with `detach_key`.
+    ///
+    /// # Safety
+    ///
+    /// Until the buffer is detached (with `detach_key`, which is not to be undefined) the
+    /// bytes stay where they are while `owner` lives, and nothing else reads or writes them
+    /// while code of this engine runs.
+    pub unsafe fn lent(
+        ptr: *mut u8,
+        len: usize,
+        owner: std::rc::Rc<dyn std::any::Any>,
+        detach_key: JsValue,
+        context: &mut Context,
+    ) -> Self {
+        let prototype = context.intrinsics().constructors().array_buffer().prototype();
+        // SAFETY: the caller's promise.
+        let data = unsafe { ArrayBuffer::lent(ptr, len, owner, detach_key) };
+        Self { inner: JsObject::new(context.root_shape(), prototype, data) }
+    }
+
     /// Set a maximum length for the underlying array buffer.
     #[inline]
     #[must_use]

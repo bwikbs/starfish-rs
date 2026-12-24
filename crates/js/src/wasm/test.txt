@@ -1,0 +1,24 @@
+[{"module":"env","name":"f","kind":"function"}] mem:memory,after:function,grow:function,trap:function,div:function,pair:function,same:function,deep:function,f:function
+start 7 mem,after,grow,trap,div,pair,same,deep,f 1 1
+buffer 65536 true 1 0 false
+grown by the import 42 0 131072
+called again by the import 43 196608
+too much -1 RangeError
+not to be taken string 196608
+not to be taken string 196608
+thrown true
+trap true|RuntimeError|unreachable true|RuntimeError|divide by zero true|RuntimeError|divide result unrepresentable 3
+deep false|RangeError|Maximum call stack size exceeded
+deep both ways RangeError true
+f itself 5 0 TypeError
+values 1.100000023841858,-1 TypeError true null undefined x
+table null true TypeError 1 3
+another instance false 65536
+global -1n TypeError
+link LinkError CompileError
+copy 2
+no copy DataCloneError
+no copy DataCloneError
+no copy DataCloneError
+promised true 4
+promised true

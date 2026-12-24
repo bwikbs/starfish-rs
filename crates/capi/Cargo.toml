@@ -13,12 +13,13 @@ crate-type = ["cdylib", "rlib"] # rlib: so that `cargo test` builds the crate
 
 # E104-M5: feature gates (docs/design/E104-M5.md); `default` is the full build.
 [features]
-default = ["js", "canvas", "svg-filters", "workers", "websocket", "web-fonts"]
+default = ["js", "canvas", "svg-filters", "workers", "websocket", "wasm", "web-fonts"]
 js = ["starfish-engine/js"]
 canvas = ["starfish-engine/canvas"]
 svg-filters = ["starfish-engine/svg-filters"]
 workers = ["starfish-engine/workers"]
 websocket = ["starfish-engine/websocket"]
+wasm = ["starfish-engine/wasm"] # E165
 web-fonts = ["starfish-engine/web-fonts"]
 
 [dependencies]

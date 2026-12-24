@@ -47,6 +47,9 @@ pub(crate) enum Cloned {
     /// E161-M3: an `ImageData`: its width and pixels.
     #[cfg(feature = "canvas")]
     ImageData(f64, Box<Cloned>),
+    /// E165-M4: a `WebAssembly.Module`: its bytes.
+    #[cfg(feature = "wasm")]
+    Module(std::sync::Arc<[u8]>),
     /// An `Error` object: its constructor name and message.
     Error(String, String),
     /// E106-M2: a `Boolean` / `Number` / `String` / `BigInt` object.
@@ -57,6 +60,18 @@ pub(crate) enum Cloned {
 /// other platform objects throw a `DataCloneError`.
 pub(crate) fn write(v: &JsValue, ctx: &mut Context) -> JsResult<Cloned> {
     write_with(v, Vec::new(), ctx)
+}
+
+thread_local! {
+    static STORED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// E165-M4: as [`write`], for what outlives the page (StructuredSerializeForStorage).
+pub(crate) fn write_stored(v: &JsValue, ctx: &mut Context) -> JsResult<Cloned> {
+    STORED.set(true);
+    let made = write(v, ctx);
+    STORED.set(false);
+    made
 }
 
 /// E144-M10: as [`write`]; the objects `transferred` count as serialized first,
@@ -192,6 +207,12 @@ fn write_value(v: &JsValue, seen: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
     }
     if let Some(p) = wrapped(&obj, ctx) {
         return Ok(Cloned::Wrapper(Box::new(write_value(&p, seen, ctx)?)));
+    }
+    #[cfg(feature = "wasm")]
+    match crate::wasm::module_bytes(v, ctx)? {
+        Some(Some(bytes)) if !STORED.get() => return Ok(Cloned::Module(bytes)),
+        Some(_) => return Err(data_clone_error("The object", ctx)),
+        None => {}
     }
     if !obj.is_ordinary() {
         // A DOM node, `URL`, `Promise`, `WeakMap`, a proxy, …
@@ -361,6 +382,12 @@ fn read_value(c: &Cloned, memory: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
             };
             memory[slot] = view.clone();
             view.into()
+        }
+        #[cfg(feature = "wasm")]
+        Cloned::Module(bytes) => {
+            let module = crate::wasm::module_from(bytes, ctx)?;
+            module.as_object().map(|o| made(o, memory));
+            module
         }
         Cloned::Blob(bytes, mime) => {
             let data = BlobData {

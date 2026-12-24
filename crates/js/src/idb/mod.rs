@@ -78,7 +78,7 @@ fn dir_of(origin: &str) -> Option<PathBuf> {
 }
 
 fn clone(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let cloned = crate::worker::clone::write(&args.first().cloned().unwrap_or_default(), ctx)?;
+    let cloned = crate::worker::clone::write_stored(&args.first().cloned().unwrap_or_default(), ctx)?;
     crate::worker::clone::read(&cloned, ctx)
 }
 
@@ -245,6 +245,8 @@ fn put(c: &Cloned, out: &mut Vec<u8>) {
             put_bytes(name.as_bytes(), out);
             put_bytes(message.as_bytes(), out);
         }
+        #[cfg(feature = "wasm")]
+        Cloned::Module(_) => out.push(0), // `write_stored` lets none come here
         Cloned::Wrapper(v) => {
             out.push(17);
             put(v, out);

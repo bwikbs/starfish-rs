@@ -13,12 +13,13 @@ doc = false # the library is called `starfish` too (E105-M1)
 
 # E104-M5: feature gates (docs/design/E104-M5.md); `default` is the full build.
 [features]
-default = ["js", "canvas", "svg-filters", "workers", "websocket", "web-fonts", "cdp"]
+default = ["js", "canvas", "svg-filters", "workers", "websocket", "wasm", "web-fonts", "cdp"]
 js = ["starfish-engine/js"]
 canvas = ["starfish-engine/canvas"]
 svg-filters = ["starfish-engine/svg-filters"]
 workers = ["starfish-engine/workers"]
 websocket = ["starfish-engine/websocket"]
+wasm = ["starfish-engine/wasm"] # E165
 idb = ["starfish-engine/idb"] # E106-M1
 webcrypto = ["starfish-engine/webcrypto"]
 intl = ["starfish-engine/intl"]

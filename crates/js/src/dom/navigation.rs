@@ -354,8 +354,8 @@ fn push_state(ctx: &mut Context, args: &[JsValue], replace: bool) -> JsResult<Js
         _ => cur,
     };
     // E144-M7: a clone; what cannot be cloned throws a `DataCloneError`.
-    let first = &args[..args.len().min(1)];
-    let state = super::message::clone_value(&JsValue::undefined(), first, ctx)?;
+    let state = crate::worker::clone::write_stored(&args.first().cloned().unwrap_or_default(), ctx)?;
+    let state = crate::worker::clone::read(&state, ctx)?;
     commit(ctx, url, state, replace);
     Ok(JsValue::undefined())
 }

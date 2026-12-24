@@ -37,6 +37,8 @@ pub mod tasks; // E102-M1
 pub use dom::animation::ScriptAnimations; // E100-M4
 pub use globals::USER_AGENT; // E105-M3
 pub use inspect::{with_setup, Argument, EvalOptions, Evaluated, Json, Property, RemoteValue, Setup}; // E105-M2
+#[cfg(feature = "wasm")]
+mod wasm; // E165
 #[cfg(feature = "workers")] // E104-M5
 mod worker; // E102-M4
 // E104-M5: without workers, only the structured clone `postMessage` uses.
@@ -5071,14 +5073,15 @@ el.remove();\
     fn gated_apis_are_absent_without_their_feature() {
         let line = log_of(
             "<canvas id='c'></canvas><script>console.log(typeof Worker, typeof WebSocket, \
-             document.getElementById('c').getContext('2d') === null)</script>",
+             document.getElementById('c').getContext('2d') === null, typeof WebAssembly)</script>",
         );
         let ty = |on| if on { "function" } else { "undefined" };
         let want = format!(
-            "{} {} {}",
+            "{} {} {} {}",
             ty(cfg!(feature = "workers")),
             ty(cfg!(feature = "websocket")),
-            cfg!(not(feature = "canvas"))
+            cfg!(not(feature = "canvas")),
+            if cfg!(feature = "wasm") { "object" } else { "undefined" }
         );
         assert_eq!(line, want);
     }
