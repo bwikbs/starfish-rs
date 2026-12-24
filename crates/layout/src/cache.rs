@@ -164,16 +164,34 @@ pub(crate) fn same_bits(a: &crate::Dimensions, b: &crate::Dimensions) -> bool {
 /// layout is reused only while they stand (an image can load with no damage).
 pub(crate) struct SeenImages<'a> {
     pub(crate) inner: &'a dyn crate::ImageSource,
-    pub(crate) seen: RefCell<HashMap<String, Option<(f32, f32)>>>,
+    pub(crate) seen: RefCell<HashMap<String, Answer>>,
+}
+
+/// The size of an image, and whether it is missing.
+pub(crate) type Answer = (Option<(f32, f32)>, bool);
+
+pub(crate) fn answer(images: &dyn crate::ImageSource, src: &str) -> Answer {
+    let size = images.intrinsic_size(src);
+    (size, size.is_none() && images.missing(src))
+}
+
+impl SeenImages<'_> {
+    fn look(&self, src: &str) -> Answer {
+        let answer = answer(self.inner, src);
+        if !self.seen.borrow().contains_key(src) {
+            self.seen.borrow_mut().insert(src.to_string(), answer);
+        }
+        answer
+    }
 }
 
 impl crate::ImageSource for SeenImages<'_> {
     fn intrinsic_size(&self, src: &str) -> Option<(f32, f32)> {
-        let size = self.inner.intrinsic_size(src);
-        if !self.seen.borrow().contains_key(src) {
-            self.seen.borrow_mut().insert(src.to_string(), size);
-        }
-        size
+        self.look(src).0
+    }
+
+    fn missing(&self, src: &str) -> bool {
+        self.look(src).1
     }
 
     fn natural_size(&self, src: &str) -> Option<crate::NaturalSize> {
@@ -241,7 +259,7 @@ pub(crate) struct Unlaid {
     /// a tree is not patched.
     pub(crate) asked_images: bool,
     /// E103-M4: the image sizes layout was given.
-    pub(crate) images: HashMap<String, Option<(f32, f32)>>,
+    pub(crate) images: HashMap<String, Answer>,
     /// E108-M4: what layout measured.
     pub(crate) measures: Measures,
 }

@@ -150,11 +150,11 @@ pub(crate) fn smil_styled(state: &DomState) -> Option<std::rc::Rc<StyledTree>> {
 #[derive(Clone, Copy)]
 pub struct SvgGeometry {
     /// The user-space bounding box `[x, y, width, height]`.
-    pub bbox: fn(&Document, NodeId) -> Option<[f64; 4]>,
+    pub bbox: fn(&Document, &StyledTree, NodeId) -> Option<[f64; 4]>,
     /// The length of its path.
-    pub length: fn(&Document, NodeId) -> Option<f64>,
+    pub length: fn(&Document, &StyledTree, NodeId) -> Option<f64>,
     /// The point at a distance along its path.
-    pub point_at: fn(&Document, NodeId, f64) -> Option<[f64; 2]>,
+    pub point_at: fn(&Document, &StyledTree, NodeId, f64) -> Option<[f64; 2]>,
 }
 
 /// E117-M4: the SMIL timing of a document, which paint knows.
@@ -256,7 +256,7 @@ pub fn set_svg_geometry(g: SvgGeometry) {
 fn with_geometry<R>(
     args: &[JsValue],
     ctx: &Context,
-    f: impl FnOnce(SvgGeometry, &Document, NodeId) -> Option<R>,
+    f: impl FnOnce(SvgGeometry, &Document, &StyledTree, NodeId) -> Option<R>,
 ) -> JsResult<Option<R>> {
     let el = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
     let host = ctx.realm().host_defined();
@@ -264,17 +264,20 @@ fn with_geometry<R>(
         return Ok(None);
     };
     let sample = sample(state);
+    let smil = smil_styled(state);
+    let styled = state.animated();
+    let styled = smil.as_deref().unwrap_or(&styled);
     let live = state.doc.borrow();
     let doc = sample
         .as_ref()
         .and_then(|s| s.doc.as_ref())
         .unwrap_or(&live);
-    Ok(f(g, doc, el.id))
+    Ok(f(g, doc, styled, el.id))
 }
 
 /// `bbox(element)`: `[x, y, width, height]`, or null.
 fn bbox(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let mut found = with_geometry(args, ctx, |g, doc, id| (g.bbox)(doc, id))?;
+    let mut found = with_geometry(args, ctx, |g, doc, styled, id| (g.bbox)(doc, styled, id))?;
     if found.is_none() {
         let el = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
         let text = matches!(el.shared.borrow().tag_name(el.id), Some("text" | "tspan" | "textPath"));
@@ -321,14 +324,14 @@ fn transform(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
 
 /// `length(element)`: the length of its path, or null.
 fn length(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let l = with_geometry(args, ctx, |g, doc, id| (g.length)(doc, id))?;
+    let l = with_geometry(args, ctx, |g, doc, styled, id| (g.length)(doc, styled, id))?;
     Ok(l.map_or(JsValue::null(), JsValue::from))
 }
 
 /// `pointAt(element, distance)`: `[x, y]`, or null.
 fn point_at(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let d = args.get(1).cloned().unwrap_or_default().to_number(ctx)?;
-    match with_geometry(args, ctx, |g, doc, id| (g.point_at)(doc, id, d))? {
+    match with_geometry(args, ctx, |g, doc, styled, id| (g.point_at)(doc, styled, id, d))? {
         Some(p) => {
             Ok(boa_engine::object::builtins::JsArray::from_iter(p.map(JsValue::from), ctx).into())
         }

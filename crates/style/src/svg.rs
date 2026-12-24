@@ -66,11 +66,19 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("paint-order", true, Kind::Any),
     ("vector-effect", false, Kind::Any),
     ("text-anchor", true, Kind::Words(&["start", "middle", "end"])),
+    ("dominant-baseline", true, Kind::Any), // E160-M3
+    ("alignment-baseline", false, Kind::Any),
+    ("baseline-shift", false, Kind::Any),
     ("marker-start", true, Kind::Any),
     ("marker-mid", true, Kind::Any),
     ("marker-end", true, Kind::Any),
     ("stop-color", false, Kind::Color),
     ("stop-opacity", false, Kind::Number),
+];
+
+const FONT: [&str; 9] = [
+    "font-family", "font-size", "font-stretch", "font-style", "font-variant", "font-weight", "letter-spacing",
+    "word-spacing", "direction",
 ];
 
 /// What `marker` sets.
@@ -207,14 +215,15 @@ impl ComputedStyle {
 
 /// The presentation attributes of the SVG element `el` as declarations: those
 /// with a `var()` (the painter takes the others from the document) and, E137-M5,
-/// `color`, `display`, `visibility`, `pointer-events` and `cursor`.
+/// `color`, `display`, `visibility`, `pointer-events` and `cursor`, and, E160-M3, those
+/// of the font.
 // shortcut: a number a `var()` gives (`r="var(--r)"`, `--r: 48`) is no length,
 // as in browsers but for a document in quirks mode.
 pub(crate) fn attributes(doc: &Document, el: NodeId) -> Vec<(&str, Option<String>)> {
     let NodeKind::Element(e) = doc.kind(el) else { return Vec::new() };
-    const TAGS: [&str; 17] = [
+    const TAGS: [&str; 18] = [
         "rect", "circle", "ellipse", "line", "path", "polyline", "polygon", "g", "use", "image",
-        "text", "tspan", "textPath", "stop", "marker", "svg", "symbol",
+        "text", "tspan", "textPath", "stop", "marker", "svg", "symbol", "a",
     ];
     if !TAGS.contains(&e.name.as_str()) {
         return Vec::new();
@@ -226,12 +235,18 @@ pub(crate) fn attributes(doc: &Document, el: NodeId) -> Vec<(&str, Option<String
     let takes = |a: &&Attr| match a.name.as_str() {
         // (E156-M3: the others say what the pointer finds.)
         "color" | "display" | "visibility" | "pointer-events" | "cursor" => safe(&a.value),
+        n if FONT.contains(&n) => safe(&a.value),
         n => a.value.contains("var(") && safe(&a.value) && takes(n),
     };
     let attrs = e.attrs.iter().filter(takes);
+    // A length without a unit is in pixels.
+    let value = |a: &Attr| match a.value.trim().parse::<f32>() {
+        Ok(n) if matches!(&*a.name, "font-size" | "letter-spacing" | "word-spacing") => format!("{n}px"),
+        _ => a.value.clone(),
+    };
     // `hidden` is of HTML elements only: undo the UA sheet's `[hidden]`.
     let hidden = doc.get_attribute(el, "hidden").map(|_| ("display", Some("inline".into())));
-    hidden.into_iter().chain(attrs.map(|a| (&*a.name, Some(a.value.clone())))).collect()
+    hidden.into_iter().chain(attrs.map(|a| (&*a.name, Some(value(a))))).collect()
 }
 
 #[cfg(test)]

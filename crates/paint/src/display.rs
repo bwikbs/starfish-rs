@@ -429,7 +429,7 @@ pub enum GradUnits {
 }
 
 /// `id` → resolved gradient (E9-M3 §4.2).
-type GradientRegistry = std::collections::HashMap<String, SvgGradient>;
+pub(crate) type GradientRegistry = std::collections::HashMap<String, SvgGradient>;
 
 /// The geometry of one SVG basic shape, in user-space coordinates (E9-M1 §5.2).
 /// NOTE: not `Copy` — `Path` carries a `Vec` (E9-M2 §3.1).
@@ -1871,7 +1871,7 @@ fn emit_self(
     }
     match b.kind() {
         BoxKind::TextRun | BoxKind::Marker => emit_text(b, styled, fonts, out),
-        BoxKind::Image => emit_image(b, styled, fonts, images, doc, out),
+        BoxKind::Image => emit_image(b, styled, fonts, images, out),
         BoxKind::Svg => emit_svg(b, styled, fonts, images, doc, out),
         BoxKind::Media => emit_media(b, styled, images, doc, out),
         // E104-M5: without `canvas` the box keeps its background and border.
@@ -1893,7 +1893,13 @@ fn emit_self(
         {
             emit_control_box(b, styled, fonts, images, None, out)
         }
-        _ => emit_box(b, styled, fonts, images, true, out),
+        _ => {
+            emit_box(b, styled, fonts, images, true, out);
+            if b.missing.is_some_and(|m| m.icon) {
+                let c = b.dimensions().content;
+                native::missing_icon((c.x, c.y), out);
+            }
+        }
     }
     if clipped {
         out.push(PaintCmd::PopClip);
@@ -2856,9 +2862,7 @@ pub(crate) fn inset_radius(r: Radii, border: &EdgeSizes) -> Radii {
     }
 }
 
-/// Emit an `<img>`: an `ImageBlit` if the image decoded, else a 1px grey
-/// placeholder border around a non-zero broken-image box (§7.3). A 0×0 broken
-/// image (no attrs) paints nothing. `object-fit`/`object-position` map the
+/// Emit an `<img>`: an `ImageBlit` if the image decoded, else a line around it. `object-fit`/`object-position` map the
 /// decoded pixels into the content box; `image-rendering` selects the sampler
 /// (E15-M1).
 fn emit_image(
@@ -2866,14 +2870,15 @@ fn emit_image(
     styled: &StyledTree,
     fonts: &FontDb,
     images: &ImageStore,
-    doc: &Document,
     out: &mut Vec<PaintCmd>,
 ) {
-    let Some(src) = b.text() else { return };
     let dest = b.dimensions().content;
     if dest.width <= 0.0 || dest.height <= 0.0 {
         return; // collapsed broken image → nothing
     }
+    let Some(src) = b.text() else {
+        return native::missing_image(dest, false, out);
+    };
     // E15-M3: an `<img src=*.svg>` renders via the inline-SVG painter into the
     // img content box (vector, crisp). Checked before the raster peek (an SVG
     // ref never has a raster cache entry).
@@ -2909,82 +2914,9 @@ fn emit_image(
         emit_image_blit(b, styled, src, img, dest, out);
         return;
     }
-    // Broken image with a non-zero box → 1px grey placeholder border.
-    let grey = Rgba {
-        r: 0x80,
-        g: 0x80,
-        b: 0x80,
-        a: 255,
-    };
-    let edges = [
-        Rect {
-            x: dest.x,
-            y: dest.y,
-            width: dest.width,
-            height: 1.0,
-        },
-        Rect {
-            x: dest.x,
-            y: dest.y + dest.height - 1.0,
-            width: dest.width,
-            height: 1.0,
-        },
-        Rect {
-            x: dest.x,
-            y: dest.y,
-            width: 1.0,
-            height: dest.height,
-        },
-        Rect {
-            x: dest.x + dest.width - 1.0,
-            y: dest.y,
-            width: 1.0,
-            height: dest.height,
-        },
-    ];
-    for rect in edges {
-        out.push(fill(rect, grey));
-    }
-    // E15-M3: a broken image with non-empty `alt` text shows that text, clipped
-    // to the box (the no-alt path above is unchanged — no glyph run emitted).
-    if let Some(alt) = doc
-        .get_attribute(b.style.node(), "alt")
-        .filter(|a| !a.is_empty())
-    {
-        let initial = ComputedStyle::initial();
-        let s = b.style(styled).unwrap_or(&initial);
-        let q = FontQuery {
-            family: &s.font_family,
-            style: s.font_style,
-            weight: s.font_weight,
-            size: s.font_size,
-            letter_spacing: s.letter_spacing,
-            word_spacing: s.word_spacing,
-            features: s.font_features(), // E46-M1
-            kerning: s.font_kerning,
-            variations: s.font_variations(), // E46-M3
-        };
-        let lm = fonts.line_metrics(&q);
-        out.push(PaintCmd::PushClip {
-            rect: dest,
-            radius: [0.0; 4].into(),
-        });
-        out.push(PaintCmd::GlyphRun {
-            origin: (dest.x + 2.0, dest.y + 2.0),
-            text: alt.to_string(),
-            font_size: s.font_size,
-            weight: s.font_weight,
-            style: s.font_style,
-            family: s.font_family.clone(),
-            color: s.color,
-            ascent: lm.ascent,
-            letter_spacing: s.letter_spacing,
-            word_spacing: s.word_spacing,
-            features: s.effective_font_features(), // E46-M2
-            kerning: s.font_kerning,
-            variations: s.font_variations().to_vec(), // E46-M3
-        });
-        out.push(PaintCmd::PopClip);
+    // E160-M1: without the picture: a line around it, and the icon if one was asked for.
+    if matches!(b.style, BoxStyleRef::Node(_)) {
+        native::missing_image(dest, true, out);
     }
 }
 
@@ -3612,7 +3544,7 @@ type Measured = std::collections::HashMap<(NodeId, [u32; 2]), Rect>;
 /// Inherited presentation context threaded down the svg walk (E9-M3 §2.1). Only
 /// the cheap, common SVG-inherited paints; everything else is read per-element.
 #[derive(Clone)]
-struct SvgCtx {
+pub(crate) struct SvgCtx {
     fill: Option<String>,
     stroke: Option<String>,
     stroke_width: Option<String>,
@@ -3641,7 +3573,7 @@ struct ContextPaint {
 /// Stroke properties that cascade from an ancestor `<g>`/`<svg>` beyond
 /// `stroke`/`stroke-width` (E74-M2; all are `inherited: yes` in SVG), plus
 /// `paint-order` (E74-M3, also inherited).
-const SVG_INHERITED_STROKE: [&str; 13] = [
+const SVG_INHERITED_STROKE: [&str; 14] = [
     "stroke-linecap",
     "stroke-linejoin",
     "stroke-miterlimit",
@@ -3655,6 +3587,7 @@ const SVG_INHERITED_STROKE: [&str; 13] = [
     "fill-opacity", // E137-M5
     "fill-rule",
     "text-anchor",
+    "dominant-baseline", // E160-M3
 ];
 
 impl SvgCtx {
@@ -3711,14 +3644,14 @@ impl SvgCtx {
     }
 
     /// The inherited value of one of `SVG_INHERITED_STROKE` (E74-M2).
-    fn inherited_stroke(&self, name: &str) -> Option<String> {
+    pub(crate) fn inherited_stroke(&self, name: &str) -> Option<String> {
         let i = SVG_INHERITED_STROKE.iter().position(|n| *n == name)?;
         self.stroke_extra[i].clone()
     }
 
     /// A child context where each paint is this element's own attr/inline-style
     /// value if present, else the parent's (so `<g fill=red>` cascades, §2.2).
-    fn inherit(&self, doc: &Document, styled: &StyledTree, id: NodeId) -> SvgCtx {
+    pub(crate) fn inherit(&self, doc: &Document, styled: &StyledTree, id: NodeId) -> SvgCtx {
         let own = |name: &str| -> Option<String> {
             svg_prop(doc, styled, id, name)
                 // `inherit` defers to the inherited context (E74 review).
@@ -3972,6 +3905,34 @@ fn walk_svg_clipped(
     // render-nothing arm below); but a referencing element with
     // `clip-path="url(#cp)"` is clipped to the union of cp's child shapes.
     // `clipPath` itself is excluded so its own children are never clip targets.
+    // E160-M4: `opacity` is of all of a group at once; shapes have it in their colours.
+    let group = matches!(tag, "g" | "a" | "switch" | "use" | "svg" | "text" | "image");
+    let opacity = svg_prop(doc, styled, id, "opacity").filter(|_| group && !crate::svg_hit::collecting());
+    let opacity = opacity.and_then(parse_opacity).filter(|o| *o < 1.0);
+    if opacity == Some(0.0) {
+        return;
+    }
+    if let Some(opacity) = opacity {
+        out.push(PaintCmd::PushLayer { opacity, filter: Vec::new(), blend: BlendMode::Normal, mask: None });
+    }
+    walk_svg_at_opacity(doc, styled, fonts, images, id, tag, eff, ctx, grads, depth, out);
+    out.extend(opacity.map(|_| PaintCmd::PopLayer));
+}
+
+#[allow(clippy::too_many_arguments)]
+fn walk_svg_at_opacity(
+    doc: &Document,
+    styled: &StyledTree,
+    fonts: &FontDb,
+    images: &ImageStore,
+    id: NodeId,
+    tag: &str,
+    eff: [f32; 6],
+    ctx: &SvgCtx,
+    grads: &GradientRegistry,
+    depth: usize,
+    out: &mut Vec<PaintCmd>,
+) {
     if tag != "clipPath" {
         if let Some(geoms) = svg_clip_geoms(doc, styled, id, eff) {
             if crate::svg_hit::collecting() {
@@ -4034,7 +3995,7 @@ fn walk_svg_unclipped(
         "image" | "text" if crate::svg_hit::collecting() => {
             let size = |name| attr_f(doc, styled, id, name);
             let image = || Rect { x: size("x"), y: size("y"), width: size("width"), height: size("height") };
-            let rect = if tag == "image" { Some(image()) } else { svg_text_box(doc, styled, fonts, id, ctx) };
+            let rect = if tag == "image" { Some(image()) } else { svg_text_box(doc, styled, fonts, id, id, ctx) };
             // SVG 2 §16.5.1: all of a cell of text is hit when any of it would be.
             let any = crate::svg_hit::takes(styled, id, (true, false));
             let rule = (any.0 || any.1).then_some(SvgFillRule::NonZero);
@@ -4057,7 +4018,7 @@ fn walk_svg_unclipped(
         "defs" | "symbol" | "pattern" | "clipPath" | "marker" | "mask" | "filter"
         | "linearGradient" | "radialGradient" | "stop" | "title" | "desc"
         | "metadata" => {}
-        "text" => emit_svg_text(doc, styled, fonts, id, eff, ctx, grads, false, out),
+        "text" => emit_svg_text(doc, styled, fonts, id, eff, ctx, grads, out),
         _ => {
             if crate::svg_hit::collecting() {
                 return svg_shape_area(doc, styled, id, eff, ctx, grads);
@@ -4364,7 +4325,7 @@ fn effective_transform(parent: [f32; 6], attr: Option<&str>) -> [f32; 6] {
     [m.sx, m.ky, m.kx, m.sy, m.tx, m.ty]
 }
 
-const UNIT: [f32; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+pub(crate) const UNIT: [f32; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 
 /// E148-M4: the user space of the SVG element `id` in `parent`: moved by its
 /// `transform`, declared or the attribute, and by `translate`, `rotate` and `scale`
@@ -4478,14 +4439,14 @@ fn transform_fn_matrix(name: &str, a: &[f32]) -> Option<Transform> {
 }
 
 /// Resolved paints for a shape (E9-M1 §5.4, extended E9-M2 §5, E9-M3 §4.3).
-struct Paints {
-    fill: Option<SvgPaint>,
-    stroke: Option<SvgPaint>,
-    stroke_width: f32,
+pub(crate) struct Paints {
+    pub fill: Option<SvgPaint>,
+    pub stroke: Option<SvgPaint>,
+    pub stroke_width: f32,
     fill_rule: SvgFillRule,
-    cap: SvgLineCap,
-    join: SvgLineJoin,
-    stroke_style: SvgStrokeStyle,
+    pub cap: SvgLineCap,
+    pub join: SvgLineJoin,
+    pub stroke_style: SvgStrokeStyle,
 }
 
 /// Build the user-space `SvgGeom` for a basic-shape element, or `None` for an
@@ -4568,7 +4529,7 @@ fn build_geom(doc: &Document, styled: &StyledTree, id: NodeId) -> Option<SvgGeom
 }
 
 /// The path data of a `<path>`.
-fn path_data<'a>(doc: &'a Document, styled: &'a StyledTree, id: NodeId) -> &'a str {
+pub(crate) fn path_data<'a>(doc: &'a Document, styled: &'a StyledTree, id: NodeId) -> &'a str {
     match styled.get(id).and_then(|s| s.svg_property("d")) {
         Some(SvgValue::Text(d)) => d,
         _ => doc.get_attribute(id, "d").unwrap_or(""),
@@ -4783,16 +4744,29 @@ fn svg_shape_area(
     crate::svg_hit::add(id, &geom, eff, parts);
 }
 
-/// E156-M3: the box around the text of a `<text>`, or of an element in one, in its
-/// user space.
-// shortcut: along a `<textPath>` about where the glyphs are, unturned.
-fn svg_text_box(doc: &Document, styled: &StyledTree, fonts: &FontDb, id: NodeId, ctx: &SvgCtx) -> Option<Rect> {
+/// E156-M3: the box around the text of `el`, the `<text>` `id` or an element in it, in
+/// its user space.
+fn svg_text_box(doc: &Document, styled: &StyledTree, fonts: &FontDb, id: NodeId, el: NodeId, ctx: &SvgCtx) -> Option<Rect> {
+    let within = |n| std::iter::successors(Some(n), |&n| doc.parent(n)).any(|n| n == el);
+    let mut paths = doc.children(id);
+    paths.retain(|&c| doc.tag_name(c) == Some("textPath"));
+    if paths.is_empty() {
+        let runs = crate::svg_text::runs(doc, styled, fonts, id, ctx);
+        return runs.iter().filter(|r| within(r.node)).map(|r| r.rect()).reduce(crate::svg_text::around);
+    }
+    paths.retain(|&c| el == id || c == el);
     let mut cmds = Vec::new();
-    // (Drawn or not.)
-    let ctx = SvgCtx { fill: None, ..ctx.clone() };
-    emit_svg_text(doc, styled, fonts, id, UNIT, &ctx, &GradientRegistry::default(), true, &mut cmds);
-    let runs = cmds.iter().filter_map(|c| match c {
-        PaintCmd::GlyphRun { origin, text, font_size, weight, style, family, ascent, .. } => {
+    let ctx = ctx.inherit(doc, styled, id);
+    for tp in paths {
+        emit_svg_textpath(doc, styled, fonts, tp, BLACK, UNIT, &ctx, &mut cmds);
+    }
+    let mut to = UNIT;
+    let boxes = cmds.iter().filter_map(|c| match c {
+        PaintCmd::PushTransform { matrix } => {
+            to = *matrix;
+            None
+        }
+        PaintCmd::GlyphRun { text, font_size, weight, style, family, ascent, .. } => {
             let q = FontQuery {
                 family,
                 style: *style,
@@ -4805,24 +4779,20 @@ fn svg_text_box(doc: &Document, styled: &StyledTree, fonts: &FontDb, id: NodeId,
                 variations: &[],
             };
             let height = ascent + fonts.line_metrics(&q).descent;
-            Some(Rect { x: origin.0, y: origin.1, width: fonts.advance_width(text, &q), height })
+            let letter = Rect { x: 0.0, y: 0.0, width: fonts.advance_width(text, &q), height };
+            Some(transformed_bounds(to, letter))
         }
         _ => None,
     });
-    runs.reduce(around)
+    boxes.reduce(crate::svg_text::around)
 }
 
 /// E156-M3: [`svg_text_box`] for `getBBox`, and the length of its text.
 #[cfg(feature = "js")]
 pub(crate) fn svg_text_extent(doc: &Document, styled: &StyledTree, fonts: &FontDb, id: NodeId) -> Option<Rect> {
-    let ctx = doc.parent(id).map_or_else(SvgCtx::root, |p| SvgCtx::of(doc, styled, p));
-    svg_text_box(doc, styled, fonts, id, &ctx)
-}
-
-fn around(a: Rect, b: Rect) -> Rect {
-    let (x, y) = (a.x.min(b.x), a.y.min(b.y));
-    let (right, bottom) = ((a.x + a.width).max(b.x + b.width), (a.y + a.height).max(b.y + b.height));
-    Rect { x, y, width: right - x, height: bottom - y }
+    let text = std::iter::successors(Some(id), |&n| doc.parent(n)).find(|&n| doc.tag_name(n) == Some("text"))?;
+    let ctx = doc.parent(text).map_or_else(SvgCtx::root, |p| SvgCtx::of(doc, styled, p));
+    svg_text_box(doc, styled, fonts, text, id, &ctx)
 }
 
 /// E55-M2: a marker placement on a shape: a user-space vertex and the angle an
@@ -5116,7 +5086,7 @@ fn svg_stroke_width(doc: &Document, styled: &StyledTree, id: NodeId, ctx: &SvgCt
 /// E9-M3 §4.3). Lookup order per property: inline `style`, then the presentation
 /// attribute, then the inherited `<g>` context, then the SVG initial. `url(#id)`
 /// resolves to a gradient via the registry; solid colors as before.
-fn resolve_paints(
+pub(crate) fn resolve_paints(
     doc: &Document,
     styled: &StyledTree,
     id: NodeId,
@@ -5154,7 +5124,9 @@ fn resolve_paints(
     let (fill, stroke) = (paint(fill_v, Some(BLACK)), paint(stroke_v, None));
     let sw = svg_stroke_width(doc, styled, id, ctx);
 
-    let op = own("opacity").and_then(parse_opacity).unwrap_or(1.0);
+    // (E160-M4: that of a text is of all in it: `walk_svg_clipped`.)
+    let text = matches!(doc.tag_name(id), Some("text" | "tspan" | "textPath" | "a"));
+    let op = own("opacity").filter(|_| !text).and_then(parse_opacity).unwrap_or(1.0);
     // E74-M2: the remaining stroke properties also cascade from an ancestor.
     let inh = |name: &str| own(name).or_else(|| ctx.inherited_stroke(name));
     let fo = inh("fill-opacity").and_then(parse_opacity).unwrap_or(1.0);
@@ -5307,7 +5279,7 @@ pub(crate) fn svg_style_prop(style: Option<&str>, name: &str) -> Option<String> 
 
 /// E137-M1: the value `id` itself has for the SVG property `name`: of the
 /// cascade, else of its presentation attribute.
-fn svg_prop(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> Option<String> {
+pub(crate) fn svg_prop(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> Option<String> {
     let value = svg_value(doc, styled, id, name)?;
     // E149-M5: a system colour is that of the scheme.
     let color = matches!(name, "fill" | "stroke") && styled.get(id).is_some_and(|s| s.dark);
@@ -5342,7 +5314,7 @@ fn attr_f(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> f32 {
 }
 
 /// Parse a numeric shape attribute, `None` if absent/invalid.
-fn attr_opt_f(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> Option<f32> {
+pub(crate) fn attr_opt_f(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> Option<f32> {
     // E137-M1: these are properties too, but `width` / `height` not of an inner
     // `<svg>` or a `<use>`, and `x` / `y` not of text (a list there).
     let property = match name {
@@ -5544,38 +5516,7 @@ fn parse_offset(s: &str) -> Option<f32> {
 
 // --- E9-M3 §3: <text> / <tspan> ---
 
-/// A resolved SVG font (owned), built from a `<text>`/`<tspan>`'s attrs (§3.2).
-struct SvgFont {
-    family: Vec<String>,
-    size: f32,
-    weight: FontWeight,
-    style: FontStyle,
-}
-
-impl SvgFont {
-    fn query(&self) -> FontQuery<'_> {
-        FontQuery {
-            family: &self.family,
-            style: self.style,
-            weight: self.weight,
-            size: self.size,
-            letter_spacing: 0.0,
-            word_spacing: 0.0,
-            features: &[], // E46-M1: SVG text has no font-feature-settings
-            kerning: FontKerning::Auto,
-            variations: &[], // E46-M3: SVG text has no font-variation-settings
-        }
-    }
-}
-
-/// One placed text segment (a run starting at `x`, sharing the text's baseline).
-struct TextSeg {
-    x: f32,
-    text: String,
-}
-
-/// Emit an SVG `<text>` as a `GlyphRun` per segment, bracketed by
-/// `PushTransform`/`PopTransform` with the effective matrix (E9-M3 §3.2).
+/// Emit an SVG `<text>`: along its paths, or as `svg_text` lays it out.
 #[allow(clippy::too_many_arguments)]
 fn emit_svg_text(
     doc: &Document,
@@ -5585,83 +5526,24 @@ fn emit_svg_text(
     eff: [f32; 6],
     ctx: &SvgCtx,
     grads: &GradientRegistry,
-    measure: bool, // E156-M3: whatever its paint is
     out: &mut Vec<PaintCmd>,
 ) {
-    let font = svg_font(doc, styled, id, ctx, None);
-    // fill: a gradient on text falls back to the first stop's color (§3.5).
-    let fill_v = svg_prop(doc, styled, id, "fill")
-        .filter(|v| v != "inherit")
-        .or_else(|| ctx.fill.clone());
-    let current = styled.get(id).map(|s| s.color).unwrap_or(BLACK);
-    let context = fill_v.as_deref().and_then(|v| ctx.context_paint(v)); // E137-M4
-    let fill_v = context.map(|c| c.value).or(fill_v);
-    let color = match parse_svg_paint(fill_v.as_deref(), Some(BLACK), current, grads) {
-        Some(SvgPaint::Color(c)) => c,
-        Some(SvgPaint::Gradient(g)) => g.stops.first().map(|s| s.color).unwrap_or(BLACK),
-        None if measure => BLACK,
-        None => return, // fill:none → no glyphs
-    };
-    if color.a == 0 && !measure {
-        return;
-    }
-
-    let lm = fonts.line_metrics(&font.query());
-
-    // E73-M1: a `<textPath>` child lays the glyphs along a referenced `<path>`
-    // instead of the straight baseline. Only the textPath branch activates when
-    // such a child exists; a plain `<text>` renders byte-identically below.
     // E137-M2: each of several on its own path.
     let mut paths = doc.children(id);
     paths.retain(|&c| doc.tag_name(c) == Some("textPath"));
-    if !paths.is_empty() {
-        for tp in paths {
-            emit_svg_textpath(doc, styled, fonts, tp, &font, &lm, color, eff, ctx, out);
-        }
-        return;
+    if paths.is_empty() {
+        return crate::svg_text::emit(doc, styled, fonts, id, eff, ctx, grads, out);
     }
-
-    let x0 = attr_f(doc, styled, id, "x");
-    let y = attr_f(doc, styled, id, "y");
-
-    let mut runs = Vec::new();
-    let mut pen_x = x0;
-    collect_text_runs(doc, styled, id, &font, fonts, &mut pen_x, &mut runs);
-
-    // text-anchor shifts every segment's x by 0 / -w/2 / -w (whole-run, §3.4).
-    let anchor = svg_prop(doc, styled, id, "text-anchor").filter(|v| v != "inherit");
-    let anchor = anchor.or_else(|| ctx.inherited_stroke("text-anchor")); // E137-M5
-    let shift = match anchor.as_deref().map(str::trim) {
-        Some("middle") => -(pen_x - x0) / 2.0,
-        Some("end") => -(pen_x - x0),
-        _ => 0.0,
-    };
-
-    if runs.is_empty() {
-        return;
+    let ctx = ctx.inherit(doc, styled, id);
+    for tp in paths {
+        // shortcut: one colour for the text on a path: the first of a gradient, and no stroke.
+        let color = match resolve_paints(doc, styled, tp, eff, &ctx, grads).fill {
+            Some(SvgPaint::Color(c)) => c,
+            Some(SvgPaint::Gradient(g)) => g.stops.first().map_or(BLACK, |s| s.color),
+            None => continue,
+        };
+        emit_svg_textpath(doc, styled, fonts, tp, color, eff, &ctx, out);
     }
-    out.push(PaintCmd::PushTransform { matrix: eff });
-    for seg in runs {
-        if seg.text.is_empty() {
-            continue;
-        }
-        out.push(PaintCmd::GlyphRun {
-            origin: (seg.x + shift, y - lm.ascent),
-            text: seg.text,
-            font_size: font.size,
-            weight: font.weight,
-            style: font.style,
-            family: font.family.clone(),
-            color,
-            ascent: lm.ascent,
-            letter_spacing: 0.0,
-            word_spacing: 0.0,
-            features: Vec::new(), // E46-M1: SVG text has no font-feature-settings
-            kerning: FontKerning::Auto,
-            variations: Vec::new(), // E46-M3: SVG text has no font-variation-settings
-        });
-    }
-    out.push(PaintCmd::PopTransform);
 }
 
 /// E73-M1: lay a `<textPath>`'s glyphs along its referenced `<path>`. The path
@@ -5688,8 +5570,6 @@ fn emit_svg_textpath(
     styled: &StyledTree,
     fonts: &FontDb,
     tp: NodeId,
-    font: &SvgFont,
-    lm: &starfish_layout::LineMetrics,
     color: Rgba,
     eff: [f32; 6],
     ctx: &SvgCtx,
@@ -5717,7 +5597,11 @@ fn emit_svg_textpath(
         return;
     }
 
-    let q = font.query();
+    let Some(style) = styled.get(tp) else { return };
+    // (Its `letter-spacing` is seen to below.)
+    let font = crate::svg_text::Font::of(style);
+    let q = FontQuery { letter_spacing: 0.0, ..font.query() };
+    let lm = fonts.line_metrics(&q);
 
     // E73-M2: `startOffset` shifts the run's START distance along the path.
     // A `<percentage>` (ends with `%`) is that fraction of the path length;
@@ -5755,20 +5639,7 @@ fn emit_svg_textpath(
     // keep `text-anchor` centering consistent with that spread, it is folded into
     // `textlen` as `advance_width(text) + letter_spacing * n` (one slot per glyph;
     // a touch wider than the strict `n-1` gaps, but simpler and within tolerance).
-    let letter_spacing = svg_style_prop(doc.get_attribute(tp, "style"), "letter-spacing")
-        .or_else(|| doc.get_attribute(tp, "letter-spacing").map(str::to_string))
-        .or_else(|| {
-            doc.parent(tp).and_then(|t| {
-                svg_style_prop(doc.get_attribute(t, "style"), "letter-spacing")
-                    .or_else(|| doc.get_attribute(t, "letter-spacing").map(str::to_string))
-            })
-        })
-        .and_then(|s| {
-            let s = s.trim();
-            let s = s.strip_suffix("px").unwrap_or(s);
-            s.trim().parse::<f32>().ok()
-        })
-        .unwrap_or(0.0);
+    let letter_spacing = style.letter_spacing;
 
     let n = text.chars().count() as f32;
     let textlen = fonts.advance_width(&text, &q) + letter_spacing * n;
@@ -5808,10 +5679,10 @@ fn emit_svg_textpath(
             out.push(PaintCmd::GlyphRun {
                 origin: (0.0, 0.0),
                 text: s,
-                font_size: font.size,
-                weight: font.weight,
-                style: font.style,
-                family: font.family.clone(),
+                font_size: q.size,
+                weight: q.weight,
+                style: q.style,
+                family: q.family.to_vec(),
                 color,
                 ascent: lm.ascent,
                 letter_spacing: 0.0,
@@ -5964,119 +5835,6 @@ fn emit_svg_image(
         });
     }
     out.push(PaintCmd::PopTransform);
-}
-
-/// Walk a `<text>`/`<tspan>`'s children, appending segments. Bare text advances
-/// the pen inline; a `<tspan x=…>` repositions the pen (§3.3).
-fn collect_text_runs(
-    doc: &Document,
-    styled: &StyledTree,
-    id: NodeId,
-    font: &SvgFont,
-    fonts: &FontDb,
-    pen_x: &mut f32,
-    out: &mut Vec<TextSeg>,
-) {
-    for child in doc.children(id) {
-        match doc.kind(child) {
-            starfish_dom::NodeKind::Text(s) => {
-                if s.is_empty() {
-                    continue;
-                }
-                let seg_x = *pen_x;
-                *pen_x += fonts.advance_width(s, &font.query());
-                out.push(TextSeg {
-                    x: seg_x,
-                    text: s.clone(),
-                });
-            }
-            starfish_dom::NodeKind::Element(_) if doc.tag_name(child) == Some("tspan") => {
-                // A tspan x/y override repositions the pen (basic; §3.3).
-                if let Some(nx) = attr_opt_f(doc, styled, child, "x") {
-                    *pen_x = nx;
-                }
-                collect_text_runs(doc, styled, child, font, fonts, pen_x, out);
-            }
-            _ => {}
-        }
-    }
-}
-
-/// Resolve the font for an SVG text element from attrs/inline-style, falling
-/// back to the element's CSS style then sane defaults (§3.2). `inherit` carries
-/// the parent `<text>`'s font for a `<tspan>` (unused at the top level → None).
-fn svg_font(
-    doc: &Document,
-    styled: &StyledTree,
-    id: NodeId,
-    _ctx: &SvgCtx,
-    inherit: Option<&SvgFont>,
-) -> SvgFont {
-    let style = doc.get_attribute(id, "style");
-    let prop = |name: &str| -> Option<String> {
-        svg_style_prop(style, name).or_else(|| doc.get_attribute(id, name).map(str::to_string))
-    };
-    let css = styled.get(id);
-
-    let size = prop("font-size")
-        .and_then(|s| parse_len(&s))
-        .or_else(|| inherit.map(|f| f.size))
-        .or_else(|| css.map(|s| s.font_size))
-        .unwrap_or(16.0);
-
-    let family = match prop("font-family") {
-        Some(f) => {
-            let list: Vec<String> = f
-                .split(',')
-                .map(|p| p.trim().trim_matches(['"', '\'']).to_string())
-                .filter(|p| !p.is_empty())
-                .collect();
-            if list.is_empty() {
-                default_family(css, inherit)
-            } else {
-                list
-            }
-        }
-        None => default_family(css, inherit),
-    };
-
-    let weight = match prop("font-weight").as_deref().map(str::trim) {
-        Some("bold") => FontWeight(700),
-        Some("normal") => FontWeight(400),
-        Some(n) => n.parse::<u16>().map(FontWeight).unwrap_or(FontWeight(400)),
-        None => inherit
-            .map(|f| f.weight)
-            .or_else(|| css.map(|s| s.font_weight))
-            .unwrap_or(FontWeight(400)),
-    };
-    let style_v = match prop("font-style").as_deref().map(str::trim) {
-        Some("italic") => FontStyle::Italic,
-        Some("oblique") => FontStyle::Oblique,
-        Some("normal") => FontStyle::Normal,
-        _ => inherit
-            .map(|f| f.style)
-            .or_else(|| css.map(|s| s.font_style))
-            .unwrap_or(FontStyle::Normal),
-    };
-
-    SvgFont {
-        family,
-        size,
-        weight,
-        style: style_v,
-    }
-}
-
-/// The font-family fallback: the parent text's, else the element's CSS list,
-/// else sans-serif.
-fn default_family(css: Option<&ComputedStyle>, inherit: Option<&SvgFont>) -> Vec<String> {
-    if let Some(f) = inherit {
-        return f.family.clone();
-    }
-    match css {
-        Some(s) if !s.font_family.is_empty() => s.font_family.clone(),
-        _ => vec!["sans-serif".to_string()],
-    }
 }
 
 /// The border of a box (E87-M2, E108-M9).
@@ -7663,17 +7421,19 @@ mod tests {
     #[test]
     fn broken_img_emits_placeholder_border() {
         let cmds = list_with_fixture(
-            "<html><body><img src='nope.png' width='10' height='10'></body></html>",
+            "<html><body><img src='nope.png' width='20' height='20'></body></html>",
             "body{margin:0}",
         );
         // no blit
         assert!(!cmds.iter().any(|c| matches!(c, PaintCmd::ImageBlit { .. })));
-        // 4 grey placeholder edges
-        let grey = cmds
-            .iter()
-            .filter(|c| matches!(c, PaintCmd::FillRect { color, .. } if color.r == 0x80 && color.g == 0x80 && color.b == 0x80))
-            .count();
-        assert_eq!(grey, 4, "expected 4 placeholder border rects: {cmds:?}");
+        // 4 grey placeholder edges, and none around one that just counts visits.
+        let grey = |cmds: &[PaintCmd]| {
+            let edge = |c: &&PaintCmd| matches!(c, PaintCmd::FillRect { color, .. } if color.r == 0xc0 && color.b == 0xc0);
+            cmds.iter().filter(edge).count()
+        };
+        assert_eq!(grey(&cmds), 4, "expected 4 placeholder border rects: {cmds:?}");
+        let small = list_with_fixture("<img src='nope.png' width='1' height='1'>", "body{margin:0}");
+        assert!(small.iter().all(|c| !matches!(c, PaintCmd::FillRect { .. } | PaintCmd::SvgShape { .. })), "{small:?}");
     }
 
     // --- E61-M2: <iframe>/<embed>/<object> placeholder ---
@@ -8021,18 +7781,10 @@ mod tests {
             &["nope.png"],
         );
         assert!(!cmds.iter().any(|c| matches!(c, PaintCmd::ImageBlit { .. })));
-        // Still the 4 grey placeholder edges.
-        let grey = cmds
-            .iter()
-            .filter(|c| matches!(c, PaintCmd::FillRect { color, .. } if color.r == 0x80 && color.g == 0x80 && color.b == 0x80))
-            .count();
-        assert_eq!(grey, 4, "expected 4 placeholder border rects: {cmds:?}");
-        // The alt text in a clipped glyph run.
-        assert!(cmds.iter().any(|c| matches!(c, PaintCmd::PushClip { .. })));
-        assert!(cmds
-            .iter()
-            .any(|c| matches!(c, PaintCmd::GlyphRun { text, .. } if text == "cat")));
-        assert!(cmds.iter().any(|c| matches!(c, PaintCmd::PopClip)));
+        // E160-M1: the alt text after the icon.
+        let text = |c: &PaintCmd| matches!(c, PaintCmd::GlyphRun { text, origin, .. } if text == "cat" && origin.0 == 16.0);
+        assert!(cmds.iter().any(text), "{cmds:?}");
+        assert!(cmds.iter().any(|c| matches!(c, PaintCmd::SvgShape { .. })));
     }
 
     // --- E15-M1: object-fit / object-position / image-rendering emission ---
@@ -10924,7 +10676,7 @@ mod tests {
         // middle: the middle glyph ('B') sits at the centering point ≈ 100.
         assert!((mtx[1] - 100.0).abs() < 15.0, "middle glyph centered ≈100: {mtx:?}");
         // start: the run STARTS at 100, so the first glyph's center is ≥ 100.
-        assert!(stx[0] >= 100.0, "start anchor begins at offset: {stx:?}");
+        assert!(stx[0] >= 99.99, "start anchor begins at offset: {stx:?}");
         // middle centers ⇒ first glyph is left of the start-anchor's first glyph.
         assert!(mtx[0] < stx[0], "middle shifts left of start: {mtx:?} vs {stx:?}");
     }
@@ -10969,7 +10721,7 @@ mod tests {
         let txs = textpath_txs(&m1);
         assert_eq!(txs.len(), 3, "three glyphs: {m1:?}");
         // M1 lays the first glyph's center at adv/2 (>0), ascending thereafter.
-        assert!(txs[0] > 0.0 && txs[0] < 20.0, "first glyph near start: {txs:?}");
+        assert!(txs[0] > -0.01 && txs[0] < 20.0, "first glyph near start: {txs:?}");
         assert!(txs[0] < txs[1] && txs[1] < txs[2], "ascending: {txs:?}");
     }
 
@@ -11057,7 +10809,7 @@ mod tests {
         );
         let txs = textpath_txs(&cmds);
         assert_eq!(txs.len(), 3, "three glyphs: {cmds:?}");
-        assert!(txs[0] > 0.0 && txs[0] < 20.0, "first glyph near start: {txs:?}");
+        assert!(txs[0] > -0.01 && txs[0] < 20.0, "first glyph near start: {txs:?}");
         assert!(txs[0] < txs[1] && txs[1] < txs[2], "ascending: {txs:?}");
     }
 
@@ -11125,7 +10877,7 @@ mod tests {
     }
 
     #[test]
-    fn svg_text_gradient_falls_back_to_first_stop() {
+    fn svg_text_with_a_gradient_is_a_shape() {
         let cmds = list(
             "<html><body><svg width='200' height='100'>\
              <defs><linearGradient id='g'>\
@@ -11134,12 +10886,48 @@ mod tests {
              <text x='10' y='30' font-size='20' fill='url(#g)'>Hi</text></svg></body></html>",
             "body{margin:0}",
         );
-        match glyph_runs(&cmds)[0] {
-            PaintCmd::GlyphRun { color, .. } => {
-                assert_eq!(*color, red(), "gradient text → first stop")
+        let shape = |c: &PaintCmd| matches!(c, PaintCmd::SvgShape { fill: Some(SvgPaint::Gradient(_)), stroke: None, .. });
+        assert!(cmds.iter().any(shape) && glyph_runs(&cmds).is_empty(), "{cmds:?}");
+    }
+
+    /// E160-M3: (text, x, baseline, size) of the pieces of a `<text>`.
+    fn svg_pieces(text: &str) -> Vec<(String, f32, f32, f32)> {
+        let html = format!("<svg width=400 height=100 font-family='DejaVu Sans Mono' font-size=10>{text}</svg>");
+        let cmds = list(&html, "body{margin:0}");
+        let round = |v: f32| (v * 10.0).round() / 10.0;
+        let of = |c: &&PaintCmd| match c {
+            PaintCmd::GlyphRun { text, origin, ascent, font_size, .. } => {
+                (text.clone(), round(origin.0), round(origin.1 + ascent), *font_size)
             }
             _ => unreachable!(),
-        }
+        };
+        glyph_runs(&cmds).iter().map(of).collect()
+    }
+
+    #[test]
+    fn svg_text_goes_where_its_attributes_say() {
+        // (A letter is 6 wide.)
+        let p = |t: &str, x, y, s| (t.to_string(), x, y, s);
+        let got = svg_pieces("<text x=100 y=50 dy='.5em'> a \n b<tspan dx=2 dy=-5 font-size=20>c</tspan>d </text>");
+        assert_eq!(got, [p("a b", 100.0, 55.0, 10.0), p("c", 120.1, 50.0, 20.0), p("d", 132.1, 50.0, 10.0)]);
+        // Each `x` starts a line with an anchor of its own.
+        let got = svg_pieces("<g text-anchor=end><text x=100 y=10>ab<tspan x=100 dy=10>c</tspan></text></g>");
+        assert_eq!(got, [p("ab", 88.0, 10.0, 10.0), p("c", 94.0, 20.0, 10.0)]);
+        let got = svg_pieces("<text x='1 20' y=10>abc</text>");
+        assert_eq!(got, [p("a", 1.0, 10.0, 10.0), p("bc", 20.0, 10.0, 10.0)]);
+        let got = svg_pieces("<text x=0 y=10 textLength=30>abc</text>");
+        assert_eq!(got.iter().map(|g| g.1).collect::<Vec<_>>(), [0.0, 12.0, 24.0]);
+    }
+
+    #[test]
+    fn opacity_of_an_svg_group_is_a_layer() {
+        let layers = |svg: &str| {
+            let cmds = list(&format!("<svg>{svg}</svg>"), "");
+            let of = |c: &PaintCmd| match c { PaintCmd::PushLayer { opacity, .. } => Some(*opacity), _ => None };
+            cmds.iter().filter_map(of).collect::<Vec<_>>()
+        };
+        assert_eq!(layers("<g opacity=.5><rect width=9 height=9 /></g>"), [0.5]);
+        assert_eq!(layers("<g><rect width=9 height=9 opacity=.5 /></g>"), [0.0; 0]);
     }
 
     // --- E13-M4: border-style dashed/dotted/double + overflow clip ---

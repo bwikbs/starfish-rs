@@ -84,6 +84,66 @@ fn round(r: Rect, radius: f32, color: Rgba, out: &mut Vec<PaintCmd>) {
     });
 }
 
+/// E160-M1: the icon for a picture there is none of, 16px wide: a page with a corner
+/// turned down and a hill on it.
+pub(crate) fn missing_icon((x, y): (f32, f32), out: &mut Vec<PaintCmd>) {
+    let (x, y) = (x.round(), y.round());
+    let sky = Rgba {
+        r: 0xc6,
+        g: 0xdc,
+        b: 0xf5,
+        a: 255,
+    };
+    let hill = Rgba {
+        r: 0x5a,
+        g: 0xa6,
+        b: 0x46,
+        a: 255,
+    };
+    let mut shape = |points: &[(f32, f32)], fill, line| {
+        let at: Vec<_> = points.iter().map(|p| (x + p.0, y + p.1)).collect();
+        let ops = crate::svg_path::points_to_ops(&at, true);
+        emit_shape(SvgGeom::Path(ops), Some(fill), line, 1.0, out);
+    };
+    let edge = Some(gray(0x9a, 255));
+    let page = [(1.5, 1.5), (10.5, 1.5), (14.5, 5.5), (14.5, 14.5), (1.5, 14.5)];
+    shape(&page, sky, edge);
+    shape(&[(2.0, 14.0), (2.0, 12.0), (7.0, 8.0), (12.0, 14.0)], hill, None);
+    shape(&[(10.5, 1.5), (10.5, 5.5), (14.5, 5.5)], gray(0xff, 255), edge);
+}
+
+/// An image without its picture that stands empty in the size it has.
+pub(crate) fn missing_image(r: Rect, icon: bool, out: &mut Vec<PaintCmd>) {
+    let r = to_pixels(r);
+    // One too small for the icon shows nothing: they count visits.
+    if r.width < 18.0 || r.height < 18.0 {
+        return;
+    }
+    let (right, bottom) = (r.x + r.width - 1.0, r.y + r.height - 1.0);
+    let (across, down) = (Rect { height: 1.0, ..r }, Rect { width: 1.0, ..r });
+    for side in [
+        across,
+        Rect { y: bottom, ..across },
+        down,
+        Rect { x: right, ..down },
+    ] {
+        round(side, 0.0, gray(0xc0, 255), out);
+    }
+    if icon {
+        out.push(PaintCmd::PushClip {
+            rect: Rect {
+                x: r.x + 1.0,
+                y: r.y + 1.0,
+                width: (r.width - 2.0).max(0.0),
+                height: (r.height - 2.0).max(0.0),
+            },
+            radius: [0.0; 4].into(),
+        });
+        missing_icon((r.x + 2.0, r.y + 2.0), out);
+        out.push(PaintCmd::PopClip);
+    }
+}
+
 /// What shows on the accent colour: dark on a light one.
 fn mark_on(c: Rgba) -> Rgba {
     let part = |v: u8| (v as f32 / 255.0).powf(2.2);

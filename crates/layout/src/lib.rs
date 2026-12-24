@@ -110,6 +110,7 @@ impl LayoutBox {
         let of = |s: Option<&ComputedStyle>| s.map_or(Overflows::VISIBLE, |s| s.overflow);
         match self.window {
             Some(root) if root == self.style.node() => Overflows::VISIBLE,
+            _ if self.missing.is_some_and(|m| m.sized) => Overflows { x: starfish_style::Overflow::Clip, y: starfish_style::Overflow::Clip },
             Some(root) if of(styled.get(root)).visible() => Overflows::VISIBLE,
             _ => match of(self.own_style(styled)) {
                 // E142-M1: paint containment clips what `overflow` does not
@@ -313,6 +314,7 @@ fn lay_out(
     let vp = styled.viewport(viewport_width);
     // E92-M2: the initial containing block is as high as the viewport `vh`
     // resolves against, so `html { height: 100% }` is `100vh`.
+    boxtree::missing_images(&mut root, doc, styled, images); // E160-M1
     root.cb_height = Some(vp.height);
 
     let initial_cb = Dimensions {
@@ -523,8 +525,8 @@ pub fn relayout(
         Some((k, (mut damaged, reshaped))) => {
             // E108-M4: an image with another size now damages the elements
             // that show it.
-            let resized = |(src, size): (&String, &Option<(f32, f32)>)| {
-                (images.intrinsic_size(src) != *size).then(|| src.clone())
+            let resized = |(src, was): (&String, &cache::Answer)| {
+                (cache::answer(images, src) != *was).then(|| src.clone())
             };
             let resized: std::collections::HashSet<String> = k.images.iter().filter_map(resized).collect();
             damaged.extend(damage.styles.iter().filter(reflow).map(|d| d.0));
@@ -3678,16 +3680,54 @@ mod tests {
         assert_eq!(img.dimensions.content.height, 10.0);
     }
 
+    /// E160-M1: an image without its picture is its text with an icon, or empty with
+    /// both sizes; one that is on its way is nothing yet.
     #[test]
-    fn img_broken_no_attrs_is_zero_box() {
+    fn a_missing_image_is_its_text() {
+        struct Late;
+        impl ImageSource for Late {
+            fn intrinsic_size(&self, _: &str) -> Option<(f32, f32)> {
+                None
+            }
+            fn missing(&self, src: &str) -> bool {
+                src != "late"
+            }
+        }
+        let size = |img: &str, css: &str| {
+            let (doc, t) = build(&format!("<p id=p><img {img}></p>"), &format!("body,p{{margin:0}} img{{{css}}}"));
+            let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &Late);
+            let mut at = None;
+            root.walk(&mut |b| {
+                let img = matches!(b.style, BoxStyleRef::Node(n) if doc.tag_name(n) == Some("img"));
+                if img && at.is_none() {
+                    at = Some((b.dimensions.border_box().width, b.children.iter().filter(|c| c.kind == BoxKind::LineBox).count()));
+                }
+            });
+            at.unwrap()
+        };
+        assert_eq!(size("src=no", ""), (16.0, 0));
+        assert_eq!(size("src=no alt=''", ""), (0.0, 0));
+        assert_eq!(size("src=no alt=abc", ""), (46.0, 1));
+        assert_eq!(size("src=late alt=abc", ""), (0.0, 0));
+        // Its size counts without a text, and in a block.
+        assert_eq!(size("src=no width=90 height=20", ""), (90.0, 0));
+        assert_eq!(size("src=no width=90", ""), (16.0, 0));
+        assert_eq!(size("src=no width=90 height=20 alt=abc", ""), (46.0, 1));
+        assert_eq!(size("src=no width=90 alt=abc", "display:block"), (90.0, 1));
+        assert_eq!(size("src=no alt='ab cd'", "display:block;width:40px"), (40.0, 2));
+    }
+
+    #[test]
+    fn img_broken_no_attrs_is_an_icon() {
         let (doc, t) = build(
             "<html><body><p><img src='missing'></p></body></html>",
             "body{margin:0} p{margin:0}",
         );
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &StubImages);
-        let img = image_box(&root);
-        assert_eq!(img.dimensions.content.width, 0.0);
-        assert_eq!(img.dimensions.content.height, 0.0);
+        let mut icon = None;
+        root.walk(&mut |b| icon = icon.or(b.missing.map(|_| b.dimensions.content)));
+        let icon = icon.unwrap();
+        assert_eq!((icon.width, icon.height), (16.0, 16.0));
     }
 
     #[test]

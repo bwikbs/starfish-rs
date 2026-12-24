@@ -38,6 +38,7 @@ mod smil; // E100-M3
 mod svg_filter; // E100-M1
 mod svg_hit; // E156-M3
 mod svg_path;
+mod svg_text; // E160-M3
 mod textsel; // E101-M3
 mod sane; // E152-M2
 mod web_font; // E152-M3
@@ -1584,9 +1585,9 @@ impl<'a> Page<'a> {
         #[cfg(feature = "js")] // E117-M4: and the geometry of shapes
         starfish_js::set_svg_geometry(starfish_js::SvgGeometry {
             bbox: smil::shape_bbox,
-            length: |doc, id| Some(smil::outline(doc, id)?.length()),
-            point_at: |doc, id, d| {
-                let path = smil::outline(doc, id)?;
+            length: |doc, styled, id| Some(smil::outline(doc, styled, id)?.length()),
+            point_at: |doc, styled, id, d| {
+                let path = smil::outline(doc, styled, id)?;
                 let len = path.length();
                 Some(path.at(if len > 0.0 { d / len } else { 0.0 }).0)
             },
@@ -4104,11 +4105,11 @@ mod tests {
     fn render_document_broken_img_no_panic() {
         let dir = e3_dir();
         let html = "<html><head><style>body{margin:0} img{display:block}</style></head>\
-            <body><img src='nope.png' width='10' height='10'></body></html>";
+            <body><img src='nope.png' width='30' height='30'></body></html>";
         let pm = render_document(html, &base_in(&dir), 50.0, &LocalLoader);
         // interior of the placeholder box stays white; grey border on top edge.
-        assert_eq!(px(&pm, 5, 5), (255, 255, 255, 255));
-        assert_eq!(px(&pm, 5, 0), (0x80, 0x80, 0x80, 255));
+        assert_eq!(px(&pm, 25, 25), (255, 255, 255, 255));
+        assert_eq!(px(&pm, 5, 0), (0xc0, 0xc0, 0xc0, 255));
     }
 
     // E53-M2: `p::before{content:url(px.png)}` decodes the url and paints the
@@ -4299,12 +4300,12 @@ mod tests {
     fn broken_img_render_does_not_panic() {
         let dir = fixture_dir_with_png();
         let html = "<html><head><style>body{margin:0} img{display:block}</style></head>\
-            <body><img src='nope.png' width='10' height='10'></body></html>";
+            <body><img src='nope.png' width='30' height='30'></body></html>";
         let pm = render_html(html, 50.0, &dir);
         // no blit; interior of the placeholder box stays white.
-        assert_eq!(px(&pm, 5, 5), (255, 255, 255, 255));
+        assert_eq!(px(&pm, 25, 25), (255, 255, 255, 255));
         // placeholder grey border pixel on the top edge.
-        assert_eq!(px(&pm, 5, 0), (0x80, 0x80, 0x80, 255));
+        assert_eq!(px(&pm, 5, 0), (0xc0, 0xc0, 0xc0, 255));
     }
 
     #[test]
