@@ -767,6 +767,25 @@ fn shared_scripts_are_as_if_compiled_for_each_realm() {
     }
 }
 
+/// E170-M3: dates as servers and people write them. The times are Chrome's.
+#[test]
+fn dates_are_read_as_v8_reads_them() {
+    let code = "[
+        ['2015-01-02T03:04:05.123456Z', 1420167845123], ['2015-01-02 03:04:05.5+02:00', 1420160645500],
+        ['2015-01-02T03:04:05+0000', 1420167845000], ['2015-01-02Z', 1420156800000],
+        ['Fri, 02 Jan 2015 03:04:05 GMT', 1420167845000], ['2 January 2015 10:20 GMT+0100', 1420190400000],
+        ['Fri Jan 02 2015 03:04:05 GMT+0900 (Korean (Standard) Time)', 1420135445000],
+        ['1/2/2015 5:06\u{202f}PM UTC', 1420218360000], ['Jan 2, 2015 24:00 z', 1420243200000],
+        ['2/3/49 utc', new Date(Date.UTC(2049, 1, 3)).getTime()], ['2/3/50 est', Date.UTC(1950, 1, 3, 5)],
+        ['2015', 1420070400000], ['-000001-01-01T00:00:00Z', -62198755200000],
+        ['Jan 2, 2015', new Date(2015, 0, 2).getTime()], ['2015/1/2', new Date(2015, 0, 2).getTime()],
+        ['2015-01-02T03:04', new Date(2015, 0, 2, 3, 4).getTime()], ['2015-1-2', new Date(2015, 0, 2).getTime()],
+        ['x', NaN], ['', NaN], ['12:00', NaN], ['2015-13-01', NaN], ['2015-01-02T25:00Z', NaN], ['Jan 32 2015', NaN],
+        ['2015-01-02T03:04:05,123Z', NaN], ['20150102 x', NaN], ['1/2/2015 13:00 PM', NaN], ['-000000', NaN],
+      ].filter(([s, want]) => !Object.is(Date.parse(s), want)).map(([s]) => s + ' = ' + Date.parse(s)).join('; ')";
+    assert_eq!(eval(code), "");
+}
+
 /// E157-M1
 #[test]
 fn a_property_that_is_a_pattern_is_not_in_the_rest() {
