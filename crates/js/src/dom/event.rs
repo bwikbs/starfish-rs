@@ -243,6 +243,20 @@ pub(crate) fn remove_event_listener(
     Ok(JsValue::undefined())
 }
 
+/// E162-M3: `document.open()`: nothing listens to `nodes`, of the current document, or to
+/// its window any more.
+pub(crate) fn forget(ctx: &Context, nodes: &std::collections::HashSet<u32>) {
+    let host = ctx.realm().host_defined();
+    let Some(state) = host.get::<DomState>() else { return };
+    let gone = |key: u32| key == WINDOW_KEY || nodes.contains(&key);
+    state.listeners.borrow_mut().retain(|(key, _), list| {
+        let keep = !gone(*key);
+        list.iter().filter(|_| !keep).for_each(|l| l.removed.set(true));
+        keep
+    });
+    state.handlers.borrow_mut().retain(|(key, _), _| !gone(*key));
+}
+
 // --- the Event object ---
 
 /// E146-M4: `event(prototype, type, bubbles, cancelable, composed, time, isTrusted)`: an

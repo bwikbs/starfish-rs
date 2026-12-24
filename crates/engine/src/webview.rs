@@ -612,8 +612,8 @@ mod tests {
         assert_eq!((v.scroll(), lines(&mut v)), (500.0, vec!["scroll 200x150 500".into()]));
         v.evaluate("document.write('<title>t</title>'), document.close()").unwrap();
         v.advance(Duration::from_millis(17));
-        // The new document is shorter than the window.
-        assert_eq!(lines(&mut v), ["written", "scroll 200x150 0"]);
+        // The new document is shorter than the window. (E162-M3: `onscroll` went with the old.)
+        assert_eq!((v.scroll(), lines(&mut v)), (0.0, vec!["written".into()]));
         assert_eq!(v.title(), Some("t"));
     }
 

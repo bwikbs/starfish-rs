@@ -114,3 +114,15 @@ fn frames_load_beside_each_other() {
     assert_eq!(said.last().unwrap(), "load");
     assert!(peak >= 2, "{peak}");
 }
+
+/// `document.open()` drops the listeners of the document and its window.
+#[test]
+fn an_opened_document_hears_nothing_of_its_past() {
+    let (said, _) = run(
+        "<body><script>const L = (x) => console.log(x); addEventListener('load', () => {\
+           L('load'); document.open(); document.write('<p>new'); document.close();\
+           setTimeout(() => L(document.body.textContent), 0) }); onload = () => L('never');\
+         addEventListener('ping', () => L('never')); setTimeout(() => dispatchEvent(new Event('ping')), 50)</script>",
+    );
+    assert_eq!(said, ["load", "new"]);
+}
