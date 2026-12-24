@@ -370,6 +370,7 @@
     get data() { return this.__sf.data; }
     get colorSpace() { return 'srgb'; }
   }
+  Object.defineProperty(ImageData.prototype, Symbol.toStringTag, { value: 'ImageData', configurable: true });
   hide(g, 'ImageData', ImageData);
 
   // --- CanvasGradient / CanvasPattern ---

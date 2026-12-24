@@ -410,7 +410,7 @@
     return s;
   };
   function heard(c, packed, origin) {
-    if (c.closed) return;
+    if (c.closed || !native.active()) return;
     let data;
     try {
       data = native.read(packed, []);
@@ -443,6 +443,7 @@
       const s = channelOf(this);
       if (s.closed) throw new DOMException('The channel is closed.', 'InvalidStateError');
       const data = native.write(message, []); // a DataCloneError is the sender's
+      if (!native.active()) return;
       const { name, origin } = s;
       for (let c = channels.next; c; c = c.next) {
         const near = c.env === s.env || origin !== 'null' && c.origin === origin;

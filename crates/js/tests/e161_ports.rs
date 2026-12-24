@@ -87,6 +87,24 @@ fn image_data_is_cloned_as_such() {
     assert_eq!(lines(js), ["true true true true 2 1 12345678"]);
 }
 
+/// Timers of a worker take their time, and its clock goes on while a script runs.
+#[test]
+fn a_worker_has_a_real_clock() {
+    let js = "const w = worker(`const t0 = performance.now(); setTimeout(() => postMessage('timeout ' + (performance.now() - t0 > 95)), 100);\
+           let n = 0; const i = setInterval(() => { if (++n === 3) { clearInterval(i); postMessage('three ' + (performance.now() - t0 > 28)) } }, 10);\
+           while (performance.now() - t0 < 5); postMessage('busy')`); w.onmessage = (e) => { L(e.data); if (/out/.test(e.data)) w.terminate() };";
+    assert_eq!(lines(js), ["busy", "three true", "timeout true"]);
+}
+
+/// A handler is called where it was set, among the listeners.
+#[test]
+fn a_handler_keeps_its_place() {
+    let js = "const c = new MessageChannel(), got = [], on = (n) => c.port1.addEventListener('message', () => got.push(n));\
+         on(1); c.port1.onmessage = () => got.push('h'); on(2); on(3); c.port2.postMessage(0);\
+         setTimeout(() => L(got.join('')), 20);";
+    assert_eq!(lines(js), ["1h23"]);
+}
+
 /// Neither a dead worker's port nor ports in ports in ports … do harm.
 #[test]
 fn ports_nobody_reads() {

@@ -3,7 +3,8 @@
 //! `TextEncoder`, `atob`, `Blob`, `URL`, timers, … are the page's own
 //! installers), turns its global into a `DedicatedWorkerGlobalScope`
 //! (`scope.js`), runs the script, then loops: microtasks, due timers,
-//! nested sources, then the next message from the page.
+//! nested sources, then the next message from the page. Its clock is the real one, in a
+//! page that is rendered in virtual time, too (E161-M4): the page waits for it.
 
 use std::cell::{Cell, RefCell};
 use std::path::Path;
@@ -128,6 +129,7 @@ pub(super) fn run(job: Job) {
         return;
     }
     let ctx = &mut ctx;
+    dom::timer::start_clock(ctx);
     let _ = tx.send(FromWorker::Alive);
     let done = match module {
         Some(credentials) => match run_module(ctx, (&url, credentials), &res, outside) {
@@ -159,15 +161,15 @@ pub(super) fn run(job: Job) {
         }
     }
     loop {
-        let nested = settle(ctx);
+        let wait = settle(ctx);
         for m in sink.take() {
             let _ = tx.send(FromWorker::Console(m));
         }
         if closing(ctx) || stop.load(Ordering::Relaxed) {
             break;
         }
-        let next = if nested {
-            match rx.recv_timeout(Duration::from_millis(POLL_MS)) {
+        let next = if let Some(wait) = wait {
+            match rx.recv_timeout(wait) {
                 Ok(m) => Some(m),
                 Err(RecvTimeoutError::Timeout) => None,
                 Err(RecvTimeoutError::Disconnected) => break,
@@ -178,14 +180,13 @@ pub(super) fn run(job: Job) {
                 Err(_) => break,
             }
         };
+        dom::timer::reset_budget(ctx);
         match next {
             Some(ToWorker::Message(sent)) => {
-                dom::timer::reset_budget(ctx);
                 hook(ctx, "message", &[port::arrived(sent)]);
             }
-            Some(ToWorker::Wake) => dom::timer::reset_budget(ctx),
+            Some(ToWorker::Wake) | None => {}
             Some(ToWorker::End) => break,
-            None => {}
         }
     }
     for m in sink.take() {
@@ -276,18 +277,18 @@ fn install_scope(
     Ok(())
 }
 
-fn closing(ctx: &Context) -> bool {
+pub(crate) fn closing(ctx: &Context) -> bool {
     ctx.realm()
         .host_defined()
         .get::<Scope>()
         .is_some_and(|s| s.closing.get())
 }
 
-/// Run what is ready now: microtasks, due (virtual-time) timers and nested
-/// sources' tasks, until nothing is left or the worker is closing. Whether a nested
-/// source is still live.
-fn settle(ctx: &mut Context) -> bool {
-    // (Two ports of this thread can keep each other busy for ever.)
+/// Run what is ready now: microtasks, due timers and nested sources' tasks, until
+/// nothing is left or the worker is closing. How long to wait for a message then: until
+/// the next timer, or a look at a live nested source; `None`: for ever.
+fn settle(ctx: &mut Context) -> Option<Duration> {
+    // (Timers without a delay, or two ports of this thread, can go on for ever.)
     for _ in 0..1000 {
         // Listeners for what nobody handled make more microtasks, as in the page.
         for _ in 0..10 {
@@ -297,7 +298,7 @@ fn settle(ctx: &mut Context) -> bool {
             }
         }
         if closing(ctx) {
-            return false;
+            return None;
         }
         // Bounded like the page's timers (`dom::timer` budgets).
         if let Some(step) = dom::timer::next_due_timer(ctx) {
@@ -308,13 +309,14 @@ fn settle(ctx: &mut Context) -> bool {
         }
         let (ready, live) = crate::tasks::poll_all(ctx);
         if ready.is_empty() {
-            return live;
+            let poll = live.then_some(Duration::from_millis(POLL_MS));
+            return poll.into_iter().chain(dom::timer::next_due_in(ctx)).min();
         }
         for task in ready {
             task(ctx);
         }
     }
-    true
+    Some(Duration::ZERO)
 }
 
 /// Rejected promises nobody handles, after the microtasks: `unhandledrejection` at the

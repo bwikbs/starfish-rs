@@ -305,6 +305,16 @@ pub(crate) fn join(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
     Ok(hold(End { inbox, outbox: Arc::default() }).into())
 }
 
+/// `active()`: whether what this realm says on a channel counts, and what it hears: not
+/// in a frame that is gone or in a worker that closes.
+pub(crate) fn active(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    #[cfg(feature = "workers")]
+    if crate::worker::scope::closing(ctx) {
+        return Ok(false.into());
+    }
+    Ok(crate::frames::attached(ctx.realm()).into())
+}
+
 /// `broadcast(origin, name, packed)`: to the channels of the other threads.
 pub(crate) fn broadcast(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let origin = String::from_utf16_lossy(&text(args, 0, ctx)?);

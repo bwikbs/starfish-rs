@@ -138,6 +138,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         .function(NativeFunction::from_fn_ptr(port::unlisten), js_string!("unlisten"), 3)
         .function(NativeFunction::from_fn_ptr(port::join), js_string!("join"), 2)
         .function(NativeFunction::from_fn_ptr(port::broadcast), js_string!("broadcast"), 3)
+        .function(NativeFunction::from_fn_ptr(port::active), js_string!("active"), 0)
         .property(js_string!("private"), private, Default::default())
         .build();
     let arrive = shim.call(&JsValue::undefined(), &[native.into()], ctx)?;

@@ -26,6 +26,7 @@
     'innerWidth', 'innerHeight', 'outerWidth', 'outerHeight', 'devicePixelRatio', 'screenX', 'screenY',
     'screenLeft', 'screenTop', 'screen', 'Screen', 'visualViewport', 'VisualViewport', 'scroll', 'scrollTo',
     'scrollBy', 'MediaQueryList', 'MediaQueryListEvent', // E105-M3b: `view.js`
+    'XPathEvaluator', 'XPathExpression', 'XPathResult', // E157-M2
     'NodeIterator', 'TreeWalker', 'Range', 'DOMParser',
     'XMLSerializer', 'CSS', 'Image', 'Option', 'Audio', 'UIEvent', 'MouseEvent',
     'KeyboardEvent', 'FocusEvent', 'InputEvent', 'CompositionEvent', 'WheelEvent',
