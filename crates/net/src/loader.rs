@@ -276,6 +276,12 @@ pub trait ResourceLoader {
         to.map_or(Ok(res), |to| Err(redirect_refused(&to)))
     }
 
+    /// E170-M1: `fetch_if` for a document to show: the server is told so, and a page that
+    /// comes with an error status is one as well.
+    fn document(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
+        self.fetch_if(url, may)
+    }
+
     /// Send `body` with a POST request. The default refuses: only loaders
     /// that talk to a server can post.
     fn post(&self, url: &Url, _content_type: &str, _body: &[u8]) -> Result<Resource, LoadError> {
@@ -447,6 +453,9 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for std::rc::Rc<T> {
     fn fetch_if(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
         (**self).fetch_if(url, may)
     }
+    fn document(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
+        (**self).document(url, may)
+    }
     fn cookies_from(&self, url: &Url, site: &Url) -> String {
         (**self).cookies_from(url, site)
     }
@@ -507,6 +516,9 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for &T {
     }
     fn fetch_if(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
         (**self).fetch_if(url, may)
+    }
+    fn document(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
+        (**self).document(url, may)
     }
     fn cookies_from(&self, url: &Url, site: &Url) -> String {
         (**self).cookies_from(url, site)

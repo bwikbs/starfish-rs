@@ -7,6 +7,7 @@
 // scripts); feed the parser when a page is found that wraps markup this way.
 
 use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, VecDeque};
 
 use boa_engine::{Context, JsObject, JsResult, JsValue, NativeFunction};
 use starfish_dom::{Document, NodeId, NodeKind};
@@ -25,24 +26,39 @@ pub(crate) struct WriteState {
     whole: RefCell<Option<Writer>>,
     /// The document's scripts run: writing does not replace it.
     loading: Cell<bool>,
+    /// E170-M2: the written scripts not started yet, in order, and the scripts that wrote
+    /// them. They wait for this external one.
+    queue: RefCell<VecDeque<(NodeId, Option<NodeId>)>>,
+    blocked: Cell<Option<NodeId>>,
+    /// `close()` was called while some waited.
+    closed: Cell<bool>,
 }
 
 /// Markup written in pieces: what a piece means depends on those before it, so
-/// the nodes are made anew from all of it each time.
-#[derive(Clone)]
+/// all of it is parsed each time. E170-M2: what is there already stays as it is, whatever
+/// scripts did to it since.
 struct Writer {
     html: String,
     /// The script running, and the node the nodes go after.
     script: Option<NodeId>,
     after: Option<NodeId>,
-    nodes: Vec<NodeId>,
+    /// What `html` was parsed to last, its roots, and the nodes made for its nodes.
+    parsed: (Document, Vec<NodeId>),
+    made: HashMap<NodeId, NodeId>,
     /// How many of the scripts in `html` were started.
     started: usize,
 }
 
 impl Writer {
     fn new(script: Option<NodeId>) -> Writer {
-        Writer { html: String::new(), script, after: script, nodes: Vec::new(), started: 0 }
+        Writer {
+            html: String::new(),
+            script,
+            after: script,
+            parsed: (Document::new(), Vec::new()),
+            made: HashMap::new(),
+            started: 0,
+        }
     }
 }
 
@@ -124,7 +140,13 @@ fn begin(ctx: &mut Context, h: &NodeHandle) {
         stack.extend(doc.children(n).into_iter().chain(doc.shadow_root(n)));
     }
     super::event::forget(ctx, &nodes);
-    with(ctx, |w| w.whole.replace(Some(Writer::new(None))));
+    with(ctx, |w| {
+        w.whole.replace(Some(Writer::new(None)));
+        w.inline.take();
+        w.queue.take();
+        w.blocked.take();
+        w.closed.take();
+    });
     let removed = {
         let mut doc = h.shared.borrow_mut();
         let old = doc.children(h.id);
@@ -150,8 +172,8 @@ fn put(this: &JsValue, args: &[JsValue], end: &str, ctx: &mut Context) -> JsResu
         text += &a.to_string(ctx)?.to_std_string_escaped();
     }
     text += end;
-    let (open, loading) =
-        with(ctx, |w| (w.whole.borrow().is_some(), w.loading.get())).unwrap_or_default();
+    let (open, loading, closed) =
+        with(ctx, |w| (w.whole.borrow().is_some(), w.loading.get(), w.closed.get())).unwrap_or_default();
     let running = script::running(ctx);
     if running.is_some() && (open || loading) {
         return inline(ctx, &h, running, &text);
@@ -159,7 +181,7 @@ fn put(this: &JsValue, args: &[JsValue], end: &str, ctx: &mut Context) -> JsResu
     if running.is_some() || loading {
         return Ok(JsValue::undefined()); // an inserted script may not replace the document
     }
-    if !open {
+    if !open || closed {
         begin(ctx, &h);
     }
     whole(ctx, &h, &text)
@@ -172,21 +194,152 @@ fn whole(ctx: &mut Context, h: &NodeHandle, text: &str) -> JsResult<JsValue> {
     };
     w.html += text;
     let parsed = starfish_html::parse(&w.html);
-    let added = {
+    let roots = parsed.children(parsed.root());
+    let changes = {
         let mut doc = h.shared.borrow_mut();
-        doc.children(h.id).into_iter().for_each(|c| doc.detach(c));
         doc.set_mode(parsed.mode());
-        let new = parsed.children(parsed.root()).into_iter();
-        let new: Vec<NodeId> = new.map(|n| doc.import_subtree(&parsed, n)).collect();
-        new.iter().for_each(|&n| doc.append_child(h.id, n));
-        new
+        let end = |_: &Document, _: Option<NodeId>, _: usize| Some((h.id, None));
+        grow(&mut doc, &mut w, (parsed, roots), end)
     };
-    w.nodes = added.clone();
-    let fresh = fresh_scripts(ctx, &mut w);
+    let fresh = fresh_scripts(&mut w);
     with(ctx, |s| s.whole.replace(Some(w)));
-    super::observer::record_childlist(ctx, h.id, added, Vec::new());
-    script::start(ctx, fresh);
+    changes.record(ctx);
+    start(ctx, fresh, None);
     Ok(JsValue::undefined())
+}
+
+/// What `grow` did: for each parent the nodes that came and went, and the texts that
+/// changed.
+#[derive(Default)]
+struct Changes {
+    lists: Vec<(NodeId, Vec<NodeId>, Vec<NodeId>)>,
+    texts: Vec<NodeId>,
+}
+
+impl Changes {
+    fn record(self, ctx: &mut Context) {
+        for (parent, added, removed) in self.lists {
+            super::observer::record_childlist(ctx, parent, added, removed);
+        }
+        for text in self.texts {
+            super::observer::record_character_data(ctx, text);
+        }
+    }
+}
+
+/// E170-M2: put what `parsed` (of all that `w` wrote) has more than the last time into `doc`.
+/// `place`: where the root with this number goes, after the node of the one before it.
+fn grow(
+    doc: &mut Document,
+    w: &mut Writer,
+    parsed: (Document, Vec<NodeId>),
+    place: impl Fn(&Document, Option<NodeId>, usize) -> Option<(NodeId, Option<NodeId>)>,
+) -> Changes {
+    let old = std::mem::replace(&mut w.parsed, parsed);
+    let known = std::mem::take(&mut w.made);
+    let (new, roots) = &w.parsed;
+    let mut changes = Changes::default();
+    // Children lists to compare, and the node of their parent (none: the roots).
+    let mut levels = vec![(old.1, roots.clone(), None)];
+    while let Some((olds, news, parent)) = levels.pop() {
+        let same = olds.iter().zip(&news).take_while(|&(&a, &b)| alike(&old.0, a, new, b)).count();
+        for (&a, &b) in olds.iter().zip(&news).take(same) {
+            let Some(&node) = known.get(&a) else { continue };
+            w.made.insert(b, node);
+            match (old.0.kind(a), new.kind(b)) {
+                (NodeKind::Text(a), NodeKind::Text(b)) if a != b => {
+                    doc.set_character_data(node, b);
+                    changes.texts.push(node);
+                }
+                (NodeKind::Element(a), NodeKind::Element(b)) => {
+                    for attr in b.attrs.iter().filter(|attr| !a.attrs.contains(attr)) {
+                        doc.set_attribute(node, &attr.name, &attr.value);
+                    }
+                }
+                _ => {}
+            }
+            levels.push((old.0.children(a), new.children(b), Some(node)));
+        }
+        let mut lists: Vec<(NodeId, Vec<NodeId>, Vec<NodeId>)> = Vec::new();
+        for gone in olds[same..].iter().filter_map(|n| known.get(n).copied()) {
+            let Some(from) = doc.parent(gone) else { continue };
+            doc.detach(gone);
+            lists.push((from, Vec::new(), vec![gone]));
+        }
+        for (i, &n) in news.iter().enumerate().skip(same) {
+            let before = i.checked_sub(1).and_then(|i| w.made.get(&news[i]).copied());
+            let at = parent.map_or_else(|| place(doc, before, i), |p| Some((p, None)));
+            let Some((to, next)) = at else { continue };
+            let node = doc.import_subtree(new, n);
+            let _ = doc.insert_before(to, node, next);
+            let mut pairs = vec![(n, node)];
+            while let Some((a, b)) = pairs.pop() {
+                w.made.insert(a, b);
+                pairs.extend(new.children(a).into_iter().zip(doc.children(b)));
+            }
+            match lists.last_mut() {
+                Some((p, added, _)) if *p == to && next.is_none_or(|n| doc.prev_sibling(n) == Some(node)) => {
+                    added.push(node);
+                }
+                _ => lists.push((to, vec![node], Vec::new())),
+            }
+        }
+        changes.lists.extend(lists);
+    }
+    changes
+}
+
+/// May `b`, of more markup, be what `a` was?
+fn alike(old: &Document, a: NodeId, new: &Document, b: NodeId) -> bool {
+    match (old.kind(a), new.kind(b)) {
+        (NodeKind::Element(x), NodeKind::Element(y)) => {
+            // These are there before their tags are.
+            let implied = matches!(&*x.name, "html" | "head" | "body");
+            let content = |doc: &Document, n| doc.template_content_of(n).map(|_| doc.outer_html(n));
+            x.name == y.name && (implied || x.attrs == y.attrs) && content(old, a) == content(new, b)
+        }
+        (NodeKind::Text(_), NodeKind::Text(_)) | (NodeKind::Doctype(_), NodeKind::Doctype(_)) => true,
+        (NodeKind::Comment(x), NodeKind::Comment(y)) => x == y,
+        _ => false,
+    }
+}
+
+/// E170-M2: the written `scripts` start, each when those before it have run. `by`: the
+/// script that wrote them, before what follows it.
+fn start(ctx: &mut Context, scripts: Vec<NodeId>, by: Option<NodeId>) {
+    with(ctx, |w| {
+        let mut queue = w.queue.borrow_mut();
+        let own = queue.iter().rposition(|q| q.1 == by).map(|i| i + 1);
+        let at = own.unwrap_or(if by.is_some() { 0 } else { queue.len() });
+        scripts.into_iter().rev().for_each(|id| queue.insert(at, (id, by)));
+    });
+    advance(ctx);
+}
+
+fn advance(ctx: &mut Context) {
+    loop {
+        let next = with(ctx, |w| match w.blocked.get() {
+            Some(_) => None,
+            None => w.queue.borrow_mut().pop_front(),
+        });
+        let Some((id, _)) = next.flatten() else { break };
+        script::start(ctx, vec![id]);
+        if script::holds(ctx, id) {
+            with(ctx, |w| w.blocked.set(Some(id)));
+        }
+    }
+    let done = |w: &WriteState| w.blocked.get().is_none() && w.closed.get();
+    if with(ctx, done) == Some(true) {
+        finish(ctx);
+    }
+}
+
+/// The external script `id` ran, or could not be loaded.
+pub(crate) fn ran(ctx: &mut Context, id: NodeId) {
+    if with(ctx, |w| w.blocked.get()).flatten() == Some(id) {
+        with(ctx, |w| w.blocked.take());
+        advance(ctx);
+    }
 }
 
 /// Write `text` after the running script.
@@ -204,7 +357,7 @@ fn inline(
     });
     let mut w = old.flatten().unwrap_or_else(|| Writer::new(running));
     w.html += text;
-    let ((parsed, mut roots), body) = {
+    let ((parsed, roots), body) = {
         let doc = h.shared.borrow();
         let parent = w.after.and_then(|a| doc.parent(a));
         let head = parent.filter(|&p| doc.tag_name(p) == Some("head"));
@@ -221,58 +374,46 @@ fn inline(
         NodeKind::Text(t) => t.trim().is_empty(),
         _ => !w.html.to_ascii_lowercase().contains("<body"),
     };
-    let for_body = match body {
-        Some(_) => roots.split_off(roots.iter().position(|&n| !in_head(n)).unwrap_or(roots.len())),
-        None => Vec::new(),
-    };
-    let (parent, added, removed) = {
+    let in_body = body.and_then(|_| roots.iter().position(|&n| !in_head(n)));
+    let after = w.after;
+    let changes = {
         let mut doc = h.shared.borrow_mut();
-        let Some((after, parent)) = w.after.and_then(|a| Some((a, doc.parent(a)?))) else {
+        if after.is_none_or(|a| doc.parent(a).is_none()) {
             return Ok(JsValue::undefined()); // the script removed itself
-        };
-        let removed = std::mem::take(&mut w.nodes);
-        removed.iter().for_each(|&n| doc.detach(n));
-        let next = doc.next_sibling(after);
-        for r in roots {
-            let new = doc.import_subtree(&parsed, r);
-            let _ = doc.insert_before(parent, new, next);
-            w.nodes.push(new);
         }
-        if let Some(body) = body {
-            let first = doc.first_child(body);
-            for r in for_body {
-                let new = doc.import_subtree(&parsed, r);
-                let _ = doc.insert_before(body, new, first);
-                w.nodes.push(new);
+        let place = |doc: &Document, before: Option<NodeId>, i: usize| match body {
+            Some(body) if in_body == Some(i) => Some((body, doc.first_child(body))),
+            _ => {
+                let before = before.filter(|&b| doc.parent(b).is_some()).or(after)?;
+                Some((doc.parent(before)?, doc.next_sibling(before)))
             }
-        }
-        (parent, w.nodes.clone(), removed)
+        };
+        grow(&mut doc, &mut w, (parsed, roots), place)
     };
-    let fresh = fresh_scripts(ctx, &mut w);
+    let fresh = fresh_scripts(&mut w);
     if complete(&w.html) {
         // Done with these: the next text goes after them.
-        let after = w.nodes.last().copied().or(w.after);
-        w = Writer { after, ..Writer::new(running) };
+        let last = w.parsed.1.last().and_then(|n| w.made.get(n).copied());
+        w = Writer { after: last.or(w.after), ..Writer::new(running) };
     }
     with(ctx, |s| s.inline.borrow_mut().push(w));
-    super::observer::record_childlist(ctx, parent, added, removed);
-    script::start(ctx, fresh);
+    changes.record(ctx);
+    start(ctx, fresh, running);
     Ok(JsValue::undefined())
 }
 
-/// The scripts in the writer's nodes not started yet whose end tag is there.
-fn fresh_scripts(ctx: &Context, w: &mut Writer) -> Vec<NodeId> {
+/// The scripts of the writer not started yet whose end tag is there.
+fn fresh_scripts(w: &mut Writer) -> Vec<NodeId> {
     let closed = w.html.to_ascii_lowercase().matches("</script").count();
+    let (doc, roots) = &w.parsed;
     let mut found = Vec::new();
-    with_doc(ctx, |doc| {
-        let mut stack: Vec<NodeId> = w.nodes.iter().rev().copied().collect();
-        while let Some(n) = stack.pop() {
-            if doc.tag_name(n) == Some("script") {
-                found.push(n);
-            }
-            stack.extend(doc.children(n).into_iter().rev());
+    let mut stack: Vec<NodeId> = roots.iter().rev().copied().collect();
+    while let Some(n) = stack.pop() {
+        if doc.tag_name(n) == Some("script") {
+            found.extend(w.made.get(&n));
         }
-    });
+        stack.extend(doc.children(n).into_iter().rev());
+    }
     found.truncate(closed);
     let new = found.split_off(w.started.min(found.len()));
     w.started += new.len();
@@ -283,9 +424,22 @@ fn fresh_scripts(ctx: &Context, w: &mut Writer) -> Vec<NodeId> {
 pub(crate) fn close(this: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = own_document(this, ctx)?;
     // E154-M4: an empty document has its `<html>`, `<head>` and `<body>` as well.
-    if with(ctx, |w| w.whole.borrow().as_ref().is_some_and(|w| w.nodes.is_empty())) == Some(true) {
+    if with(ctx, |w| w.whole.borrow().as_ref().is_some_and(|w| w.made.is_empty())) == Some(true) {
         whole(ctx, &h, "")?;
     }
+    let waits = with(ctx, |w| {
+        w.closed.set(w.whole.borrow().is_some() && w.blocked.get().is_some());
+        w.closed.get()
+    });
+    if waits != Some(true) {
+        finish(ctx);
+    }
+    Ok(JsValue::undefined())
+}
+
+/// The document that was written is complete.
+fn finish(ctx: &mut Context) {
+    with(ctx, |w| w.closed.take());
     if with(ctx, |w| w.whole.borrow_mut().take()).flatten().is_some() {
         let task = NativeFunction::from_fn_ptr(|_, _, ctx| {
             let shared = super::doc_state_shared(ctx)?;
@@ -300,7 +454,6 @@ pub(crate) fn close(this: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsR
         .to_js_function(ctx.realm());
         super::timer::enqueue(ctx, JsObject::from(task), 0, None, false, &[]);
     }
-    Ok(JsValue::undefined())
 }
 
 /// `document.readyState`.

@@ -14,7 +14,7 @@ use crate::{
         date::utils::{
             MS_PER_MINUTE, date_from_time, date_string, day, hour_from_time, local_time, make_date,
             make_day, make_full_year, make_time, min_from_time, month_from_time, ms_from_time,
-            pad_five, pad_four, pad_six, pad_three, pad_two, parse_date, sec_from_time, time_clip,
+            pad_five, pad_four, pad_six, pad_three, pad_two, sec_from_time, time_clip,
             time_string, time_within_day, time_zone_string, to_date_string_t, utc_t, week_day,
             year_from_time,
         },
@@ -37,6 +37,7 @@ use crate::builtins::intl::date_time_format::{
     FormatDefaults, FormatType, create_date_time_format, format_timestamp_with_dtf,
 };
 
+mod parse; // starfish
 pub(crate) mod utils;
 
 #[cfg(test)]
@@ -278,7 +279,7 @@ impl BuiltInConstructor for Date {
                         if let Some(v) = v.as_string() {
                             // 1. Assert: The next step never returns an abrupt completion because v is a String.
                             // 2. Let tv be the result of parsing v as a date, in exactly the same manner as for the parse method (21.4.3.2).
-                            let tv = parse_date(&v, context.host_hooks().as_ref());
+                            let tv = parse::parse_date(&v, context.host_hooks().as_ref());
                             if let Some(tv) = tv {
                                 tv as f64
                             } else {
@@ -378,7 +379,7 @@ impl Date {
     /// [mdn]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/parse
     pub(crate) fn parse(_: &JsValue, args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
         let date = args.get_or_undefined(0).to_string(context)?;
-        Ok(parse_date(&date, context.host_hooks().as_ref())
+        Ok(parse::parse_date(&date, context.host_hooks().as_ref())
             .map_or(JsValue::from(f64::NAN), JsValue::from))
     }
 

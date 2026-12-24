@@ -784,11 +784,17 @@ pub fn start(loader: &dyn ResourceLoader, ask: &Load) -> Option<Ticket> {
         let refused = AtomicBool::new(false);
         let res = match ask.cors() {
             true => with_cors(&Sharing(net, cors), &ask),
-            false => net.fetch_if(&url, &|to| {
-                let ok = ask.may(to, true);
-                refused.fetch_or(!ok, Relaxed);
-                ok
-            }),
+            false => {
+                let may = |to: &Url| {
+                    let ok = ask.may(to, true);
+                    refused.fetch_or(!ok, Relaxed);
+                    ok
+                };
+                match ask.directive {
+                    "frame-src" => net.document(&url, &may), // E170-M1
+                    _ => net.fetch_if(&url, &may),
+                }
+            }
         };
         // What was refused is about who asked: nobody else gets that answer.
         if !refused.load(Relaxed) && !ask.was_blocked() {

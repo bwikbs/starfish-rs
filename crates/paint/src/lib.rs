@@ -280,6 +280,18 @@ impl ResourceLoader for Guarded<'_> {
         starfish_net::fetch::load(self.loader, &self.ask(&url, crossorigin)).map(|(res, _)| res)
     }
 
+    fn document(
+        &self,
+        url: &Url,
+        _may: &dyn Fn(&Url) -> bool,
+    ) -> Result<starfish_net::Resource, LoadError> {
+        let ask = self.ask(url, None);
+        if !ask.may(url, false) {
+            return Err(LoadError::Network(format!("not allowed to load: {url}")));
+        }
+        self.loader.document(url, &|to| ask.may(to, true))
+    }
+
     fn post(
         &self,
         url: &Url,
@@ -3747,7 +3759,7 @@ pub fn render_url(url: &Url, viewport_width: f32) -> Result<Pixmap, LoadError> {
     // CachingLoader dedupes the document/CSS/image fetches by URL within this
     // render (e.g. the same <link href> twice → fetched once).
     let loader = CachingLoader::new(RouterLoader::new());
-    let res = loader.fetch(url)?;
+    let res = loader.document(url, &|_| true)?;
     // E98-M2: BOM / Content-Type charset / `<meta charset>` sniffing.
     let (html, encoding) = starfish_net::decode_html(&res.bytes, res.content_type.as_deref());
     // Resolve the page's relative sub-resources against the final (post-redirect)

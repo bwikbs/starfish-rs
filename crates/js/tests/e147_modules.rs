@@ -563,6 +563,38 @@ fn written_modules_run_in_their_order() {
     assert_eq!(site.lines(&alone), ["now", "w"]);
 }
 
+/// E170-M2: a written external script runs before the written ones after it, whether the
+/// document is loading or was opened; what was written before stays the same nodes.
+#[test]
+fn written_scripts_wait_for_an_external_one() {
+    let site = Site::new(|_, _| {
+        vec![js("/app/x.js", "document.write('<b>x</b>'); console.log('x')")]
+    });
+    let write = |t: &str| format!("document.write(`{}`);", t.replace("</", "<\\/"));
+    let log = |n: &str| format!("<script>console.log('{n}')</script>");
+    let pieces = [
+        write("<div id=d>"),
+        "const d = document.querySelector('#d'); d.title = 't';".into(),
+        write(&format!("<script src=x.js></script>{}", log("1"))),
+        write("<script src=none.js></script>"),
+        write(&log("2")),
+        write("</div><p>e"),
+        "console.log(d === document.querySelector('#d'), d.title);".into(),
+    ]
+    .concat();
+    let end = "console.log(document.querySelector('#d').innerHTML.replace(/<script.*?script>/g, ''),\
+               document.querySelector('p').textContent)";
+    let loading = format!("<body><script>{pieces}</script><script>{end}</script>");
+    let opened = format!("<script>onload = () => {{ document.open(); onload = () => {{ {end} }}; {pieces} document.close(); }}</script>");
+    for (html, last) in [(loading, "<b>x</b> e"), (opened, "<b>x</b> e")] {
+        let mut got = site.lines(&html);
+        assert_eq!(got.pop().as_deref(), Some(last), "{got:?}");
+        let same = got.iter().position(|l| l == "true t"); // (at once, or after the scripts)
+        got.remove(same.expect("the same node"));
+        assert_eq!(got, ["x", "1", "2"]);
+    }
+}
+
 /// E147-M7: what a module worker imports is asked for by the policy of its page, what
 /// it `import()`s by its own, which is the page's for a `blob:` one. A worker does not
 /// come from another origin.
