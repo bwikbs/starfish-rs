@@ -40,6 +40,10 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 165 — WebAssembly (2026-12-24, release, `--jobs 6`, three lists at a time)
+
+Three new lists: `wasm_jsapi` 58 of 164 tests, `wasm_webapi` 27 of 56, `wasm_serialization` 9 of 26 (29 of 60). The other 340: as before, nothing lost.
+
 ## Epic 164 — only what has another answer (2026-12-24, release, `--jobs 6`, three lists at a time)
 
 All 340 lists, with the last build: as before, nothing lost (testharness 3,738 of 4,559, reftests 8,533 of 8,967,

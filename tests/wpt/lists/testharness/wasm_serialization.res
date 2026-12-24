@@ -1,0 +1,27 @@
+# E165: wasm/ of WPT (serialization)
+http://web-platform.test:8000/wasm/serialization/arraybuffer/transfer.window.html
+http://web-platform.test:8000/wasm/serialization/memory/no-transferring.tentative.html
+http://web-platform.test:8000/wasm/serialization/module/broadcastchannel-success-and-failure.html
+http://web-platform.test:8000/wasm/serialization/module/broadcastchannel-success.html
+http://web-platform.test:8000/wasm/serialization/module/cross-origin-module-sharing-fails.html
+http://web-platform.test:8000/wasm/serialization/module/identity-not-preserved.html
+http://web-platform.test:8000/wasm/serialization/module/nested-worker-success.any.worker.html
+http://web-platform.test:8000/wasm/serialization/module/no-transferring.html
+http://web-platform.test:8000/wasm/serialization/module/serialization-via-history.html
+http://web-platform.test:8000/wasm/serialization/module/serialization-via-idb.any.html
+http://web-platform.test:8000/wasm/serialization/module/serialization-via-idb.any.worker.html
+http://web-platform.test:8000/wasm/serialization/module/serialization-via-notifications-api.any.html
+http://web-platform.test:8000/wasm/serialization/module/serialization-via-notifications-api.any.worker.html
+http://web-platform.test:8000/wasm/serialization/module/share-module-cross-origin-fails.sub.html
+http://web-platform.test:8000/wasm/serialization/module/window-domain-success.sub.html
+http://web-platform.test:8000/wasm/serialization/module/window-messagechannel-success.html
+http://web-platform.test:8000/wasm/serialization/module/window-sharedworker-failure.html
+http://web-platform.test:8000/wasm/serialization/module/window-similar-but-cross-origin-success.sub.html
+http://web-platform.test:8000/wasm/serialization/module/window-simple-success.html
+https://web-platform.test:8443/wasm/serialization/memory/clone-error.tentative.https.any.html
+https://web-platform.test:8443/wasm/serialization/memory/clone-error.tentative.https.any.worker.html
+https://web-platform.test:8443/wasm/serialization/memory/messageport-via-sharedworker-success.tentative.https.html
+https://web-platform.test:8443/wasm/serialization/memory/window-nested-dedicated-worker-failure.tentative.https.html
+https://web-platform.test:8443/wasm/serialization/memory/window-sharedworker-failure.tentative.https.html
+https://web-platform.test:8443/wasm/serialization/memory/window-success.tentative.https.html
+https://web-platform.test:8443/wasm/serialization/module/window-serviceworker-failure.https.html

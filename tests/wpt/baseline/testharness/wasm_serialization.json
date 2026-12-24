@@ -1,0 +1,510 @@
+[
+  {
+    "kind": "testharness",
+    "ms": 202,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Serializing a WebAssembly.Memory-backed ArrayBuffer works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Transfering a WebAssembly.Memory-backed ArrayBuffer throws",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/arraybuffer/transfer.window.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4336,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Trying to transfer a non-shared WebAssembly.Memory to this window throws",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Trying to transfer a non-shared WebAssembly.Memory to a worker throws",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Trying to transfer a non-shared WebAssembly.Memory through a MessagePort throws",
+        "pass": true
+      },
+      {
+        "message": "Shared memories are not supported",
+        "name": "Trying to transfer a shared WebAssembly.Memory to this window throws",
+        "pass": false
+      },
+      {
+        "message": "Shared memories are not supported",
+        "name": "Trying to transfer a shared WebAssembly.Memory to a worker throws",
+        "pass": false
+      },
+      {
+        "message": "Shared memories are not supported",
+        "name": "Trying to transfer a shared WebAssembly.Memory through a MessagePort throws",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/memory/no-transferring.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4404,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "SharedWorker is not defined",
+        "name": "WebAssembly.Module cannot cross agent clusters, BroadcastChannel edition",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/broadcastchannel-success-and-failure.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 521,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Structured cloning of WebAssembly.Module: BroadcastChannel within the same agent cluster",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/broadcastchannel-success.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 334,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "postMessaging a wasm module to an iframe in a different agent cluster fails",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "postMessaging a wasm module to a cross-origin iframe in the same agent cluster fails",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/cross-origin-module-sharing-fails.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4340,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "postMessaging to this window does not give back the same WebAssembly.Module",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "postMessaging to a worker and back does not give back the same WebAssembly.Module",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "postMessaging to an iframe and back does not give back the same WebAssembly.Module",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/identity-not-preserved.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4436,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "postMessaging to a dedicated sub-worker allows them to see each others' modifications",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/nested-worker-success.any.worker.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4253,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Trying to transfer a WebAssembly.Module to this window throws",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Trying to transfer a WebAssembly.Module to a worker throws",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Trying to transfer a WebAssembly.Module through a MessagePort throws",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/no-transferring.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 137,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "history.pushState(): simple case",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "history.pushState(): is interleaved correctly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "history.replaceState(): simple case",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "history.replaceState(): is interleaved correctly",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/serialization-via-history.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 142,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "cannot convert 'null' or 'undefined' to object",
+        "name": "WebAssembly.Module cloning via IndexedDB: basic case",
+        "pass": false
+      },
+      {
+        "message": "cannot convert 'null' or 'undefined' to object",
+        "name": "WebAssembly.Module cloning via the IndexedDB: is interleaved correctly",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/serialization-via-idb.any.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4248,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "createdb is not defined",
+        "name": "WebAssembly.Module cloning via IndexedDB: basic case",
+        "pass": false
+      },
+      {
+        "message": "createdb is not defined",
+        "name": "WebAssembly.Module cloning via the IndexedDB: is interleaved correctly",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/serialization-via-idb.any.worker.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 152,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_throws_dom: function \"() => { new Notification(\"Bob: Hi\", { data: createEmptyWasmModule() }); }\" threw object \"ReferenceError: Notification is not defined\" that is not a DOMException DataCloneError: property \"code\" is equal to undefined, expected 25",
+        "name": "WebAssembly.Module cloning via the Notifications API's data member: basic case",
+        "pass": false
+      },
+      {
+        "message": "assert_throws_dom: function \"() => { new Notification(\"Bob: Hi\", { data: [ { get x() { getter1Called = true; return 5; } }, createEmptyWasmModule(), { get x() { getter2Called = true; return 5; } } ]}); }\" threw object \"ReferenceError: Notification is not defined\" that is not a DOMException DataCloneError: property \"code\" is equal to undefined, expected 25",
+        "name": "WebAssembly.Module cloning via the Notifications API's data member: is interleaved correctly",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/serialization-via-notifications-api.any.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4297,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_throws_dom: function \"() => { new Notification(\"Bob: Hi\", { data: createEmptyWasmModule() }); }\" threw object \"ReferenceError: Notification is not defined\" that is not a DOMException DataCloneError: property \"code\" is equal to undefined, expected 25",
+        "name": "WebAssembly.Module cloning via the Notifications API's data member: basic case",
+        "pass": false
+      },
+      {
+        "message": "assert_throws_dom: function \"() => { new Notification(\"Bob: Hi\", { data: [ { get x() { getter1Called = true; return 5; } }, createEmptyWasmModule(), { get x() { getter2Called = true; return 5; } } ]}); }\" threw object \"ReferenceError: Notification is not defined\" that is not a DOMException DataCloneError: property \"code\" is equal to undefined, expected 25",
+        "name": "WebAssembly.Module cloning via the Notifications API's data member: is interleaved correctly",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/serialization-via-notifications-api.any.worker.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 308,
+    "outcome": "timeout",
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "postMessaging a wasm module to a cross-origin iframe fails",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/share-module-cross-origin-fails.sub.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 288,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "postMessaging to a same-origin-domain (but not same-origin) iframe allows them to instantiate",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/window-domain-success.sub.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4288,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "postMessaging to a dedicated worker via MessageChannel allows them to instantiate",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/window-messagechannel-success.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 142,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "SharedWorker is not defined",
+        "name": "WebAssembly.Modules cannot cross agent clusters, shared worker edition",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/window-sharedworker-failure.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 268,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "postMessaging to a not same-origin-domain, but similar origin, iframe allows them to instantiate",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/window-similar-but-cross-origin-success.sub.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4874,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "postMessaging to a dedicated worker allows them to instantiate",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "postMessaging to a same-origin iframe allows them to instantiate",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "postMessaging to a same-origin deeply-nested iframe allows them to instantiate",
+        "pass": true
+      },
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: cannot convert 'null' or 'undefined' to object\"",
+        "name": "postMessaging to a same-origin opened window allows them to instantiate",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/wasm/serialization/module/window-simple-success.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 192,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "structuredClone() of a non-shared WebAssembly.Memory throws",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Cloning a non-shared WebAssembly.Memory through a MessagePort throws",
+        "pass": true
+      },
+      {
+        "message": "Shared memories are not supported",
+        "name": "Cloning a shared WebAssembly.Memory through a MessagePort without COOP+COEP throws",
+        "pass": false
+      },
+      {
+        "message": "Shared memories are not supported",
+        "name": "Cloning a shared WebAssembly.Memory through a BroadcastChannel without COOP+COEP throws",
+        "pass": false
+      },
+      {
+        "message": "Shared memories are not supported",
+        "name": "Cloning a shared WebAssembly.Memory via self.postMessage() without COOP+COEP throws",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Bonus: self.crossOriginIsolated is false (precondition for the shared-memory cases above)",
+        "pass": true
+      }
+    ],
+    "url": "https://web-platform.test:8443/wasm/serialization/memory/clone-error.tentative.https.any.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4359,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "structuredClone() of a non-shared WebAssembly.Memory throws",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Cloning a non-shared WebAssembly.Memory through a MessagePort throws",
+        "pass": true
+      },
+      {
+        "message": "Shared memories are not supported",
+        "name": "Cloning a shared WebAssembly.Memory through a MessagePort without COOP+COEP throws",
+        "pass": false
+      },
+      {
+        "message": "Shared memories are not supported",
+        "name": "Cloning a shared WebAssembly.Memory through a BroadcastChannel without COOP+COEP throws",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "Bonus: self.crossOriginIsolated is false (precondition for the shared-memory cases above)",
+        "pass": true
+      }
+    ],
+    "url": "https://web-platform.test:8443/wasm/serialization/memory/clone-error.tentative.https.any.worker.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 157,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: SharedWorker is not defined\"",
+        "name": "Shared WebAssembly.Memory cloned through a MessagePort that round-tripped via a SharedWorker",
+        "pass": false
+      }
+    ],
+    "url": "https://web-platform.test:8443/wasm/serialization/memory/messageport-via-sharedworker-success.tentative.https.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 147,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "SharedWorker is not defined",
+        "name": "Shared WebAssembly.Memory sent to a dedicated worker in a SharedWorker's agent cluster fires messageerror",
+        "pass": false
+      }
+    ],
+    "url": "https://web-platform.test:8443/wasm/serialization/memory/window-nested-dedicated-worker-failure.tentative.https.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 142,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: test page is cross-origin isolated expected true got false",
+        "name": "precondition: window is cross-origin isolated",
+        "pass": false
+      },
+      {
+        "message": "SharedWorker is not defined",
+        "name": "Shared WebAssembly.Memory from window to SharedWorker fires messageerror on the SharedWorker",
+        "pass": false
+      },
+      {
+        "message": "SharedWorker is not defined",
+        "name": "Shared WebAssembly.Memory from SharedWorker to window fires messageerror on the window",
+        "pass": false
+      }
+    ],
+    "url": "https://web-platform.test:8443/wasm/serialization/memory/window-sharedworker-failure.tentative.https.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 243,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Shared memories are not supported\"",
+        "name": "postMessaging a shared WebAssembly.Memory to a dedicated worker",
+        "pass": false
+      },
+      {
+        "message": "Shared memories are not supported",
+        "name": "postMessaging a shared WebAssembly.Memory to a same-origin iframe",
+        "pass": false
+      },
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Shared memories are not supported\"",
+        "name": "Cloning a shared WebAssembly.Memory through a MessageChannel",
+        "pass": false
+      }
+    ],
+    "url": "https://web-platform.test:8443/wasm/serialization/memory/window-success.tentative.https.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 182,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "cannot convert 'null' or 'undefined' to object",
+        "name": "WebAssembly.Module cannot cross agent clusters, service worker edition",
+        "pass": false
+      }
+    ],
+    "url": "https://web-platform.test:8443/wasm/serialization/module/window-serviceworker-failure.https.html"
+  }
+]
