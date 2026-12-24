@@ -40,6 +40,10 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 171 — heavy sites (2026-12-25, release, `--jobs 6`, three lists at a time)
+
+All 343 lists: as before, nothing lost.
+
 ## Epic 170 — found on forty sites (2026-12-25, release, `--jobs 6`, three lists at a time)
 
 All 343 lists: as before, nothing lost. (`focus-within-013` has a frame that is not found; its error page shows now, in the test and its reference.)

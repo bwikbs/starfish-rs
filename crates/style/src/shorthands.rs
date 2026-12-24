@@ -2,6 +2,9 @@
 //! each sets, a value split into theirs, and theirs written back as one, the
 //! way Chrome does.
 
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
 use starfish_css::split_ws_top;
 
 const SIDES: [&str; 4] = ["top", "right", "bottom", "left"];
@@ -74,10 +77,18 @@ pub fn longhands(name: &str) -> Option<&'static [&'static str]> {
 }
 
 /// The shorthands that set `longhand`, the widest first.
-pub fn of(longhand: &str) -> Vec<&'static str> {
-    let mut all: Vec<_> = ALL.iter().copied().filter(|s| longhands(s).is_some_and(|l| l.contains(&longhand))).collect();
-    all.sort_by_key(|s| std::cmp::Reverse(longhands(s).map_or(0, |l| l.len())));
-    all
+pub fn of(longhand: &str) -> &'static [&'static str] {
+    // E171-M3: by longhand: each write of a `style` asks for all it has.
+    static BY_LONGHAND: LazyLock<HashMap<&str, Vec<&str>>> = LazyLock::new(|| {
+        let mut all = ALL.to_vec();
+        all.sort_by_key(|s| std::cmp::Reverse(longhands(s).map_or(0, |l| l.len())));
+        let mut map: HashMap<_, Vec<_>> = HashMap::new();
+        for sh in all {
+            longhands(sh).into_iter().flatten().for_each(|l| map.entry(*l).or_default().push(sh));
+        }
+        map
+    });
+    BY_LONGHAND.get(longhand).map_or(&[], |v| v)
 }
 
 const ALL: &[&str] = &[

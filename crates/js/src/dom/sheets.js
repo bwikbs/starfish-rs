@@ -57,51 +57,12 @@
   }
 
   // --- reading sheets: top-level rules of a text ---
-  const strip = (s) => s.replace(/\/\*[\s\S]*?(\*\/|$)/g, '').replace(/\s+/g, ' ').trim();
+  // (E171-M2: in Rust; `selector`: `div>p,a` → `div > p, a`, as browsers keep it.)
+  const { strip, selector } = native;
   function scan(css) {
-    const out = [];
-    let start = 0, depth = 0, open = -1, prelude = '';
-    for (let i = 0; i < css.length; i++) {
-      const c = css[i];
-      if (c === '/' && css[i + 1] === '*') {
-        const end = css.indexOf('*/', i + 2);
-        i = end < 0 ? css.length : end + 1;
-      } else if (c === '"' || c === "'") {
-        for (i++; i < css.length && css[i] !== c && css[i] !== '\n'; i++) if (css[i] === '\\') i++;
-      } else if (c === '\\') {
-        i++;
-      } else if (c === '{') {
-        if (depth++ === 0) { prelude = css.slice(start, i); open = i + 1; }
-      } else if (c === '}') {
-        if (depth === 0) { start = i + 1; continue; }
-        if (--depth === 0) {
-          out.push({ prelude: strip(prelude), body: css.slice(open, i) });
-          start = i + 1;
-        }
-      } else if (c === ';' && depth === 0) {
-        const p = strip(css.slice(start, i));
-        if (p) out.push({ prelude: p, body: null });
-        start = i + 1;
-      }
-    }
-    if (depth > 0) out.push({ prelude: strip(prelude), body: css.slice(open) });
-    else if (strip(css.slice(start)).startsWith('@')) out.push({ prelude: strip(css.slice(start)), body: null });
+    const f = native.scan(css), out = [];
+    for (let i = 0; i < f.length; i += 2) out.push({ prelude: f[i], body: f[i + 1] });
     return out;
-  }
-  // `div>p,a` → `div > p, a`, as browsers keep selector text.
-  function selector(text) {
-    let out = '', depth = 0, quote = '';
-    for (const c of strip(text)) {
-      if (quote) { out += c; if (c === quote) quote = ''; continue; }
-      if (c === '"' || c === "'") quote = c;
-      if (c === '(' || c === '[') depth++;
-      if (c === ')' || c === ']') depth--;
-      if (depth === 0 && (c === '>' || c === '+' || c === '~') && out.slice(-1) !== '\\') { out = out.trimEnd() + ' ' + c + ' '; continue; }
-      if (depth === 0 && c === ',') { out = out.trimEnd() + ', '; continue; }
-      if (c === ' ' && out.endsWith(' ')) continue;
-      out += c;
-    }
-    return out.replace(/ +/g, ' ').trim();
   }
   const media = (text) => strip(text).replace(/\(\s*([\w-]+)\s*:\s*/g, '($1: ').replace(/\s+\)/g, ')');
   let probeEl = null;
@@ -127,7 +88,7 @@
     set cssText(v) {}
     get parentRule() { return this._parent || null; }
     get parentStyleSheet() { return this._sheet || null; }
-    _changed() { if (this._sheet) this._sheet._commit(); }
+    _changed() { if (this._sheet) this._sheet._changedIn(this); }
   }
   const TYPES = { STYLE_RULE: 1, CHARSET_RULE: 2, IMPORT_RULE: 3, MEDIA_RULE: 4, FONT_FACE_RULE: 5, PAGE_RULE: 6, KEYFRAMES_RULE: 7, KEYFRAME_RULE: 8, MARGIN_RULE: 9, NAMESPACE_RULE: 10, COUNTER_STYLE_RULE: 11, SUPPORTS_RULE: 12, FONT_FEATURE_VALUES_RULE: 14 };
   for (const [k, v] of Object.entries(TYPES)) {
@@ -191,22 +152,25 @@
     const rule = make(found[0], sheet, parent);
     if (!rule) throw syntax("Failed to execute 'insertRule': Failed to parse the rule '" + text + "'.");
     owner._rules.splice(i, 0, rule);
-    if (sheet) sheet._commit();
+    if (parent) parent._changed();
+    else if (sheet) sheet._commit(i, 0, rule);
     return i;
   }
-  function remove(owner, i, sheet) {
+  function remove(owner, i, sheet, parent) {
     i = i >>> 0;
     if (i >= owner._rules.length) throw new DOMException("Failed to execute 'deleteRule': The index provided (" + i + ') is larger than the maximum index (' + (owner._rules.length - 1) + ').', 'IndexSizeError');
     const [r] = owner._rules.splice(i, 1);
     r._sheet = r._parent = null;
-    if (sheet) sheet._commit();
+    if (parent) parent._changed();
+    else if (sheet) sheet._commit(i, 1);
   }
 
+  const inset = (css) => (css.includes('\n') ? css.replace(/\n/g, '\n  ') : css);
   class CSSGroupingRule extends CSSRule {
     get cssRules() { return this._list || (this._list = ruleList(this._rules)); }
     insertRule(rule, i) { return insert(this, rule, i, this._sheet, this); }
-    deleteRule(i) { remove(this, i, this._sheet); }
-    _inner() { return this._rules.length ? ' {\n' + this._rules.map((r) => '  ' + r._css().replace(/\n/g, '\n  ')).join('\n') + '\n}' : ' {\n}'; }
+    deleteRule(i) { remove(this, i, this._sheet, this); }
+    _inner() { return this._rules.length ? ' {\n' + this._rules.map((r) => '  ' + inset(r._css())).join('\n') + '\n}' : ' {\n}'; }
   }
   class CSSConditionRule extends CSSGroupingRule {
     get conditionText() { return this._cond; }
@@ -470,19 +434,41 @@
     // The rules again from the source, when it is not what they were read from.
     _fresh() {
       if (!this._node) return;
+      const now = native.version(this._node);
+      if (now === this._seen) return;
       const src = native.source(this._node);
-      if (src === this._source) return;
-      this._source = src;
+      if (src !== this._source) {
+        this._read(native.text(this._node)); // (throws each time for a sheet of another origin)
+        this._source = src;
+      }
+      this._seen = now;
+    }
+    _read(css) {
       this._rules.length = 0;
-      for (const f of scan(native.text(this._node))) {
+      for (const f of scan(css)) {
         const r = make(f, this, null);
         if (r) this._rules.push(r);
       }
     }
-    _commit() {
-      const css = this._rules.map((r) => r._css()).join('\n');
-      if (this._node) native.commit(this._node, css);
-      else adoptedChanged(this);
+    // The rules changed: all, or `remove` were taken out at `at`, and `rule` put there (E171-M1).
+    _commit(at, remove, rule) {
+      if (this._node) {
+        const known = at !== undefined && native.splice(this._node, at, remove, rule && rule._css());
+        if (!known) native.commit(this._node, this._rules.map((r) => r._css()));
+      } else {
+        this._text = undefined;
+        adoptedChanged(this);
+      }
+    }
+    _changedIn(rule) {
+      while (rule._parent) rule = rule._parent;
+      const i = this._rules.indexOf(rule);
+      if (i >= 0) this._commit(i, 1, rule);
+      else this._commit();
+    }
+    _css() {
+      if (this._text === undefined) this._text = this._rules.map((r) => r._css()).join('\n');
+      return this._text;
     }
   }
 
@@ -520,7 +506,13 @@
     let l = lists.get(root);
     if (l) return l;
     const t = new StyleSheetList(KEY);
-    Object.defineProperty(t, '_sheets', { value: () => native.list(root).map(sheetOf).filter(Boolean) });
+    let seen, last;
+    const listed = () => {
+      const now = native.version(root);
+      if (now !== seen) [seen, last] = [now, native.list(root).map(sheetOf).filter(Boolean)];
+      return last;
+    };
+    Object.defineProperty(t, '_sheets', { value: listed });
     l = new Proxy(t, {
       get(t, k) { const i = index(k); return i >= 0 ? t._sheets()[i] : Reflect.get(t, k, t); },
       has(t, k) { const i = index(k); return i >= 0 ? i < t.length : Reflect.has(t, k); },
@@ -543,7 +535,7 @@
   }
   function push(root) {
     const list = (adopted.get(root) || []).filter((s) => s && !s.disabled);
-    native.adopt(root, list.map((s) => s._rules.map((r) => r._css()).join('\n')));
+    native.adopt(root, list.map((s) => s._css()));
   }
   const adoptable = (s, P) => {
     if (!(s instanceof CSSStyleSheet)) throw new TypeError("Failed to set the 'adoptedStyleSheets' property on '" + P.name + "': Failed to convert value to 'CSSStyleSheet'.");

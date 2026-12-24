@@ -1505,7 +1505,7 @@ fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<(String, Option<&str>
             }
             // E108-M3: the rules the CSSOM made of it.
             let text = match doc.cssom().rewritten.get(&n) {
-                Some((source, css)) if *source == text => css.clone(),
+                Some((source, css)) if *source == text => css.to_string(),
                 _ => text,
             };
             out.push((text, doc.get_attribute(n, "media")));

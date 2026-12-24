@@ -5,6 +5,9 @@
 //! each call (no live CSSOM / DOMTokenList). Writing `style` is what the
 //! cascade's inline-style hook (E4-M2 §6) renders.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+
 use boa_engine::class::{Class, ClassBuilder};
 use boa_engine::property::Attribute;
 use boa_engine::{
@@ -362,26 +365,51 @@ fn parse_decls(style: &str, font: bool) -> Vec<Decl> {
     let sheet = starfish_css::parse_stylesheet(&format!("*{{{style}"));
     let mut out: Vec<Decl> = Vec::new();
     for d in sheet.rules.into_iter().flat_map(|r| r.declarations) {
-        let value = match d.name.as_str() {
-            "font-weight" | "font-stretch" | "font-style" | "font-variation-settings"
-            | "font-feature-settings" if font => starfish_css::font_descriptor(&d.name, &d.value.raw),
-            name => normalize_value(name, &d.value.raw),
-        };
-        if let Some(v) = value {
-            // E108-M3: a shorthand is kept as its longhands, as browsers do.
-            // shortcut: one with `var()` or a value not split here stays whole,
-            // upgrade when every shorthand has a parser.
-            let items = match (!v.contains("var(")).then(|| shorthands::expand(&d.name, &v)).flatten() {
-                Some(longhands) => longhands.into_iter().map(|(n, v)| (n.to_string(), v)).collect(),
-                None => vec![(d.name, v)],
-            };
-            for (name, v) in items {
-                out.retain(|(n, _, _)| *n != name);
-                out.push((name, v, d.important));
-            }
+        for (name, v) in longhands_of(d.name, d.value.raw, font).iter() {
+            out.retain(|(n, _, _)| n != name);
+            out.push((name.clone(), v.clone(), d.important));
         }
     }
     out
+}
+
+type Longhands = std::rc::Rc<Vec<(String, String)>>;
+
+/// What `name: raw` is kept as; nothing when it is not valid.
+fn longhands_of(name: String, raw: String, font: bool) -> Longhands {
+    /// E171-M3: a script that sets the properties of a style one by one has all of it read
+    /// each time.
+    const KEPT: usize = 4096;
+    thread_local!(static KNOWN: RefCell<HashMap<(String, String, bool), Longhands>> = RefCell::default());
+    let key = (name, raw, font);
+    if let Some(known) = KNOWN.with_borrow(|k| k.get(&key).cloned()) {
+        return known;
+    }
+    let (name, raw, _) = &key;
+    let value = match name.as_str() {
+        "font-weight" | "font-stretch" | "font-style" | "font-variation-settings"
+        | "font-feature-settings" if font => starfish_css::font_descriptor(name, raw),
+        name => normalize_value(name, raw),
+    };
+    let items = value.map_or(Vec::new(), |v| {
+        // E108-M3: a shorthand is kept as its longhands, as browsers do.
+        // shortcut: one with `var()` or a value not split here stays whole,
+        // upgrade when every shorthand has a parser.
+        match (!v.contains("var(")).then(|| shorthands::expand(name, &v)).flatten() {
+            Some(longhands) => longhands.into_iter().map(|(n, v)| (n.to_string(), v)).collect(),
+            None => vec![(name.clone(), v)],
+        }
+    });
+    let items = Longhands::new(items);
+    if raw.len() < 256 {
+        KNOWN.with_borrow_mut(|k| {
+            if k.len() >= KEPT {
+                k.clear();
+            }
+            k.insert(key, items.clone());
+        });
+    }
+    items
 }
 
 /// E107-M6: CSSOM serialisation of a declaration block: `name: value;` (plus
@@ -604,7 +632,12 @@ fn back(this: &JsValue) -> JsResult<Back> {
 /// The declarations as they are now.
 fn read(b: &Back, ctx: &mut Context) -> JsResult<Vec<Decl>> {
     Ok(match b {
-        Back::Attr(h) => parse_decls(h.shared.borrow().get_attribute(h.id, "style").unwrap_or(""), false),
+        Back::Attr(h) => {
+            let doc = h.shared.borrow();
+            let text = doc.get_attribute(h.id, "style").unwrap_or("");
+            let known = LAST.with_borrow(|(of, decls)| (of == text).then(|| decls.clone()));
+            known.unwrap_or_else(|| parse_decls(text, false))
+        }
         Back::Rule(o, font) => {
             parse_decls(&o.get(js_string!("_text"), ctx)?.to_string(ctx)?.to_std_string_escaped(), *font)
         }
@@ -614,7 +647,16 @@ fn read(b: &Back, ctx: &mut Context) -> JsResult<Vec<Decl>> {
 /// Store `decls`: the attribute stays (possibly empty) once the block
 /// mutates; a rule tells its sheet.
 fn write(b: &Back, decls: &[Decl], ctx: &mut Context) -> JsResult<()> {
-    write_text(b, &serialize_decls(decls), ctx)
+    let text = serialize_decls(decls);
+    if matches!(b, Back::Attr(_)) {
+        LAST.set((text.clone(), decls.to_vec()));
+    }
+    write_text(b, &text, ctx)
+}
+
+thread_local! {
+    /// E171-M3: the `style` attribute written last, and its declarations.
+    static LAST: RefCell<(String, Vec<Decl>)> = RefCell::default();
 }
 
 fn write_text(b: &Back, text: &str, ctx: &mut Context) -> JsResult<()> {

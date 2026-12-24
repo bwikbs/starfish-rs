@@ -33,7 +33,7 @@ pub(crate) fn sheet_sources(doc: &Document) -> SheetSources {
                 }
                 // E108-M3: and what scripts made of it.
                 if let Some((_, css)) = doc.cssom().rewritten.get(&id) {
-                    text = format!("{text}\0{css}");
+                    text = format!("{text}\0{}", &**css);
                 }
                 if doc.cssom().disabled.contains(&id) {
                     text.push_str("\0disabled");
