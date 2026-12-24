@@ -132,7 +132,7 @@ impl BoxStyleRef {
 /// block with its text in it, as in other browsers.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Missing {
-    /// Its `width`, `height` and their limits count (they do not on a line).
+    /// Its `width`, `height` and their limits count (they do not when it is `inline`).
     pub sized: bool,
     /// An icon of 16px is at its start.
     pub icon: bool,
@@ -171,7 +171,8 @@ pub(crate) fn missing_images(b: &mut LayoutBox, doc: &Document, styled: &StyledT
         b.children = vec![run];
     }
     let icon = !text.is_empty() || alt.is_none() && doc.get_attribute(id, "src") != Some("");
-    b.missing = Some(Missing { sized: b.replaced_block, icon });
+    let sized = b.replaced_block || s.display != Display::Inline;
+    b.missing = Some(Missing { sized, icon });
     b.kind = if b.replaced_block { BoxKind::BlockContainer } else { BoxKind::InlineBlock };
     (b.text, b.replaced_block) = (None, false);
 }
@@ -180,6 +181,12 @@ impl Missing {
     /// The style `s` of the `<img>` as its box, with text or not, is laid out in it.
     fn style(self, s: &ComputedStyle, text: bool) -> ComputedStyle {
         let mut s = s.clone();
+        // Its text is in lines, whatever it is.
+        s.display = match s.display {
+            Display::InlineFlex | Display::InlineGrid => Display::InlineBlock,
+            Display::Flex | Display::Grid => Display::Block,
+            display => display,
+        };
         if !self.sized {
             s.box_sizing = starfish_style::BoxSizing::ContentBox;
             s.aspect_ratio = None;

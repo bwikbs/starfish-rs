@@ -31,7 +31,6 @@ that did not load, and the text in charts.
 
 ## Not done
 
-- `display: inline-block` on a missing image is taken as `inline`: its width does not count.
 - SVG text: `text-decoration`, left-to-right words in right-to-left text, `writing-mode`,
   `lengthAdjust="spacingAndGlyphs"`, `::first-letter` and the `stroke` of `::selection`; text next to a
   `<textPath>` is not shown; the box of turned letters is that of straight ones.

@@ -3714,6 +3714,8 @@ mod tests {
         assert_eq!(size("src=no width=90", ""), (16.0, 0));
         assert_eq!(size("src=no width=90 height=20 alt=abc", ""), (46.0, 1));
         assert_eq!(size("src=no width=90 alt=abc", "display:block"), (90.0, 1));
+        assert_eq!(size("src=no width=90 alt=abc", "display:inline-block"), (90.0, 1));
+        assert_eq!(size("src=no width=90 alt=abc", "display:inline-flex"), (90.0, 1));
         assert_eq!(size("src=no alt='ab cd'", "display:block;width:40px"), (40.0, 2));
     }
 
