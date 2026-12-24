@@ -149,6 +149,9 @@ pub(crate) struct FrameState {
     /// The realm's [`CLEAN`] function and the native [`eval`] runs through
     /// it (set by [`install`]).
     clean: boa_gc::GcRefCell<Option<(JsObject, JsObject)>>,
+    /// E166-M1: the proxies `frames.js` has for the windows of other origins, by window.
+    /// The realms of an origin share them: each window is one object to its scripts.
+    views: boa_gc::GcRefCell<Option<JsObject>>,
     /// The script [`eval`] hands to that native.
     #[unsafe_ignore_trace]
     code: RefCell<Option<(String, Option<Url>)>>,
@@ -668,6 +671,7 @@ fn create(
         loads: Cell::new(0),
         again: Default::default(),
         clean: Default::default(),
+        views: Default::default(),
         code: RefCell::new(None),
     });
     crate::console::install_frame(ctx, &top_of(parent)); // E144-M10
@@ -829,10 +833,47 @@ fn cross(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     Ok(JsValue::from(other.is_none() || other != origin(ctx.realm())))
 }
 
+/// E166-M1: `proxies(map)`: the map of a realm of this origin that is in the page, or
+/// else `map`, for those to come.
+fn proxies(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let own = asker(ctx.realm()).map(|a| a.origin);
+    let of = |r: &Realm| {
+        host(r, |fs, _| fs.views.borrow().clone().filter(|_| Some(&fs.origin) == own.as_ref()))?
+    };
+    let found = subtree(&top_of(ctx.realm())).iter().find_map(of);
+    let map = found.or_else(|| args.first()?.as_object());
+    host(ctx.realm(), |fs, _| fs.views.borrow_mut().clone_from(&map));
+    Ok(map.map_or(JsValue::undefined(), Into::into))
+}
+
+/// E166-M1: `f` in the realm of the window whose script is running: who made a shared
+/// proxy does not matter, and may be gone.
+fn as_entered<R>(ctx: &mut Context, f: impl FnOnce(&mut Context) -> R) -> R {
+    let old = ctx.enter_realm(entered(ctx));
+    let result = f(ctx);
+    ctx.enter_realm(old);
+    result
+}
+
+/// `deny()`: the error for a member that other origins do not get.
+fn deny(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let message = "Blocked a frame from accessing a cross-origin frame.";
+    Err(as_entered(ctx, |ctx| dom::interfaces::dom_err(ctx, "SecurityError", message)))
+}
+
+/// `asking()`: the window whose script is running.
+fn asking(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(window_of(&entered(ctx)))
+}
+
 /// E144-M10: `navigate(window, url)`: `window.location = url` for a window of
 /// another origin; what goes wrong is an error of this realm, and (E143-M9) this
 /// realm's document is the one that asks.
 fn navigate_window(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    as_entered(ctx, |ctx| navigate_as_own(args, ctx))
+}
+
+fn navigate_as_own(args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let url = args.get(1).cloned().unwrap_or_default().to_string(ctx)?;
     let url = url.to_std_string_escaped();
     let base = host(ctx.realm(), |_, ds| ds.document_base());
@@ -979,6 +1020,7 @@ pub(crate) fn install(ctx: &mut Context) {
             loads: Cell::new(0),
             again: Default::default(),
             clean: Default::default(),
+            views: Default::default(),
             code: RefCell::new(None),
         });
     }
@@ -989,7 +1031,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let natives: [(&str, dom::NativeFn, usize); 13] = [
+    let natives: [(&str, dom::NativeFn, usize); 16] = [
         ("frame", frame, 1),
         ("named", named, 1),
         ("count", count, 1),
@@ -1003,6 +1045,9 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("origin", origin, 0),
         ("srcSet", src_set, 1), // E124-M2
         ("navigate", navigate_window, 2),
+        ("proxies", proxies, 1), // E166-M1
+        ("deny", deny, 0),
+        ("asking", asking, 0),
     ];
     let private = dom::private(ctx)?;
     let mut init = ObjectInitializer::new(ctx);
