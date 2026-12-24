@@ -127,22 +127,25 @@ input, textarea, select, button {
 }
 input[type=checkbox] { margin: 3px 3px 3px 4px; box-sizing: border-box }
 input[type=radio] { margin: 3px 3px 0 5px; box-sizing: border-box }
-input[type=range] { margin: 2px; box-sizing: border-box }
-input[type=color] { box-sizing: border-box }
+input[type=range] { margin: 2px }
+input[type=search], progress, meter { box-sizing: border-box } /* E159-M1 */
+input[type=color] { box-sizing: border-box; border: 1px solid #767676; padding: 1px 2px; background: ButtonFace }
 input:not([type]), input[type=""], input[type=text], input[type=search], input[type=email],
 input[type=url], input[type=tel], input[type=password], input[type=number],
 input[type=date], input[type=time], input[type=month], input[type=week],
 input[type=datetime-local], textarea {
   border: 2px solid #767676; padding: 1px 2px; background: Field; color: FieldText;
 }
-textarea { border-width: 1px; padding: 2px }
+textarea { border-width: 1px; padding: 2px; font-family: monospace }
+input[type=date], input[type=time], input[type=month], input[type=week],
+input[type=datetime-local] { padding: 0 0 0 1px; font-family: monospace }
 input::placeholder, textarea::placeholder { color: #757575 } /* E136-M7 */
 button, input[type=button], input[type=submit], input[type=reset] {
-  border: 2px solid #767676; padding: 1px 6px; background: light-dark(#e9e9ed, #6b6b6b);
+  border: 2px solid #767676; padding: 1px 6px; background: ButtonFace;
   color: ButtonText; text-align: center; box-sizing: border-box;
 }
-select { border: 1px solid #767676; background: Field; color: FieldText; box-sizing: border-box }
-select[multiple], select[size]:not([size="1"]):not([size="0"]) { vertical-align: text-bottom } /* E108-M6: 0 is no size */
+select { border: 1px solid #767676; background: ButtonFace; color: FieldText; box-sizing: border-box }
+select[multiple], select[size]:not([size="1"]):not([size="0"]) { vertical-align: text-bottom; background: Field; border-radius: 2px } /* E108-M6: 0 is no size */
 option, optgroup { display: none }
 
 /* E64-M1: the HTML `dir` attribute is a presentational hint mapping to the CSS
@@ -150,10 +153,9 @@ option, optgroup { display: none }
    so its content is laid out in the explicit base direction. These are
    exact-value selectors, so `dir=auto` (M3) does NOT match. <bdo>/<bdi> are
    absent from the inline list above and default to inline display already. */
-[dir=ltr] { direction: ltr }
-[dir=rtl] { direction: rtl }
-bdo[dir=ltr] { direction: ltr; unicode-bidi: bidi-override }
-bdo[dir=rtl] { direction: rtl; unicode-bidi: bidi-override }
+[dir=ltr] { direction: ltr; unicode-bidi: isolate }
+[dir=rtl] { direction: rtl; unicode-bidi: isolate }
+bdo[dir] { unicode-bidi: isolate-override }
 /* E64-M2: `<bdi>` isolates its content from the surrounding bidi paragraph —
    the surrounding text treats the bdi as a single neutral object, and the bdi's
    own content reorders internally per its own direction. */
@@ -161,9 +163,13 @@ bdi { unicode-bidi: isolate }
 
 input[type=hidden] { display: none }
 input:disabled, textarea:disabled, select:disabled, button:disabled,
-option:disabled, optgroup:disabled, fieldset:disabled {
-  color: #999999; background: light-dark(#ebebe4, #2a2a2a);
+option:disabled, optgroup:disabled {
+  color: light-dark(#545454, #aaa); background: light-dark(#efefef4d, #3b3b3b4d); border-color: #7676764d;
 }
+button:disabled, input[type=button]:disabled, input[type=submit]:disabled, input[type=reset]:disabled {
+  color: light-dark(#1010104d, #ffffff4d); background: ButtonFace;
+}
+select:disabled { color: light-dark(#1010104d, #ffffff4d) }
 "#;
 
 /// E90-M5: the quirks-mode additions (HTML §15.3.1, §15.3.7): tables do not

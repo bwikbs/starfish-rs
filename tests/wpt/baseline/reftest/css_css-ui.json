@@ -1,189 +1,189 @@
 [
   {
     "kind": "reftest",
-    "ms": 212,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/accent-color-visited.html"
   },
   {
     "kind": "reftest",
-    "ms": 115,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/appearance-auto-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 228,
+    "ms": 57,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/appearance-auto-details-list-item.html"
   },
   {
     "kind": "reftest",
-    "ms": 183,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/appearance-auto-input-non-widget-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 396,
+    "ms": 181,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/appearance-progress-bar-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/box-sizing-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 125,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/box-sizing-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/box-sizing-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 476,
+    "ms": 178,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/caret-color-bar-shape-text-color.html"
   },
   {
     "kind": "reftest",
-    "ms": 274,
+    "ms": 197,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/caret-color-underscore-shape-text-color.html"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-fallback-props-revert-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 464,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-background-attachment-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 445,
+    "ms": 236,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-background-clip-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 258,
+    "ms": 211,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-background-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 283,
+    "ms": 229,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-background-image-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 315,
+    "ms": 220,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-background-origin-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 388,
+    "ms": 205,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-background-position-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 249,
+    "ms": 164,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-background-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 357,
+    "ms": 229,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-block-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 275,
+    "ms": 234,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-block-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 331,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-block-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 636,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-block-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 738,
+    "ms": 199,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-block-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 471,
+    "ms": 246,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-block-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 502,
+    "ms": 179,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-bottom-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 578,
+    "ms": 230,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-bottom-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 221,
+    "ms": 211,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-bottom-right-radius-001.html"
@@ -197,3304 +197,3304 @@
   },
   {
     "kind": "reftest",
-    "ms": 589,
+    "ms": 185,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-bottom-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 292,
+    "ms": 203,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-end-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 441,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-end-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 266,
+    "ms": 241,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-image-outset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 279,
+    "ms": 193,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-image-repeat-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 308,
+    "ms": 201,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-image-slice-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 276,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-image-source-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 319,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-image-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 297,
+    "ms": 215,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-inline-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 298,
+    "ms": 231,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-inline-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 435,
+    "ms": 230,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-inline-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 253,
+    "ms": 188,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-inline-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 356,
+    "ms": 241,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-inline-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 343,
+    "ms": 206,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-inline-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 303,
+    "ms": 205,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-left-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 310,
+    "ms": 185,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-left-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 323,
+    "ms": 206,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-left-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 354,
+    "ms": 215,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-right-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 612,
+    "ms": 193,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-right-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 372,
+    "ms": 220,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-right-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 267,
+    "ms": 246,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-start-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 264,
+    "ms": 234,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-start-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 406,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-top-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 296,
+    "ms": 236,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-top-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 517,
+    "ms": 213,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-top-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 336,
+    "ms": 242,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-top-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 197,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-button-border-top-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 294,
+    "ms": 225,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-background-attachment-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 541,
+    "ms": 243,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-background-clip-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 313,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-background-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 634,
+    "ms": 225,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-background-image-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 332,
+    "ms": 191,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-background-origin-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 288,
+    "ms": 225,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-background-position-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 487,
+    "ms": 189,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-background-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 349,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-block-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 278,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-block-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 466,
+    "ms": 202,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-block-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 282,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-block-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 546,
+    "ms": 228,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-block-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 342,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-block-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 224,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-bottom-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 340,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-bottom-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 457,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-bottom-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 291,
+    "ms": 208,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-bottom-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 249,
+    "ms": 183,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-bottom-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 301,
+    "ms": 206,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-end-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 250,
+    "ms": 246,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-end-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 304,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-image-outset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 302,
+    "ms": 179,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-image-repeat-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 343,
+    "ms": 193,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-image-slice-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 260,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-image-source-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 274,
+    "ms": 185,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-image-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 248,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-inline-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 241,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-inline-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 263,
+    "ms": 186,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-inline-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 305,
+    "ms": 232,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-inline-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 275,
+    "ms": 188,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-inline-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 366,
+    "ms": 242,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-inline-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 288,
+    "ms": 195,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-left-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 254,
+    "ms": 201,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-left-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 328,
+    "ms": 201,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-left-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 349,
+    "ms": 241,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-right-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 325,
+    "ms": 236,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-right-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 311,
+    "ms": 211,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-right-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 274,
+    "ms": 191,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-start-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 332,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-start-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 341,
+    "ms": 204,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-top-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 342,
+    "ms": 200,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-top-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 339,
+    "ms": 200,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-top-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 312,
+    "ms": 242,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-top-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 271,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-checkbox-input-border-top-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 462,
+    "ms": 219,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-background-attachment-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 288,
+    "ms": 211,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-background-clip-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 318,
+    "ms": 233,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-background-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 466,
+    "ms": 220,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-background-image-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 309,
+    "ms": 200,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-background-origin-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 269,
+    "ms": 193,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-background-position-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 243,
+    "ms": 194,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-background-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 419,
+    "ms": 209,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-block-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 317,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-block-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 320,
+    "ms": 183,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-block-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 279,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-block-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 300,
+    "ms": 256,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-block-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 263,
+    "ms": 194,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-block-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 259,
+    "ms": 241,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-bottom-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 466,
+    "ms": 190,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-bottom-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 287,
+    "ms": 179,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-bottom-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 464,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-bottom-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 378,
+    "ms": 202,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-bottom-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 310,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-end-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 323,
+    "ms": 210,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-end-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 530,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-image-outset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 307,
+    "ms": 173,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-image-repeat-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 668,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-image-slice-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 350,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-image-source-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 695,
+    "ms": 235,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-image-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 293,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-inline-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 283,
+    "ms": 236,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-inline-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 267,
+    "ms": 178,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-inline-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 271,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-inline-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 228,
+    "ms": 205,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-inline-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 343,
+    "ms": 181,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-inline-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 338,
+    "ms": 196,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-left-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 611,
+    "ms": 185,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-left-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 293,
+    "ms": 236,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-left-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-right-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 301,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-right-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 219,
+    "ms": 189,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-right-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 375,
+    "ms": 179,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-start-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 308,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-start-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 596,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-top-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 307,
+    "ms": 183,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-top-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 296,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-top-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 487,
+    "ms": 183,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-top-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 253,
+    "ms": 203,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-link-border-top-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 287,
+    "ms": 246,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-background-attachment-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 583,
+    "ms": 220,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-background-clip-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 521,
+    "ms": 216,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-background-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 631,
+    "ms": 179,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-background-image-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 290,
+    "ms": 194,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-background-origin-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 278,
+    "ms": 158,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-background-position-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 287,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-background-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 367,
+    "ms": 210,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-block-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 335,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-block-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 248,
+    "ms": 230,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-block-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 242,
+    "ms": 185,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-block-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 158,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-block-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 299,
+    "ms": 184,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-block-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 285,
+    "ms": 154,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-bottom-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 317,
+    "ms": 223,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-bottom-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 332,
+    "ms": 195,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-bottom-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 314,
+    "ms": 185,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-bottom-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 630,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-bottom-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 308,
+    "ms": 166,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-end-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 568,
+    "ms": 169,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-end-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 848,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-image-outset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 299,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-image-repeat-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 276,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-image-slice-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 239,
+    "ms": 185,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-image-source-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 697,
+    "ms": 226,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-image-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 327,
+    "ms": 174,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-inline-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 566,
+    "ms": 158,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-inline-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 253,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-inline-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 323,
+    "ms": 164,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-inline-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 369,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-inline-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-inline-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 294,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-left-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 314,
+    "ms": 195,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-left-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 288,
+    "ms": 194,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-left-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 801,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-right-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 380,
+    "ms": 160,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-right-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 292,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-right-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 764,
+    "ms": 194,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-start-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 296,
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-start-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 371,
+    "ms": 223,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-top-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 253,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-top-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 273,
+    "ms": 184,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-top-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 356,
+    "ms": 164,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-top-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-meter-border-top-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 680,
+    "ms": 214,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-background-attachment-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 293,
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-background-clip-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 801,
+    "ms": 166,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-background-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 324,
+    "ms": 236,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-background-image-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 313,
+    "ms": 160,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-background-origin-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 399,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-background-position-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 311,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-background-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 279,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-block-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 244,
+    "ms": 208,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-block-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 729,
+    "ms": 253,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-block-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 645,
+    "ms": 257,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-block-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 255,
+    "ms": 237,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-block-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 290,
+    "ms": 257,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-block-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 266,
+    "ms": 188,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-bottom-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 336,
+    "ms": 211,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-bottom-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 256,
+    "ms": 195,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-bottom-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 271,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-bottom-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 285,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-bottom-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 269,
+    "ms": 166,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-end-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 414,
+    "ms": 190,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-end-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 342,
+    "ms": 186,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-image-outset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 237,
+    "ms": 206,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-image-repeat-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 250,
+    "ms": 176,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-image-slice-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-image-source-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 489,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-image-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 256,
+    "ms": 164,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-inline-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 294,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-inline-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 349,
+    "ms": 189,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-inline-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 331,
+    "ms": 230,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-inline-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 263,
+    "ms": 216,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-inline-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 233,
+    "ms": 247,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-inline-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 396,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-left-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 373,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-left-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 353,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-left-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 236,
+    "ms": 248,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-right-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 493,
+    "ms": 191,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-right-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 301,
+    "ms": 262,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-right-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 267,
+    "ms": 206,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-start-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 461,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-start-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 272,
+    "ms": 236,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-top-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 660,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-top-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 292,
+    "ms": 194,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-top-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 282,
+    "ms": 234,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-top-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 348,
+    "ms": 179,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-progress-border-top-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 322,
+    "ms": 160,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-background-attachment-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 763,
+    "ms": 253,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-background-clip-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 295,
+    "ms": 227,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-background-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 543,
+    "ms": 206,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-background-image-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 276,
+    "ms": 205,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-background-origin-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 308,
+    "ms": 238,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-background-position-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 263,
+    "ms": 161,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-background-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 325,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-block-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 342,
+    "ms": 215,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-block-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 331,
+    "ms": 226,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-block-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 537,
+    "ms": 203,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-block-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 297,
+    "ms": 231,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-block-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 268,
+    "ms": 183,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-block-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 319,
+    "ms": 201,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-bottom-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 282,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-bottom-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 286,
+    "ms": 174,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-bottom-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 336,
+    "ms": 182,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-bottom-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 322,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-bottom-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 332,
+    "ms": 158,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-end-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-end-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 308,
+    "ms": 220,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-image-outset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 433,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-image-repeat-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 297,
+    "ms": 174,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-image-slice-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 296,
+    "ms": 185,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-image-source-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 333,
+    "ms": 190,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-image-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 256,
+    "ms": 190,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-inline-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 349,
+    "ms": 160,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-inline-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 257,
+    "ms": 164,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-inline-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 330,
+    "ms": 206,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-inline-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 275,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-inline-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 432,
+    "ms": 191,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-inline-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 348,
+    "ms": 195,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-left-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 658,
+    "ms": 184,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-left-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 258,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-left-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 257,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-right-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 534,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-right-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 602,
+    "ms": 160,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-right-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 259,
+    "ms": 166,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-start-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 623,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-start-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 240,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-top-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 286,
+    "ms": 184,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-top-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 227,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-top-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 257,
+    "ms": 159,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-top-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 283,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-radio-input-border-top-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 515,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-background-attachment-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 160,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-background-clip-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 528,
+    "ms": 154,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-background-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 428,
+    "ms": 185,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-background-image-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 381,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-background-origin-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 258,
+    "ms": 204,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-background-position-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 418,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-background-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 549,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-block-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 315,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-block-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 258,
+    "ms": 185,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-block-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 334,
+    "ms": 160,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-block-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 351,
+    "ms": 226,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-block-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 318,
+    "ms": 169,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-block-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 315,
+    "ms": 228,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-bottom-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 336,
+    "ms": 159,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-bottom-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 426,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-bottom-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 330,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-bottom-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 507,
+    "ms": 196,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-bottom-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 286,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-end-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 299,
+    "ms": 257,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-end-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 317,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-image-outset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 284,
+    "ms": 268,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-image-repeat-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-image-slice-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 306,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-image-source-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 301,
+    "ms": 237,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-image-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 263,
+    "ms": 183,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-inline-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 250,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-inline-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 536,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-inline-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 278,
+    "ms": 190,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-inline-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 282,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-inline-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 551,
+    "ms": 195,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-inline-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 338,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-left-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 259,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-left-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 300,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-left-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 285,
+    "ms": 231,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-right-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 285,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-right-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 299,
+    "ms": 220,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-right-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 273,
+    "ms": 203,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-start-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 278,
+    "ms": 226,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-start-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 276,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-top-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 280,
+    "ms": 211,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-top-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 341,
+    "ms": 226,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-top-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 239,
+    "ms": 246,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-top-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 290,
+    "ms": 251,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-range-border-top-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 362,
+    "ms": 227,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-background-attachment-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 283,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-background-clip-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 318,
+    "ms": 229,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-background-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 259,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-background-image-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 314,
+    "ms": 243,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-background-origin-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 324,
+    "ms": 227,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-background-position-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 269,
+    "ms": 203,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-background-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 366,
+    "ms": 228,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-block-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 485,
+    "ms": 246,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-block-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 240,
+    "ms": 220,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-block-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 308,
+    "ms": 174,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-block-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 292,
+    "ms": 233,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-block-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 300,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-block-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 369,
+    "ms": 241,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-bottom-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 269,
+    "ms": 182,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-bottom-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 278,
+    "ms": 183,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-bottom-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-bottom-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 444,
+    "ms": 183,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-bottom-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 508,
+    "ms": 211,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-end-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 306,
+    "ms": 184,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-end-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 284,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-image-outset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 327,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-image-repeat-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 305,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-image-slice-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 582,
+    "ms": 193,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-image-source-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 313,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-image-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 666,
+    "ms": 204,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-inline-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 257,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-inline-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 268,
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-inline-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 228,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-inline-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 581,
+    "ms": 202,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-inline-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 262,
+    "ms": 193,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-inline-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 377,
+    "ms": 183,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-left-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 272,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-left-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 169,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-left-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 273,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-right-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 283,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-right-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 256,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-right-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 298,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-start-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 255,
+    "ms": 210,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-start-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 271,
+    "ms": 223,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-top-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 294,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-top-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 343,
+    "ms": 189,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-top-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 266,
+    "ms": 186,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-top-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 249,
+    "ms": 190,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-dropdown-box-border-top-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 161,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-background-attachment-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 308,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-background-clip-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 322,
+    "ms": 169,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-background-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 311,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-background-image-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-background-origin-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-background-position-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 336,
+    "ms": 174,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-background-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 246,
+    "ms": 154,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-block-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 289,
+    "ms": 188,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-block-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 299,
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-block-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 287,
+    "ms": 166,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-block-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 344,
+    "ms": 201,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-block-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 333,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-block-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 346,
+    "ms": 210,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-bottom-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 312,
+    "ms": 166,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-bottom-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 361,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-bottom-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 339,
+    "ms": 212,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-bottom-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 315,
+    "ms": 192,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-bottom-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 312,
+    "ms": 235,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-end-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 288,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-end-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 291,
+    "ms": 194,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-image-outset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 669,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-image-repeat-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 250,
+    "ms": 189,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-image-slice-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 262,
+    "ms": 202,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-image-source-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 468,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-image-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 309,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-inline-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-inline-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 236,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-inline-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 288,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-inline-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 768,
+    "ms": 220,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-inline-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 305,
+    "ms": 160,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-inline-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 764,
+    "ms": 229,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-left-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 314,
+    "ms": 188,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-left-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 261,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-left-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 410,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-right-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 539,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-right-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 332,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-right-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 341,
+    "ms": 223,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-start-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 313,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-start-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 287,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-top-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 244,
+    "ms": 261,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-top-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 459,
+    "ms": 219,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-top-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 304,
+    "ms": 253,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-top-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 301,
+    "ms": 214,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-listbox-border-top-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 290,
+    "ms": 205,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-background-attachment-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 376,
+    "ms": 184,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-background-clip-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 247,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-background-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 325,
+    "ms": 215,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-background-image-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 494,
+    "ms": 204,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-background-origin-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 349,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-background-position-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 258,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-background-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 328,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-block-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 306,
+    "ms": 158,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-block-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 320,
+    "ms": 219,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-block-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 294,
+    "ms": 220,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-block-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 353,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-block-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 222,
+    "ms": 173,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-block-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 266,
+    "ms": 167,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-bottom-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 484,
+    "ms": 174,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-bottom-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 252,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-bottom-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 285,
+    "ms": 166,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-bottom-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 272,
+    "ms": 166,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-bottom-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 294,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-end-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 548,
+    "ms": 190,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-end-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 259,
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-image-outset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 302,
+    "ms": 160,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-image-repeat-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 342,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-image-slice-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 625,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-image-source-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 300,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-image-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 325,
+    "ms": 168,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-inline-end-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 386,
+    "ms": 179,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-inline-end-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 431,
+    "ms": 175,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-inline-end-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 342,
+    "ms": 200,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-inline-start-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 307,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-inline-start-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 372,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-inline-start-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 266,
+    "ms": 185,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-left-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 429,
+    "ms": 195,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-left-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 603,
+    "ms": 166,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-left-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 276,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-right-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 598,
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-right-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 339,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-right-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 287,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-start-end-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 257,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-start-start-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 342,
+    "ms": 189,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-top-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 276,
+    "ms": 166,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-top-left-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 520,
+    "ms": 159,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-top-right-radius-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 308,
+    "ms": 180,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-top-style-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 388,
+    "ms": 170,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-generated/kind-of-widget-fallback-select-menulist-button-border-top-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 13971,
-    "outcome": "pass",
+    "ms": 9735,
+    "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/compute-kind-widget-no-fallback-props-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/input-security-auto-sensitive-text-input.html"
   },
   {
     "kind": "reftest",
-    "ms": 136,
+    "ms": 47,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/input-security-non-sensitive-elements.html"
   },
   {
     "kind": "reftest",
-    "ms": 134,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/native-appearance-disabled-for-value-unset.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/outline-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/outline-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 147,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/outline-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 147,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/outline-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 254,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/outline-auto-dynamic-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 349,
+    "ms": 174,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/outline-dynamic.html"
   },
   {
     "kind": "reftest",
-    "ms": 139,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/outline-offset-table-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 143,
+    "ms": 58,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/outline-offset.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/outline-style-inherit.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 55,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/pointer-events-no-scrollbars-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 289,
+    "ms": 195,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/pointer-events-no-scrollbars-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 362,
+    "ms": 234,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/resize-change-margin.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/resize-child-will-change-transform.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 68,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/resize-generated-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 133,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/subpixel-outline-width.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/text-overflow-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 205,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/text-overflow-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 397,
+    "ms": 232,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/text-overflow-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/text-overflow-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 176,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/text-overflow-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/text-overflow-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/text-overflow-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 441,
+    "ms": 348,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/text-overflow-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 61,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/text-overflow-024.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/text-overflow-030.html"
   },
   {
     "kind": "reftest",
-    "ms": 279,
+    "ms": 242,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/text-overflow-change-color.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/text-overflow-ellipsis-indent-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 48,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/text-overflow-ellipsis-multiline-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 143,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/text-overflow.html"
   },
   {
     "kind": "reftest",
-    "ms": 499,
+    "ms": 430,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/transparent-accent-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 454,
+    "ms": 348,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/transparent-accent-color-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 60,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/webkit-appearance-auto-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 46,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/webkit-appearance-auto-input-non-widget-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 62,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/webkit-appearance-button-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 157,
+    "ms": 51,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/webkit-appearance-checkbox-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/webkit-appearance-listbox-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 138,
+    "ms": 54,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/webkit-appearance-menulist-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/webkit-appearance-menulist-button-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 53,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/webkit-appearance-meter-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 116,
+    "ms": 56,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/webkit-appearance-progress-bar-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 276,
+    "ms": 206,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/webkit-appearance-progress-bar-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/webkit-appearance-radio-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/webkit-appearance-searchfield-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 50,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/webkit-appearance-textarea-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 115,
+    "ms": 59,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ui/webkit-appearance-textfield-001.html"

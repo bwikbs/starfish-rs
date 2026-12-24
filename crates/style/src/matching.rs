@@ -361,6 +361,17 @@ fn contains(have: &str, w: &str, ci: bool) -> bool {
 /// The lowercased `type` of an `<input>` (defaulting to `text`), else `None`.
 /// `starfish_style` can't depend on `starfish_layout`, so the small form-control
 /// classification (E14-M3 state pseudos) is replicated inline here.
+/// Whether `el` is a `<select>` that shows one option.
+pub(crate) fn is_drop_down(doc: &Document, el: NodeId) -> bool {
+    let size = doc.get_attribute(el, "size").and_then(|s| s.trim().parse::<u32>().ok());
+    doc.tag_name(el) == Some("select") && doc.get_attribute(el, "multiple").is_none() && size.is_none_or(|n| n < 2)
+}
+
+/// Whether `el` is a checkbox or a radio button.
+pub(crate) fn is_check(doc: &Document, el: NodeId) -> bool {
+    doc.tag_name(el) == Some("input") && matches!(input_type(doc, el).as_deref(), Some("checkbox" | "radio"))
+}
+
 fn input_type(doc: &Document, el: NodeId) -> Option<String> {
     (doc.tag_name(el) == Some("input")).then(|| {
         doc.get_attribute(el, "type")

@@ -1504,7 +1504,8 @@ impl FontDb {
                 (None, Some(v)) => v * scale,
                 (None, None) => 0.5 * size,
             },
-            avg_char_width: (facts.avg_char_width * scale).round(),
+            // E159-M1: only up, as Chrome.
+            avg_char_width: (facts.avg_char_width * scale).round().max(facts.avg_char_width * scale),
             max_char_width: (facts.max_char_width * scale).round(),
         }
     }

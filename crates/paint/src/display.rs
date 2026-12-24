@@ -31,6 +31,7 @@ use crate::background::{self, Boxes, Sources}; // E108-M9
 use crate::border::Side; // E108-M9
 use crate::border_image;
 use crate::decoration;
+use crate::native; // E159-M4
 use crate::svg_viewport;
 use crate::font::FontDb;
 use crate::image_store::{ImageStore, ParsedSvg};
@@ -755,7 +756,7 @@ struct Painter<'a> {
 }
 
 /// E148-M5: the whole pixels a clip ends on.
-fn to_pixels(r: Rect) -> Rect {
+pub(crate) fn to_pixels(r: Rect) -> Rect {
     let (x, y) = (r.x.round(), r.y.round());
     let (right, bottom) = ((r.x + r.width).round(), (r.y + r.height).round());
     Rect { x, y, width: right - x, height: bottom - y }
@@ -1887,6 +1888,11 @@ fn emit_self(
             out.push(PaintCmd::PopTextClip);
         }
         _ if gives_canvas(b, styled, doc) => emit_box(b, styled, fonts, images, false, out),
+        BoxKind::BlockContainer | BoxKind::InlineBlock
+            if matches!(b.style, BoxStyleRef::Node(n) if doc.tag_name(n) == Some("button")) =>
+        {
+            emit_control_box(b, styled, fonts, images, None, out)
+        }
         _ => emit_box(b, styled, fonts, images, true, out),
     }
     if clipped {
@@ -1962,84 +1968,6 @@ fn collect_text_clip_rec(
     }
 }
 
-// --- E14-M2: native form-control colors ---
-/// The UA box border / unchecked outline color (#767676).
-const FC_BORDER: Rgba = Rgba {
-    r: 0x76,
-    g: 0x76,
-    b: 0x76,
-    a: 255,
-};
-/// The control background (white).
-const FC_BG: Rgba = Rgba {
-    r: 0xff,
-    g: 0xff,
-    b: 0xff,
-    a: 255,
-};
-/// E72-M3: the UA push-button background (#e9e9ed), used by the file input's
-/// "Choose File" button chrome.
-const FC_BTN_BG: Rgba = Rgba {
-    r: 0xe9,
-    g: 0xe9,
-    b: 0xed,
-    a: 255,
-};
-/// E152-M5: the colour of an arrow in a field: that of its text in a dark scheme.
-fn mark_color(style: &ComputedStyle) -> Rgba {
-    if style.dark { style.color } else { FC_MARK }
-}
-
-/// The check mark / radio dot / dropdown-arrow color (#333333).
-const FC_MARK: Rgba = Rgba {
-    r: 0x33,
-    g: 0x33,
-    b: 0x33,
-    a: 255,
-};
-/// E72-M1: the listbox selected-row highlight (#1e90ff dodger blue).
-const LISTBOX_HILITE: Rgba = Rgba {
-    r: 0x1e,
-    g: 0x90,
-    b: 0xff,
-    a: 255,
-};
-// --- E39-M1: gauge (progress/meter) colors ---
-/// The progress/meter track (#e6e6e6).
-const GAUGE_TRACK: Rgba = Rgba {
-    r: 0xe6,
-    g: 0xe6,
-    b: 0xe6,
-    a: 255,
-};
-/// The <progress> fill (#2680eb blue).
-const PROGRESS_FILL: Rgba = Rgba {
-    r: 0x26,
-    g: 0x80,
-    b: 0xeb,
-    a: 255,
-};
-/// The <meter> fill (#22aa22 green).
-const METER_FILL: Rgba = Rgba {
-    r: 0x22,
-    g: 0xaa,
-    b: 0x22,
-    a: 255,
-};
-/// E116-M2: the <meter> fill out of the optimum region (#ddbb33 yellow).
-const METER_SUBOPTIMUM_FILL: Rgba = Rgba {
-    r: 0xdd,
-    g: 0xbb,
-    b: 0x33,
-    a: 255,
-};
-/// E116-M2: the <meter> fill in the even-less-good region (#dd4444 red).
-const METER_EVEN_LESS_GOOD_FILL: Rgba = Rgba {
-    r: 0xdd,
-    g: 0x44,
-    b: 0x44,
-    a: 255,
-};
 
 /// Emit a native form control. E14-M1 text controls (input/textarea/button) draw
 /// a UA box + clipped text via `emit_text_control`; E14-M2 choice controls draw
@@ -2073,7 +2001,6 @@ fn emit_form_control(
             kind,
             FormControl::Checkbox { .. }
                 | FormControl::Radio { .. }
-                | FormControl::Color
                 | FormControl::Range
                 | FormControl::File
         )
@@ -2100,14 +2027,29 @@ fn emit_form_control(
         .style(styled)
         .and_then(|s| s.accent_color)
         .map(over_canvas);
+    let content = b.dimensions().content;
+    let field = starfish_css::dark_system_color("field").filter(|_| dark);
+    let look = native::Look {
+        accent: accent.unwrap_or(native::ACCENT),
+        field: field.unwrap_or(Rgba { r: 255, g: 255, b: 255, a: 255 }),
+        disabled: doc.form_disabled(id),
+    };
+    // A bar is half as high as its box.
+    let bar = Rect { y: content.y + content.height / 4.0, height: content.height / 2.0, ..content };
     match kind {
-        FormControl::Checkbox { checked } => emit_checkbox(b, checked, accent, out),
-        FormControl::Radio { checked } => emit_radio(b, checked, accent, out),
+        FormControl::Checkbox { checked } => look.checkbox(content, checked, out),
+        FormControl::Radio { checked } => look.radio(content, checked, out),
         // E116-M2: without its native look a select keeps its text, a gauge
         // draws its primitive bar.
-        FormControl::Select => emit_select(b, styled, fonts, images, doc, !appearance_none, out),
-        FormControl::Color => emit_color(b, doc, out),
-        FormControl::Range => emit_range(b, doc, accent, out),
+        FormControl::Select => emit_select(b, styled, fonts, images, doc, look, !appearance_none, out),
+        FormControl::Color => {
+            emit_control_box(b, styled, fonts, images, None, out);
+            emit_color(b, doc, out);
+        }
+        FormControl::Range => {
+            let (value, min, max) = range_values(doc, id);
+            look.range(content, range_fraction(value, min, max), out);
+        }
         FormControl::Progress { value, max } if appearance_none => {
             let frac = (value >= 0.0).then(|| range_fraction(value, 0.0, max));
             emit_box(b, styled, fonts, images, true, out);
@@ -2123,10 +2065,18 @@ fn emit_form_control(
             let frac = Some(range_fraction(value, min, max));
             emit_primitive_gauge(b, frac, (&METER_BAR, value_bar), out);
         }
-        FormControl::Progress { value, max } => emit_progress(b, value, max, accent, out),
+        // (Without a value it is half full; Chrome's moves.)
+        FormControl::Progress { value, max } => {
+            let frac = if value < 0.0 || max <= 0.0 { 0.5 } else { (value / max).clamp(0.0, 1.0) };
+            look.bar(bar, frac * bar.width, look.accent, out);
+        }
         FormControl::Meter { value, min, max } => {
-            let region = meter_region(doc, id);
-            emit_meter(b, value, min, max, accent, region, out)
+            let fill = match meter_region(doc, id) {
+                MeterRegion::Optimum => accent.unwrap_or(native::METER[0]),
+                MeterRegion::Suboptimum => native::METER[1],
+                MeterRegion::EvenLessGood => native::METER[2],
+            };
+            look.bar(bar, range_fraction(value, min, max) * bar.width, fill, out);
         }
         FormControl::File => emit_file_input(b, styled, fonts, doc, out),
         _ => emit_text_control(b, styled, fonts, images, doc, kind, out),
@@ -2153,7 +2103,7 @@ fn used_appearance_none(
 
 /// Build an `SvgShape` for a single basic geometry with an identity transform
 /// (geom already in canvas px) + optional solid fill/stroke (E14-M2).
-fn emit_shape(
+pub(crate) fn emit_shape(
     geom: SvgGeom,
     fill: Option<Rgba>,
     stroke: Option<Rgba>,
@@ -2175,232 +2125,15 @@ fn emit_shape(
     });
 }
 
-/// Emit `<input type=checkbox>` (E14-M2): a white box with a #767676 outline;
-/// when checked, a #333333 tick polyline inside it.
-fn emit_checkbox(b: &LayoutBox, checked: bool, accent: Option<Rgba>, out: &mut Vec<PaintCmd>) {
-    let cb = b.dimensions().content;
-    // Box, inset 0.5px so the 1px stroke sits inside the 13×13 content rect.
-    emit_shape(
-        SvgGeom::Rect {
-            x: cb.x + 0.5,
-            y: cb.y + 0.5,
-            w: cb.width - 1.0,
-            h: cb.height - 1.0,
-            rx: 0.0,
-            ry: 0.0,
-        },
-        Some(FC_BG),
-        Some(FC_BORDER),
-        1.0,
-        out,
-    );
-    if checked {
-        let pts = [
-            (cb.x + 0.20 * cb.width, cb.y + 0.55 * cb.height),
-            (cb.x + 0.42 * cb.width, cb.y + 0.78 * cb.height),
-            (cb.x + 0.80 * cb.width, cb.y + 0.25 * cb.height),
-        ];
-        // E51-M1: tint the checked tick with accent-color (`None` keeps #333333).
-        emit_shape(
-            SvgGeom::Path(crate::svg_path::points_to_ops(&pts, false)),
-            None,
-            Some(accent.unwrap_or(FC_MARK)),
-            2.0,
-            out,
-        );
-    }
-}
-
-/// Emit `<input type=radio>` (E14-M2): a white circle with a #767676 outline;
-/// when checked, a filled #333333 centre dot.
-fn emit_radio(b: &LayoutBox, checked: bool, accent: Option<Rgba>, out: &mut Vec<PaintCmd>) {
-    let cb = b.dimensions().content;
-    let cx = cb.x + cb.width / 2.0;
-    let cy = cb.y + cb.height / 2.0;
-    let min = cb.width.min(cb.height);
-    let r = min / 2.0 - 0.5;
-    emit_shape(
-        SvgGeom::Ellipse {
-            cx,
-            cy,
-            rx: r,
-            ry: r,
-        },
-        Some(FC_BG),
-        Some(FC_BORDER),
-        1.0,
-        out,
-    );
-    if checked {
-        // E51-M1: tint the checked dot with accent-color (`None` keeps #333333).
-        emit_shape(
-            SvgGeom::Ellipse {
-                cx,
-                cy,
-                rx: 0.25 * min,
-                ry: 0.25 * min,
-            },
-            Some(accent.unwrap_or(FC_MARK)),
-            None,
-            0.0,
-            out,
-        );
-    }
-}
-
-/// Emit `<input type=color>` (E14-M3): a UA-bordered field whose interior is a
-/// solid swatch filled with the parsed `value` colour (defaulting to black).
+/// Emit `<input type=color>` (E14-M3): the parsed `value` colour (black by default).
 fn emit_color(b: &LayoutBox, doc: &Document, out: &mut Vec<PaintCmd>) {
-    let cb = b.dimensions().content;
-    let id = b.style.node();
-    let swatch = doc
-        .get_attribute(id, "value")
-        .and_then(starfish_css::parse_color)
-        .unwrap_or(Rgba {
-            r: 0,
-            g: 0,
-            b: 0,
-            a: 255,
-        });
-    // Outer field: bordered like the other UA controls.
-    emit_shape(
-        SvgGeom::Rect {
-            x: cb.x + 0.5,
-            y: cb.y + 0.5,
-            w: cb.width - 1.0,
-            h: cb.height - 1.0,
-            rx: 0.0,
-            ry: 0.0,
-        },
-        Some(FC_BG),
-        Some(FC_BORDER),
-        1.0,
-        out,
-    );
-    // Inner swatch: the value colour, inset 2px, no stroke.
-    emit_shape(
-        SvgGeom::Rect {
-            x: cb.x + 2.0,
-            y: cb.y + 2.0,
-            w: (cb.width - 4.0).max(0.0),
-            h: (cb.height - 4.0).max(0.0),
-            rx: 0.0,
-            ry: 0.0,
-        },
-        Some(swatch),
-        None,
-        0.0,
-        out,
-    );
-}
-
-/// Emit `<input type=range>` (E14-M3): a thin #767676 track with a white #767676-
-/// outlined circular thumb positioned at the value's fraction between min/max.
-fn emit_range(b: &LayoutBox, doc: &Document, accent: Option<Rgba>, out: &mut Vec<PaintCmd>) {
-    let cb = b.dimensions().content;
-    let id = b.style.node();
-    let (value, min, max) = range_values(doc, id);
-    let frac = range_fraction(value, min, max);
-    let cy = cb.y + cb.height / 2.0;
-    let r = cb.height / 2.0 - 1.0;
-    let tx0 = cb.x + r;
-    let tx1 = cb.x + cb.width - r;
-    // Track: a thin rectangle spanning the thumb's travel.
-    emit_shape(
-        SvgGeom::Rect {
-            x: tx0,
-            y: cy - 1.5,
-            w: (tx1 - tx0).max(0.0),
-            h: 3.0,
-            rx: 0.0,
-            ry: 0.0,
-        },
-        Some(FC_BORDER),
-        None,
-        0.0,
-        out,
-    );
-    // Thumb: a circle centred at the value fraction along the track.
-    // E51-M1: tint the thumb with accent-color (`None` keeps the white #FFFFFF).
-    let cx = tx0 + frac * (tx1 - tx0);
-    emit_shape(
-        SvgGeom::Ellipse {
-            cx,
-            cy,
-            rx: r,
-            ry: r,
-        },
-        Some(accent.unwrap_or(FC_BG)),
-        Some(FC_BORDER),
-        1.0,
-        out,
-    );
-}
-
-/// E39-M1: emit a gauge bar — a rounded #e6e6e6 track filling the content box,
-/// then a `fill` rectangle from the left whose width is `frac` of the track.
-/// `frac` is already clamped to 0..1 by the caller.
-fn emit_gauge(b: &LayoutBox, frac: f32, fill: Rgba, out: &mut Vec<PaintCmd>) {
-    let cb = b.dimensions().content;
-    let radius = (cb.height / 2.0).min(4.0);
-    // Track: the whole content box.
-    out.push(PaintCmd::FillRect {
-        rect: cb,
-        color: GAUGE_TRACK,
-        radius: [radius; 4].into(),
-        blend: BlendMode::Normal,
-    });
-    // Fill: from the left, `frac` of the width.
-    let fw = (frac.clamp(0.0, 1.0) * cb.width).max(0.0);
-    if fw > 0.0 {
-        out.push(PaintCmd::FillRect {
-            rect: Rect {
-                x: cb.x,
-                y: cb.y,
-                width: fw,
-                height: cb.height,
-            },
-            color: fill,
-            radius: [radius; 4].into(),
-            blend: BlendMode::Normal,
-        });
-    }
-}
-
-/// Emit `<progress>` (E39-M1). Determinate: fill = `value/max` (clamped). The
-/// indeterminate sentinel (`value < 0`, i.e. no/invalid `value` attribute) draws
-/// a moderate 0.5 fill as the MVP indeterminate state (no animation).
-fn emit_progress(b: &LayoutBox, value: f32, max: f32, accent: Option<Rgba>, out: &mut Vec<PaintCmd>) {
-    let frac = if value < 0.0 || max <= 0.0 {
-        // Indeterminate MVP: a half-filled track.
-        0.5
-    } else {
-        (value / max).clamp(0.0, 1.0)
-    };
-    // E51-M1: tint the fill with accent-color (`None` keeps the #2680eb blue).
-    emit_gauge(b, frac, accent.unwrap_or(PROGRESS_FILL), out);
-}
-
-/// Emit `<meter>` (E39-M1). Fill = `(value-min)/(max-min)` (clamped); `0` for an
-/// empty/reversed span (`max <= min`).
-fn emit_meter(
-    b: &LayoutBox,
-    value: f32,
-    min: f32,
-    max: f32,
-    accent: Option<Rgba>,
-    region: MeterRegion,
-    out: &mut Vec<PaintCmd>,
-) {
-    let frac = range_fraction(value, min, max);
-    // E51-M1: tint the fill with accent-color (`None` keeps the #22aa22 green).
-    // E116-M2: a value out of the optimum region is yellow, or red.
-    let fill = match region {
-        MeterRegion::Optimum => accent.unwrap_or(METER_FILL),
-        MeterRegion::Suboptimum => METER_SUBOPTIMUM_FILL,
-        MeterRegion::EvenLessGood => METER_EVEN_LESS_GOOD_FILL,
-    };
-    emit_gauge(b, frac, fill, out);
+    let value = doc.get_attribute(b.style.node(), "value").and_then(starfish_css::parse_color);
+    let swatch = value.unwrap_or(Rgba { r: 0, g: 0, b: 0, a: 255 });
+    // (Chrome's has a padding of its own.)
+    let r = b.dimensions().content;
+    let (x, y) = (4.0f32.min(r.width / 2.0), 2.0f32.min(r.height / 2.0));
+    let r = Rect { x: r.x + x - 2.0, y: r.y + y, width: r.width - 2.0 * x + 4.0, height: r.height - 2.0 * y };
+    native::field(r, 0.0, swatch, Rgba { r: 0x76, g: 0x76, b: 0x76, a: 255 }, out);
 }
 
 /// E116-M2: the stops of a top-to-bottom gradient, one hex RGB colour each,
@@ -2460,19 +2193,21 @@ fn emit_primitive_gauge(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 /// Emit `<select>` (E14-M2): the UA field box (`emit_box`), the selected option's
-/// text (left, vertically centered, clipped to the text slot), then a #333333
-/// down-triangle in the arrow slot on the right.
+/// text (left, vertically centered, clipped to the text slot), then an arrow on the
+/// right.
 fn emit_select(
     b: &LayoutBox,
     styled: &StyledTree,
     fonts: &FontDb,
     images: &ImageStore,
     doc: &Document,
+    look: native::Look,
     arrow: bool, // E116-M2: `false` with `appearance: none`
     out: &mut Vec<PaintCmd>,
 ) {
-    emit_box(b, styled, fonts, images, true, out);
+    emit_control_box(b, styled, fonts, images, Some(look.fill()), out);
 
     let initial = ComputedStyle::initial();
     let style = b.style(styled).unwrap_or(&initial);
@@ -2539,28 +2274,12 @@ fn emit_select(
     if !arrow {
         return;
     }
-    // Down-triangle in the arrow slot.
-    let acx = cb.x + text_w + arrow_w / 2.0;
-    let acy = cb.y + cb.height / 2.0;
-    let pts = [
-        (acx - 0.30 * arrow_w, acy - 0.18 * arrow_w),
-        (acx + 0.30 * arrow_w, acy - 0.18 * arrow_w),
-        (acx, acy + 0.18 * arrow_w),
-    ];
-    emit_shape(
-        SvgGeom::Path(crate::svg_path::points_to_ops(&pts, true)),
-        Some(mark_color(style)),
-        None,
-        0.0,
-        out,
-    );
+    native::chevron((cb.x + cb.width - 9.0, cb.y + cb.height / 2.0), style.color, out);
 }
 
 /// E72-M1: paint a `<select>` listbox body: `rows` option rows clipped to the
 /// field box (already drawn by `emit_box`). Each row shows its option's label,
-/// left-padded; selected rows get a blue highlight rect behind white text. For a
-/// single-select listbox (no option carries `selected`), the first option is the
-/// default-selected row (HTML's selection default). No dropdown arrow.
+/// left-padded; selected rows get a gray rect behind the text. No dropdown arrow.
 #[allow(clippy::too_many_arguments)]
 fn emit_select_listbox(
     b: &LayoutBox,
@@ -2577,16 +2296,6 @@ fn emit_select_listbox(
     if listbox_rows.is_empty() {
         return;
     }
-    let multiple = doc.get_attribute(id, "multiple").is_some();
-    let any_selected = listbox_rows
-        .iter()
-        .any(|r| matches!(r, SelectRow::Option { selected: true, .. }));
-    // Single-select listbox with no explicit selection: the first OPTION is
-    // highlighted (matches `selected_option_text`'s default-selected rule).
-    let default_first = !multiple && !any_selected;
-    let first_option = listbox_rows
-        .iter()
-        .position(|r| matches!(r, SelectRow::Option { .. }));
 
     let q = FontQuery {
         family: &style.font_family,
@@ -2605,12 +2314,6 @@ fn emit_select_listbox(
     // E72-M2: nested options sit one extra `font_size` step to the right of the
     // base padding; group labels and direct options use the base padding.
     let indent = style.font_size;
-    let white = Rgba {
-        r: 0xff,
-        g: 0xff,
-        b: 0xff,
-        a: 255,
-    };
 
     // Clip the rows to the field box.
     out.push(PaintCmd::PushClip {
@@ -2648,9 +2351,7 @@ fn emit_select_listbox(
                 selected,
                 indented,
             } => {
-                let selected = *selected || (Some(i) == first_option && default_first);
-                let color = if selected {
-                    // Highlight rect (blue) behind the row.
+                let color = if *selected {
                     out.push(PaintCmd::FillRect {
                         rect: Rect {
                             x: cb.x,
@@ -2658,11 +2359,11 @@ fn emit_select_listbox(
                             width: cb.width,
                             height: row_h,
                         },
-                        color: LISTBOX_HILITE,
+                        color: native::SELECTED,
                         radius: [0.0; 4].into(),
                         blend: BlendMode::Normal,
                     });
-                    white
+                    Rgba { r: 16, g: 16, b: 16, a: 255 }
                 } else {
                     style.color
                 };
@@ -2745,23 +2446,19 @@ fn emit_text_control(
     kind: FormControl,
     out: &mut Vec<PaintCmd>,
 ) {
-    // Background + border come for free from the box's ComputedStyle.
-    emit_box(b, styled, fonts, images, true, out);
+    emit_control_box(b, styled, fonts, images, None, out);
 
     let initial = ComputedStyle::initial();
     let style = b.style(styled).unwrap_or(&initial);
     let id = b.style.node();
 
-    // E58-M1: UA chrome for number/search/date-like flavors (drawn on top of the
-    // field box, before the value text, so it shows even for an empty value).
-    // `appearance:none` strips the indicator (the field still renders its box +
-    // value text), matching the E51-M2 chrome-suppression rule.
-    if let FormControl::TextInput { flavor, .. } = kind {
-        // E116-M3: `textfield` takes a search field's chrome away too.
-        let textfield = style.appearance_textfield && flavor == TextFlavor::Search;
-        if !used_appearance_none(style, &kind, doc, id) && !textfield {
-            emit_input_chrome(b, style, flavor, out);
-        }
+    // What opens the picker of a date. (E159-M4: Chrome shows the buttons of a number
+    // only under the pointer.)
+    let date = matches!(kind, FormControl::TextInput { flavor: TextFlavor::DateLike, .. });
+    if date && !style.appearance_none {
+        let r = b.dimensions().content;
+        let time = doc.get_attribute(id, "type").is_some_and(|t| t.eq_ignore_ascii_case("time"));
+        native::picker((r.x + r.width - 8.0, r.y + r.height / 2.0), time, style.color, out);
     }
 
     let grey = Rgba {
@@ -2776,6 +2473,7 @@ fn emit_text_control(
     // the no-rule path byte-identical.
     let mut text_style = style;
     let (text, is_placeholder) = match kind {
+        FormControl::TextInput { .. } if date => (native::date_text(doc, id), false),
         FormControl::TextInput { password, .. } => input_display(doc, id, password),
         // E84-M4: an empty textarea shows its `placeholder`, like an input.
         FormControl::TextArea => match textarea_value(doc, id) {
@@ -2897,10 +2595,10 @@ fn emit_text_control(
 
 /// E72-M3: emit `<input type=file>`: a UA push button ("Choose File") on the
 /// left, followed by a filename label ("No file chosen" or the `value` basename).
-/// The button chrome (a #767676 2px-bordered #e9e9ed box with the centered label)
+/// The button chrome (a box as that of a `<button>` with the centered label)
 /// is drawn explicitly here since the file input has no UA box of its own; its
 /// width matches the layout sizing (label advance + `FILE_BUTTON_PAD_H` per side).
-/// The filename label is plain text, vertically centered, a `ch` gap to the right.
+/// The filename label is plain text, vertically centered, 4px to the right.
 fn emit_file_input(
     b: &LayoutBox,
     styled: &StyledTree,
@@ -2929,22 +2627,9 @@ fn emit_file_input(
     // Button portion: label advance + UA padding/border per side, full height.
     let btn_label_w = fonts.advance_width(FILE_BUTTON_LABEL, &q);
     let btn_w = btn_label_w + FILE_BUTTON_PAD_H * 2.0;
-    // Button chrome: #e9e9ed fill + #767676 2px border, inset 1px so the 2px
-    // stroke sits inside the button rect.
-    emit_shape(
-        SvgGeom::Rect {
-            x: cb.x + 1.0,
-            y: cb.y + 1.0,
-            w: (btn_w - 2.0).max(0.0),
-            h: (cb.height - 2.0).max(0.0),
-            rx: 0.0,
-            ry: 0.0,
-        },
-        Some(FC_BTN_BG),
-        Some(FC_BORDER),
-        2.0,
-        out,
-    );
+    let system = |name| starfish_css::dark_system_color(name).filter(|_| style.dark);
+    let face = system("buttonface").unwrap_or(native::TRACK);
+    native::field(Rect { width: btn_w, ..cb }, 2.0, face, Rgba { r: 0x76, g: 0x76, b: 0x76, a: 255 }, out);
     // Centered "Choose File" label inside the button.
     let text_h = lm.ascent + lm.descent;
     let label_origin = (
@@ -2958,7 +2643,7 @@ fn emit_file_input(
         weight: style.font_weight,
         style: style.font_style,
         family: style.font_family.clone(),
-        color: FC_MARK,
+        color: system("buttontext").unwrap_or(Rgba { r: 0, g: 0, b: 0, a: 255 }),
         ascent: lm.ascent,
         letter_spacing: style.letter_spacing,
         word_spacing: style.word_spacing,
@@ -2967,10 +2652,9 @@ fn emit_file_input(
         variations: style.font_variations().to_vec(),
     });
 
-    // Filename label to the right of the button (a `ch`-width gap), in text color.
+    // Filename label to the right of the button, in text color.
     let filename = file_input_label(doc, id);
-    let ch = fonts.advance_width("0", &q).max(1.0);
-    let fx = cb.x + btn_w + ch;
+    let fx = cb.x + btn_w + 4.0;
     let fy = cb.y + (cb.height - text_h) / 2.0;
     out.push(PaintCmd::PushClip {
         rect: cb,
@@ -2994,96 +2678,25 @@ fn emit_file_input(
     out.push(PaintCmd::PopClip);
 }
 
-/// E58-M1: draw the UA chrome indicator for a text-input flavor at the right edge
-/// of the field. `Plain` draws nothing (byte-identical to a plain text input).
-/// - `Number`: two stacked #333333 triangles (up ▲ / down ▼) — a spinner.
-/// - `Search`: a small magnifier dot (a #767676 circle outline).
-/// - `DateLike`: a single #333333 down-triangle picker indicator.
-///
-/// The arrow slot is `font_size` wide on the right; the field's value text is
-/// painted afterwards over the full content box (it clips to `cb`), matching the
-/// existing text-input layout.
-fn emit_input_chrome(
+/// E159-M4: `emit_box` for a control: with its native look a rounded box of its colours
+/// (or of `fill`) with a line of 1px, however wide its border is.
+fn emit_control_box(
     b: &LayoutBox,
-    style: &ComputedStyle,
-    flavor: TextFlavor,
+    styled: &StyledTree,
+    fonts: &FontDb,
+    images: &ImageStore,
+    fill: Option<Rgba>,
     out: &mut Vec<PaintCmd>,
 ) {
-    if flavor == TextFlavor::Plain {
-        return;
-    }
-    let cb = b.dimensions().content;
-    let (font_size, mark) = (style.font_size, mark_color(style));
-    let slot_w = font_size.min(cb.width);
-    let acx = cb.x + cb.width - slot_w / 2.0;
-    match flavor {
-        TextFlavor::Plain => {}
-        TextFlavor::Number => {
-            // Two small triangles stacked: up over down, centered in the slot.
-            let cy = cb.y + cb.height / 2.0;
-            let tw = 0.24 * font_size;
-            let th = 0.16 * font_size;
-            let gap = 0.10 * font_size;
-            // Up triangle (apex above its baseline).
-            let up = [
-                (acx, cy - gap - th),
-                (acx - tw, cy - gap),
-                (acx + tw, cy - gap),
-            ];
-            // Down triangle (apex below its baseline).
-            let down = [
-                (acx - tw, cy + gap),
-                (acx + tw, cy + gap),
-                (acx, cy + gap + th),
-            ];
-            emit_shape(
-                SvgGeom::Path(crate::svg_path::points_to_ops(&up, true)),
-                Some(mark),
-                None,
-                0.0,
-                out,
-            );
-            emit_shape(
-                SvgGeom::Path(crate::svg_path::points_to_ops(&down, true)),
-                Some(mark),
-                None,
-                0.0,
-                out,
-            );
+    match b.style(styled) {
+        Some(s) if !s.appearance_none && !s.appearance_fallback => {
+            let bb = b.painted_dimensions().border_box();
+            let radius: Radii = [2.0; 4].into();
+            s.box_shadow.iter().rev().filter(|s| !s.inset).for_each(|s| emit_shadow(bb, radius, *s, out));
+            native::field(bb, 2.0, fill.unwrap_or(s.background_color), s.border_color[0], out);
+            emit_rules_and_outline(b, s, bb, radius, out);
         }
-        TextFlavor::DateLike => {
-            // A single down-triangle picker indicator (mirrors the <select> arrow).
-            let acy = cb.y + cb.height / 2.0;
-            let pts = [
-                (acx - 0.30 * font_size, acy - 0.18 * font_size),
-                (acx + 0.30 * font_size, acy - 0.18 * font_size),
-                (acx, acy + 0.18 * font_size),
-            ];
-            emit_shape(
-                SvgGeom::Path(crate::svg_path::points_to_ops(&pts, true)),
-                Some(mark),
-                None,
-                0.0,
-                out,
-            );
-        }
-        TextFlavor::Search => {
-            // A small magnifier dot: a #767676 circle outline in the slot.
-            let acy = cb.y + cb.height / 2.0;
-            let r = 0.22 * font_size;
-            emit_shape(
-                SvgGeom::Ellipse {
-                    cx: acx,
-                    cy: acy,
-                    rx: r,
-                    ry: r,
-                },
-                None,
-                Some(FC_BORDER),
-                (0.08 * font_size).max(1.0),
-                out,
-            );
-        }
+        _ => emit_box(b, styled, fonts, images, true, out),
     }
 }
 
@@ -3156,6 +2769,10 @@ fn emit_box(
         }
     }
 
+    emit_rules_and_outline(b, style, bb, radius, out);
+}
+
+fn emit_rules_and_outline(b: &LayoutBox, style: &ComputedStyle, bb: Rect, radius: Radii, out: &mut Vec<PaintCmd>) {
     // column rules (E18-M2): a vertical stroke centered in each inter-column gap.
     // Skipped entirely for non-multicol boxes and invisible rules (byte-identical).
     if (style.column_count.is_some() || style.column_width.is_some())
@@ -11667,14 +11284,14 @@ mod tests {
             glyph_color(&cmds, "hi").is_some(),
             "expected 'hi' glyph: {cmds:?}"
         );
-        // A border FillRect in the UA border color #767676.
+        // One line of #767676 around it, 1px wide.
         assert!(
             cmds.iter().any(|c| matches!(
                 c,
-                PaintCmd::FillRect { color, .. }
+                PaintCmd::SvgShape { stroke: Some(SvgPaint::Color(color)), stroke_width: 1.0, .. }
                     if color.r == 0x76 && color.g == 0x76 && color.b == 0x76
             )),
-            "expected a #767676 border fill: {cmds:?}"
+            "expected a #767676 line: {cmds:?}"
         );
         // A PushClip/PopClip pair brackets the text.
         assert!(cmds.iter().any(|c| matches!(c, PaintCmd::PushClip { .. })));
@@ -11866,7 +11483,7 @@ mod tests {
                 kerning: *kerning,
                 variations: &[],
             };
-            let w = fonts.advance_width(text, &q);
+            let w = fonts.advance_width(text.trim_end(), &q);
             assert!(w <= clip.width, "{text:?} is {w} wide > {}", clip.width);
         }
     }
@@ -11921,21 +11538,20 @@ mod tests {
             glyph_color(&cmds, "Go").is_some(),
             "expected 'Go' glyph: {cmds:?}"
         );
-        // UA button background #e9e9ed.
+        // UA button background #efefef.
         assert!(
             cmds.iter().any(|c| matches!(
                 c,
-                PaintCmd::FillRect { color, .. }
-                    if color.r == 0xe9 && color.g == 0xe9 && color.b == 0xed
+                PaintCmd::SvgShape { fill: Some(SvgPaint::Color(color)), .. } if *color == native::TRACK
             )),
-            "expected a #e9e9ed button bg: {cmds:?}"
+            "expected a #efefef button bg: {cmds:?}"
         );
     }
 
     #[test]
     fn file_input_button_and_label() {
         // E72-M3: <input type=file> draws a "Choose File" button (with a
-        // #e9e9ed chrome box) + a "No file chosen" filename label.
+        // #efefef chrome box) + a "No file chosen" filename label.
         let cmds = list(
             "<html><body><input type='file'></body></html>",
             "body{margin:0}",
@@ -11948,14 +11564,14 @@ mod tests {
             glyph_color(&cmds, "No file chosen").is_some(),
             "expected 'No file chosen' label: {cmds:?}"
         );
-        // The button chrome: an SvgShape filled #e9e9ed.
+        // The button chrome: an SvgShape filled #efefef.
         assert!(
             cmds.iter().any(|c| matches!(
                 c,
                 PaintCmd::SvgShape { fill: Some(SvgPaint::Color(color)), .. }
-                    if color.r == 0xe9 && color.g == 0xe9 && color.b == 0xed
+                    if *color == native::TRACK
             )),
-            "expected a #e9e9ed file button chrome: {cmds:?}"
+            "expected a #efefef file button chrome: {cmds:?}"
         );
     }
 
@@ -12087,7 +11703,7 @@ mod tests {
                             fill: Some(SvgPaint::Color(f)),
                             stroke: None,
                             ..
-                        } if f.r == 0x33 && f.g == 0x33 && f.b == 0x33
+                        } if *f == native::ACCENT
                     )
                 })
                 .count()
@@ -12108,6 +11724,10 @@ mod tests {
         );
     }
 
+    fn arrow(c: &PaintCmd) -> bool {
+        matches!(c, PaintCmd::SvgShape { geom: SvgGeom::Path(_), fill: None, stroke: Some(_), .. })
+    }
+
     #[test]
     fn select_shows_selected_text_and_arrow() {
         let cmds = list(
@@ -12124,10 +11744,10 @@ mod tests {
             glyph_color(&cmds, "A").is_none(),
             "non-selected option must not render: {cmds:?}"
         );
-        // the dropdown-arrow triangle (filled Path).
+        // the dropdown arrow.
         assert!(
-            has_filled_path(&cmds),
-            "expected an arrow triangle Path: {cmds:?}"
+            cmds.iter().any(arrow),
+            "expected an arrow Path: {cmds:?}"
         );
     }
 
@@ -12135,10 +11755,10 @@ mod tests {
     #[test]
     fn arrows_in_a_dark_scheme() {
         let fills = |scheme: &str| {
-            let html = "<select><option>A</select><input type=number value=1>";
+            let html = "<select><option>A</select>";
             let cmds = list(html, &format!(":root {{ color-scheme: {scheme} }}"));
             let of = |c: &PaintCmd| match c {
-                PaintCmd::SvgShape { geom: SvgGeom::Path(_), fill: Some(p), .. } => {
+                PaintCmd::SvgShape { stroke: Some(p), .. } if arrow(c) => {
                     Some(format!("{p:?}"))
                 }
                 _ => None,
@@ -12146,8 +11766,8 @@ mod tests {
             cmds.iter().filter_map(of).collect::<Vec<_>>()
         };
         let (light, dark) = (fills("light"), fills("dark"));
-        assert_eq!((light.len(), dark.len()), (3, 3));
-        assert!(light.iter().all(|f| f.contains("r: 51")), "{light:?}");
+        assert_eq!((light.len(), dark.len()), (1, 1));
+        assert!(light.iter().all(|f| f.contains("r: 0,")), "{light:?}");
         assert!(dark.iter().all(|f| f.contains("r: 255")), "{dark:?}");
     }
 
@@ -12159,15 +11779,15 @@ mod tests {
         );
         assert!(!cmds.iter().any(|c| matches!(c, PaintCmd::GlyphRun { .. })));
         assert!(
-            has_filled_path(&cmds),
+            cmds.iter().any(arrow),
             "empty select still draws the arrow: {cmds:?}"
         );
     }
 
     #[test]
     fn select_listbox_rows_and_highlight() {
-        // E72-M1: <select size=3> with 3 options renders 3 row labels + a blue
-        // highlight rect for the selected one; no dropdown arrow.
+        // E72-M1: <select size=3> with 3 options renders 3 row labels + a gray
+        // rect for the selected one; no dropdown arrow.
         let cmds = list(
             "<html><body><select size='3'>\
              <option>A<option selected>B<option>C</select></body></html>",
@@ -12185,21 +11805,14 @@ mod tests {
             .filter(|c| matches!(c, PaintCmd::GlyphRun { .. }))
             .count();
         assert_eq!(glyphs, 3, "exactly 3 row labels: {cmds:?}");
-        // The selected row ("B") is painted white over a blue highlight.
-        let white = Rgba {
-            r: 0xff,
-            g: 0xff,
-            b: 0xff,
-            a: 255,
-        };
-        assert_eq!(glyph_color(&cmds, "B"), Some(white), "selected row is white");
+        // The selected row ("B") is on gray.
         let hilite = cmds.iter().any(|c| {
-            matches!(c, PaintCmd::FillRect { color, .. } if *color == LISTBOX_HILITE)
+            matches!(c, PaintCmd::FillRect { color, .. } if *color == native::SELECTED)
         });
-        assert!(hilite, "expected a blue highlight rect: {cmds:?}");
+        assert!(hilite, "expected a gray rect: {cmds:?}");
         // No dropdown arrow in listbox mode.
         assert!(
-            !has_filled_path(&cmds),
+            !cmds.iter().any(arrow),
             "listbox must not draw a dropdown arrow: {cmds:?}"
         );
     }
@@ -12208,7 +11821,7 @@ mod tests {
     fn select_listbox_optgroup_labels_and_indent() {
         // E72-M2: a listbox with two optgroups paints each group label in BOLD
         // (weight 700) at the base x, its options indented further right, and the
-        // selected option still highlighted white-on-blue.
+        // selected option still on gray.
         let cmds = list(
             "<html><body><select size='7'>\
              <optgroup label='Fruit'><option>Apple<option selected>Banana</optgroup>\
@@ -12226,13 +11839,10 @@ mod tests {
         assert_eq!(group_weight("Veg"), Some(FontWeight(700)), "{cmds:?}");
         // Option labels render at the inherited (non-bold) weight.
         assert_eq!(group_weight("Apple"), Some(FontWeight(400)), "{cmds:?}");
-        // Selected option is white over a blue highlight.
-        let white = Rgba { r: 0xff, g: 0xff, b: 0xff, a: 255 };
-        assert_eq!(glyph_color(&cmds, "Banana"), Some(white), "{cmds:?}");
         assert!(
             cmds.iter()
-                .any(|c| matches!(c, PaintCmd::FillRect { color, .. } if *color == LISTBOX_HILITE)),
-            "expected blue highlight: {cmds:?}"
+                .any(|c| matches!(c, PaintCmd::FillRect { color, .. } if *color == native::SELECTED)),
+            "expected a gray rect: {cmds:?}"
         );
         // Indentation: an option's x exceeds its group label's x.
         let origin_x = |t: &str| {
@@ -12269,10 +11879,7 @@ mod tests {
             )),
             "no optgroup → no bold label: {cmds:?}"
         );
-        // Selected "B" highlighted white; "A"/"C" use the field color (not white).
-        let white = Rgba { r: 0xff, g: 0xff, b: 0xff, a: 255 };
-        assert_eq!(glyph_color(&cmds, "B"), Some(white));
-        assert_ne!(glyph_color(&cmds, "A"), Some(white));
+        assert_ne!(glyph_color(&cmds, "B"), glyph_color(&cmds, "A"));
     }
 
     // --- E14-M3 color / range / hidden ---
@@ -12283,14 +11890,13 @@ mod tests {
             "<html><body><input type='color' value='#ff0000'></body></html>",
             "body{margin:0}",
         );
-        // The inner swatch is a filled Rect with no stroke, in the value colour.
+        // The inner swatch is a filled Rect in the value colour.
         let swatch = svg_shapes(&cmds).into_iter().find(|c| {
             matches!(
                 c,
                 PaintCmd::SvgShape {
                     geom: SvgGeom::Rect { .. },
                     fill: Some(SvgPaint::Color(f)),
-                    stroke: None,
                     ..
                 } if *f == red()
             )
@@ -12316,7 +11922,6 @@ mod tests {
                 PaintCmd::SvgShape {
                     geom: SvgGeom::Rect { .. },
                     fill: Some(SvgPaint::Color(f)),
-                    stroke: None,
                     ..
                 } if *f == black
             )
@@ -12327,12 +11932,11 @@ mod tests {
         );
     }
 
-    /// The thumb's centre-x of a range slider (the stroked ellipse).
+    /// The thumb's centre-x of a range slider (the ellipse).
     fn range_thumb_cx(cmds: &[PaintCmd]) -> Option<f32> {
         cmds.iter().find_map(|c| match c {
             PaintCmd::SvgShape {
                 geom: SvgGeom::Ellipse { cx, .. },
-                stroke: Some(_),
                 ..
             } => Some(*cx),
             _ => None,
@@ -13653,11 +13257,11 @@ mod tests {
         let fills = fill_rects(&cmds);
         let track = fills
             .iter()
-            .find(|(_, c)| *c == GAUGE_TRACK)
+            .find(|(_, c)| *c == native::TRACK)
             .expect("a gauge track FillRect");
         let fill = fills
             .iter()
-            .find(|(_, c)| *c == PROGRESS_FILL)
+            .find(|(_, c)| *c == native::ACCENT)
             .expect("a progress fill FillRect");
         let frac = fill.0.width / track.0.width;
         assert!((frac - 0.5).abs() < 0.01, "fill ≈ 0.5 of track, got {frac}");
@@ -13673,11 +13277,11 @@ mod tests {
         let fills = fill_rects(&cmds);
         let track = fills
             .iter()
-            .find(|(_, c)| *c == GAUGE_TRACK)
+            .find(|(_, c)| *c == native::TRACK)
             .expect("a gauge track FillRect");
         let fill = fills
             .iter()
-            .find(|(_, c)| *c == PROGRESS_FILL)
+            .find(|(_, c)| *c == native::ACCENT)
             .expect("an indeterminate progress fill FillRect");
         let frac = fill.0.width / track.0.width;
         assert!(
@@ -13695,47 +13299,12 @@ mod tests {
     };
 
     #[test]
-    fn accent_color_tints_checkbox_tick() {
-        // A checked checkbox with accent-color:red draws its tick in red,
-        // not the default #333333.
-        let cmds = list(
-            "<html><body><input type='checkbox' checked></body></html>",
-            "body{margin:0} input{accent-color:red}",
-        );
-        assert!(
-            cmds.iter().any(|c| matches!(
-                c,
-                PaintCmd::SvgShape { geom: SvgGeom::Path(_), stroke: Some(SvgPaint::Color(s)), .. }
-                    if *s == RED
-            )),
-            "checked checkbox tick is red: {cmds:?}"
-        );
-        // No leftover #333333 tick.
-        assert!(
-            !cmds.iter().any(|c| matches!(
-                c,
-                PaintCmd::SvgShape { geom: SvgGeom::Path(_), stroke: Some(SvgPaint::Color(s)), .. }
-                    if s.r == 0x33 && s.g == 0x33 && s.b == 0x33
-            )),
-            "no default-colored tick remains: {cmds:?}"
-        );
-    }
-
-    #[test]
-    fn accent_color_default_checkbox_tick_byte_identical() {
-        // Without accent-color the tick keeps the UA #333333 (byte-identical).
-        let cmds = list(
-            "<html><body><input type='checkbox' checked></body></html>",
-            "body{margin:0}",
-        );
-        assert!(
-            cmds.iter().any(|c| matches!(
-                c,
-                PaintCmd::SvgShape { geom: SvgGeom::Path(_), stroke: Some(SvgPaint::Color(s)), .. }
-                    if s.r == 0x33 && s.g == 0x33 && s.b == 0x33
-            )),
-            "default checkbox tick is #333333: {cmds:?}"
-        );
+    fn accent_color_tints_a_checked_checkbox() {
+        let fill = |css: &str| {
+            let html = "<html><body><input type='checkbox' checked></body></html>";
+            list(html, css).iter().any(|c| matches!(c, PaintCmd::FillRect { color, .. } if *color == RED))
+        };
+        assert!(fill("input{accent-color:red}") && !fill(""));
     }
 
     #[test]
@@ -13751,7 +13320,7 @@ mod tests {
             "progress fill is red: {fills:?}"
         );
         assert!(
-            !fills.iter().any(|(_, c)| *c == PROGRESS_FILL),
+            !fills.iter().any(|(_, c)| *c == native::ACCENT),
             "no default blue fill remains: {fills:?}"
         );
     }
@@ -13765,7 +13334,7 @@ mod tests {
         );
         let fills = fill_rects(&cmds);
         assert!(
-            fills.iter().any(|(_, c)| *c == PROGRESS_FILL),
+            fills.iter().any(|(_, c)| *c == native::ACCENT),
             "auto keeps the default blue progress fill: {fills:?}"
         );
     }
@@ -13780,11 +13349,11 @@ mod tests {
         let fills = fill_rects(&cmds);
         let track = fills
             .iter()
-            .find(|(_, c)| *c == GAUGE_TRACK)
+            .find(|(_, c)| *c == native::TRACK)
             .expect("a gauge track FillRect");
         let fill = fills
             .iter()
-            .find(|(_, c)| *c == METER_FILL)
+            .find(|(_, c)| *c == native::METER[0])
             .expect("a meter fill FillRect");
         let frac = fill.0.width / track.0.width;
         assert!((frac - 0.25).abs() < 0.01, "fill ≈ 0.25 of track, got {frac}");
@@ -13893,70 +13462,9 @@ mod tests {
     }
 
     #[test]
-    fn number_input_shows_value_and_spinner() {
-        let cmds = list(
-            "<html><body><input type='number' value='5'></body></html>",
-            "body{margin:0}",
-        );
-        // The value text is painted.
-        assert!(
-            glyph_color(&cmds, "5").is_some(),
-            "expected value '5' glyph: {cmds:?}"
-        );
-        // Two stacked spinner triangles (up + down).
-        assert_eq!(
-            fc_triangle_count(&cmds),
-            2,
-            "number input draws two spinner triangles: {cmds:?}"
-        );
-    }
-
-    #[test]
-    fn date_input_shows_value_and_indicator() {
-        let cmds = list(
-            "<html><body><input type='date' value='2026-01-01'></body></html>",
-            "body{margin:0}",
-        );
-        assert!(
-            glyph_color(&cmds, "2026-01-01").is_some(),
-            "expected date value glyph: {cmds:?}"
-        );
-        // A single picker indicator triangle.
-        assert_eq!(
-            fc_triangle_count(&cmds),
-            1,
-            "date input draws one picker indicator: {cmds:?}"
-        );
-    }
-
-    #[test]
-    fn search_input_draws_magnifier_dot() {
-        let cmds = list(
-            "<html><body><input type='search' value='q'></body></html>",
-            "body{margin:0}",
-        );
-        assert!(
-            glyph_color(&cmds, "q").is_some(),
-            "expected search value glyph: {cmds:?}"
-        );
-        // A stroked circle (magnifier dot); no spinner/picker triangles.
-        let has_dot = cmds.iter().any(|c| {
-            matches!(
-                c,
-                PaintCmd::SvgShape {
-                    geom: SvgGeom::Ellipse { .. },
-                    fill: None,
-                    stroke: Some(SvgPaint::Color(_)),
-                    ..
-                }
-            )
-        });
-        assert!(has_dot, "search input draws a magnifier dot: {cmds:?}");
-        assert_eq!(
-            fc_triangle_count(&cmds),
-            0,
-            "search input has no spinner/picker triangle: {cmds:?}"
-        );
+    fn date_input_shows_its_value_as_it_is_read() {
+        let cmds = list("<input type='date' value='2026-01-02'>", "body{margin:0}");
+        assert!(glyph_color(&cmds, "01/02/2026").is_some(), "{cmds:?}");
     }
 
     #[test]
@@ -13971,10 +13479,6 @@ mod tests {
             "body{margin:0}",
         );
         assert_eq!(email, plain, "type=email is byte-identical to plain text");
-        assert!(
-            !cmds_have_svg_shape(&email),
-            "email input draws no extra chrome: {email:?}"
-        );
     }
 
     #[test]
@@ -13994,12 +13498,6 @@ mod tests {
             glyph_color(&cmds, "5").is_some(),
             "appearance:none number still shows its value: {cmds:?}"
         );
-    }
-
-    /// True if the list has any SvgShape (used to assert "no extra chrome").
-    fn cmds_have_svg_shape(cmds: &[PaintCmd]) -> bool {
-        cmds.iter()
-            .any(|c| matches!(c, PaintCmd::SvgShape { .. }))
     }
 
     // --- E45-M3: backface-visibility culling ---

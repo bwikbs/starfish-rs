@@ -4116,7 +4116,7 @@ mod tests {
     fn system_colours_apply() {
         let (doc, t) = style("<p>x</p>", "p { color: Canvas; background-color: buttonface }");
         let p = t.computed(find(&doc, "p"));
-        assert_eq!((p.color.r, p.background_color.r), (255, 240));
+        assert_eq!((p.color.r, p.background_color.r), (255, 239));
     }
 
     // E116-M3: `outline-style: auto` is kept (drawn solid), `hidden` is not
@@ -7044,7 +7044,7 @@ mod tests {
         let (doc, t) = style("<bdo dir=rtl>x</bdo>", "");
         let s = t.computed(find(&doc, "bdo"));
         assert_eq!(s.direction, Direction::Rtl);
-        assert_eq!(s.unicode_bidi, UnicodeBidi::BidiOverride);
+        assert_eq!(s.unicode_bidi, UnicodeBidi::IsolateOverride);
     }
 
     #[test]

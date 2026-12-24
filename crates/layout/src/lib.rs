@@ -16,6 +16,7 @@ mod float;
 mod form;
 mod fragments; // E151-M3
 mod grid;
+mod bidi;
 mod inline;
 mod margins;
 mod intrinsic;
@@ -621,7 +622,7 @@ pub fn first_difference(a: &LayoutBox, b: &LayoutBox) -> Option<String> {
             b.split_edges,
             b.oof_on_line,
             b.cb_height,
-            (b.deco_trail, b.deco_trail_boxes, b.deco_span, b.deco_start),
+            (b.deco_trail, b.deco_trail_boxes, b.deco_lead, b.deco_span, b.deco_start, b.space),
             b.children.len(),
         )
     }
@@ -4771,13 +4772,69 @@ mod tests {
         assert_eq!(by_x[1].text(), Some("123"));
     }
 
+    /// E159-M2: an inline box has the spaces that are in it, also where the line has
+    /// just one for two.
+    #[test]
+    fn spaces_are_in_the_box_their_text_is_in() {
+        let html = "<p id=p>a<i id=x> b</i> c<i id=y> d </i>e<i id=z style='background:red'> f </i>g</p>";
+        let (doc, t) = build(html, "body,p{margin:0}");
+        let m = FixedMeasurer { per: 10.0 };
+        let root = layout(&doc, &t, 400.0, &m, &NoImages);
+        let rect = |id| {
+            let area = Dimensions::border_box;
+            let r = rects::Rects { doc: &doc, styled: &t, measurer: &m, area, seen: false }.of(&root, find_id(&doc, id));
+            (r.len(), r[0].x, r[0].width)
+        };
+        assert_eq!((rect("x"), rect("y"), rect("z")), ((1, 10.0, 20.0), (1, 50.0, 30.0), (1, 90.0, 30.0)));
+    }
+
+    /// E159-M3: the text of the fragments of `#p` from left to right, `[` and `]` for the
+    /// edges of inline boxes that have some and `*` for an atomic inline.
+    fn seen(html: &str) -> String {
+        fn walk(b: &LayoutBox, out: &mut Vec<(f32, String)>) {
+            let d = b.dimensions.margin_box();
+            match b.kind {
+                BoxKind::TextRun => out.push((d.x, b.text.clone().unwrap_or_default())),
+                BoxKind::InlineBlock => out.push((d.x, "*".into())),
+                _ => {
+                    let edge = b.dimensions.padding;
+                    if edge.left > 0.0 { out.push((d.x, "[".into())) }
+                    b.children.iter().for_each(|c| walk(c, out));
+                    if edge.right > 0.0 { out.push((d.x + d.width - 0.1, "]".into())) }
+                }
+            }
+        }
+        let css = "body,p{margin:0} b{padding:0 5px 0 5px} s{display:inline-block;width:10px;height:5px}";
+        let (doc, t) = build(html, css);
+        let root = layout(&doc, &t, 900.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        let mut out = Vec::new();
+        lines_of(&root, &doc, "p").iter().for_each(|l| walk(l, &mut out));
+        out.sort_by(|a, b| a.0.total_cmp(&b.0));
+        out.into_iter().map(|p| p.1).collect::<Vec<_>>().join(" ")
+    }
+
+    #[test]
+    fn boxes_on_a_line_from_right_to_left() {
+        let rtl = |s: &str| seen(&format!("<p id=p dir=rtl>{s}</p>"));
+        assert_eq!(rtl("\u{5D0} <s></s> \u{5D1}"), "\u{5D1} * \u{5D0}");
+        assert_eq!(rtl("\u{5D0} <b>\u{5D1} \u{5D2}</b> \u{5D3}"), "\u{5D3} [ \u{5D2} \u{5D1} ] \u{5D0}");
+        assert_eq!(rtl("one <b>two three</b> \u{5D0}"), "\u{5D0} one [ two three ]");
+        // A box without anything in it, at a space that takes no room.
+        assert_eq!(rtl("one <b> </b>"), "[ ] one");
+        assert_eq!(rtl(" <i> </i> <b></b>"), "[ ]");
+        // What has no direction goes with the line's; brackets are turned.
+        assert_eq!(rtl("hi!"), "! hi");
+        assert_eq!(rtl("(hi"), "hi )");
+        // `dir` isolates: the number is not a part of the text before it.
+        assert_eq!(seen("<p id=p>\u{5D0} <span dir=ltr>1</span> 2</p>"), "2 1 \u{5D0}");
+        assert_eq!(seen("<p id=p>\u{5D0} <span dir=ltr>\u{5D1}</span> c</p>"), "\u{5D0} \u{5D1} c");
+        assert_eq!(seen("<p id=p style='unicode-bidi:plaintext'>\u{5D0} b</p>"), "b \u{5D0}");
+    }
+
     #[test]
     fn bidi_override_reverses_whole_line() {
-        // direction:rtl + unicode-bidi:bidi-override. Post E10-M2 the override
-        // reverses run/WORD order (not glyphs) and keeps logical text; shaping
-        // handles intra-word glyph order. A single LTR word "abc" thus keeps its
-        // logical text and right-aligns (RTL base). The two-word ordering case is
-        // covered by `bidi_override_multiword_spacing_preserved`.
+        // direction:rtl + unicode-bidi:bidi-override: from right to left (E159-M3: the
+        // letters of a word too), at the right.
         let (doc, t) = build(
             "<html><body><p id='p'>abc</p></body></html>",
             "body{margin:0} p{margin:0;font-size:10px;direction:rtl;unicode-bidi:bidi-override}",
@@ -4788,8 +4845,8 @@ mod tests {
         let frag = &lines[0].children[0];
         assert_eq!(
             frag.text(),
-            Some("abc"),
-            "bidi-override keeps logical word text"
+            Some("cba"),
+            "the word is turned"
         );
         // RTL base right-aligns the single word.
         let line_right = lines[0].dimensions.content.x + lines[0].dimensions.content.width;
@@ -6626,8 +6683,9 @@ mod tests {
         let w10 = form_box(&r10).dimensions.content.width;
 
         // A character is 0.5 * 13.3333 wide; 30 cols vs 10 cols.
-        assert!((w30 - 200.0).abs() < 0.01);
-        assert!((w10 - 200.0 / 3.0).abs() < 0.01);
+        // (In whole pixels.)
+        assert!((w30 - 200.0).abs() <= 1.0);
+        assert_eq!(w10, 67.0);
         assert!(w30 > w10);
     }
 
@@ -6636,7 +6694,7 @@ mod tests {
         let (doc, t) = build("<html><body><input id='i'></body></html>", "");
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
         let fc = form_box(&root);
-        assert!((fc.dimensions.content.width - 400.0 / 3.0).abs() < 0.01);
+        assert_eq!(fc.dimensions.content.width, 134.0);
         // UA border 2px each side + padding 1px/2px are reflected in the dims.
         assert_eq!(fc.dimensions.border.left, 2.0);
         assert_eq!(fc.dimensions.padding.left, 2.0);
@@ -6651,7 +6709,7 @@ mod tests {
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
         let fc = form_box(&root);
         // 10 cols and a scroll bar wide, 4 rows * (13.3333 * 1.2) tall.
-        assert!((fc.dimensions.content.width - 200.0 / 3.0 - 16.0).abs() < 0.01);
+        assert_eq!(fc.dimensions.content.width, 67.0 + 15.0);
         assert!((fc.dimensions.content.height - 64.0).abs() < 0.01);
     }
 
@@ -6675,8 +6733,8 @@ mod tests {
         );
         let rs = layout(&ds, &ts, 800.0, &DefaultMeasurer, &NoImages);
         let sh = form_box(&rs).dimensions.content.height;
-        // Plain select stays single-line.
-        assert!((sh - 18.0).abs() < 0.01);
+        // Plain select stays single-line (as high as its font).
+        assert!((sh - 13.3333 - 2.0).abs() < 0.01);
         assert!(lh > sh);
     }
 

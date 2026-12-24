@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: #49. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–158 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: #50. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–159 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -272,6 +272,8 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
       `getTargetRanges()`, 포커스를 잃는 경우, 마우스·포커스 이벤트의 필드(`Page::pointer_moved`, `focus_moved`).
     - 158(#49): 기본 글꼴을 Chrome과 같게(Liberation), 공백·인라인 박스를 넘는 커닝(`TextMeasurer::kern`),
       내용 폭 상자 안의 `%` 여백(`intrinsic::edge_base`). 예제·테스트의 기준 화면은 내장 글꼴로만 그립니다.
+    - 159(#50): 폼 컨트롤의 크기와 모양을 Chrome과 같게(`paint/src/native.rs`), 공백이 속한 인라인 박스
+      (`PlacedItem::space_from`), 줄 전체에 대한 양방향 정렬(`layout/src/bidi.rs`).
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

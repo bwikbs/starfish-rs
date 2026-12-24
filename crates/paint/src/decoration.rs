@@ -37,12 +37,15 @@ impl Run<'_> {
         let boxes = boxes.as_slice();
         // E94-M2: up to the next run on the line the box covers too (layout).
         let trail = |i: usize| if i < self.b.deco_trail_boxes as usize { self.b.deco_trail } else { 0.0 };
+        // E159-M2: and the space before the run that the box starts with.
+        let (space, first, end) = self.b.deco_lead;
+        let lead = |i: usize| if (first as usize..end as usize).contains(&i) { space } else { 0.0 };
         for (i, p) in boxes.iter().enumerate() {
             for &which in lines {
                 // An inner box drawing the same line over it hides it.
                 let hidden = boxes.iter().enumerate().skip(i + 1).any(|(j, q)| {
                     let inner = DecorationPaint { line: p.line, ..*q };
-                    q.line.contains(which) && inner == *p && trail(j) == trail(i)
+                    q.line.contains(which) && inner == *p && trail(j) == trail(i) && lead(j) == lead(i)
                 });
                 if !p.line.contains(which) || hidden {
                     continue;
@@ -69,8 +72,8 @@ impl Run<'_> {
                     _ => (2.0 * self.ascent / 3.0 - t / 2.0, (t + 1.0).floor()),
                 };
                 let color = color.unwrap_or(p.color);
-                let len = self.len + trail(i);
-                let line = Line { run: self, y: self.y + y, t, len, color, ink: which != TextDecorationLine::LINE_THROUGH && self.style.text_decoration_skip_ink };
+                let len = lead(i) + self.len + trail(i);
+                let line = Line { run: self, x: self.x - lead(i), y: self.y + y, t, len, color, ink: which != TextDecorationLine::LINE_THROUGH && self.style.text_decoration_skip_ink };
                 match p.style {
                     TextDecorationStyle::Solid => line.solid(&[0.0], out),
                     TextDecorationStyle::Double => line.solid(&[0.0, second], out),
@@ -107,6 +110,7 @@ impl Run<'_> {
 
 struct Line<'a> {
     run: &'a Run<'a>,
+    x: f32,
     y: f32,
     t: f32,
     len: f32,
@@ -117,7 +121,7 @@ struct Line<'a> {
 impl Line<'_> {
     /// The parts of the line the glyphs between `top` and `bottom` leave.
     fn pieces(&self, top: f32, bottom: f32) -> Vec<(f32, f32)> {
-        let (mut from, mut end) = (self.run.x, self.run.x + self.len);
+        let (mut from, mut end) = (self.x, self.x + self.len);
         // Words of one text meet on a whole pixel: no seam.
         let (before, after) = self.run.b.deco_span;
         if before > 0.0 {
@@ -163,7 +167,7 @@ impl Line<'_> {
         if style == TextDecorationStyle::Wavy {
             before = self.run.b.deco_start;
         }
-        let (x, len, t) = (self.run.x - before, before + self.len + after, self.t);
+        let (x, len, t) = (self.x - before, before + self.len + after, self.t);
         let (from, to, reach) = if style == TextDecorationStyle::Wavy {
             let y = (self.y + second + 0.5).floor() + 0.5;
             ((x, y), (x + len, y), wave(t).1 * 0.29 + t / 2.0 + 1.0)
