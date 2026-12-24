@@ -53,6 +53,62 @@ pub(super) fn system() -> String {
     }
 }
 
+/// What `Date.prototype.toString` calls the system's time zone at `at`: its English name.
+// shortcut: of the zones that have an abbreviation of their own; the others say how far they are.
+pub(crate) fn local_name(at: i64) -> String {
+    thread_local!(static SYSTEM: String = system());
+    let (seconds, short) = SYSTEM.with(|name| offset(name, at)).unwrap_or((0, "UTC".into()));
+    let known = NAMES.iter().find(|(s, east, _)| *s == short && *east == seconds);
+    known.map_or_else(
+        || {
+            let (sign, east) = (if seconds < 0 { '-' } else { '+' }, seconds.abs() / 60);
+            format!("GMT{sign}{:02}:{:02}", east / 60, east % 60)
+        },
+        |(_, _, name)| name.to_string(),
+    )
+}
+
+const HOUR: i32 = 3600;
+/// Abbreviations, seconds east, and names.
+const NAMES: &[(&str, i32, &str)] = &[
+    ("UTC", 0, "Coordinated Universal Time"),
+    ("KST", 9 * HOUR, "Korean Standard Time"),
+    ("JST", 9 * HOUR, "Japan Standard Time"),
+    ("CST", 8 * HOUR, "China Standard Time"),
+    ("HKT", 8 * HOUR, "Hong Kong Standard Time"),
+    ("PST", 8 * HOUR, "Philippine Standard Time"),
+    ("WIB", 7 * HOUR, "Western Indonesia Time"),
+    ("IST", 11 * HOUR / 2, "India Standard Time"),
+    ("PKT", 5 * HOUR, "Pakistan Standard Time"),
+    ("MSK", 3 * HOUR, "Moscow Standard Time"),
+    ("EET", 2 * HOUR, "Eastern European Standard Time"),
+    ("EEST", 3 * HOUR, "Eastern European Summer Time"),
+    ("SAST", 2 * HOUR, "South Africa Standard Time"),
+    ("IST", 2 * HOUR, "Israel Standard Time"),
+    ("IDT", 3 * HOUR, "Israel Daylight Time"),
+    ("CET", HOUR, "Central European Standard Time"),
+    ("CEST", 2 * HOUR, "Central European Summer Time"),
+    ("GMT", 0, "Greenwich Mean Time"),
+    ("BST", HOUR, "British Summer Time"),
+    ("WET", 0, "Western European Standard Time"),
+    ("WEST", HOUR, "Western European Summer Time"),
+    ("EST", -5 * HOUR, "Eastern Standard Time"),
+    ("EDT", -4 * HOUR, "Eastern Daylight Time"),
+    ("CST", -6 * HOUR, "Central Standard Time"),
+    ("CDT", -5 * HOUR, "Central Daylight Time"),
+    ("MST", -7 * HOUR, "Mountain Standard Time"),
+    ("MDT", -6 * HOUR, "Mountain Daylight Time"),
+    ("PST", -8 * HOUR, "Pacific Standard Time"),
+    ("PDT", -7 * HOUR, "Pacific Daylight Time"),
+    ("AKST", -9 * HOUR, "Alaska Standard Time"),
+    ("AKDT", -8 * HOUR, "Alaska Daylight Time"),
+    ("HST", -10 * HOUR, "Hawaii-Aleutian Standard Time"),
+    ("AEST", 10 * HOUR, "Australian Eastern Standard Time"),
+    ("AEDT", 11 * HOUR, "Australian Eastern Daylight Time"),
+    ("NZST", 12 * HOUR, "New Zealand Standard Time"),
+    ("NZDT", 13 * HOUR, "New Zealand Daylight Time"),
+];
+
 /// How far east of UTC the time of zone `name` is at `at`, in seconds, and its abbreviation.
 pub(super) fn offset(name: &str, at: i64) -> Option<(i32, String)> {
     let z = zone(name)?;

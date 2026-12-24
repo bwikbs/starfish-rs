@@ -18,8 +18,7 @@ does not, and what the scripts of forty well-known sites run into.
 
 `js/src/intl/*.json` hold the names, patterns and signs of `en`, `en-GB` (what differs),
 `ko`, `ja`, `zh`, `zh-TW`, `de`, `fr` and `es`: what the `Intl` of Chrome, which has CLDR,
-answers for them. Another language gets those of `en`. To add one, ask the same of Chrome and add
-the file to `LOCALES`. The feature `intl` still replaces all this by ICU4X, with all languages.
+answers for them. (Epic 172: 40 languages, `tools/intl/locales.py`.) The feature `intl` still replaces all this by ICU4X, with all languages.
 
 ## The forty sites
 

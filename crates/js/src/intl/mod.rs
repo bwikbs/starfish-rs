@@ -4,6 +4,7 @@
 
 mod collate;
 mod zone;
+pub(crate) use zone::local_name;
 
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::{FunctionObjectBuilder, ObjectInitializer};
@@ -15,18 +16,9 @@ use boa_engine::{
 
 const SHIM: &str = include_str!("intl.js");
 
-/// The words and patterns of a language, as `Intl` of Chrome gives them (`docs/ROADMAP-epic154.md`).
-const LOCALES: [(&str, &str); 9] = [
-    ("en", include_str!("en.json")),
-    ("en-GB", include_str!("en-GB.json")), // what differs from `en`
-    ("ko", include_str!("ko.json")),
-    ("ja", include_str!("ja.json")),
-    ("zh", include_str!("zh.json")),
-    ("zh-TW", include_str!("zh-TW.json")),
-    ("de", include_str!("de.json")),
-    ("fr", include_str!("fr.json")),
-    ("es", include_str!("es.json")),
-];
+/// The words and patterns of a language, as `Intl` of Chrome gives them (`tools/intl/locales.py`).
+/// Each is the JSON of what differs from its `parent`, deflated by `build.rs`.
+const LOCALES: &[(&str, &[u8])] = &include!(concat!(env!("OUT_DIR"), "/locales.rs"));
 
 /// The evaluated `intl.js` of a realm.
 #[derive(Trace, Finalize, JsData)]
@@ -128,7 +120,8 @@ fn locale_compare(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
 fn load(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let name = args.get_or_undefined(0).to_string(ctx)?.to_std_string_lossy();
     let file = LOCALES.iter().find(|(l, _)| *l == name);
-    Ok(file.map_or(JsValue::undefined(), |(_, text)| JsString::from(*text).into()))
+    let text = file.and_then(|(_, z)| std::io::read_to_string(flate2::read::DeflateDecoder::new(*z)).ok());
+    Ok(text.map_or(JsValue::undefined(), |t| JsString::from(t).into()))
 }
 
 fn zone(_t: &JsValue, _: &[JsValue], _: &mut Context) -> JsResult<JsValue> {

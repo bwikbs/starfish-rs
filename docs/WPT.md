@@ -40,6 +40,10 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 172 — `Intl` in forty languages (2026-12-25, release, `--jobs 6`, three lists at a time)
+
+All 343 lists: as before, nothing lost.
+
 ## Epic 171 — heavy sites (2026-12-25, release, `--jobs 6`, three lists at a time)
 
 All 343 lists: as before, nothing lost.

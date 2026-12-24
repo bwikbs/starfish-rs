@@ -37,6 +37,9 @@ starfish-style = { workspace = true }
 starfish-layout = { workspace = true }
 starfish-html = { workspace = true }
 
+[build-dependencies]
+flate2 = "1" # E172-M1: the locales of `Intl`
+
 [dev-dependencies]
 # E102-M2: the echo server of the WebSocket test (already in the tree via net).
 tungstenite = { version = "0.28", default-features = false, features = ["handshake"] }

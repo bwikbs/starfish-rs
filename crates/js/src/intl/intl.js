@@ -1,10 +1,10 @@
-// E154-M2: `Intl` and the `toLocale…` methods for en, ko, ja, zh, de, fr and es, evaluated when
-// a script first uses one. The words and patterns are the files next to this one, made of
-// CLDR's data. `n` holds `load(locale)` (a file's text), `zone()` (the system's time zone),
+// E154-M2: `Intl` and the `toLocale…` methods, evaluated when a script first uses one. The words and
+// patterns are the files next to this one (E172-M1: 40 languages), made of CLDR's data by
+// `tools/intl/locales.py`. `n` holds `load(locale)` (a file's text), `zone()` (the system's time zone),
 // `offset(zone, ms)` (`[seconds east, abbreviation]`, or null for an unknown zone) and
 // `compare(a, b, strength, numeric, upperFirst, ignorePunctuation, language)`.
-// shortcut: Gregorian calendar and Latin digits only, other languages as en (`resolvedOptions`
-// says so), words of Chinese and Japanese by script; the feature `intl` has all of ICU4X.
+// shortcut: Gregorian calendar only (and the Buddhist one in Thai), other languages as en
+// (`resolvedOptions` says so), Serbian in Cyrillic only, words of Chinese and Japanese by script; the feature `intl` has all of ICU4X.
 (function (n, language) {
   'use strict';
   const { defineProperty, assign, create } = Object;
@@ -42,26 +42,55 @@
     }
     return out;
   };
-  const HAVE = ['en', 'ko', 'ja', 'zh', 'de', 'fr', 'es'];
   const DATA = create(null);
-  const data = (p) => {
-    let file = p.language;
-    if (file === 'zh' && (p.script === 'Hant' || (!p.script && /^(TW|HK|MO)$/.test(p.region)))) file = 'zh-TW';
-    if (file === 'en' && p.region && !/^(US|CA|PH|PR|GU|VI|AS|MP|UM)$/.test(p.region)) file = 'en-GB';
-    if (!DATA[file]) {
-      const own = JSON.parse(n.load(file));
-      DATA[file] = file === 'en-GB' ? { ...JSON.parse(n.load('en')), ...own } : own;
+  const merged = (a, b) => {
+    const out = { ...a };
+    for (const k in b) out[k] = a && a[k] && b[k] && !Array.isArray(b[k]) && typeof b[k] === 'object' ? merged(a[k], b[k]) : b[k];
+    return out;
+  };
+  // What the file `name` says; undefined when there is none.
+  const file = (name) => {
+    if (!(name in DATA)) {
+      const text = n.load(name), own = text && JSON.parse(text);
+      DATA[name] = own && (own.parent ? merged(file(own.parent), own) : own);
     }
-    return DATA[file];
+    return DATA[name];
+  };
+  const SAME = { no: 'nb', tl: 'fil' };
+  const tongue = (p) => SAME[p.language] || p.language;
+  const data = (p) => {
+    const l = tongue(p), r = p.region;
+    if (l === 'zh') return file(p.script === 'Hans' ? l : /^(HK|MO)$/.test(r) ? 'zh-HK' : p.script === 'Hant' || r === 'TW' ? 'zh-TW' : l);
+    const own = r && file(l + '-' + r);
+    if (own || !r) return own || file(l);
+    if (l === 'en') return file(/^(PH|PR|GU|VI|AS|MP|UM|US)$/.test(r) ? l : 'en-GB');
+    if (l === 'es') return file(/^(ES|GQ|PH|EA|IC)$/.test(r) ? l : 'es-419');
+    return file(l === 'pt' && r !== 'BR' ? 'pt-PT' : l);
   };
   // The first of `locales` there is data for, with the data.
   const resolve = (locales) => {
     const list = canonical(locales).map(parse);
-    const p = list.find((x) => HAVE.includes(x.language)) || parse(language);
-    const known = HAVE.includes(p.language) ? p : parse('en-US');
-    return { locale: base(known), language: known.language, keys: known.keys, d: data(known) };
+    const p = list.find((x) => file(tongue(x))) || parse(language);
+    const known = file(tongue(p)) ? p : parse('en-US');
+    return { locale: base(known), language: tongue(known), keys: known.keys, d: data(known) };
   };
-  const supported = (locales) => canonical(locales).filter((l) => HAVE.includes(parse(l).language));
+  const supported = (locales) => canonical(locales).filter((l) => file(tongue(parse(l))));
+  // --- digits: by numbering system, the first ---
+  const ZERO = { arab: 0x660, arabext: 0x6f0, beng: 0x9e6, deva: 0x966, fullwide: 0xff10, guru: 0xa66, gujr: 0xae6, khmr: 0x17e0, knda: 0xce6, laoo: 0xed0, mlym: 0xd66, mymr: 0x1040, orya: 0xb66, tamldec: 0xbe6, telu: 0xc66, thai: 0xe50, tibt: 0xf20 };
+  const numbering = (o, s) => {
+    const own = s.d.N ? Object.keys(ZERO).find((k) => ZERO[k] === s.d.N.codePointAt(0)) : 'latn';
+    const known = (k) => (k === 'latn' || k === 'native' || k in ZERO ? k : undefined);
+    const asked = known(pick(o, 'numberingSystem')) || known(s.keys.nu) || own;
+    s.numberingSystem = asked === 'native' ? own : asked;
+    if (own !== 'latn' && s.numberingSystem === 'latn') {
+      const { g, d, m, pl } = file(s.d.parent).n;
+      s.d = { ...s.d, n: { ...s.d.n, g, d, m, pl } };
+    }
+  };
+  const said = (s, parts) => {
+    const zero = ZERO[s.numberingSystem];
+    return zero ? parts.map((p) => (p.type === 'literal' ? p : { ...p, value: p.value.replace(/\d/g, (c) => String.fromCharCode(zero + +c)) })) : parts;
+  };
 
   // --- options ---
   const options = (o) => {
@@ -128,23 +157,58 @@
 
   // --- plurals ---
   // The CLDR category of a number written `whole.fraction`.
-  const plural = (l, [whole, fraction], ordinal) => {
+  const plural = (s, [whole, fraction], ordinal) => {
+    const w = +whole, a = w % 10, b = w % 100, plain = !fraction, zero = !/[1-9]/.test(fraction);
+    const within = (x, low, high) => x >= low && x <= high;
+    const teen = within(b, 11, 14), millions = plain && /[1-9]\d*0{6}$/.test(whole);
     if (ordinal) {
-      if (l === 'en') {
-        const a = whole % 10, b = whole % 100;
-        return fraction ? 'other' : a === 1 && b !== 11 ? 'one' : a === 2 && b !== 12 ? 'two' : a === 3 && b !== 13 ? 'few' : 'other';
+      if (!zero) return 'other';
+      switch (s.language) {
+        case 'en': return a === 1 && b !== 11 ? 'one' : a === 2 && b !== 12 ? 'two' : a === 3 && b !== 13 ? 'few' : 'other';
+        case 'fr': case 'ms': case 'vi': case 'ro': case 'fil': return w === 1 ? 'one' : 'other';
+        case 'it': return [8, 11, 80, 800].includes(w) ? 'many' : 'other';
+        case 'sv': return within(a, 1, 2) && !within(b, 11, 12) ? 'one' : 'other';
+        case 'uk': return a === 3 && b !== 13 ? 'few' : 'other';
+        case 'hu': return w === 1 || w === 5 ? 'one' : 'other';
+        case 'ca': return w === 1 || w === 3 ? 'one' : w === 2 ? 'two' : w === 4 ? 'few' : 'other';
+        case 'hi': return w === 1 ? 'one' : w === 2 || w === 3 ? 'two' : w === 4 ? 'few' : w === 6 ? 'many' : 'other';
+        case 'bn': return [1, 5, 7, 8, 9, 10].includes(w) ? 'one' : w === 2 || w === 3 ? 'two' : w === 4 ? 'few' : w === 6 ? 'many' : 'other';
+        default: return 'other';
       }
-      return l === 'fr' && whole === '1' && !fraction ? 'one' : 'other';
     }
-    const zero = !/[1-9]/.test(fraction), millions = zero && /[1-9]\d*0{6}$/.test(whole);
-    switch (l) {
-      case 'en': case 'de': return whole === '1' && !fraction ? 'one' : 'other';
-      case 'fr': return whole === '0' || whole === '1' ? 'one' : millions && !fraction ? 'many' : 'other';
-      case 'es': return whole === '1' && zero ? 'one' : millions && !fraction ? 'many' : 'other';
+    const slavic = () => (a === 1 && b !== 11 ? 'one' : within(a, 2, 4) && !teen ? 'few' : 'many');
+    switch (s.language) {
+      case 'en': case 'de': case 'nl': case 'sv': case 'fi': case 'et': return w === 1 && plain ? 'one' : 'other';
+      case 'it': case 'ca': return w === 1 && plain ? 'one' : millions ? 'many' : 'other';
+      case 'pt': return (s.d.L ? w === 1 && plain : w < 2) ? 'one' : millions ? 'many' : 'other';
+      case 'fr': return w < 2 ? 'one' : millions ? 'many' : 'other';
+      case 'es': return w === 1 && zero ? 'one' : millions ? 'many' : 'other';
+      case 'tr': case 'nb': case 'hu': case 'bg': case 'el': return w === 1 && zero ? 'one' : 'other';
+      case 'da': return (w === 1 && zero) || (w < 2 && !zero) ? 'one' : 'other';
+      case 'hi': case 'bn': return w === 0 || (w === 1 && zero) ? 'one' : 'other';
+      case 'ru': case 'uk': return plain ? slavic() : 'other';
+      case 'pl': return !plain ? 'other' : w === 1 ? 'one' : a === 1 ? 'many' : slavic();
+      case 'cs': case 'sk': return !plain ? 'many' : w === 1 ? 'one' : within(w, 2, 4) ? 'few' : 'other';
+      case 'ro': return w === 1 && plain ? 'one' : !plain || w === 0 || within(b, 1, 19) ? 'few' : 'other';
+      case 'hr': case 'sr': {
+        const x = plain ? w : +fraction, tens = x % 100;
+        return x % 10 === 1 && tens !== 11 ? 'one' : within(x % 10, 2, 4) && !within(tens, 12, 14) ? 'few' : 'other';
+      }
+      case 'sl': return !plain ? 'few' : b === 1 ? 'one' : b === 2 ? 'two' : within(b, 3, 4) ? 'few' : 'other';
+      case 'lt': return !zero ? 'many' : a === 1 && b !== 11 ? 'one' : a > 1 && !within(b, 11, 19) ? 'few' : 'other';
+      case 'lv': {
+        const f = +fraction, tens = f % 100;
+        if ((zero && (a === 0 || within(b, 11, 19))) || (fraction.length === 2 && within(tens, 11, 19))) return 'zero';
+        return (zero && a === 1) || (fraction.length === 2 ? f % 10 === 1 && tens !== 11 : f % 10 === 1) ? 'one' : 'other';
+      }
+      case 'ar': return !zero ? 'other' : w < 3 ? ['zero', 'one', 'two'][w] : within(b, 3, 10) ? 'few' : b > 10 ? 'many' : 'other';
+      case 'he': return (w === 1 && plain) || (w === 0 && !plain) ? 'one' : w === 2 && plain ? 'two' : 'other';
+      case 'fil': return [4, 6, 9].includes(plain ? a : fraction % 10) ? 'other' : 'one';
       default: return 'other';
     }
   };
-  const CATEGORIES = { en: [['one', 'other'], ['few', 'one', 'two', 'other']], de: [['one', 'other']], fr: [['one', 'many', 'other'], ['one', 'other']], es: [['one', 'many', 'other']] };
+  // The form of `list`, by `d.P`, that a number written `form` takes.
+  const formed = (s, list, form) => list[Math.min(list.length - 1, s.d.P[0].indexOf(plural(s, form)))];
 
   // --- NumberFormat ---
   const DIGITS = { BIF: 0, CLP: 0, DJF: 0, GNF: 0, ISK: 0, JPY: 0, KMF: 0, KRW: 0, PYG: 0, RWF: 0, UGX: 0, VND: 0, VUV: 0, XAF: 0, XOF: 0, XPF: 0, BHD: 3, IQD: 3, JOD: 3, KWD: 3, LYD: 3, OMR: 3, TND: 3 };
@@ -184,11 +248,11 @@
     return more === (s.priority === 'morePrecision') ? bySignificant() : byFraction();
   };
   const grouped = (s, whole) => {
-    const { g: mark, g4 } = s.d.n;
+    const { g, cg, g4, g2 } = s.d.n, mark = (s.style === 'currency' && cg) || g;
     const from = s.useGrouping === 'min2' ? 5 : s.useGrouping === 'always' ? 4 : 3 + g4;
     if (!s.useGrouping || whole.length < from) return [{ type: 'integer', value: whole }];
     const out = [];
-    for (let i = whole.length; i > 0; i -= 3) out.unshift({ type: 'integer', value: whole.slice(Math.max(0, i - 3), i) }, { type: 'group', value: mark });
+    for (let i = whole.length, k = 3; i > 0; i -= k, k = g2 ? 2 : 3) out.unshift({ type: 'integer', value: whole.slice(Math.max(0, i - k), i) }, { type: 'group', value: mark });
     return out.slice(0, -1);
   };
   const numeric = (v) => {
@@ -201,7 +265,8 @@
   // The words around a number in `pattern`, `#` being the number, as parts of `type`.
   const around = (pattern, body, type) => split(pattern, /(#)/).flatMap((t) => (t === '#' ? body
     : split(t, /(^[\s\u00a0\u202f]+|[\s\u00a0\u202f]+$)/).filter(Boolean).map((w) => literal(w, /^[\s\u00a0\u202f]+$/.test(w) ? 'literal' : type))));
-  const numberParts = (s, v) => {
+  const numberParts = (s, v) => said(s, latinParts(s, v));
+  const latinParts = (s, v) => {
     const { d } = s;
     v = numeric(v);
     const special = typeof v === 'number' && !Number.isFinite(v);
@@ -220,7 +285,7 @@
           if (s.notation === 'engineering') return Math.floor(m / 3) * 3;
           if (m < 3) return 0;
           pattern = d.k[s.style === 'currency' ? 'short' : s.compactDisplay][Math.min(m, 14) - 3];
-          return Math.min(m, 14) - Number(pattern[1][0]) + 1;
+          return Math.min(m, 14) - pattern[0] + 1;
         };
         const at = (m) => { pattern = null; exponent = scale(m); return rounded(s, { ...x, point: x.point - exponent }); };
         r = at(x.point - 1);
@@ -232,14 +297,14 @@
       if (!/[1-9]/.test(form.join(''))) negative = negative && s.signDisplay !== 'negative' && s.signDisplay !== 'exceptZero' ? negative : false;
       const whole = form[0].padStart(s.minimumIntegerDigits, '0');
       body = grouped(s, whole);
-      if (form[1]) body.push({ type: 'decimal', value: d.n.d }, { type: 'fraction', value: form[1] });
+      if (form[1]) body.push({ type: 'decimal', value: (s.style === 'currency' && d.n.cd) || d.n.d }, { type: 'fraction', value: form[1] });
       if (s.notation === 'scientific' || s.notation === 'engineering') {
-        body.push(literal('E', 'exponentSeparator'));
-        if (exponent < 0) body.push(literal('-', 'exponentMinusSign'));
+        body.push(literal(d.n.e[0], 'exponentSeparator'));
+        if (exponent < 0) body.push(literal(d.n.e[1], 'exponentMinusSign'));
         body.push(literal(String(Math.abs(exponent)), 'exponentInteger'));
       } else if (pattern) {
-        const word = pattern[plural(s.language, form) === 'one' && form[0] === '1' ? 0 : 1].slice(1);
-        if (word[0] !== '#') body = around('#' + word.replace('#', ''), body, 'compact').filter((p) => p.type !== 'integer');
+        const word = (form.join('') === '1' && pattern[2]) || formed(s, pattern[1], form);
+        if (!word.includes('#')) body = around('#' + word.replace('#', ''), body, 'compact').filter((p) => p.type !== 'integer');
         else if (word !== '#') body = around(word, body, 'compact');
       }
     }
@@ -248,37 +313,39 @@
     let sign = negative ? '-' : '';
     if (s.signDisplay === 'never') sign = '';
     else if (!negative && (s.signDisplay === 'always' || (s.signDisplay === 'exceptZero' && !zero && !nan))) sign = '+';
-    const signed = sign && literal(sign === '-' ? d.n.m : '+', sign === '-' ? 'minusSign' : 'plusSign');
-    const one = plural(s.language, form) === 'one' ? 0 : 1;
+    const signed = sign && literal(sign === '-' ? d.n.m : d.n.pl, sign === '-' ? 'minusSign' : 'plusSign');
     if (s.style === 'percent') body = around(d.n.p, body, s.percent);
     if (s.style === 'unit') {
       let words = d.u[s.unit];
       if (!words) {
         const [a, b] = s.unit.split('-per-');
-        words = b && d.u[a].map((w, i) => w.map((t) => t + d.u[b][i][0].replace(/^#[\s\u00a0\u202f]*/, '/')));
+        words = b && d.u[a].map((w, i) => w.map((t) => t + d.u[b][i].at(0).replace(/^#[\s\u00a0\u202f]*/, '/')));
       }
-      body = around(words[['short', 'long', 'narrow'].indexOf(s.unitDisplay)][one], body, 'unit');
+      body = around(formed(s, words[['short', 'long', 'narrow'].indexOf(s.unitDisplay)], form), body, 'unit');
     }
     if (s.style !== 'currency') return signed ? [signed, ...body] : body;
-    const [symbol, narrow, , name1, names] = d.c[s.currency] || Array(5).fill(s.currency);
+    const [symbol, narrow, , ...names] = d.c[s.currency] || Array(4).fill(s.currency);
     if (s.currencyDisplay === 'name') {
-      const out = around(d.cn.replace('¤', one ? names : name1), body, 'currency');
+      const out = around(d.cn.replace('¤', formed(s, names, form)), body, 'currency');
       return signed ? [signed, ...out] : out;
     }
     const text = { symbol, narrowSymbol: narrow, code: s.currency }[s.currencyDisplay];
-    const out = split(d.n.c[sign === '-' ? (s.currencySign === 'accounting' ? 2 : 1) : 0], /([#¤()-])/).filter(Boolean).flatMap((t) => {
+    const form1 = d.n.c[sign === '-' && s.currencySign === 'accounting' ? 2 : sign ? 1 : 0];
+    const letters = [/^\p{L}/u, /\p{L}$/u].map((re) => re.test(text));
+    const out = split(form1, /([#¤()-])/).filter(Boolean).flatMap((t) => {
       if (t === '#') return body;
       if (t === '-') return [signed];
       if (t !== '¤') return [literal(t)];
-      const apart = d.n.c[0] === '¤#' && /\p{L}$/u.test(text);
-      return apart ? [literal(text, 'currency'), literal('\u00a0')] : [literal(text, 'currency')];
+      const before = letters[0] && form1.includes('#¤'), after = letters[1] && form1.includes('¤#');
+      return [before && literal('\u00a0'), literal(text, 'currency'), after && literal('\u00a0')].filter(Boolean);
     });
-    return sign === '+' ? [signed, ...out] : out;
+    return out;
   };
   class NumberFormat {
     constructor(locales, o) {
       const s = assign(resolve(locales), { kind: NumberFormat });
       o = options(o);
+      numbering(o, s);
       s.style = pick(o, 'style', ['decimal', 'percent', 'currency', 'unit'], 'decimal');
       const currency = pick(o, 'currency'), unit = pick(o, 'unit');
       if (currency !== undefined && !/^[a-z]{3}$/i.test(currency)) throw range(`Invalid currency code : ${currency}`);
@@ -317,7 +384,7 @@
       return x === y ? '~' + x : `${x}${/^\d+$/.test(x + y) ? '–' : ' – '}${y}`;
     }
     resolvedOptions() {
-      const s = of(this, NumberFormat), out = { locale: s.locale, numberingSystem: 'latn' };
+      const s = of(this, NumberFormat), out = { locale: s.locale, numberingSystem: s.numberingSystem };
       for (const k of ['style', 'currency', 'currencyDisplay', 'currencySign', 'unit', 'unitDisplay']) if (s[k] !== undefined) out[k] = s[k];
       digitsOut(s, out);
       out.useGrouping = s.useGrouping;
@@ -346,13 +413,13 @@
       const s = of(this, PluralRules);
       v = Number(v);
       if (!Number.isFinite(v)) return 'other';
-      return plural(s.language, written(...rounded(s, decimal(v))), s.type === 'ordinal');
+      return plural(s, written(...rounded(s, decimal(v))), s.type === 'ordinal');
     }
     selectRange(a, b) { this.select(a); return this.select(b); }
     resolvedOptions() {
       const s = of(this, PluralRules), out = { locale: s.locale, type: s.type, notation: 'standard' };
       digitsOut(s, out);
-      out.pluralCategories = [...(CATEGORIES[s.language] || [])[s.type === 'ordinal' ? 1 : 0] || ['other']];
+      out.pluralCategories = [...s.d.P[s.type === 'ordinal' ? 1 : 0]];
       return roundingOut(s, out);
     }
   }
@@ -374,18 +441,18 @@
     const m = /^([-+])(\d\d):(\d\d)$/.exec(zone);
     return m ? [(m[1] === '-' ? -60 : 60) * (m[2] * 60 + +m[3]), ''] : n.offset(zone, ms);
   };
+  // Hours east, for the abbreviations that more than one zone has.
+  const EAST = { CST: -6, IST: 5.5, BST: 1, PST: -8 };
   const zoneText = (s, ms) => {
     const [seconds, name] = offset(s.timeZone, ms), long = s.timeZoneName.startsWith('long'), { tz } = s.d;
     const key = name === 'CST' && seconds === 28800 ? 'CST8' : name;
-    const known = tz[key], at = (h) => known && { CST: -6, IST: 5.5, BST: 1 }[key] !== undefined && { CST: -6, IST: 5.5, BST: 1 }[key] !== h;
+    const known = tz[key], at = (h) => key in EAST && EAST[key] !== h;
     if (known && (ms >= 0 || key === 'UTC') && !s.timeZoneName.endsWith('Offset') && !at(seconds / 3600)) {
-      if (key !== 'GMT') return known[long ? 1 : 0];
-      if (!long) return s.locale === 'en-GB' ? 'GMT' : tz.GMT[0].replace(/[+-]0$/, '');
-      return s.language === 'en' ? 'Greenwich Mean Time' : tz.GMT[1];
+      return known[long ? 1 : 0];
     }
-    const utc = s.language === 'fr' ? 'UTC' : 'GMT', minutes = Math.abs(Math.trunc(seconds / 60)), h = Math.trunc(minutes / 60), m = minutes % 60;
+    const utc = tz.KST[0].split('+')[0], minutes = Math.abs(Math.trunc(seconds / 60)), h = Math.trunc(minutes / 60), m = minutes % 60;
     if (!minutes) return utc;
-    const sign = seconds < 0 ? (s.language === 'fr' ? '\u2212' : '-') : '+';
+    const sign = seconds < 0 ? (/[-\u2212](?=5$)/.exec(tz.EST[0]) || '-')[0] : '+';
     return long ? `${utc}${sign}${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}` : `${utc}${sign}${h}${m ? ':' + String(m).padStart(2, '0') : ''}`;
   };
   const timeKey = (s) => (s.hour ? 'h' + (s.minute || s.second ? 'm' : '') : s.minute ? 'm' : '') + (s.second ? 's' : '');
@@ -399,6 +466,7 @@
       let time = d.T[i(s.timeStyle)];
       if (half !== /\{a\}/.test(time)) {
         time = T(s.timeStyle === 'short' ? 'hm' : 'hms');
+        if (/\{hh\}/.test(d.T[i(s.timeStyle)])) time = time.replace('{h}', '{hh}');
         if (i(s.timeStyle) < 2) time = d.z.replace('#', () => time);
       }
       return day ? d.J[i(s.dateStyle)].replace(/[#@]/g, (c) => (c === '#' ? day : time)) : time;
@@ -410,7 +478,7 @@
     if (key === 'yd' && s.year === '2-digit' && s.day === 'numeric') day = day.replace(/\([^:]*: (.*)\)/, '$1');
     if (s.era) {
       const year = d.Gy.replace(/\{y\}/, () => '{y}');
-      day = !month && !s.day && !week ? year : /\{y\}年?/.test(day) && s.language !== 'en' && s.language !== 'de' && s.language !== 'fr' && s.language !== 'es'
+      day = !month && !s.day && !week ? year : /\{y\}年?/.test(day) && /^(ko|ja|zh)$/.test(s.language)
         ? day.replace(/\{y\}/, s.language === 'ko' ? '{G} {y}' : '{G}{y}') : day + ' {G}';
     }
     let time = timeKey(s) && T(timeKey(s));
@@ -425,23 +493,27 @@
     if (!(Math.abs(ms) <= 8.64e15)) throw range('Invalid time value');
     return Math.trunc(ms);
   };
-  const dateParts = (s, ms) => {
+  const dateParts = (s, ms) => said(s, latinDate(s, ms));
+  const latinDate = (s, ms) => {
     const at = new Date(ms + offset(s.timeZone, ms)[0] * 1000), { d } = s;
-    const year = at.getUTCFullYear(), month = at.getUTCMonth(), h = at.getUTCHours();
+    const year = at.getUTCFullYear() + (s.calendar === 'buddhist' ? 543 : 0), month = at.getUTCMonth(), h = at.getUTCHours();
     const two = (v, pad) => (pad ? String(v).padStart(2, '0') : String(v));
-    const name = (table, i, width, alone) => (table[width][alone ? 1 : 0] || table[width][0])[i];
+    const name = (table, i, width, at) => table[width][Math.min(at, table[width].length - 1)][i];
     const hour = { h11: h % 12, h12: h % 12 || 12, h23: h, h24: h || 24 }[s.hourCycle];
+    // The widths of a pattern hold when none was asked for.
+    const asked = s.month === '2-digit' || s.day === '2-digit';
     s.pattern ||= pattern(s);
     return split(s.pattern, /\{(\w+)\}/).flatMap((t, i) => {
       if (i % 2 === 0) return t ? [literal(t)] : [];
       const w = t.length > 1;
       switch (t) {
         case 'y': case 'yy': { const y = s.era && year < 1 ? 1 - year : year; return [literal(t === 'yy' || s.year === '2-digit' ? two(Math.abs(y) % 100, true) : String(y), 'year')]; }
-        case 'M': case 'MM': return [literal(two(month + 1, w || s.month === '2-digit'), 'month')];
-        case 'MMM': case 'MMMM': return [literal(name(d.M, month, s.month === 'narrow' ? 'narrow' : t === 'MMM' ? 'short' : 'long', !s.day && !s.dateStyle), 'month')];
-        case 'd': case 'dd': return [literal(two(at.getUTCDate(), w || s.day === '2-digit'), 'day')];
-        case 'E': case 'EEEE': return [literal(d.E[s.weekday === 'narrow' ? 'narrow' : w ? 'long' : 'short'][at.getUTCDay()], 'weekday')];
-        case 'h': case 'hh': return [literal(two(hour, w || s.hour === '2-digit'), 'hour')];
+        case 'M': case 'MM': return [literal(two(month + 1, asked ? s.month === '2-digit' : w), 'month')];
+        case 'MMM': case 'MMMM': return [literal(name(d.M, month, s.month === 'narrow' ? 'narrow' : t === 'MMM' ? 'short' : 'long', s.day || s.dateStyle ? 0 : s.year ? 1 : 2), 'month')];
+        case 'd': case 'dd': return [literal(two(at.getUTCDate(), asked ? s.day === '2-digit' : w), 'day')];
+        case 'cccc': return [literal(d.E.long[1][at.getUTCDay()], 'weekday')];
+        case 'E': case 'EEEE': return [literal(name(d.E, at.getUTCDay(), s.weekday === 'narrow' ? 'narrow' : w ? 'long' : 'short', s.day || s.dateStyle ? 0 : 1), 'weekday')];
+        case 'h': case 'hh': return [literal(two(hour, s.hour === '2-digit' || (w && !(s.hour && s.minute === '2-digit'))), 'hour')];
         case 'm': case 'mm': return [literal(two(at.getUTCMinutes(), w), 'minute')];
         case 's': case 'ss': {
           const out = [literal(two(at.getUTCSeconds(), w), 'second')];
@@ -458,6 +530,8 @@
   const dateState = (locales, o, need, add) => {
     const s = assign(resolve(locales), { kind: DateTimeFormat });
     o = options(o);
+    numbering(o, s);
+    s.calendar = s.d.C === 'buddhist' && (pick(o, 'calendar') || s.keys.ca || s.d.C) === s.d.C ? s.d.C : 'gregory';
     const cycle = pick(o, 'hourCycle', ['h11', 'h12', 'h23', 'h24'], s.keys.hc);
     const zone = o.timeZone;
     s.timeZone = zone === undefined ? n.zone() : zoneOf(String(zone));
@@ -507,12 +581,12 @@
       if (join(x) === join(y)) return join(x);
       const i = y.findIndex((p) => ['hour', 'minute', 'second', 'dayPeriod'].includes(p.type));
       const text = join(x), wide = !one && ((s.language === 'ko' && (i >= 0 || /\.$/.test(text))) ? ' ~ ' : i >= 0 && s.d.B ? ' – ' : null);
-      const mark = wide || /\s*[–~～至]\s*/.exec(s.d.R[i >= 0 && one ? 1 : 0])[0];
+      const mark = wide || s.d.R[i >= 0 && one ? 1 : 0];
       return text + mark + join(i >= 0 && one ? y.slice(i) : y);
     }
     formatRangeToParts(a, b) { return [{ type: 'literal', value: this.formatRange(a, b), source: 'shared' }]; }
     resolvedOptions() {
-      const s = of(this, DateTimeFormat), out = { locale: s.locale, calendar: 'gregory', numberingSystem: 'latn', timeZone: s.timeZone };
+      const s = of(this, DateTimeFormat), out = { locale: s.locale, calendar: s.calendar, numberingSystem: s.numberingSystem, timeZone: s.timeZone };
       if (s.hourCycle) { out.hourCycle = s.hourCycle; out.hour12 = s.hourCycle === 'h11' || s.hourCycle === 'h12'; }
       if (s.dateStyle || s.timeStyle) {
         for (const k of ['dateStyle', 'timeStyle']) if (s[k]) out[k] = s[k];
@@ -536,9 +610,9 @@
     v = Number(v);
     if (!Number.isFinite(v)) throw range('Invalid value for format()');
     const table = s.d.r[unit][W.indexOf(s.style)], past = v < 0 || Object.is(v, -0);
-    if (s.numeric === 'auto' && table[4][v] !== undefined) return [literal(table[4][v])];
-    const body = numberParts(s.number, Math.abs(v)), one = plural(s.language, written(...rounded(s.number, decimal(Math.abs(v))))) === 'one';
-    return split(table[(past ? 0 : 2) + (one ? 0 : 1)], /(#)/).filter(Boolean).flatMap((t) => (t === '#' ? body.map((p) => ({ ...p, unit })) : [literal(t)]));
+    if (s.numeric === 'auto' && table[2][v] !== undefined) return [literal(table[2][v])];
+    const body = numberParts(s.number, Math.abs(v)), form = written(...rounded(s.number, decimal(Math.abs(v))));
+    return split(formed(s, table[past ? 0 : 1], form), /(#)/).filter(Boolean).flatMap((t) => (t === '#' ? body.map((p) => ({ ...p, unit })) : [literal(t)]));
   };
   class RelativeTimeFormat {
     constructor(locales, o) {
@@ -546,14 +620,14 @@
       o = options(o);
       s.style = pick(o, 'style', W, 'long');
       s.numeric = pick(o, 'numeric', ['always', 'auto'], 'always');
-      s.number = PRIVATE.get(new NumberFormat(s.locale));
+      s.number = PRIVATE.get(new NumberFormat(full({ ...parse(s.locale), keys: s.keys })));
       PRIVATE.set(this, s);
     }
     format(v, unit) { return join(relativeParts(of(this, RelativeTimeFormat), v, unit)); }
     formatToParts(v, unit) { return relativeParts(of(this, RelativeTimeFormat), v, unit); }
     resolvedOptions() {
       const s = of(this, RelativeTimeFormat);
-      return { locale: s.locale, style: s.style, numeric: s.numeric, numberingSystem: 'latn' };
+      return { locale: s.locale, style: s.style, numeric: s.numeric, numberingSystem: s.number.numberingSystem };
     }
   }
 
@@ -690,7 +764,7 @@
     }
   }
 
-  const LIKELY = { en: 'Latn-US', ko: 'Kore-KR', ja: 'Jpan-JP', zh: 'Hans-CN', de: 'Latn-DE', fr: 'Latn-FR', es: 'Latn-ES', pt: 'Latn-BR', it: 'Latn-IT', ru: 'Cyrl-RU', ar: 'Arab-EG', he: 'Hebr-IL', fa: 'Arab-IR', hi: 'Deva-IN', th: 'Thai-TH', vi: 'Latn-VN', id: 'Latn-ID', tr: 'Latn-TR', nl: 'Latn-NL', pl: 'Latn-PL', sv: 'Latn-SE', uk: 'Cyrl-UA' };
+  const LIKELY = { en: 'Latn-US', ko: 'Kore-KR', ja: 'Jpan-JP', zh: 'Hans-CN', de: 'Latn-DE', fr: 'Latn-FR', es: 'Latn-ES', pt: 'Latn-BR', it: 'Latn-IT', ru: 'Cyrl-RU', ar: 'Arab-EG', he: 'Hebr-IL', fa: 'Arab-IR', hi: 'Deva-IN', th: 'Thai-TH', vi: 'Latn-VN', id: 'Latn-ID', tr: 'Latn-TR', nl: 'Latn-NL', pl: 'Latn-PL', sv: 'Latn-SE', uk: 'Cyrl-UA', da: 'Latn-DK', nb: 'Latn-NO', no: 'Latn-NO', fi: 'Latn-FI', cs: 'Latn-CZ', sk: 'Latn-SK', hu: 'Latn-HU', ro: 'Latn-RO', bg: 'Cyrl-BG', el: 'Grek-GR', hr: 'Latn-HR', sr: 'Cyrl-RS', sl: 'Latn-SI', lt: 'Latn-LT', lv: 'Latn-LV', et: 'Latn-EE', ca: 'Latn-ES', bn: 'Beng-BD', ms: 'Latn-MY', fil: 'Latn-PH' };
   const EXTRA = { calendar: 'ca', collation: 'co', hourCycle: 'hc', caseFirst: 'kf', numberingSystem: 'nu' };
   class Locale {
     constructor(tag, o) {
@@ -746,7 +820,7 @@
     defineProperty(C.prototype, Symbol.toStringTag, { value: `Intl.${k}`, configurable: true });
     put(Intl, k, C);
   }
-  const VALUES = { calendar: () => ['gregory'], collation: () => ['default'], currency: () => Object.keys(data(parse('en')).c).sort(), numberingSystem: () => ['latn'],
+  const VALUES = { calendar: () => ['gregory'], collation: () => ['default'], currency: () => Object.keys(data(parse('en')).c).sort(), numberingSystem: () => [...Object.keys(ZERO), 'latn'].sort(),
     timeZone: () => ['UTC', n.zone()].filter((z, i, all) => all.indexOf(z) === i).sort(), unit: () => Object.keys(data(parse('en')).u).filter((u) => !u.includes('-per-')).sort() };
   const own = {
     getCanonicalLocales(locales) { return canonical(locales); },

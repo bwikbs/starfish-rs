@@ -78,6 +78,12 @@ impl HostHooks for Hooks {
         result
     }
 
+    /// E172-M3
+    #[cfg(not(feature = "intl"))]
+    fn local_timezone_name(&self, at: i64) -> Option<String> {
+        Some(crate::intl::local_name(at))
+    }
+
     /// E108-M2
     fn promise_rejection_tracker(&self, promise: &JsObject<Promise>, operation: OperationType, ctx: &mut Context) {
         super::report::track(promise.clone().upcast(), operation, ctx);
