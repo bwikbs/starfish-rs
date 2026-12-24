@@ -40,6 +40,10 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 170 — found on forty sites (2026-12-25, release, `--jobs 6`, three lists at a time)
+
+All 343 lists: as before, nothing lost. (`focus-within-013` has a frame that is not found; its error page shows now, in the test and its reference.)
+
 ## Epic 169 — our scripts are compiled once (2026-12-25, release, `--jobs 6`, three lists at a time)
 
 All 343 lists: as before, nothing lost. (`wpt serve` did not start for `reftest/css_css-paint-api`; that list ran again alone.)
