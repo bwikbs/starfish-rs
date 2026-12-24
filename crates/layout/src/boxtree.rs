@@ -7,8 +7,8 @@ use std::collections::HashMap;
 
 use starfish_dom::{Document, NodeKind};
 use starfish_style::{
-    ComputedStyle, Content, Direction, Display, Float, ListStylePosition, ListStyleType, NodeId, Position, PseudoElement,
-    StyledTree, TextTransform, Viewport, Visibility, WhiteSpace,
+    ComputedStyle, Content, Direction, Display, Float, Length, ListStylePosition, ListStyleType, NodeId, Position,
+    PseudoElement, StyledTree, TextTransform, Viewport, Visibility, WhiteSpace,
 };
 
 use crate::dimensions::{Dimensions, EdgeSizes};
@@ -128,6 +128,87 @@ impl BoxStyleRef {
     }
 }
 
+/// E160-M1: how an `<img>` without its picture is laid out: as an `inline-block` or a
+/// block with its text in it, as in other browsers.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Missing {
+    /// Its `width`, `height` and their limits count (they do not when it is `inline`).
+    pub sized: bool,
+    /// An icon of 16px is at its start.
+    pub icon: bool,
+}
+
+/// The size of that icon.
+const ICON: f32 = 16.0;
+
+/// Turn the images of the tree that have no picture, and no size to stand empty with,
+/// into boxes with their text. (Not when the tree is built: a picture may come, or go,
+/// with nothing else changed.)
+pub(crate) fn missing_images(b: &mut LayoutBox, doc: &Document, styled: &StyledTree, images: &dyn crate::ImageSource) {
+    b.children.iter_mut().for_each(|c| missing_images(c, doc, styled, images));
+    let BoxStyleRef::Node(id) = b.style else { return };
+    if b.kind != BoxKind::Image || doc.tag_name(id) != Some("img") {
+        return;
+    }
+    let Some(s) = styled.get(id) else { return };
+    let marker = b.text.is_some() && s.list_style_image.as_deref() == b.text.as_deref();
+    if marker || b.text.as_deref().is_some_and(|src| !images.missing(src)) {
+        return;
+    }
+    let alt = doc.get_attribute(id, "alt");
+    let text = alt.or_else(|| doc.get_attribute(id, "title")).unwrap_or("");
+    if alt.is_none_or(str::is_empty) {
+        let set = |l: &Length| !matches!(l, Length::Auto | Length::Content(_));
+        let (w, h) = (set(&s.width), set(&s.height));
+        let ratio = (w || h) && crate::inline::replaced_ratio(b, s, doc, images).is_some();
+        if w && h || ratio || text.is_empty() && b.text.is_none() {
+            return;
+        }
+    }
+    if !text.is_empty() {
+        let mut run = LayoutBox::new(BoxKind::TextRun, BoxStyleRef::Anonymous(id));
+        run.text = Some(process_text(text, s.white_space));
+        b.children = vec![run];
+    }
+    let icon = !text.is_empty() || alt.is_none() && doc.get_attribute(id, "src") != Some("");
+    let sized = b.replaced_block || s.display != Display::Inline;
+    b.missing = Some(Missing { sized, icon });
+    b.kind = if b.replaced_block { BoxKind::BlockContainer } else { BoxKind::InlineBlock };
+    (b.text, b.replaced_block) = (None, false);
+}
+
+impl Missing {
+    /// The style `s` of the `<img>` as its box, with text or not, is laid out in it.
+    fn style(self, s: &ComputedStyle, text: bool) -> ComputedStyle {
+        let mut s = s.clone();
+        // Its text is in lines, whatever it is.
+        s.display = match s.display {
+            Display::InlineFlex | Display::InlineGrid => Display::InlineBlock,
+            Display::Flex | Display::Grid => Display::Block,
+            display => display,
+        };
+        if !self.sized {
+            s.box_sizing = starfish_style::BoxSizing::ContentBox;
+            s.aspect_ratio = None;
+            for l in [&mut s.width, &mut s.min_width, &mut s.max_width, &mut s.height, &mut s.min_height, &mut s.max_height] {
+                *l = Length::Auto;
+            }
+        }
+        if self.icon && text {
+            s.text_indent = starfish_style::LengthPct::Px(ICON);
+        } else if self.icon {
+            // shortcut: with `box-sizing: border-box` the padding is in the 16px of a
+            // block; add it when a page is found that shows it.
+            for (size, min) in [(&s.width, &mut s.min_width), (&s.height, &mut s.min_height)] {
+                if *size == Length::Auto {
+                    *min = Length::Px(ICON);
+                }
+            }
+        }
+        s
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct LayoutBox {
     pub kind: BoxKind,
@@ -193,6 +274,8 @@ pub struct LayoutBox {
     pub(crate) auto_height: bool,
     /// E108-M7: the `display` of an anonymous part of a table.
     pub(crate) part: Option<Display>,
+    /// E160-M1: an `<img>` without its picture that shows its text or an icon.
+    pub missing: Option<Missing>,
     /// E108-M7: in a table with collapsed borders, the half of them this table
     /// or cell lays out with, in place of its style's.
     pub(crate) borders: Option<EdgeSizes>,
@@ -320,6 +403,7 @@ impl LayoutBox {
             probe: false,        // E108-M4
             auto_height: false,
             part: None,
+            missing: None,
             borders: None,
             border_lines: None,
             column_rules: Vec::new(),
@@ -351,6 +435,7 @@ impl LayoutBox {
             split_edges: self.split_edges,
             cb_height: self.cb_height,
             part: self.part,
+            missing: self.missing,
             borders: self.borders,
             ..LayoutBox::new(self.kind, self.style.clone())
         }
@@ -2161,6 +2246,10 @@ fn shape(b: &LayoutBox, out: &mut std::collections::HashMap<NodeId, u64>) -> u64
 /// share of layout); callers that edit it use `Cow::to_mut`.
 pub(crate) fn style_of<'a>(styled: &'a StyledTree, b: &LayoutBox) -> Cow<'a, ComputedStyle> {
     match &b.style {
+        BoxStyleRef::Node(id) if b.missing.is_some() => {
+            let of = |s: &ComputedStyle| b.missing.map(|m| m.style(s, !b.children.is_empty()));
+            Cow::Owned(styled.get(*id).and_then(of).unwrap_or_else(ComputedStyle::initial))
+        }
         BoxStyleRef::Node(id) => styled
             .get(*id)
             .map_or_else(|| Cow::Owned(ComputedStyle::initial()), Cow::Borrowed),

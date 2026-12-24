@@ -14,6 +14,7 @@
 
 use std::collections::HashMap;
 
+use starfish_style::StyledTree;
 use starfish_dom::{Document, NodeId};
 
 use crate::svg_path::{parse_path_data, PathOp};
@@ -890,16 +891,24 @@ impl MotionPath {
     }
 }
 
+/// E160-M2: a length of a shape in user units: of its style, if there is one, which
+/// has the attributes too.
+fn number(doc: &Document, styled: Option<&StyledTree>, el: NodeId, name: &str) -> Option<f64> {
+    match styled {
+        Some(styled) => crate::display::attr_opt_f(doc, styled, el, name).map(f64::from),
+        None => parse_numbers(attr(doc, el, name)?.trim_end_matches("px"))?.first().copied(),
+    }
+}
+
 /// The outline of a basic shape (`<mpath>` may point at any of them) as path
 /// data.
-fn shape_path(doc: &Document, el: NodeId) -> Option<String> {
-    let n = |name: &str| {
-        attr(doc, el, name)
-            .and_then(|v| parse_numbers(v.trim_end_matches("px"))?.first().copied())
-            .unwrap_or(0.0)
-    };
+fn shape_path(doc: &Document, styled: Option<&StyledTree>, el: NodeId) -> Option<String> {
+    let n = |name: &str| number(doc, styled, el, name).unwrap_or(0.0);
     Some(match doc.tag_name(el)? {
-        "path" => attr(doc, el, "d")?.to_string(),
+        "path" => match styled {
+            Some(styled) => crate::display::path_data(doc, styled, el).to_string(),
+            None => attr(doc, el, "d")?.to_string(),
+        },
         "line" => format!("M{} {} L{} {}", n("x1"), n("y1"), n("x2"), n("y2")),
         "rect" => format!(
             "M{} {} h{} v{} h{} z",
@@ -914,7 +923,8 @@ fn shape_path(doc: &Document, el: NodeId) -> Option<String> {
             let (rx, ry) = if doc.tag_name(el) == Some("circle") {
                 (n("r"), n("r"))
             } else {
-                (n("rx"), n("ry"))
+                let of = |name| number(doc, styled, el, name);
+                (of("rx").or(of("ry")).unwrap_or(0.0), of("ry").or(of("rx")).unwrap_or(0.0))
             };
             format!(
                 "M{} {cy} A{rx} {ry} 0 1 1 {} {cy} A{rx} {ry} 0 1 1 {} {cy} z",
@@ -934,20 +944,16 @@ fn shape_path(doc: &Document, el: NodeId) -> Option<String> {
 /// E117-M4: the path of a basic shape or `<path>`, as `getTotalLength` /
 /// `getPointAtLength` measure it.
 #[cfg(feature = "js")]
-pub(crate) fn outline(doc: &Document, el: NodeId) -> Option<MotionPath> {
-    let ops = parse_path_data(&shape_path(doc, el)?);
+pub(crate) fn outline(doc: &Document, styled: &StyledTree, el: NodeId) -> Option<MotionPath> {
+    let ops = parse_path_data(&shape_path(doc, Some(styled), el)?);
     Some(MotionPath::new(&ops))
 }
 
 /// E117-M4: the user-space bounding box `[x, y, width, height]` of a basic
 /// shape or `<path>` (curves by their extremes), as `getBBox` gives it.
 #[cfg(feature = "js")]
-pub(crate) fn shape_bbox(doc: &Document, el: NodeId) -> Option<[f64; 4]> {
-    let n = |name: &str| {
-        attr(doc, el, name)
-            .and_then(|v| parse_numbers(v.trim_end_matches("px"))?.first().copied())
-            .unwrap_or(0.0)
-    };
+pub(crate) fn shape_bbox(doc: &Document, styled: &StyledTree, el: NodeId) -> Option<[f64; 4]> {
+    let n = |name: &str| number(doc, Some(styled), el, name).unwrap_or(0.0);
     match doc.tag_name(el)? {
         "rect" => return Some([n("x"), n("y"), n("width").max(0.0), n("height").max(0.0)]),
         "circle" => {
@@ -955,12 +961,14 @@ pub(crate) fn shape_bbox(doc: &Document, el: NodeId) -> Option<[f64; 4]> {
             return Some([n("cx") - r, n("cy") - r, 2.0 * r, 2.0 * r]);
         }
         "ellipse" => {
-            let (rx, ry) = (n("rx").max(0.0), n("ry").max(0.0));
+            let of = |name| number(doc, Some(styled), el, name);
+            let rx = of("rx").or(of("ry")).unwrap_or(0.0).max(0.0);
+            let ry = of("ry").or(of("rx")).unwrap_or(0.0).max(0.0);
             return Some([n("cx") - rx, n("cy") - ry, 2.0 * rx, 2.0 * ry]);
         }
         _ => {}
     }
-    let ops = parse_path_data(&shape_path(doc, el)?);
+    let ops = parse_path_data(&shape_path(doc, Some(styled), el)?);
     let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
     let mut acc = |p: [f64; 2]| {
         for i in 0..2 {
@@ -1189,7 +1197,7 @@ fn parse_anim(doc: &Document, ids: &HashMap<&str, NodeId>, el: NodeId) -> Option
             })
             .and_then(|m| attr(doc, m, "href").or_else(|| attr(doc, m, "xlink:href")))
             .and_then(|h| ids.get(h.trim().strip_prefix('#')?))
-            .and_then(|&p| shape_path(doc, p));
+            .and_then(|&p| shape_path(doc, None, p));
         let d = mpath.or_else(|| a("path").map(str::to_string));
         let src = match d {
             Some(d) => {

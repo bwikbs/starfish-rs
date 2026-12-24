@@ -81,6 +81,8 @@ pub(crate) struct Resources {
     drawn: RefCell<HashMap<(usize, u32), Drawn>>,
     /// The sizes of the images loaded so far, by URL.
     sizes: RefCell<HashMap<Url, NaturalSize>>,
+    /// E160-M1: those that came to nothing.
+    missing: RefCell<std::collections::HashSet<Url>>,
 }
 
 /// The images scripts loaded, for the scripts' layout: as in a browser, one
@@ -99,6 +101,12 @@ impl ImageSource for Images<'_> {
         }
         let (src, _) = starfish_layout::image_file(src);
         sizes.get(&self.0.document_base().join(src).ok()?).copied()
+    }
+
+    fn missing(&self, src: &str) -> bool {
+        let (src, _) = starfish_layout::image_file(src);
+        let url = self.0.document_base().join(src);
+        url.is_ok_and(|url| self.0.resources.missing.borrow().contains(&url))
     }
 }
 
@@ -310,6 +318,7 @@ fn run_next(ctx: &mut Context) -> bool {
         (super::sheets::is_sheet(&doc, id), super::csp::asks(&doc, id))
     });
     let (sheet, asks) = element.unwrap_or_default();
+    let asked = url.clone().filter(|_| image);
     let got = url.and_then(|url| {
         let (res, _) = super::csp::load(ctx, Some(id), &asks, (directive, &url), true).ok()?;
         Some((url, res)).filter(|(_, r)| !(sheet && r.blocked_by_nosniff(false)))
@@ -332,6 +341,14 @@ fn run_next(ctx: &mut Context) -> bool {
         },
         None => false,
     };
+    with(ctx, |s| {
+        // (Again in the scripts' layout: it may come, or be gone, this time.)
+        let mut missing = s.resources.missing.borrow_mut();
+        let changed = asked.is_some_and(|url| if ok { missing.remove(&url) } else { missing.insert(url) });
+        if let Some(s) = s.shown.borrow_mut().as_mut().filter(|_| changed) {
+            s.resized();
+        }
+    });
     with(ctx, |s| {
         if let Some(load) = s.resources.loads.borrow_mut().get_mut(&id.index()) {
             load.done = Some(ok);

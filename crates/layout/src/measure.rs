@@ -287,6 +287,11 @@ pub trait ImageSource {
     /// missing / undecodable image (→ broken-image sizing).
     fn intrinsic_size(&self, src: &str) -> Option<(f32, f32)>;
 
+    /// E160-M1: whether there is none, rather than that it is still on its way.
+    fn missing(&self, src: &str) -> bool {
+        self.intrinsic_size(src).is_none()
+    }
+
     /// E108-M9: what it says of that itself.
     fn natural_size(&self, src: &str) -> Option<NaturalSize> {
         self.intrinsic_size(src).map(|(w, h)| NaturalSize::of(w, h))

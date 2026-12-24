@@ -26,7 +26,7 @@ colgroup { display: table-column-group }
 span, a, b, i, em, strong, small, code, label, abbr, cite, q, sub, sup,
 u, s, mark, br { display: inline }
 
-img, button, input, select, textarea { display: inline-block }
+button, input, select, textarea { display: inline-block }
 
 progress, meter { display: inline-block; vertical-align: -.2em } /* E39-M1: gauges get a replaced box */
 
