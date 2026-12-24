@@ -19,7 +19,7 @@ use boa_engine::{Context, JsObject, JsResult, JsValue, NativeFunction};
 use starfish_dom::CanvasImage;
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{ImageSource, NaturalSize};
-use starfish_net::{LoadError, Resource, ResourceLoader, Url};
+use starfish_net::{LoadError, Resource, ResourceLoader, Ticket, Url};
 
 #[cfg(feature = "canvas")]
 use super::csp::Refused;
@@ -75,7 +75,8 @@ struct Load {
 #[derive(Default)]
 pub(crate) struct Resources {
     loads: RefCell<HashMap<u32, Load>>,
-    pending: RefCell<VecDeque<(NodeId, u32)>>,
+    /// (E162-M2: with what it waits for; [`poll`] runs it then. `None`: a timer does.)
+    pending: RefCell<VecDeque<(NodeId, u32, Option<Ticket>)>>,
     /// E143-M10: by document and element.
     #[cfg(feature = "canvas")]
     drawn: RefCell<HashMap<(usize, u32), Drawn>>,
@@ -163,19 +164,25 @@ fn start(ctx: &mut Context, id: NodeId, again: bool, task: bool) {
         let mut loads = state.resources.loads.borrow_mut();
         let Some(source) = source else {
             loads.remove(&id.index());
-            return false;
+            return None;
         };
         let load = loads.entry(id.index()).or_default();
         if load.turn > 0 && !again && load.source == source {
-            return false;
+            return None;
         }
         static TURNS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
         let turn = TURNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         *load = Load { source, turn, done: None };
-        state.resources.pending.borrow_mut().push_back((id, turn));
-        true
+        Some(turn)
     });
-    if task && queued == Some(true) {
+    let Some(turn) = queued.flatten() else { return };
+    let module = with(ctx, |s| crate::collect::preloads_module(&s.doc.borrow(), id)) == Some(true);
+    let ticket = wanted(ctx, id, turn).filter(|_| !module).and_then(|w| {
+        super::csp::start(ctx, Some(id), &w.asks, (w.directive, &w.url?))
+    });
+    let waits = ticket.is_some();
+    with(ctx, |s| s.resources.pending.borrow_mut().push_back((id, turn, ticket)));
+    if task && !waits {
         // As `script::prepare`: one task per load, each runs the oldest one.
         let task = NativeFunction::from_fn_ptr(|_, _, ctx| {
             run_next(ctx);
@@ -266,26 +273,65 @@ impl ResourceLoader for Fetched {
     }
 }
 
+/// What a queued load asks for.
+struct Wanted {
+    image: bool,
+    sheet: bool,
+    url: Option<Url>,
+    directive: &'static str,
+    asks: super::csp::Asks,
+}
+
+/// `None`: another URL was set, or the element left.
+fn wanted(ctx: &Context, id: NodeId, turn: u32) -> Option<Wanted> {
+    let found = with(ctx, |s| {
+        let url = {
+            let loads = s.resources.loads.borrow();
+            let load = loads.get(&id.index()).filter(|l| l.turn == turn)?;
+            let source = Some(load.source.trim()).filter(|s| !s.is_empty());
+            source.and_then(|src| s.document_base().join(src).ok())
+        };
+        let doc = s.doc.borrow();
+        let image = doc.is_image(id);
+        // E152-M3: what is preloaded falls under what it is loaded for, and is there then.
+        let rel = doc.get_attribute(id, "rel").unwrap_or_default().to_ascii_lowercase();
+        let word = |w| rel.split_ascii_whitespace().any(|r| r == w);
+        let kind = doc.get_attribute(id, "as").unwrap_or_default().to_ascii_lowercase();
+        let directive = match kind.as_str() {
+            _ if image => "img-src",
+            _ if word("stylesheet") => "style-src",
+            "font" => "font-src",
+            "script" => "script-src",
+            "image" => "img-src",
+            "fetch" => "connect-src",
+            _ => "style-src",
+        };
+        // E145-M3: by its `crossorigin` and `integrity`, on every redirect. A sheet
+        // needs its type with `nosniff`.
+        let (sheet, asks) = (super::sheets::is_sheet(&doc, id), super::csp::asks(&doc, id));
+        Some(Wanted { image, sheet, url, directive, asks })
+    });
+    found.flatten()
+}
+
 /// Run the oldest queued load and fire its event. `false`: nothing queued.
+/// (E162-M2: the oldest that is there.)
 fn run_next(ctx: &mut Context) -> bool {
-    let next = with(ctx, |s| s.resources.pending.borrow_mut().pop_front()).flatten();
-    let Some((id, turn)) = next else {
+    let next = with(ctx, |s| {
+        let mut pending = s.resources.pending.borrow_mut();
+        let at = pending.iter().position(|(_, _, t)| t.as_ref().is_none_or(Ticket::is_done))?;
+        pending.remove(at)
+    });
+    let Some((id, turn, _)) = next.flatten() else {
         return false;
     };
-    let current = with(ctx, |s| {
-        let loads = s.resources.loads.borrow();
-        let load = loads.get(&id.index()).filter(|l| l.turn == turn)?;
-        let image = s.doc.borrow().is_image(id);
-        let source = Some(load.source.trim()).filter(|s| !s.is_empty());
-        Some((image, source.and_then(|src| s.document_base().join(src).ok())))
-    });
-    let Some((image, url)) = current.flatten() else {
-        return true; // another URL was set, or the element left
+    let Some(Wanted { image, sheet, url, directive, asks }) = wanted(ctx, id, turn) else {
+        return true;
     };
     // E147-M5: a module goes into the module map.
     let modules = with(ctx, |s| {
         let pending = s.resources.pending.borrow();
-        let queued = [id].into_iter().chain(pending.iter().map(|(id, _)| *id));
+        let queued = [id].into_iter().chain(pending.iter().map(|(id, _, _)| *id));
         let doc = s.doc.borrow();
         queued.filter(|&id| crate::collect::preloads_module(&doc, id)).collect::<Vec<_>>()
     });
@@ -294,30 +340,6 @@ fn run_next(ctx: &mut Context) -> bool {
         super::script::fire(ctx, id, if ok { "load" } else { "error" });
         return true;
     }
-    // E152-M3: what is preloaded falls under what it is loaded for, and is there then.
-    let preloads = with(ctx, |s| {
-        let doc = s.doc.borrow();
-        let rel = doc.get_attribute(id, "rel").unwrap_or_default().to_ascii_lowercase();
-        let word = |w| rel.split_ascii_whitespace().any(|r| r == w);
-        let kind = doc.get_attribute(id, "as").unwrap_or_default().to_ascii_lowercase();
-        match kind.as_str() {
-            _ if image || word("stylesheet") => None,
-            "font" => Some("font-src"),
-            "script" => Some("script-src"),
-            "image" => Some("img-src"),
-            "fetch" => Some("connect-src"),
-            _ => None,
-        }
-    });
-    let own = if image { "img-src" } else { "style-src" };
-    let directive = preloads.flatten().unwrap_or(own);
-    // E145-M3: by its `crossorigin` and `integrity`, on every redirect. A sheet
-    // needs its type with `nosniff`.
-    let element = with(ctx, |s| {
-        let doc = s.doc.borrow();
-        (super::sheets::is_sheet(&doc, id), super::csp::asks(&doc, id))
-    });
-    let (sheet, asks) = element.unwrap_or_default();
     let asked = url.clone().filter(|_| image);
     let got = url.and_then(|url| {
         let (res, _) = super::csp::load(ctx, Some(id), &asks, (directive, &url), true).ok()?;
@@ -358,7 +380,26 @@ fn run_next(ctx: &mut Context) -> bool {
     true
 }
 
-/// Run every queued load (bounded, as `script::run_pending`).
+/// E162-M3: does one hold up the `load` event of the document?
+pub(crate) fn loads(s: &DomState) -> bool {
+    !s.resources.pending.borrow().is_empty()
+}
+
+/// E162-M2: a task for each load that is over, and whether any is waited for.
+pub(crate) fn poll(ctx: &Context) -> (Vec<crate::tasks::Task>, bool) {
+    let (n, live) = with(ctx, |s| {
+        let pending = s.resources.pending.borrow();
+        let mut tickets = pending.iter().filter_map(|(_, _, t)| t.as_ref());
+        (tickets.clone().filter(|t| t.is_done()).count(), tickets.next().is_some())
+    })
+    .unwrap_or_default();
+    let run = |ctx: &mut Context| {
+        run_next(ctx);
+    };
+    ((0..n).map(|_| Box::new(run) as crate::tasks::Task).collect(), live)
+}
+
+/// Run every queued load that is there (bounded, as `script::run_pending`).
 pub(crate) fn run_pending(ctx: &mut Context) {
     for _ in 0..10_000 {
         if !run_next(ctx) {

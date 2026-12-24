@@ -5,9 +5,15 @@
 //! network request (through the borrowed `ResourceLoader`, see
 //! [`loader_and_base`]), byte conversions and URL / origin helpers.
 //!
-//! The load runs synchronously against the loader when `fetch` / `send` is
-//! called; the shims deliver the result in a microtask (`fetch`) or a task
-//! (async XHR), so script ordering matches a real network.
+//! A request to a server runs on a thread (E162-M2) and its answer comes as a task;
+//! another one, or a synchronous XHR, runs when `fetch` / `send` is called, and the shims
+//! deliver the result in a microtask (`fetch`) or a task (async XHR).
+
+use std::cell::Cell;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::mpsc::{Receiver, TryRecvError};
+use std::sync::Arc;
 
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
@@ -16,7 +22,7 @@ use boa_engine::{
     js_string, Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction,
     Source, Trace,
 };
-use starfish_net::fetch::{fetch, Credentials, FetchRequest, Mode};
+use starfish_net::fetch::{fetch, Credentials, FetchRequest, FetchResponse, Mode};
 use starfish_net::{Redirect, Url};
 
 use super::blob::{array_buffer, bytes_of};
@@ -37,7 +43,7 @@ pub(crate) fn install(ctx: &mut Context) {
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
     let natives: [(&str, super::NativeFn, usize); 9] = [
-        ("request", request, 11),
+        ("request", request, 12),
         ("bytes", bytes, 1),
         ("encode", encode, 1),
         ("decode", decode, 2),
@@ -100,11 +106,13 @@ fn byte_string(v: &JsValue, ctx: &mut Context) -> JsResult<String> {
 }
 
 /// `request(method, url, headers, body, mode, credentials, redirect, referrer,
-/// policy, integrity, streamed)`: send it by the rules of `starfish_net::fetch`
+/// policy, integrity, streamed, done)`: send it by the rules of `starfish_net::fetch`
 /// (E145-M1) and give what the page may see: `{ type, status, statusText,
 /// headers: [[n, v]], body: ArrayBuffer or null, url, redirected }`, or a
 /// `TypeError`. The arguments come from the page's realm: they say what it wants,
 /// never what it may.
+/// E162-M2: with a function `done`, it may give a function: the request is on its way, and
+/// `done` is called in a task with the answer, or `null`, unless that function was called.
 fn request(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let method = str_arg(args, 0, ctx)?;
     let url = Url::parse(&str_arg(args, 1, ctx)?).map_err(|e| type_err(&e.to_string()))?;
@@ -158,9 +166,85 @@ fn request(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
         return Err(failed());
     };
     let client = crate::frames::client(ctx);
+    let req = match arg(args, 11).as_object() {
+        Some(done) => {
+            if !super::csp::allows_request(ctx, "connect-src", &asked, (&asked, false)) {
+                return Err(failed());
+            }
+            let csp = super::csp::policies(ctx);
+            let blocked = Arc::new(AtomicBool::new(false));
+            let told = blocked.clone();
+            let may = move |to: &Url, r| {
+                let ok = csp.allows_script("connect-src", (to, r), None, false);
+                told.store(!ok, Relaxed);
+                ok
+            };
+            match starfish_net::fetch::fetch_later(loader, &client, req, may) {
+                Ok(answer) => {
+                    let dropped = Rc::new(Cell::new(false));
+                    let flag = dropped.clone();
+                    let later = Later { answer, blocked, asked, dropped, done: Some(done) };
+                    crate::tasks::register(ctx, Box::new(later));
+                    // SAFETY: it captures nothing the collector has to know of.
+                    let drop = unsafe {
+                        NativeFunction::from_closure(move |_, _, _| {
+                            flag.set(true);
+                            Ok(JsValue::undefined())
+                        })
+                    };
+                    return Ok(drop.to_js_function(ctx.realm()).into());
+                }
+                Err(req) => *req,
+            }
+        }
+        None => req,
+    };
     let mut may = |to: &Url, r| super::csp::allows_request(ctx, "connect-src", &asked, (to, r));
     // Why it failed is not the page's to know.
     let res = fetch(loader, &client, req, &mut may).map_err(|_| failed())?;
+    answer(res, ctx)
+}
+
+/// E162-M2: a request on its way.
+struct Later {
+    answer: Receiver<Result<FetchResponse, starfish_net::LoadError>>,
+    /// The policy of the page did not let it go on.
+    blocked: Arc<AtomicBool>,
+    asked: Url,
+    /// Nobody wants the answer any more.
+    dropped: Rc<Cell<bool>>,
+    /// `None`: it was called.
+    done: Option<JsObject>,
+}
+
+impl crate::tasks::TaskSource for Later {
+    fn poll(&mut self) -> Vec<crate::tasks::Task> {
+        let res = match self.answer.try_recv() {
+            Err(TryRecvError::Empty) => return Vec::new(),
+            res => res.ok().and_then(Result::ok),
+        };
+        let Some(done) = self.done.take().filter(|_| !self.dropped.get()) else {
+            return Vec::new();
+        };
+        let blocked = self.blocked.load(Relaxed).then(|| self.asked.clone());
+        vec![Box::new(move |ctx| {
+            if let Some(url) = blocked {
+                super::csp::violation(ctx, None, "connect-src", url.as_str());
+            }
+            let res = res.and_then(|res| answer(res, ctx).ok()).unwrap_or(JsValue::null());
+            if let Err(e) = done.call(&JsValue::undefined(), &[res], ctx) {
+                super::script::record_throw(ctx, &e);
+            }
+        })]
+    }
+
+    fn is_live(&self) -> bool {
+        self.done.is_some() && !self.dropped.get()
+    }
+}
+
+/// What the page may see of `res`.
+fn answer(res: FetchResponse, ctx: &mut Context) -> JsResult<JsValue> {
     let pairs: Vec<JsValue> = res
         .headers
         .iter()

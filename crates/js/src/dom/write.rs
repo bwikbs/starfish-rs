@@ -300,7 +300,7 @@ pub(crate) fn close(this: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsR
 /// `document.readyState`.
 pub(crate) fn ready_state(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let own = own_document(this, ctx).is_ok();
-    let state = if own { script::ready(ctx) } else { "complete" };
+    let state = if own { script::ready_state(ctx) } else { "complete" };
     Ok(boa_engine::JsString::from(state).into())
 }
 

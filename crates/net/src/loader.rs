@@ -2,9 +2,9 @@
 //! (`file://` only in M1). Implementations never panic — every failure is a
 //! `LoadError` value.
 
-use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use url::Url;
 
@@ -185,11 +185,25 @@ pub(crate) const HOP: &str = ":hop";
 /// origin, whether with cookies, and the URL.
 pub(crate) type CorsKey = (String, bool, Url);
 
-#[derive(Default)]
+/// (E162-M1: a clone is the same cache, for a load on a thread.)
+#[derive(Default, Clone)]
 pub struct CorsCache {
-    pub(crate) answers: RefCell<HashMap<CorsKey, Result<Resource, LoadError>>>,
-    /// What servers agreed to when they were asked first, for the time they said.
-    pub(crate) preflights: RefCell<HashMap<CorsKey, Preflight>>,
+    answers: Arc<Mutex<Answers>>,
+    preflights: Arc<Mutex<Preflights>>,
+}
+
+type Answers = HashMap<CorsKey, Result<Resource, LoadError>>;
+/// What servers agreed to when they were asked first, for the time they said.
+type Preflights = HashMap<CorsKey, Preflight>;
+
+impl CorsCache {
+    pub(crate) fn answers(&self) -> MutexGuard<'_, Answers> {
+        self.answers.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn preflights(&self) -> MutexGuard<'_, Preflights> {
+        self.preflights.lock().unwrap_or_else(PoisonError::into_inner)
+    }
 }
 
 /// The methods and headers of one such answer.
@@ -310,6 +324,21 @@ pub trait ResourceLoader {
         None
     }
 
+    /// E162-M1: what loads on threads, if this one can.
+    fn background(&self) -> Option<&crate::RouterLoader> {
+        None
+    }
+
+    /// E162-M1: the loads on their way, if it keeps answers.
+    fn flights(&self) -> Option<&crate::Flights> {
+        None
+    }
+
+    /// E162-M1: `fetch` has the answer already.
+    fn has(&self, _url: &Url) -> bool {
+        false
+    }
+
     /// E90-M7: a hint that `urls` will be fetched soon, so a caching loader
     /// can fetch them together (concurrently) ahead of the sequential `fetch`
     /// calls. The default does nothing.
@@ -424,6 +453,15 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for std::rc::Rc<T> {
     fn cors_cache(&self) -> Option<&CorsCache> {
         (**self).cors_cache()
     }
+    fn background(&self) -> Option<&crate::RouterLoader> {
+        (**self).background()
+    }
+    fn flights(&self) -> Option<&crate::Flights> {
+        (**self).flights()
+    }
+    fn has(&self, url: &Url) -> bool {
+        (**self).has(url)
+    }
     fn prefetch_if(&self, urls: &[Url], may: &MayFollow) {
         (**self).prefetch_if(urls, may)
     }
@@ -475,6 +513,15 @@ impl<T: ResourceLoader + ?Sized> ResourceLoader for &T {
     }
     fn cors_cache(&self) -> Option<&CorsCache> {
         (**self).cors_cache()
+    }
+    fn background(&self) -> Option<&crate::RouterLoader> {
+        (**self).background()
+    }
+    fn flights(&self) -> Option<&crate::Flights> {
+        (**self).flights()
+    }
+    fn has(&self, url: &Url) -> bool {
+        (**self).has(url)
     }
     fn prefetch_if(&self, urls: &[Url], may: &MayFollow) {
         (**self).prefetch_if(urls, may)

@@ -5,8 +5,10 @@
 //! page mixing `http(s)://` and `file://` resources. Routing is per-resolved
 //! URL, so a remote page's relative CSS/images naturally route back through HTTP.
 
+use std::collections::{HashMap, VecDeque};
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use url::Url;
@@ -23,15 +25,79 @@ pub struct RouterLoader {
     local: LocalLoader,
     http: HttpLoader,
     data: DataLoader,
+    pool: Arc<Mutex<Pool>>,
+}
+
+/// E162-M1: a load to run on a thread.
+type Work = Box<dyn FnOnce(&RouterLoader) + Send>;
+
+/// E162-M1: what waits for a thread, each with its host.
+#[derive(Default)]
+struct Pool {
+    waiting: VecDeque<(String, Work)>,
+    /// How many run, by host.
+    running: HashMap<String, usize>,
+    threads: usize,
+}
+
+impl Pool {
+    /// The next one whose host is not busy.
+    fn next(&mut self) -> Option<(String, Work)> {
+        let free = |(host, _): &(String, Work)| {
+            self.running.get(host).is_none_or(|n| *n < FETCH_THREADS)
+        };
+        let at = self.waiting.iter().position(free)?;
+        let next = self.waiting.remove(at)?;
+        *self.running.entry(next.0.clone()).or_default() += 1;
+        Some(next)
+    }
 }
 
 impl RouterLoader {
+    /// E162-M1: run `work`, which asks `host`, on a thread, when one is free.
+    pub(crate) fn spawn(&self, host: &str, work: Work) {
+        let mut pool = self.pool();
+        pool.waiting.push_back((host.to_string(), work));
+        if pool.threads == MAX_THREADS {
+            return;
+        }
+        pool.threads += 1;
+        drop(pool);
+        let net = self.clone();
+        let thread = std::thread::Builder::new().name("load".into());
+        if thread.spawn(move || net.work()).is_err() {
+            self.work(); // no thread to have: here
+        }
+    }
+
+    fn pool(&self) -> std::sync::MutexGuard<'_, Pool> {
+        self.pool.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Run what waits. What is left then waits for a host whose threads look again.
+    fn work(&self) {
+        loop {
+            let mut pool = self.pool();
+            let Some((host, work)) = pool.next() else {
+                pool.threads -= 1;
+                return;
+            };
+            drop(pool);
+            let _ = catch_unwind(AssertUnwindSafe(|| work(self))); // loaders never panic
+            let mut pool = self.pool();
+            if let Some(n) = pool.running.get_mut(&host) {
+                *n -= 1;
+            }
+        }
+    }
+
     /// Default HTTP timeout (30 s).
     pub fn new() -> Self {
         RouterLoader {
             local: LocalLoader,
             http: HttpLoader::new(),
             data: DataLoader,
+            pool: Arc::default(),
         }
     }
 
@@ -41,6 +107,7 @@ impl RouterLoader {
             local: LocalLoader,
             http: HttpLoader::with_timeout(timeout),
             data: DataLoader,
+            pool: Arc::default(),
         }
     }
 }
@@ -53,6 +120,7 @@ impl RouterLoader {
             local: LocalLoader,
             http: HttpLoader::for_wpt(timeout),
             data: DataLoader,
+            pool: Arc::default(),
         }
     }
 }
@@ -76,6 +144,10 @@ impl ResourceLoader for RouterLoader {
             "blob" => crate::blob_store::fetch(url), // E98-M4
             other => Err(LoadError::UnsupportedScheme(other.to_string())),
         }
+    }
+
+    fn background(&self) -> Option<&RouterLoader> {
+        Some(self)
     }
 
     fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
@@ -170,6 +242,8 @@ impl ResourceLoader for RouterLoader {
 
 /// Concurrent fetches per `fetch_many` (browsers open six per host).
 const FETCH_THREADS: usize = 6;
+/// E162-M1: and with all hosts together.
+const MAX_THREADS: usize = 32;
 
 #[cfg(test)]
 mod tests {

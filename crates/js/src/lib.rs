@@ -1173,6 +1173,10 @@ fn run_collected(
                 dom::module::import_map(ctx, src.id);
                 continue;
             }
+            What::Async => {
+                dom::script::queue_parsed(ctx, src.id);
+                continue;
+            }
             What::Module => {
                 dom::module::run(ctx, src.id);
                 executed += 1;
@@ -1204,7 +1208,7 @@ fn run_collected(
         run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
         // E105-M3b: the parser waits for scripts `document.write()` made.
         if dom::write::wrote(ctx) {
-            dom::script::run_pending(ctx);
+            dom::script::run_pending(ctx, true);
         }
     }
     dom::script::run_written(ctx, None); // E147-M7
@@ -1261,6 +1265,7 @@ pub fn set_test_rendered(on: bool) {
 
 /// The timer drain and observer rounds of [`run_to_quiescence`].
 fn settle_frames(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
+    let start = std::time::Instant::now();
     // (e) E43: the observers, after layout has settled; E105-M3b: and again
     //     while their callbacks change what they look at.
     for _ in 0..10 {
@@ -1268,7 +1273,7 @@ fn settle_frames(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
         //     E102-M1: with tasks from external sources (sockets, workers);
         //     while one is live, timers run by real time instead.
         if dom::timer::load_clock(ctx).is_some() {
-            settle(ctx, errors);
+            settle(ctx, errors, start, false);
         } else {
             drain_timers(ctx, errors);
             run_external(ctx, errors);
@@ -1287,12 +1292,26 @@ fn load_events(
     shared: &Rc<RefCell<Document>>,
     errors: &mut Vec<ScriptError>,
 ) {
-    use dom::{event, WINDOW_KEY};
+    before_load(ctx, shared, errors);
+    if frames::loading(ctx.realm()) {
+        settle(ctx, errors, std::time::Instant::now(), true);
+    }
+    after_load(ctx, errors);
+}
+
+/// What comes before the `load` event. What that waits for may be on its way still
+/// (E162-M3: `frames::loading`).
+fn before_load(
+    ctx: &mut Context,
+    shared: &Rc<RefCell<Document>>,
+    errors: &mut Vec<ScriptError>,
+) {
+    use dom::event;
 
     // (a) microtasks from the initial scripts; E95-M6: then the external
     //     scripts they inserted (async scripts delay `load`).
     run_microtasks(ctx, errors);
-    dom::script::run_pending(ctx);
+    dom::script::run_pending(ctx, false);
     run_microtasks(ctx, errors);
 
     dom::write::become_ready(ctx, "interactive"); // E105-M3b
@@ -1309,7 +1328,7 @@ fn load_events(
         event::dispatch(&doc_val, root.index(), Some(h), &ev, ctx);
     }
     run_microtasks(ctx, errors);
-    dom::script::run_pending(ctx); // E95-M6
+    dom::script::run_pending(ctx, false); // E95-M6
     run_microtasks(ctx, errors);
 
     // E99-M3: the `load` event waits for the document's frames; E108-M1: and
@@ -1317,8 +1336,13 @@ fn load_events(
     frames::run_loads(ctx, errors);
     dom::resource::scan(ctx);
     dom::resource::run_pending(ctx);
-    dom::script::run_pending(ctx);
+    dom::script::run_pending(ctx, false);
     run_microtasks(ctx, errors);
+}
+
+/// The `load` event.
+fn after_load(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
+    use dom::{event, WINDOW_KEY};
 
     dom::write::become_ready(ctx, "complete"); // E105-M3b
 
@@ -1413,7 +1437,7 @@ fn run_external(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> (bool, bool
     let mut ran = false;
     // (Two ports of this thread can keep each other busy for ever.)
     for _ in 0..1000 {
-        frames::run_tasks(ctx, errors); // E99-M3
+        ran |= frames::run_tasks(ctx, errors); // E99-M3
         let (ready, live) = frames::poll_tasks(ctx); // E99-M3: every realm's
         if ready.is_empty() {
             return (ran, live);
@@ -1456,17 +1480,29 @@ fn converse(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
 /// timer doesn't beat the socket; that waiting ends when no source is live,
 /// no task came for [`tasks::IDLE_MS`], or after [`tasks::TOTAL_MS`] —
 /// then the rest drains in virtual time.
-fn settle(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
+/// (E162-M3: `start`: when the waiting began. With `loading`, only until nothing is left
+/// that the `load` event waits for, or that takes too long.)
+fn settle(
+    ctx: &mut Context,
+    errors: &mut Vec<ScriptError>,
+    start: std::time::Instant,
+    loading: bool,
+) {
     use std::time::{Duration, Instant};
-    let start = Instant::now();
-    let mut last = start;
+    let mut last = Instant::now();
+    let (idle_ms, total_ms) = match loading {
+        true => (tasks::LOAD_IDLE_MS, tasks::LOAD_TOTAL_MS),
+        false => (tasks::IDLE_MS, tasks::TOTAL_MS),
+    };
+    // (A page in a window has a clock that goes on by itself.)
+    let virtual_time = dom::timer::load_clock(ctx).is_some();
     // `Some((when, clock))`: pacing since `when`, the virtual clock then.
     let mut paced: Option<(Instant, u64)> = None;
     let mut gave_up = false;
     loop {
         // Paced before the sources run: a task already waiting must not let
         // its timer drain run the later timers in virtual time.
-        if !gave_up {
+        if !gave_up && virtual_time {
             let (since, clock) = *paced
                 .get_or_insert_with(|| (Instant::now(), dom::timer::load_clock(ctx).unwrap_or(0)));
             dom::timer::pace(ctx, Some(clock + since.elapsed().as_millis() as u64));
@@ -1475,16 +1511,19 @@ fn settle(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
         if ran {
             last = Instant::now();
         }
-        let idle = last.elapsed() >= Duration::from_millis(tasks::IDLE_MS);
-        let over = start.elapsed() >= Duration::from_millis(tasks::TOTAL_MS);
+        let idle = last.elapsed() >= Duration::from_millis(idle_ms);
+        let over = start.elapsed() >= Duration::from_millis(total_ms);
         gave_up |= idle || over;
-        if live && !gave_up {
+        if live && !gave_up && (!loading || frames::loading(ctx.realm())) {
             drain_timers(ctx, errors);
             std::thread::sleep(Duration::from_millis(2));
             continue;
         }
         if paced.take().is_some() {
             dom::timer::pace(ctx, None);
+        }
+        if loading {
+            return;
         }
         // One virtual-time timer, then look at the sources again.
         animation_frame(ctx, errors);
@@ -7202,7 +7241,7 @@ mod e102_tests {
             }
         });
         let mut errors = Vec::new();
-        settle(&mut ctx, &mut errors);
+        settle(&mut ctx, &mut errors, std::time::Instant::now(), false);
         assert_eq!(log(&mut ctx), "a,micro,b,micro");
         assert!(errors.is_empty());
         // The source hung up, so it was dropped: nothing is live any more.
@@ -7228,7 +7267,7 @@ mod e102_tests {
             tx.send("a".to_string()).unwrap();
         });
         let t = std::time::Instant::now();
-        settle(&mut ctx, &mut Vec::new());
+        settle(&mut ctx, &mut Vec::new(), std::time::Instant::now(), false);
         assert_eq!(log(&mut ctx), "early,a,micro,give-up");
         // The source hung up after its message: the give-up timer then ran
         // in virtual time, without waiting 5 s.
@@ -7255,7 +7294,7 @@ mod e102_tests {
             std::thread::sleep(Duration::from_millis(50));
             tx.send("later".to_string()).unwrap();
         });
-        settle(&mut ctx, &mut Vec::new());
+        settle(&mut ctx, &mut Vec::new(), std::time::Instant::now(), false);
         assert_eq!(log(&mut ctx), "ready,micro,later,micro,give-up");
         drop(ctx);
     }

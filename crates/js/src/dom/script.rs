@@ -11,8 +11,7 @@
 //! ones ran (or not) at load, and `innerHTML` / `insertAdjacentHTML` / `DOMParser`
 //! scripts are "already started" per spec.
 // shortcut: a clone `Range.cloneContents()` makes never runs; add when a site needs it.
-// shortcut: every dynamic external script runs in insertion order (`async`
-// is ignored), fine while fetches are synchronous.
+//! E162-M2: it runs when it is there, but one with `async = false` after those before it.
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -20,7 +19,7 @@ use std::rc::Rc;
 
 use boa_engine::{Context, JsError, JsObject, JsResult, JsValue, NativeFunction};
 use starfish_dom::{Document, NodeId};
-use starfish_net::Url;
+use starfish_net::{Ticket, Url};
 
 use super::{wrap_node, wrap_opt, DomState, NodeHandle};
 use crate::collect::{kind, Kind};
@@ -35,15 +34,27 @@ const MAX_PENDING_RUN: usize = 1000;
 /// The end of the name of a script the page may not read.
 pub(crate) const MUTED: &str = "#starfish-muted";
 
+/// A started external script awaiting its fetch and run.
+struct Pending {
+    id: NodeId,
+    /// `None`: an empty or unresolvable `src`, which fires `error`.
+    url: Option<Url>,
+    /// E145-M3: what the element asked for then.
+    asks: super::csp::Asks,
+    /// E162-M2: what it waits for; [`poll`] runs it then. `None`: a timer does.
+    ticket: Option<Ticket>,
+    in_order: bool,
+}
+
 /// Per-context dynamic-script state (in `DomState`). Plain data.
 #[derive(Default)]
 pub(crate) struct ScriptState {
     /// `createElement`-made `<script>`s not yet started (by `NodeId` index).
     fresh: RefCell<HashSet<u32>>,
-    /// Started external scripts awaiting fetch + run, in insertion order
-    /// (`None`: an empty or unresolvable `src`, which fires `error`).
-    /// (E145-M3: with what the element asked for then.)
-    pending: RefCell<VecDeque<(NodeId, Option<Url>, super::csp::Asks)>>,
+    /// Started external scripts, in insertion order.
+    pending: RefCell<VecDeque<Pending>>,
+    /// E162-M2: those whose `async` was set: it is no longer on by itself.
+    set_async: RefCell<HashSet<u32>>,
     /// `document.currentScript`.
     current: Cell<Option<NodeId>>,
     /// E105-M3b: `document.readyState` (`None`: "loading").
@@ -217,7 +228,7 @@ pub(crate) fn running(ctx: &Context) -> Option<NodeId> {
     with(ctx, |s| s.current.get()).flatten()
 }
 
-pub(crate) fn ready(ctx: &Context) -> &'static str {
+pub(crate) fn ready_state(ctx: &Context) -> &'static str {
     with(ctx, |s| s.ready.get()).flatten().unwrap_or("loading")
 }
 
@@ -281,8 +292,19 @@ fn prepare(ctx: &mut Context, id: NodeId) {
         }
         return;
     };
+    fetch(ctx, id, &shared, &src);
+}
+
+/// E162-M2: the external `async` script `id` of the parser.
+pub(crate) fn queue_parsed(ctx: &mut Context, id: NodeId) {
+    let Ok(shared) = super::doc_state_shared(ctx) else { return };
+    let src = crate::collect::script_src(&shared.borrow(), id).map(|s| s.trim().to_string());
+    fetch(ctx, id, &shared, &src.unwrap_or_default());
+}
+
+fn fetch(ctx: &mut Context, id: NodeId, shared: &Rc<RefCell<Document>>, src: &str) {
     let url = match ctx.realm().host_defined().get::<DomState>() {
-        Some(s) if !src.is_empty() => s.document_base().join(&src).ok(),
+        Some(s) if !src.is_empty() => s.document_base().join(src).ok(),
         _ => None,
     };
     let asks = super::csp::asks(&shared.borrow(), id);
@@ -294,9 +316,39 @@ pub(crate) fn by_script(ctx: &Context, id: NodeId) -> bool {
     with(ctx, |s| s.made.borrow().contains(&id.index())) == Some(true)
 }
 
+/// E162-M2: `isAsync(script, set)`: whether `async` is on by itself: a script made it
+/// and nobody set it. With `set`, it is not from now on.
+pub(crate) fn is_async(_t: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let id = NodeHandle::from_this(a.first().unwrap_or(&JsValue::undefined()))?.id;
+    if a.get(1).is_some_and(JsValue::to_boolean) {
+        with(ctx, |s| s.set_async.borrow_mut().insert(id.index()));
+    }
+    Ok(async_by_itself(ctx, id).into())
+}
+
+fn async_by_itself(ctx: &Context, id: NodeId) -> bool {
+    by_script(ctx, id) && with(ctx, |s| s.set_async.borrow().contains(&id.index())) == Some(false)
+}
+
 /// The external script `id` runs in a task.
 fn queue(ctx: &mut Context, id: NodeId, url: Option<Url>, asks: super::csp::Asks) {
-    with(ctx, |s| s.pending.borrow_mut().push_back((id, url, asks)));
+    let marked = super::doc_state_shared(ctx).is_ok_and(|d| {
+        d.borrow().get_attribute(id, "async").is_some()
+    });
+    let in_order = !marked && !async_by_itself(ctx, id);
+    let own = url.as_ref().and_then(|u| super::csp::start(ctx, Some(id), &asks, ("script-src", u)));
+    let before = with(ctx, |s| {
+        let pending = s.pending.borrow();
+        let last = pending.iter().rev().find(|p| p.in_order && in_order);
+        last.and_then(|p| p.ticket.clone())
+    });
+    let ticket = own.or(before.flatten());
+    let waits = ticket.is_some();
+    let new = Pending { id, url, asks, ticket, in_order };
+    with(ctx, |s| s.pending.borrow_mut().push_back(new));
+    if waits {
+        return;
+    }
     // One zero-delay task per script; each runs the oldest pending one, so a
     // script already run by `run_pending` leaves its task a no-op.
     let task = NativeFunction::from_fn_ptr(|_, _, ctx| {
@@ -408,9 +460,49 @@ fn execute(ctx: &mut Context, id: NodeId, code: &str) {
 
 /// Fetch and run the oldest pending external script, then fire `load` at it
 /// (or `error`, without running). `false`: nothing pending.
+/// (E162-M2: the oldest that is there.)
 fn run_next(ctx: &mut Context) -> bool {
-    let next = with(ctx, |s| s.pending.borrow_mut().pop_front());
-    let Some((id, url, asks)) = next.flatten() else {
+    let next = with(ctx, |s| {
+        let mut pending = s.pending.borrow_mut();
+        let at = ready(&pending).next()?;
+        pending.remove(at)
+    });
+    run_one(ctx, next.flatten())
+}
+
+/// The places of those that can run now.
+fn ready(pending: &VecDeque<Pending>) -> impl Iterator<Item = usize> + '_ {
+    let mut held = false;
+    let can = move |(_, p): &(usize, &Pending)| {
+        let can = p.ticket.as_ref().is_none_or(Ticket::is_done) && !(p.in_order && held);
+        held |= p.in_order;
+        can
+    };
+    pending.iter().enumerate().filter(can).map(|(i, _)| i)
+}
+
+/// E162-M3: does one hold up the `load` event of the document?
+pub(crate) fn loads(s: &DomState) -> bool {
+    !s.scripts.pending.borrow().is_empty()
+}
+
+/// E162-M2: a task for each script that has come, and whether any is waited for.
+pub(crate) fn poll(ctx: &Context) -> (Vec<crate::tasks::Task>, bool) {
+    let (n, live) = with(ctx, |s| {
+        let pending = s.pending.borrow();
+        let waits = |p: &Pending| p.ticket.is_some();
+        let come = ready(&pending).filter(|&i| waits(&pending[i])).count();
+        (come, pending.iter().any(waits))
+    })
+    .unwrap_or_default();
+    let run = |ctx: &mut Context| {
+        run_next(ctx);
+    };
+    ((0..n).map(|_| Box::new(run) as crate::tasks::Task).collect(), live)
+}
+
+fn run_one(ctx: &mut Context, next: Option<Pending>) -> bool {
+    let Some(Pending { id, url, asks, .. }) = next else {
         return false;
     };
     if super::module::run(ctx, id) {
@@ -459,9 +551,16 @@ fn run_next(ctx: &mut Context) -> bool {
 /// Run every pending external script (bounded), with a microtask checkpoint
 /// after each — called before `DOMContentLoaded` and `load`, as async
 /// scripts inserted during loading delay the `load` event.
-pub(crate) fn run_pending(ctx: &mut Context) {
+/// E162-M2: with `wait`, also those that are on their way still.
+pub(crate) fn run_pending(ctx: &mut Context, wait: bool) {
     for _ in 0..MAX_PENDING_RUN {
-        if !run_next(ctx) {
+        let ran = if wait {
+            let next = with(ctx, |s| s.pending.borrow_mut().pop_front());
+            run_one(ctx, next.flatten())
+        } else {
+            run_next(ctx)
+        };
+        if !ran {
             break;
         }
         crate::run_jobs(ctx, record_throw); // E150-M8

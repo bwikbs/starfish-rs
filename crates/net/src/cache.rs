@@ -6,9 +6,8 @@
 //! repeated document/CSS/image URL is fetched once per render.
 //!
 //! Scope & thread-safety: built fresh per render and dropped after (no
-//! cross-render or on-disk cache). The whole fetch-then-render pipeline is
-//! single-threaded, so `RefCell<HashMap>` + `Rc` are sound and lock-free — we
-//! deliberately avoid `Mutex`/`Arc` (no concurrency to protect against).
+//! cross-render or on-disk cache). It stays on the thread of the page (`RefCell`, `Rc`);
+//! what loads on other threads (E162-M1) hands its answer over through [`Flights`].
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -17,6 +16,7 @@ use std::sync::Mutex;
 
 use url::Url;
 
+use crate::flight::Flights;
 use crate::loader::{redirect_refused, CorsCache, Job, MayFollow};
 use crate::loader::{LoadError, NetRequest, NetResponse, Resource, ResourceLoader};
 
@@ -25,6 +25,7 @@ pub struct CachingLoader<L: ResourceLoader> {
     inner: L,
     cache: RefCell<HashMap<Url, Rc<Result<Resource, LoadError>>>>,
     cors: CorsCache,
+    flights: Flights,
 }
 
 impl<L: ResourceLoader> CachingLoader<L> {
@@ -33,6 +34,7 @@ impl<L: ResourceLoader> CachingLoader<L> {
             inner,
             cache: RefCell::new(HashMap::new()),
             cors: CorsCache::default(),
+            flights: Flights::default(),
         }
     }
 }
@@ -46,6 +48,9 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
         // E98-M4: a `blob:` URL can be revoked, so it is never memoized.
         if url.scheme() == "blob" {
             return self.inner.fetch_if(url, may);
+        }
+        if let Some(result) = self.flights.land(&(None, url.clone())) {
+            self.cache.borrow_mut().insert(url.clone(), Rc::new(result)); // E162-M1
         }
         if let Some(slot) = self.cache.borrow().get(url).cloned() {
             // Hit (a repeat or prefetched fetch): a copy of the memoized outcome,
@@ -73,6 +78,18 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
 
     fn cors_cache(&self) -> Option<&CorsCache> {
         Some(&self.cors)
+    }
+
+    fn background(&self) -> Option<&crate::RouterLoader> {
+        self.inner.background()
+    }
+
+    fn flights(&self) -> Option<&Flights> {
+        Some(&self.flights)
+    }
+
+    fn has(&self, url: &Url) -> bool {
+        self.cache.borrow().contains_key(url)
     }
 
     /// A POST is never cached: it goes straight to the inner loader.

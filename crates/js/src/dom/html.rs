@@ -38,6 +38,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<JsValu
         .function(NativeFunction::from_fn_ptr(on_user), js_string!("onUser"), 1) // E153-M9
         .function(super::on_arg(open_in), js_string!("openIn"), 2) // E143-M3
         .function(super::on_arg(top_layer), js_string!("topLayer"), 2)
+        .function(NativeFunction::from_fn_ptr(super::script::is_async), js_string!("isAsync"), 2)
         .function(super::on_arg(popover), js_string!("popover"), 2) // E154-M4
         .function(super::on_arg(inert), js_string!("inert"), 1)
         .function(super::on_arg(super::view::boxes_of), js_string!("boxes"), 1) // E153-M2
