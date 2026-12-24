@@ -1482,7 +1482,7 @@ fn converse(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
 /// then the rest drains in virtual time.
 /// (E162-M3: `start`: when the waiting began. With `loading`, only until nothing is left
 /// that the `load` event waits for, or that takes too long. The time in which frames load
-/// is no waiting.)
+/// or timers run in virtual time is no waiting; both have limits of their own.)
 fn settle(
     ctx: &mut Context,
     errors: &mut Vec<ScriptError>,
@@ -1536,12 +1536,15 @@ fn settle(
             return;
         }
         // One virtual-time timer, then look at the sources again.
+        let at = Instant::now();
         animation_frame(ctx, errors);
         let Some(step) = dom::timer::next_due_timer(ctx) else {
             return;
         };
         run_step(ctx, &step, errors);
         frames::run_tasks(ctx, errors); // E99-M3
+        last = Instant::now();
+        start += at.elapsed();
     }
 }
 
