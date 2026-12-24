@@ -349,10 +349,10 @@ fn queue(ctx: &mut Context, id: NodeId, url: Option<Url>, asks: super::csp::Asks
     if waits {
         return;
     }
-    // One zero-delay task per script; each runs the oldest pending one, so a
+    // One zero-delay task per script; each runs the oldest pending one of these, so a
     // script already run by `run_pending` leaves its task a no-op.
     let task = NativeFunction::from_fn_ptr(|_, _, ctx| {
-        run_next(ctx);
+        run_next(ctx, Some(false));
         Ok(JsValue::undefined())
     })
     .to_js_function(ctx.realm());
@@ -460,11 +460,13 @@ fn execute(ctx: &mut Context, id: NodeId, code: &str) {
 
 /// Fetch and run the oldest pending external script, then fire `load` at it
 /// (or `error`, without running). `false`: nothing pending.
-/// (E162-M2: the oldest that is there.)
-fn run_next(ctx: &mut Context) -> bool {
+/// (E162-M2: the oldest that is there. `waited`: of those that had to be waited for, or
+/// of the others: a timer that ran one of the first would leave its own to nobody.)
+fn run_next(ctx: &mut Context, waited: Option<bool>) -> bool {
     let next = with(ctx, |s| {
         let mut pending = s.pending.borrow_mut();
-        let at = ready(&pending).next()?;
+        let mine = |&i: &usize| waited.is_none_or(|w| pending[i].ticket.is_some() == w);
+        let at = ready(&pending).find(mine)?;
         pending.remove(at)
     });
     run_one(ctx, next.flatten())
@@ -496,7 +498,7 @@ pub(crate) fn poll(ctx: &Context) -> (Vec<crate::tasks::Task>, bool) {
     })
     .unwrap_or_default();
     let run = |ctx: &mut Context| {
-        run_next(ctx);
+        run_next(ctx, Some(true));
     };
     ((0..n).map(|_| Box::new(run) as crate::tasks::Task).collect(), live)
 }
@@ -558,7 +560,7 @@ pub(crate) fn run_pending(ctx: &mut Context, wait: bool) {
             let next = with(ctx, |s| s.pending.borrow_mut().pop_front());
             run_one(ctx, next.flatten())
         } else {
-            run_next(ctx)
+            run_next(ctx, None)
         };
         if !ran {
             break;

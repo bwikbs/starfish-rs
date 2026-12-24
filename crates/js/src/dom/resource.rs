@@ -185,7 +185,7 @@ fn start(ctx: &mut Context, id: NodeId, again: bool, task: bool) {
     if task && !waits {
         // As `script::prepare`: one task per load, each runs the oldest one.
         let task = NativeFunction::from_fn_ptr(|_, _, ctx| {
-            run_next(ctx);
+            run_next(ctx, Some(false));
             Ok(JsValue::undefined())
         })
         .to_js_function(ctx.realm());
@@ -315,11 +315,13 @@ fn wanted(ctx: &Context, id: NodeId, turn: u32) -> Option<Wanted> {
 }
 
 /// Run the oldest queued load and fire its event. `false`: nothing queued.
-/// (E162-M2: the oldest that is there.)
-fn run_next(ctx: &mut Context) -> bool {
+/// (E162-M2: the oldest that is there; `waited` as for `script::run_next`.)
+fn run_next(ctx: &mut Context, waited: Option<bool>) -> bool {
     let next = with(ctx, |s| {
         let mut pending = s.resources.pending.borrow_mut();
-        let at = pending.iter().position(|(_, _, t)| t.as_ref().is_none_or(Ticket::is_done))?;
+        let mine = |t: &Option<Ticket>| waited.is_none_or(|w| t.is_some() == w);
+        let come = |t: &Option<Ticket>| t.as_ref().is_none_or(Ticket::is_done);
+        let at = pending.iter().position(|(_, _, t)| come(t) && mine(t))?;
         pending.remove(at)
     });
     let Some((id, turn, _)) = next.flatten() else {
@@ -394,7 +396,7 @@ pub(crate) fn poll(ctx: &Context) -> (Vec<crate::tasks::Task>, bool) {
     })
     .unwrap_or_default();
     let run = |ctx: &mut Context| {
-        run_next(ctx);
+        run_next(ctx, Some(true));
     };
     ((0..n).map(|_| Box::new(run) as crate::tasks::Task).collect(), live)
 }
@@ -402,7 +404,7 @@ pub(crate) fn poll(ctx: &Context) -> (Vec<crate::tasks::Task>, bool) {
 /// Run every queued load that is there (bounded, as `script::run_pending`).
 pub(crate) fn run_pending(ctx: &mut Context) {
     for _ in 0..10_000 {
-        if !run_next(ctx) {
+        if !run_next(ctx, None) {
             break;
         }
         crate::run_jobs(ctx, super::script::record_throw); // E150-M8

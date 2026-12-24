@@ -1496,16 +1496,21 @@ fn settle(
     };
     // (A page in a window has a clock that goes on by itself.)
     let virtual_time = dom::timer::load_clock(ctx).is_some();
-    // `Some((when, clock))`: pacing since `when`, the virtual clock then.
-    let mut paced: Option<(Instant, u64)> = None;
+    // `Some((when, clock))`: the last look, and the virtual clock then. E162-M3: it goes
+    // on by one frame at most, as a browser drops the frames it has no time for: catching
+    // up with frames that take longer than they last would never end.
+    let mut paced: Option<(Instant, Duration)> = None;
     let mut gave_up = false;
     loop {
         // Paced before the sources run: a task already waiting must not let
         // its timer drain run the later timers in virtual time.
         if !gave_up && virtual_time {
-            let (since, clock) = *paced
-                .get_or_insert_with(|| (Instant::now(), dom::timer::load_clock(ctx).unwrap_or(0)));
-            dom::timer::pace(ctx, Some(clock + since.elapsed().as_millis() as u64));
+            let now = Instant::now();
+            let clock = || Duration::from_millis(dom::timer::load_clock(ctx).unwrap_or(0));
+            let (when, clock) = paced.unwrap_or_else(|| (now, clock()));
+            let clock = clock + (now - when).min(Duration::from_millis(dom::timer::RAF_FRAME_MS));
+            paced = Some((now, clock));
+            dom::timer::pace(ctx, Some(clock.as_millis() as u64));
         }
         let (ran, live) = run_external(ctx, errors);
         if ran {

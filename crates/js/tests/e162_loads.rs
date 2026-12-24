@@ -137,3 +137,32 @@ fn a_late_abort_is_no_error() {
     );
     assert_eq!(said, ["x", "end"]);
 }
+
+/// Frames that take longer than they last are dropped while a request is on its way.
+#[test]
+fn slow_frames_do_not_pile_up() {
+    let (said, _) = run(
+        "<script>let n = 0, on = true; const frame = () => { n++; const t = Date.now();\
+         while (Date.now() - t < 100); if (on) requestAnimationFrame(frame) }; frame();\
+         fetch('/1500/x').then(() => { on = false; console.log(n < 26 ? 'few' : n) })</script>",
+    );
+    assert_eq!(said, ["few"]);
+}
+
+/// One that is there at once runs, whatever else has come before its turn.
+#[test]
+fn no_load_is_left_behind() {
+    let (mut said, _) = run(
+        "<script>const L = (x) => console.log(x), start = Date.now(); const add = (tag, src) => {\
+           const e = document.createElement(tag); e.onload = e.onerror = () => L(tag + src.slice(0, 3));\
+           e.src = src; document.head.append(e); return e };\
+         const busy = () => { const t = Date.now(); while (Date.now() - t < 150); };\
+         for (const tag of ['script', 'img']) add(tag, '/1/0').addEventListener('load', next, { once: true }),\
+           add(tag, '/2/0').addEventListener('error', next, { once: true });\
+         function next() { const tag = this.localName; if (next[tag]) return; next[tag] = 1;\
+           add(tag, '/30/0'); busy(); add(tag, this.getAttribute('src')) }\
+         onload = () => L(Date.now() - start < 8000 ? 'load' : 'late')</script>",
+    );
+    assert_eq!(said.pop().unwrap(), "load");
+    assert_eq!(said.len(), 8, "{said:?}");
+}
