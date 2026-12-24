@@ -33,6 +33,7 @@ pub(crate) fn install(
     sheets: Option<Rc<Vec<starfish_css::Stylesheet>>>,
     viewport: starfish_style::Viewport,
 ) {
+    let host = ctx.set_host_sources(true); // E168-M1: our scripts are in no `stack`
     // window === globalThis: register `window` as the realm's global object so
     // `window.foo` and a bare `foo` reference the same global.
     let global = ctx.realm().global_this().clone();
@@ -165,6 +166,7 @@ pub(crate) fn install(
     // E99-M3: the realm's place in the page's frame tree: `parent`, `top`,
     // `frames`, `length`, `frameElement`, `iframe.contentWindow`, ….
     crate::frames::install(ctx);
+    ctx.set_host_sources(host);
 }
 
 /// Register `setTimeout`/`setInterval`/`clearTimeout`/`clearInterval` as global

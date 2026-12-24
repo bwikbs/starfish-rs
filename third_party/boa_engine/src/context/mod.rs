@@ -96,6 +96,9 @@ pub struct Context {
     /// String interner in the context.
     interner: Interner,
 
+    /// starfish: see [`Context::set_host_sources`].
+    pub(crate) host_sources: bool,
+
     /// Execute in strict mode,
     strict: bool,
 
@@ -461,6 +464,20 @@ impl Context {
     #[must_use]
     pub fn realm(&self) -> &Realm {
         &self.vm.frame().realm
+    }
+
+    /// starfish: whether scripts without a path that are compiled from now on are the
+    /// host's own, which the `stack` of an error leaves out. Returns what it was.
+    pub fn set_host_sources(&mut self, on: bool) -> bool {
+        std::mem::replace(&mut self.host_sources, on)
+    }
+
+    /// starfish: `Error.stackTraceLimit`, if that is a number.
+    pub(crate) fn stack_trace_limit(&self) -> Option<usize> {
+        let error = self.intrinsics().constructors().error().constructor();
+        let limit = error.borrow().properties().get(&js_string!("stackTraceLimit").into())?;
+        // (More than that is no help to anyone, and is taken at each throw.)
+        limit.value()?.as_number().map(|n| n.clamp(0.0, 1000.0) as usize)
     }
 
     /// Set the value of trace on the context
@@ -1227,6 +1244,7 @@ impl ContextBuilder {
         let mut context = Context {
             interner: self.interner.unwrap_or_default(),
             vm,
+            host_sources: false,
             strict: false,
             #[cfg(feature = "temporal")]
             timezone_provider: if let Some(provider) = self.timezone_provider {

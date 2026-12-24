@@ -67,7 +67,7 @@ use boa_ast::{
     },
     function::{
         ArrowFunction, AsyncArrowFunction, AsyncFunctionDeclaration, AsyncFunctionExpression,
-        AsyncGeneratorDeclaration, AsyncGeneratorExpression, ClassMethodDefinition,
+        AsyncGeneratorDeclaration, AsyncGeneratorExpression, ClassElementName, ClassMethodDefinition,
         FormalParameterList, FunctionBody, FunctionDeclaration, FunctionExpression,
         GeneratorDeclaration, GeneratorExpression, PrivateName,
     },
@@ -331,7 +331,11 @@ impl<'a> From<&'a ClassMethodDefinition> for FunctionSpec<'a> {
 
         FunctionSpec {
             kind,
-            name: None,
+            // starfish: for the `stack` of errors.
+            name: match method.name() {
+                ClassElementName::PropertyName(name) => name.literal(),
+                ClassElementName::PrivateName(_) => None,
+            },
             parameters: method.parameters(),
             body: method.body(),
             scopes: method.scopes(),
@@ -572,7 +576,9 @@ pub struct ByteCompiler<'ctx> {
 
 pub(crate) enum BindingKind {
     Stack(u32),
-    Local(Option<u32>),
+    Local(u32),
+    /// starfish: a local binding without a register, as nothing gave it a value yet.
+    Missing(JsString),
     Global(u32),
 }
 
@@ -754,8 +760,6 @@ impl<'ctx> ByteCompiler<'ctx> {
         self.get_or_insert_name(name.description())
     }
 
-    // TODO: Make this return `Option<BindingKind>` instead of making BindingKind::Local
-    //       inner field optional.
     #[inline]
     pub(crate) fn get_binding(&mut self, binding: &IdentifierReference) -> BindingKind {
         if binding.is_global_object() {
@@ -770,7 +774,10 @@ impl<'ctx> ByteCompiler<'ctx> {
         }
 
         if binding.local() {
-            return BindingKind::Local(self.local_binding_registers.get(binding).copied());
+            return match self.local_binding_registers.get(binding) {
+                Some(index) => BindingKind::Local(*index),
+                None => BindingKind::Missing(binding.locator().name().clone()),
+            };
         }
 
         if let Some(index) = self.bindings_map.get(&binding.locator()) {
@@ -797,12 +804,12 @@ impl<'ctx> ByteCompiler<'ctx> {
         }
 
         if binding.local() {
-            return BindingKind::Local(Some(
+            return BindingKind::Local(
                 *self
                     .local_binding_registers
                     .entry(binding)
                     .or_insert_with(|| self.register_allocator.alloc_persistent().index()),
-            ));
+            );
         }
 
         if let Some(index) = self.bindings_map.get(&binding.locator()) {
@@ -988,14 +995,16 @@ impl<'ctx> ByteCompiler<'ctx> {
                     .bytecode
                     .emit_delete_name(value.variable(), (*index).into()),
             },
-            BindingKind::Local(None) => {
+            BindingKind::Missing(name) => {
                 let error_msg = self.get_or_insert_literal(Literal::String(js_string!(
-                    "access of uninitialized binding"
+                    js_str!("Cannot access '"),
+                    name,
+                    js_str!("' before initialization")
                 )));
                 self.bytecode
                     .emit_throw_new_reference_error(error_msg.into());
             }
-            BindingKind::Local(Some(index)) => match opcode {
+            BindingKind::Local(index) => match opcode {
                 BindingAccessOpcode::GetName
                 | BindingAccessOpcode::GetNameOrUndefined
                 | BindingAccessOpcode::GetNameAndLocator => {
@@ -1822,7 +1831,7 @@ impl<'ctx> ByteCompiler<'ctx> {
             let name = self.resolve_identifier_expect(*name);
             let binding = self.lexical_scope.get_identifier_reference(name);
             let index = self.get_binding(&binding);
-            if let BindingKind::Local(Some(local_reg)) = &index {
+            if let BindingKind::Local(local_reg) = &index {
                 inner_fn(self, RegisterOperand::from(*local_reg));
                 return;
             }
@@ -2678,7 +2687,7 @@ impl<'ctx> ByteCompiler<'ctx> {
                         let index = self.get_binding(&binding);
                         let index = match index {
                             BindingKind::Global(index) | BindingKind::Stack(index) => index,
-                            BindingKind::Local(_) => {
+                            BindingKind::Local(_) | BindingKind::Missing(_) => {
                                 unreachable!("with binding cannot be local")
                             }
                         };

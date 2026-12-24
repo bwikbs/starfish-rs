@@ -1,3 +1,5 @@
+use boa_ast::scope::BindingLocator;
+
 use crate::{
     Context, JsResult, JsValue,
     error::JsNativeError,
@@ -5,6 +7,17 @@ use crate::{
     property::PropertyKey,
     vm::opcode::{IndexOperand, Operation, RegisterOperand},
 };
+
+/// starfish: a name without a value: there is none, or it is a `let` further down.
+#[cold]
+fn not_there(binding: &BindingLocator) -> JsNativeError {
+    let name = binding.name().to_std_string_escaped();
+    JsNativeError::reference().with_message(if binding.is_global() {
+        format!("{name} is not defined")
+    } else {
+        format!("Cannot access '{name}' before initialization")
+    })
+}
 
 /// `GetName` implements the Opcode Operation for `Opcode::GetName`
 ///
@@ -23,8 +36,7 @@ impl GetName {
             context.vm.frame().code_block.bindings[usize::from(index)].clone();
         context.find_runtime_binding(&mut binding_locator)?;
         let result = context.get_binding(&binding_locator)?.ok_or_else(|| {
-            let name = binding_locator.name().to_std_string_escaped();
-            JsNativeError::reference().with_message(format!("{name} is not defined"))
+            not_there(&binding_locator)
         })?;
         context.vm.set_register(value.into(), result);
         Ok(())
@@ -87,10 +99,7 @@ impl GetNameGlobal {
 
             let context = &mut InternalMethodPropertyContext::new(context);
             let Some(result) = object.__try_get__(&key, object.clone().into(), context)? else {
-                let name = binding_locator.name().to_std_string_escaped();
-                return Err(JsNativeError::reference()
-                    .with_message(format!("{name} is not defined"))
-                    .into());
+                return Err(not_there(&binding_locator).into());
             };
 
             // Cache the property.
@@ -105,8 +114,7 @@ impl GetNameGlobal {
         }
 
         let result = context.get_binding(&binding_locator)?.ok_or_else(|| {
-            let name = binding_locator.name().to_std_string_escaped();
-            JsNativeError::reference().with_message(format!("{name} is not defined"))
+            not_there(&binding_locator)
         })?;
 
         context.vm.set_register(dst.into(), result);
@@ -164,8 +172,7 @@ impl GetNameAndLocator {
             context.vm.frame().code_block.bindings[usize::from(index)].clone();
         context.find_runtime_binding(&mut binding_locator)?;
         let result = context.get_binding(&binding_locator)?.ok_or_else(|| {
-            let name = binding_locator.name().to_std_string_escaped();
-            JsNativeError::reference().with_message(format!("{name} is not defined"))
+            not_there(&binding_locator)
         })?;
 
         context.vm.frame_mut().binding_stack.push(binding_locator);
@@ -205,10 +212,7 @@ impl GetNameOrUndefined {
         } else if is_global {
             JsValue::undefined()
         } else {
-            let name = binding_locator.name().to_std_string_escaped();
-            return Err(JsNativeError::reference()
-                .with_message(format!("{name} is not defined"))
-                .into());
+            return Err(not_there(&binding_locator).into());
         };
 
         context.vm.set_register(value.into(), result);

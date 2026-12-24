@@ -135,6 +135,7 @@
   }
 
   // --- DOMException ---
+  const { captureStackTrace } = Error;
   const names = ['', 'IndexSizeError', 'DOMStringSizeError', 'HierarchyRequestError',
     'WrongDocumentError', 'InvalidCharacterError', 'NoDataAllowedError',
     'NoModificationAllowedError', 'NotFoundError', 'NotSupportedError',
@@ -153,6 +154,7 @@
     const o = Object.create(nt.prototype);
     hide(o, '__sf_message', a[0] === undefined ? '' : str(a[0]));
     hide(o, '__sf_name', a[1] === undefined ? 'Error' : str(a[1]));
+    captureStackTrace(o); // E168-M1
     return o;
   }, 0);
   setPrototypeOf(DOMException.prototype, Error.prototype);

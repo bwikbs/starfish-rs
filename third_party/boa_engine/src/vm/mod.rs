@@ -824,7 +824,7 @@ impl Context {
             err.backtrace = Some(
                 self.vm
                     .shadow_stack
-                    .take(self.vm.runtime_limits.backtrace_limit(), self.vm.frame().pc),
+                    .take(self.trace_limits(), self.vm.frame().pc),
             );
         }
 
@@ -858,7 +858,7 @@ impl Context {
             && !matches!(position, ShadowEntry::Bytecode { .. })
         {
             let backtrace = self.vm.shadow_stack.take_and_push(
-                self.vm.runtime_limits.backtrace_limit(),
+                self.trace_limits(),
                 self.vm.frame().pc,
                 position.clone(),
             );
@@ -905,6 +905,27 @@ impl Context {
         ControlFlow::Continue(())
     }
 
+    /// starfish: `u.foo is not a function`, for the call that runs now.
+    #[cold]
+    pub(crate) fn not_callable(&self, what: &str) -> JsNativeError {
+        let info = self.vm.frame().code_block().source_info();
+        // (A builtin that calls what it was given has no such place.)
+        let own = !self.vm.shadow_stack.in_native();
+        let at = info.map().find(self.vm.frame().pc.saturating_sub(1)).filter(|_| own);
+        let name = at.and_then(|at| info.text_spanned().callee(at));
+        JsNativeError::typ().with_message(match name {
+            Some(name) => format!("{name} is not a {what}"),
+            None if what == "function" => "not a callable function".into(),
+            None => format!("not a {what}"),
+        })
+    }
+
+    /// starfish: how many frames are kept, and how many of them a script is told of.
+    pub(crate) fn trace_limits(&self) -> (usize, Option<usize>) {
+        let limit = self.stack_trace_limit();
+        (self.vm.runtime_limits.backtrace_limit().max(limit.unwrap_or(0)), limit)
+    }
+
     fn handle_throw(&mut self) -> ControlFlow<CompletionRecord> {
         if self
             .vm
@@ -913,7 +934,7 @@ impl Context {
             .is_some_and(|err| err.backtrace.is_none())
         {
             let pc = self.vm.frames.last().expect("frame must exist").pc;
-            let limit = self.vm.runtime_limits.backtrace_limit();
+            let limit = self.trace_limits();
             let backtrace = self.vm.shadow_stack.take(limit, pc);
             self.vm
                 .pending_exception

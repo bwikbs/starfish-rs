@@ -22,7 +22,7 @@ use crate::{
     js_string,
     realm::Realm,
     spanned_source_text::SourceText,
-    vm::{ActiveRunnable, CallFrame, CallFrameFlags, CodeBlock},
+    vm::{ActiveRunnable, CallFrame, CallFrameFlags, CodeBlock, source_info::SourcePath},
 };
 
 /// ECMAScript's [**Script Record**][spec].
@@ -150,6 +150,10 @@ impl Script {
 
             let spanned_source_text = SpannedSourceText::new_source_only(self.get_source());
 
+            let source_path = match self.path() {
+                None if context.host_sources => SourcePath::Host, // starfish
+                path => path.map(Path::to_owned).into(),
+            };
             let mut compiler = ByteCompiler::new(
                 js_string!("<main>"),
                 source.strict(),
@@ -161,7 +165,7 @@ impl Script {
                 context.interner_mut(),
                 false,
                 spanned_source_text,
-                self.path().map(Path::to_owned).into(),
+                source_path,
             );
 
             #[cfg(feature = "annex-b")]

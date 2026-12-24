@@ -21,6 +21,9 @@ fn set_by_name(
 ) -> JsResult<()> {
     let value = context.vm.get_register(value.into()).clone();
 
+    value_object.nullish("setting", || {
+        context.vm.frame().code_block().ic[usize::from(index)].name.clone().into()
+    })?;
     let object = value_object.to_object(context)?;
 
     let ic = &context.vm.frame().code_block().ic[usize::from(index)];
@@ -160,6 +163,7 @@ impl SetPropertyByValue {
         let key = context.vm.get_register(key.into()).clone();
         let receiver = context.vm.get_register(receiver.into()).clone();
         let object = context.vm.get_register(object.into()).clone();
+        object.nullish("setting", || key.clone())?;
         let object = object.to_object(context)?;
 
         let key = key.to_property_key(context)?;
