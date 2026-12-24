@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use starfish_css::{parse_stylesheet, Stylesheet};
 use starfish_dom::{Document, Interaction, NodeId, NodeKind, ShadowMode};
 use starfish_style::{
-    apply_animations, restyle_interaction, restyle_mutation, style_tree_vp, RestyleDamage, StyledTree, Viewport,
+    apply_animations, prepare_restyle, restyle_interaction, restyle_mutation, style_tree_vp, RestyleDamage, StyledTree, Viewport,
     REFLOW_FIELDS, REPAINT_FIELDS,
 };
 
@@ -30,6 +30,7 @@ const AT: f32 = 0.5;
 fn full(doc: &Document, sheets: &[Stylesheet], vp: Viewport) -> StyledTree {
     let mut tree = style_tree_vp(doc, sheets, vp);
     apply_animations(doc, sheets, &mut tree, AT, vp);
+    prepare_restyle(doc, sheets, vp, &mut tree);
     tree
 }
 
@@ -286,7 +287,7 @@ fn run(html: &str, css: &str, seed: u64) -> usize {
     answered
 }
 
-const HTML: [&str; 16] = [
+const HTML: [&str; 17] = [
     "<html><body><div class=a id=x><p class=b>one <span class=c>two</span></p>\
      <p>three</p><ul><li>1</li><li class=a>2</li><li>3</li><li>4</li></ul></div>\
      <div class=d><span>s</span><i>i</i><b></b></div><p class='c d'>tail</p></body></html>",
@@ -337,9 +338,12 @@ const HTML: [&str; 16] = [
      <div class=b><p class=a>5</p><div><p class=b>6</p></div></div><p class=c>7</p></body></html>",
     "<html><body><div class=a><p class=b>1</p><div class=c><span class=d>3</span><input></div><p>2</p></div>\
      <div class=b><p class=a>5</p><div lang=en><p class=b>6</p></div></div><p class=c>7</p></body></html>",
+    // E164: what a child takes from its parent.
+    "<html><body><div class=a><p class=b>1 <span class=c>2 <b class=d>3</b></span></p><div class=c><p>4</p></div></div>\
+     <div class=d><ul class=b><li>5</li><li class=a><q>6</q></li></ul><p class=c>7</p></div></body></html>",
 ];
 
-const CSS: [&str; 16] = [
+const CSS: [&str; 17] = [
     // Combinators and structural pseudo-classes.
     ".a .b { color: red } .a > p { margin-left: 4px } .b + p { color: green }
      .a ~ .d span { font-size: 20px } li:nth-child(2n) { background-color: silver }
@@ -403,6 +407,10 @@ const CSS: [&str; 16] = [
      div:has(:is(.a .d)) p { right: 1px } .a:has(:lang(fr)) p { bottom: 1px } .b:has(li:first-child):has(p) p { margin: 1px }
      :has(:active) b, p:has(:focus) { top: 2px }
      .a:not(:has(.e)) > * { padding: 1px } div:has([title]) + div p { width: 9px } .c:has(:empty) p { height: 9px }",
+    ".a { opacity: 0.5; width: 90% } .b { display: flex; margin: 1px } .c { padding: inherit; float: left }
+     .d { background: inherit; color: red } .e { all: inherit } li { --w: 3px; height: 5px } .a li { --w: 4px }
+     span { border-left: inherit } .c > p { margin-top: var(--w); width: inherit } q { opacity: revert }
+     .b::before { content: 'x'; opacity: inherit } :has(~ .c) > .b { top: 1px } p:has(+ .d) span { left: 1px }",
 ];
 
 #[test]

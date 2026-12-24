@@ -1111,7 +1111,7 @@ mod tests {
     fn empty_pseudo() {
         let doc = parse("<div id='e'></div><div id='ws'>  </div><div id='x'>hi</div>");
         assert!(matches_id(&doc, "e", "div:empty"));
-        assert!(matches_id(&doc, "ws", "div:empty"));
+        assert!(!matches_id(&doc, "ws", "div:empty")); // E164-M3
         assert!(!matches_id(&doc, "x", "div:empty"));
     }
 
