@@ -40,6 +40,11 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 168 — what errors say (2026-12-25, release, `--jobs 6`, three lists at a time)
+
+All 343 lists: as before, nothing lost. The names of some `webaudio` subtests have an error's message in them, so
+those baselines are new.
+
 ## Epic 167 — the window of a frame (2026-12-24, release, `--jobs 6`, three lists at a time)
 
 All 343 lists: nothing lost, six tests more (`html_postmessage` passes whole, 32 of 32).
