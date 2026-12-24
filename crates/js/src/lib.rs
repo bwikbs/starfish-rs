@@ -799,7 +799,7 @@ impl ScriptSession {
         dom::view::reset_budget(ctx); // E105-M3b
         dom::animation::reset_budget(ctx); // E139-M1
         drain_timers(ctx, &mut errors);
-        run_external(ctx, &mut errors); // E102-M1
+        converse(ctx, &mut errors); // E102-M1
         deliver_observers(ctx, &mut errors); // E105-M3b
         dom::timer::end_advance(ctx);
         self.note_frames();
@@ -1426,6 +1426,28 @@ fn run_external(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> (bool, bool
         ran = true;
     }
     (ran, true)
+}
+
+/// E161-M4: as [`run_external`], and what the others answer at once: a page that calls
+/// its worker again and again does not wait for a frame each time.
+fn converse(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
+    use std::time::{Duration, Instant};
+    const WHOLE: Duration = Duration::from_millis(8); // of a frame
+    const ANSWER: Duration = Duration::from_millis(1);
+    let start = Instant::now();
+    let mut last = start;
+    let mut talks = false;
+    loop {
+        let (ran, live) = run_external(ctx, errors);
+        talks |= ran;
+        if ran {
+            last = Instant::now();
+        }
+        if !live || !talks || start.elapsed() >= WHOLE || last.elapsed() >= ANSWER {
+            return;
+        }
+        std::thread::sleep(Duration::from_micros(50));
+    }
 }
 
 /// E102-M1: the load-time drain with external sources. Without a live
