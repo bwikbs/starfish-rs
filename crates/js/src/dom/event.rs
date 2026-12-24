@@ -84,7 +84,7 @@ pub(crate) fn target_key(this: &JsValue, ctx: &mut Context) -> JsResult<(u32, Op
     if let Some(h) = obj.downcast_ref::<NodeHandle>() {
         return Ok((event_target_index(&h), Some(h.clone())));
     }
-    if obj == ctx.global_object() {
+    if obj == ctx.global_object() || obj == *ctx.realm().global_this() {
         return Ok((WINDOW_KEY, None));
     }
     let key = js_string!("__sf_etkey");
@@ -364,7 +364,7 @@ pub(crate) fn dispatch_event(
         ));
     }
     let target = if handle.is_none() && key == WINDOW_KEY {
-        ctx.global_object().into()
+        ctx.realm().global_this().clone().into()
     } else {
         this.clone()
     };
@@ -507,7 +507,7 @@ pub(crate) fn dispatch(
                 let top_target = path.last().map(|p| p.target.clone()).unwrap_or_default();
                 let related = path.last().and_then(|p| p.related.clone());
                 path.push(PathItem {
-                    value: ctx.global_object().into(),
+                    value: ctx.realm().global_this().clone().into(),
                     key: WINDOW_KEY,
                     node: None,
                     target: top_target,
@@ -766,7 +766,7 @@ pub(crate) fn fire_at(
 /// listeners, then the `window.on<type>` property. `props` become data
 /// properties of the event.
 pub(crate) fn fire_at_window(ty: &str, props: &[(&str, JsValue)], ctx: &mut Context) {
-    let win = JsValue::from(ctx.global_object());
+    let win = JsValue::from(ctx.realm().global_this().clone());
     let ev = build_event(ty, false, ctx);
     for (k, v) in props {
         let _ = ev.set(JsString::from(*k), v.clone(), false, ctx);
@@ -938,7 +938,7 @@ fn dispatch_host_event(
     }
     // E157-M7: the window, and the other element of a move from one to the other.
     if interface.ends_with("Event") && !matches!(interface, "Event" | "InputEvent" | "SubmitEvent") {
-        props.push((js_string!("view"), ctx.global_object().into()));
+        props.push((js_string!("view"), ctx.realm().global_this().clone().into()));
         let other = init.related.filter(|n| n.index() < shared.borrow().node_count());
         if let Some(other) = other.and_then(|n| wrap_node(n, ctx).ok()) {
             props.push((js_string!("relatedTarget"), other.into()));

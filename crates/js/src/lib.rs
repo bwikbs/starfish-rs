@@ -1355,7 +1355,7 @@ fn after_load(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
 
     // (c) load on window. `<body onload>` maps here (HTML spec).
     {
-        let win = ctx.global_object();
+        let win = ctx.realm().global_this().clone();
         let win_val = JsValue::from(win);
         let ev = event::build_event("load", false, ctx);
         // E107-M4: window listeners, then the `window.onload` property.

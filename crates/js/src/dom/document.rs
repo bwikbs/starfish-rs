@@ -56,7 +56,7 @@ fn get_default_view(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResu
     let h = NodeHandle::from_this(this)?;
     let main = h.id == h.shared.borrow().root();
     Ok(if main {
-        ctx.global_object().into()
+        ctx.realm().global_this().clone().into()
     } else {
         JsValue::null()
     })

@@ -567,8 +567,9 @@ fn a_message_says_who_sent_it_and_opens_no_window() {
 }
 
 /// `script` (it makes `f` and returns what to ask for after that) says the same for each
-/// way the document of `f` leaves: `want`.
-fn after_leaving(script: &str, want: &str) {
+/// way the document of `f` leaves: `want`, `but` for some. (E167-M1: a window that was
+/// kept shows the next document, which may be of the origin that asks.)
+fn after_leaving(script: &str, want: &str, but: &[(&str, &str)]) {
     let page = format!(
         "<body><script src=/lib.js></script><script>{KEPT}{LEAVE}</script><script>\
          const run = async (leave) => {{ {script} }};\
@@ -576,7 +577,11 @@ fn after_leaving(script: &str, want: &str) {
            seen.length = 0; await T(way, () => run(LEAVE[way])); }} end(); }})()</script>"
     );
     let ways = ["stays", "removed", "gone", "own", "other", "srcdoc", "again", "moved"];
-    assert_eq!(run(None, &page).0, ways.map(|way| format!("{way}={want}")));
+    let want = ways.map(|way| {
+        let own = but.iter().find(|(name, _)| *name == way);
+        format!("{way}={}", own.map_or(want, |(_, own)| own))
+    });
+    assert_eq!(run(None, &page).0, want);
 }
 
 #[test]
@@ -589,7 +594,9 @@ fn a_page_reads_no_window_of_another_origin_it_kept() {
         await leave(f); await new Promise((r) => setTimeout(r, 5));\
         let at; try { at = l.href; } catch (e) { at = e.name; }\
         return [read(w, i, seen[0], seen.at(-1)), at, p === self].join()";
-    after_leaving(script, "closed,closed,closed,closed,SecurityError,true");
+    let next = "open,open,open,open,SecurityError,true";
+    let but = [("own", next), ("srcdoc", next)];
+    after_leaving(script, "closed,closed,closed,closed,SecurityError,true", &but);
 }
 
 #[test]
@@ -602,7 +609,9 @@ fn a_frame_reads_no_page_of_another_origin_it_kept() {
           kept.look = kept.f.eval('() => read(parent, top, parent.parent)'); 1`);\
         await leave(f);\
         return ask(by, '[kept.look(), kept.f.eval(\"read(parent)\"), kept.f.secret].join()')";
-    after_leaving(script, "closed,closed,closed,closed,S");
+    // The next document is of the frame's origin, not of the page's.
+    let but = [("other", "open,closed,closed,open,S")];
+    after_leaving(script, "closed,closed,closed,closed,S", &but);
 }
 
 #[test]
@@ -614,23 +623,26 @@ fn a_frame_reads_no_frame_of_another_origin_it_kept() {
         await leave(f); y.eval(\"kept.by = parent.frames[0]\");\
         return [read(y.kept.by), y.secret,\
           await ask(by, '[seen.length, read(kept.y, seen[0], kept.y.parent)].join()')].join()";
-    after_leaving(script, "closed,S,1,closed,closed,closed");
+    let but = [("other", "SecurityError"), ("srcdoc", "ReferenceError")];
+    after_leaving(script, "closed,S,1,closed,closed,closed", &but);
 }
 
 #[test]
 fn nested_frames_that_left_are_read_by_their_own_origin_only() {
     let script = "const f = await frame('/kept'), m = f.contentWindow;\
         const inner = await frame('X/kept', m.document), n = m.frames[0];\
-        const opened = m.document.createElement('p'); if (n !== m[0]) return 'other';\
-        await leave(f); m.document.body.append(opened);\
+        const old = m.document, opened = old.createElement('p'); if (n !== m[0]) return 'other';\
+        await leave(f); old.body.append(opened);\
         const g = await frame('X/kept'), a = g.contentWindow;\
         await ask(a, \"frame('\" + origin + \"/kept?2').then(() => 1)\");\
         const b = a[0], up = b.eval('() => read(parent, parent.parent.frames[0])');\
         b.eval('kept.up = parent');  await leave(g);\
-        m.document.open(); m.document.write('<p>'); m.document.close();\
+        old.open(); old.write('<p>'); old.close();\
         return [read(n, a, b.kept.up), b.eval('read(kept.up)'), b.secret, typeof b.document.body,\
-          m.secret, opened.isConnected].join()";
-    after_leaving(script, "closed,closed,closed,closed,S,object,S,false");
+          read(m), opened.isConnected].join()";
+    let next = "closed,open,open,open,S,object,open,false";
+    let but = [("own", next), ("srcdoc", next), ("other", "closed,closed,closed,closed,S,object,closed,false")];
+    after_leaving(script, "closed,closed,closed,closed,S,object,open,false", &but);
 }
 
 /// What `script` saw in a page with a frame of its own origin and two of another.

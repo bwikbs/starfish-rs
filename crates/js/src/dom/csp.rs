@@ -40,6 +40,10 @@ impl HostHooks for Hooks {
         JsObject::from_proto_and_data(proto, crate::frames::Window::default())
     }
 
+    fn create_global_this(&self, _: &Intrinsics) -> Option<JsObject> {
+        crate::frames::WINDOW.take() // E167-M1
+    }
+
     fn ensure_can_compile_strings(
         &self,
         _realm: Realm,
