@@ -504,6 +504,27 @@ pub(crate) fn poll(ctx: &Context) -> (Vec<crate::tasks::Task>, bool) {
 }
 
 fn run_one(ctx: &mut Context, next: Option<Pending>) -> bool {
+    let id = next.as_ref().map(|p| p.id);
+    let ran = run_pending_one(ctx, next);
+    if let Some(id) = id {
+        super::write::ran(ctx, id); // E170-M2
+    }
+    ran
+}
+
+/// E170-M2: does `id`, which a parser started, keep it from going on: an external script
+/// without `async` or `defer` that has not run?
+pub(crate) fn holds(ctx: &mut Context, id: NodeId) -> bool {
+    let Ok(shared) = super::doc_state_shared(ctx) else { return false };
+    let doc = shared.borrow();
+    let free = |a| doc.get_attribute(id, a).is_some();
+    kind(&doc, id) == Kind::Classic
+        && !free("async")
+        && !free("defer")
+        && with(ctx, |s| s.pending.borrow().iter().any(|p| p.id == id)) == Some(true)
+}
+
+fn run_pending_one(ctx: &mut Context, next: Option<Pending>) -> bool {
     let Some(Pending { id, url, asks, .. }) = next else {
         return false;
     };
