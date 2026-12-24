@@ -3,7 +3,7 @@
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::object::builtins::JsArray;
-use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, NativeFunction, Source};
+use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, NativeFunction};
 
 use std::collections::HashMap;
 
@@ -16,7 +16,7 @@ const SHIM: &str = include_str!("html.js");
 /// Evaluate `html.js`. Runs after `interfaces::install`.
 /// Gives what `options.js` shares.
 pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<JsValue> {
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim.as_callable().ok_or_else(|| super::type_err("html shim is not a function"))?;
     let handlers = super::handler::names(ctx);
     // E124-M1: this realm's two stores, which `html.js` wraps (or shares a

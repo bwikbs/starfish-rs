@@ -8,7 +8,7 @@
 
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
-use boa_engine::{js_string, Context, JsResult, JsString, JsValue, NativeFunction, Source};
+use boa_engine::{js_string, Context, JsResult, JsString, JsValue, NativeFunction};
 use ring::rand::SystemRandom;
 use ring::signature::{self, EcdsaKeyPair, Ed25519KeyPair, KeyPair};
 use ring::{aead, digest, hkdf, hmac, pbkdf2};
@@ -26,7 +26,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim.as_callable().ok_or_else(|| type_err("crypto shim is not a function"))?;
     let natives: [(NativeFunction, &str, usize); 12] = [
         (NativeFunction::from_fn_ptr(digest_of), "digest", 2),

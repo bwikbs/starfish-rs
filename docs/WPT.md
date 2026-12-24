@@ -40,6 +40,10 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 169 — our scripts are compiled once (2026-12-25, release, `--jobs 6`, three lists at a time)
+
+All 343 lists: as before, nothing lost. (`wpt serve` did not start for `reftest/css_css-paint-api`; that list ran again alone.)
+
 ## Epic 168 — what errors say (2026-12-25, release, `--jobs 6`, three lists at a time)
 
 All 343 lists: as before, nothing lost. The names of some `webaudio` subtests have an error's message in them, so

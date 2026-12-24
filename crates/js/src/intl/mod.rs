@@ -10,7 +10,7 @@ use boa_engine::object::{FunctionObjectBuilder, ObjectInitializer};
 use boa_engine::property::PropertyDescriptor;
 use boa_engine::{
     js_string, Context, Finalize, JsArgs, JsData, JsNativeError, JsObject, JsResult, JsString,
-    JsValue, NativeFunction, Source, Trace,
+    JsValue, NativeFunction, Trace,
 };
 
 const SHIM: &str = include_str!("intl.js");
@@ -70,7 +70,7 @@ fn loaded(ctx: &mut Context) -> JsResult<JsObject> {
     if let Some(l) = ctx.realm().host_defined().get::<Loaded>() {
         return Ok(l.0.clone());
     }
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim.as_callable().ok_or_else(|| JsNativeError::typ().with_message("intl shim is not a function"))?;
     let native = ObjectInitializer::new(ctx)
         .function(NativeFunction::from_fn_ptr(load), js_string!("load"), 1)

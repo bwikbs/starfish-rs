@@ -266,7 +266,7 @@ fn install_scope(
         boa_engine::property::Attribute::all(),
     );
     let native: JsValue = init.build().into();
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("worker scope shim is not a function"))?;

@@ -5,7 +5,7 @@
 //! `progress`, `load` and `loadend` in a task when its answer is there
 //! (E162-M2), a sync one before `send()` returns.
 
-use boa_engine::{Context, JsResult, JsValue, Source};
+use boa_engine::{Context, JsResult, JsValue};
 
 use super::type_err;
 
@@ -13,7 +13,7 @@ const SHIM: &str = include_str!("xhr.js");
 
 /// Evaluate `xhr.js` and call it with the natives and `fetch.js` internals.
 pub(crate) fn install(ctx: &mut Context, native: JsValue, internals: JsValue) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("xhr shim is not a function"))?;

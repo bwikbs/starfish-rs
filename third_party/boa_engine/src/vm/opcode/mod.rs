@@ -146,7 +146,7 @@ impl BytecodeEmitter {
     /// Convert the [`BytecodeEmitter`] into a [`Bytecode`] instance.
     pub(crate) fn into_bytecode(self) -> Bytecode {
         Bytecode {
-            bytes: self.bytes.into_boxed_slice(),
+            bytes: self.bytes.into(),
         }
     }
 
@@ -184,7 +184,8 @@ impl BytecodeEmitter {
 #[derive(Clone, Debug, Default)]
 /// The bytecode representation of a codeblock.
 pub(crate) struct Bytecode {
-    pub(crate) bytes: Box<[u8]>,
+    // starfish: shared by the copies of `CodeBlock::fresh`.
+    pub(crate) bytes: std::rc::Rc<[u8]>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

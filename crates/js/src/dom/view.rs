@@ -8,7 +8,7 @@ use std::cell::Cell;
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
-    js_string, Context, Finalize, JsObject, JsResult, JsString, JsValue, Source,
+    js_string, Context, Finalize, JsObject, JsResult, JsString, JsValue,
     Trace,
 };
 use starfish_css::parse_media_query;
@@ -69,7 +69,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim.as_callable().ok_or_else(|| type_err("view shim is not a function"))?;
     let natives: [(&str, NativeFn); 20] = [
         ("size", size),

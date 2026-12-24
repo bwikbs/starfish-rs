@@ -12,7 +12,7 @@ use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
     js_string, Context, JsError, JsNativeError, JsObject, JsResult, JsString, JsValue,
-    NativeFunction, Source,
+    NativeFunction,
 };
 use starfish_dom::{Document, NodeId, NodeKind};
 
@@ -257,7 +257,7 @@ pub(crate) fn html_interface(tag: &str) -> &'static str {
 /// Evaluate the shim and record the interface objects. `document` is the main
 /// document wrapper (made before the interfaces existed; re-prototyped here).
 pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| super::type_err("interfaces shim is not a function"))?;

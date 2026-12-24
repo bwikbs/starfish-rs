@@ -4,7 +4,7 @@
 
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
-use boa_engine::{js_string, Context, JsObject, JsResult, JsValue, Source};
+use boa_engine::{js_string, Context, JsObject, JsResult, JsValue};
 use starfish_dom::NodeId;
 
 use super::NodeHandle;
@@ -13,7 +13,7 @@ const SHIM: &str = include_str!("options.js");
 
 /// Evaluate `options.js`. Runs after `html::install`.
 pub(crate) fn install(ctx: &mut Context, document: &JsObject, shared: JsValue) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| super::type_err("options shim is not a function"))?;

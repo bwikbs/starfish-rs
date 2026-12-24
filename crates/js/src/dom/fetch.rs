@@ -20,7 +20,7 @@ use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::{
     js_string, Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction,
-    Source, Trace,
+    Trace,
 };
 use starfish_net::fetch::{fetch, Credentials, FetchRequest, FetchResponse, Mode};
 use starfish_net::{Redirect, Url};
@@ -60,7 +60,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
     let private = super::private(init.context())?;
     init.property(js_string!("private"), private, Attribute::all());
     let native: JsValue = init.build().into();
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("fetch shim is not a function"))?;

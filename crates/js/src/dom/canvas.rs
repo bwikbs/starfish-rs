@@ -21,7 +21,7 @@ use boa_engine::object::builtins::{JsArray, JsArrayBuffer, JsUint8ClampedArray};
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::{
-    js_string, Context, Finalize, JsData, JsObject, JsResult, JsValue, NativeFunction, Source,
+    js_string, Context, Finalize, JsData, JsObject, JsResult, JsValue, NativeFunction,
     Trace,
 };
 use starfish_dom::{
@@ -81,7 +81,7 @@ const SHIM: &str = include_str!("canvas.js");
 pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
     ctx.register_global_class::<CanvasPatternObj>()?;
     ctx.register_global_class::<ImageBitmap>()?; // E149-M6
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("canvas shim is not a function"))?;

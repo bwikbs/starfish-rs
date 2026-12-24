@@ -11,7 +11,7 @@ use std::sync::Arc;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
     js_string, Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction,
-    Source, Trace,
+    Trace,
 };
 use starfish_net::fetch::Credentials;
 use starfish_net::sse::{self, Msg};
@@ -31,7 +31,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("eventsource shim is not a function"))?;

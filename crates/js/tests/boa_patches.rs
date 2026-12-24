@@ -741,6 +741,32 @@ fn stacks_and_messages_are_those_of_v8() {
     );
 }
 
+/// E169: the realms of a thread share what is compiled, and nothing else.
+#[test]
+fn shared_scripts_are_as_if_compiled_for_each_realm() {
+    const CODE: &str = "(o => ((typeof hidden) + [1, 2].map(x => x + o.a).join() + (o.n = (o.n || 0) + 1)))";
+    let mut functions = Vec::new();
+    for i in 0..6 {
+        let mut ctx = Context::default();
+        // Not the host's turn: a `let` of the page is seen, and is not kept for the others.
+        ctx.set_host_sources(i == 0);
+        if i > 0 {
+            ctx.eval(Source::from_bytes("let hidden = 1")).unwrap();
+        }
+        let late = ctx.eval_shared(CODE).unwrap();
+        ctx.set_host_sources(true);
+        let realm = ctx.create_realm().unwrap();
+        ctx.enter_realm(realm);
+        let f = ctx.eval_shared(CODE).unwrap();
+        for (f, want) in [(&f, "undefined"), (&late, if i > 0 { "number" } else { "undefined" })] {
+            let o = ctx.eval(Source::from_bytes(format!("({{ {}a: {i} }})", "b: 1, ".repeat(i % 2)).as_str())).unwrap();
+            let got = f.as_callable().unwrap().call(&JsValue::undefined(), &[o], &mut ctx).unwrap();
+            assert_eq!(got.to_string(&mut ctx).unwrap().to_std_string_lossy(), format!("{want}{},{}1", 1 + i, 2 + i));
+        }
+        functions.push((f, ctx));
+    }
+}
+
 /// E157-M1
 #[test]
 fn a_property_that_is_a_pattern_is_not_in_the_rest() {

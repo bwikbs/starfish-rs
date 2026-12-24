@@ -10,7 +10,7 @@ use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
     js_string, Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction,
-    Source, Trace,
+    Trace,
 };
 use starfish_net::fetch::{Credentials, Flow, Mode};
 use starfish_net::websocket::{connect as ws_connect, refused, WsCommand, WsEvent};
@@ -42,7 +42,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         init.function(NativeFunction::from_fn_ptr(f), JsString::from(name), len);
     }
     let native: JsValue = init.build().into();
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("websocket shim is not a function"))?;

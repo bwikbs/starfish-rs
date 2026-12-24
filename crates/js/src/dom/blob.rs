@@ -18,7 +18,7 @@ use boa_engine::object::builtins::{
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
     js_string, Context, Finalize, JsData, JsObject, JsResult, JsString, JsSymbol, JsValue,
-    NativeFunction, Source, Trace,
+    NativeFunction, Trace,
 };
 
 use super::node::arg_str;
@@ -251,7 +251,7 @@ const SHIM: &str = include_str!("blob.js");
 /// Evaluate `blob.js` with its natives. Runs after `interfaces::install`
 /// (it extends `EventTarget` and fires `ProgressEvent`s).
 pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("blob shim is not a function"))?;

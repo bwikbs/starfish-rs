@@ -3,7 +3,7 @@
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
-    js_string, Context, JsResult, JsString, JsValue, NativeFunction, Source,
+    js_string, Context, JsResult, JsString, JsValue, NativeFunction,
 };
 
 const SHIM: &str = include_str!("media.js");
@@ -11,7 +11,7 @@ const SHIM: &str = include_str!("media.js");
 /// Evaluate `media.js`. Runs after `fetch::install`.
 pub(crate) fn install(ctx: &mut Context) {
     let run = |ctx: &mut Context| -> JsResult<()> {
-        let shim = ctx.eval(Source::from_bytes(SHIM))?;
+        let shim = ctx.eval_shared(SHIM)?;
         let shim = shim.as_callable().ok_or_else(|| super::type_err("media shim"))?;
         let natives: [(&str, super::NativeFn, usize); 5] = [
             ("vtt", vtt, 1), // E143-M11
