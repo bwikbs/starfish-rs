@@ -40,6 +40,11 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 163 — a change styles what it changes (2026-12-24, release, `--jobs 6`, three lists at a time)
+
+All 340 lists, with the last build: as before, nothing lost (testharness 3,738 of 4,559, reftests 8,533 of 8,967,
+testdriver 448 of 1,324, crashtests 1,435 of 1,436).
+
 ## Epic 162 — loads beside each other (2026-12-24, release, `--jobs 6`, three lists at a time)
 
 All 340 lists, with the last build: testharness 3,729 → 3,738 of 4,559, nothing lost. Reftests (8,533 of 8,967),

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Epic 163: :has() from its element</title>
+<style>
+  body { font: 16px sans-serif; margin: 16px }
+  .card { border: 1px solid #999; padding: 8px; margin: 8px 0 }
+  .outer .card:has(> .top .new) { background: #dff5dd }
+  .card:has(.outer .new) { background: #f9c6c6 }
+  .card:has(+ .card .new) { border-left: 6px solid #36c }
+  .card:has(b:has(.new)) { background: #f9c6c6 }
+  @scope (.outer) to (.card) { p { color: #36c } }
+</style>
+<h1>:has() begins at its element</h1>
+<p>Black: not in the scope.</p>
+<div class="outer">
+  <p>Blue: in the scope.</p>
+  <div class="card">Before the green one: a blue edge.</div>
+  <div class="card"><div class="top"><b><i>Green: something new in the top of it.</i></b></div></div>
+  <div class="card"><p>White, and black text: the scope ends at a card.</p></div>
+</div>
+<script>
+  // The change styles the cards again, not the page.
+  document.querySelector('.top i').className = 'new';
+</script>
+</html>
