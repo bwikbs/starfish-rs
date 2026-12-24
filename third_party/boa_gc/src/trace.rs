@@ -21,18 +21,18 @@ use crate::GcErasedPointer;
 #[doc(hidden)]
 #[allow(missing_debug_implementations)]
 pub struct Tracer {
-    queue: VecDeque<GcErasedPointer>,
+    queue: Vec<GcErasedPointer>,
 }
 
 impl Tracer {
     pub(crate) fn new() -> Self {
         Self {
-            queue: VecDeque::default(),
+            queue: Vec::new(),
         }
     }
 
     pub(crate) fn enqueue(&mut self, node: GcErasedPointer) {
-        self.queue.push_back(node);
+        self.queue.push(node);
     }
 
     /// Traces through all the queued nodes until the queue is empty.
@@ -41,7 +41,7 @@ impl Tracer {
     ///
     /// All the pointers inside of the queue must point to valid memory.
     pub(crate) unsafe fn trace_until_empty(&mut self) {
-        while let Some(node) = self.queue.pop_front() {
+        while let Some(node) = self.queue.pop() {
             let node_ref = unsafe { node.as_ref() };
             if node_ref.is_marked() {
                 continue;

@@ -4,8 +4,11 @@
 
 use super::{
     JsPrototype, NativeObject, Object, ObjectData, PrivateName, PropertyMap,
-    internal_methods::{InternalObjectMethods, ORDINARY_INTERNAL_METHODS},
-    shape::RootShape,
+    internal_methods::{
+        InternalObjectMethods, ORDINARY_INTERNAL_METHODS,
+        immutable_prototype::IMMUTABLE_PROTOTYPE_EXOTIC_INTERNAL_METHODS,
+    },
+    shape::{RootShape, ShapeId},
 };
 use crate::{
     Context, JsData, JsResult, JsString, JsSymbol, JsValue,
@@ -964,6 +967,50 @@ impl<T: NativeObject> JsObject<T> {
     #[track_caller]
     pub fn prototype(&self) -> JsPrototype {
         self.borrow().prototype()
+    }
+
+    /// starfish: gives an object with `least` properties a shape of its own: a prototype or a
+    /// namespace shares with none, and left one shape behind for each property it got.
+    pub(crate) fn own_shape(&self, least: u32) {
+        let mut object = self.borrow_mut();
+        if let Some(shape) = object.shape().to_own(least) {
+            object.properties_mut().shape = shape;
+        }
+    }
+
+    /// starfish: can a property that it does not have be added right to the map?
+    pub(crate) fn takes_properties(&self) -> bool {
+        std::ptr::eq(self.vtable(), &raw const ORDINARY_INTERNAL_METHODS) && self.extensible()
+    }
+
+    /// starfish: the same, and it does not have this one.
+    pub(crate) fn can_add(&self, key: &PropertyKey) -> bool {
+        self.takes_properties()
+            && !matches!(key, PropertyKey::Index(_))
+            && self.borrow().shape().lookup(key).is_none()
+    }
+
+    /// starfish: the versions of the shapes of all prototypes, if a property of this name that
+    /// is set goes to the object itself: none of them has it, and none is exotic.
+    pub(crate) fn prototypes_without(&self, key: &PropertyKey) -> Option<ThinVec<ShapeId>> {
+        let mut versions = ThinVec::new();
+        let mut next = self.prototype();
+        while let Some(prototype) = next {
+            let usual = [
+                &raw const ORDINARY_INTERNAL_METHODS,
+                &raw const IMMUTABLE_PROTOTYPE_EXOTIC_INTERNAL_METHODS,
+            ];
+            let object = prototype.borrow();
+            if !usual.contains(&&raw const *prototype.vtable())
+                || object.shape().lookup(key).is_some()
+                || versions.len() == 8
+            {
+                return None;
+            }
+            versions.push(object.shape().version());
+            next = object.prototype();
+        }
+        Some(versions)
     }
 
     /// Get the extensibility of the object.

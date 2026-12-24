@@ -18,22 +18,10 @@ pub(crate) use self::{
     private::PrivateEnvironment,
 };
 
-/// A single node in the environment chain.
-///
-/// Each node holds one [`Environment`] and a pointer to its parent.
-/// The chain is immutable from the perspective of other holders — pushing
-/// creates a new tip node, leaving existing nodes untouched. This makes
-/// cloning the chain O(1) (a single `Gc` ref-count bump).
-#[derive(Clone, Debug, Trace, Finalize)]
-pub(crate) struct EnvironmentNode {
-    env: Environment,
-    parent: Option<Gc<EnvironmentNode>>,
-}
-
 /// The environment stack holds all environments at runtime.
 ///
-/// Implemented as a singly-linked list of [`EnvironmentNode`]s, where each
-/// node points to its parent (the previous environment). Cloning is O(1) —
+/// Implemented as a singly-linked list: starfish: each environment holds its parent (the
+/// previous environment) itself, there is no node around it. Cloning is O(1) —
 /// just a reference-count bump on the tip pointer plus small scalar copies.
 ///
 /// The global declarative environment is NOT stored here — it lives in the
@@ -42,7 +30,7 @@ pub(crate) struct EnvironmentNode {
 #[derive(Clone, Debug, Trace, Finalize)]
 pub(crate) struct EnvironmentStack {
     /// The tip (most recently pushed) environment in the chain.
-    tip: Option<Gc<EnvironmentNode>>,
+    tip: Option<Gc<DeclarativeEnvironment>>,
 
     /// Number of environments in the chain (not counting global).
     #[unsafe_ignore_trace]
@@ -54,20 +42,27 @@ pub(crate) struct EnvironmentStack {
 /// Saved environment state for `pop_to_global` / `restore_from_saved`.
 /// Used by indirect `eval` and `Function.prototype.toString` recompilation.
 pub(crate) struct SavedEnvironments {
-    tip: Option<Gc<EnvironmentNode>>,
+    tip: Option<Gc<DeclarativeEnvironment>>,
     depth: u32,
 }
 
 /// A runtime environment.
-#[derive(Clone, Debug, Trace, Finalize)]
-pub(crate) enum Environment {
-    Declarative(Gc<DeclarativeEnvironment>),
-    Object(JsObject),
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Environment<'a> {
+    Declarative(&'a Gc<DeclarativeEnvironment>),
+    Object(&'a JsObject),
 }
 
-impl Environment {
+impl<'a> Environment<'a> {
+    fn of(env: &'a Gc<DeclarativeEnvironment>) -> Self {
+        match env.kind() {
+            DeclarativeEnvironmentKind::Object(object) => Self::Object(object),
+            _ => Self::Declarative(env),
+        }
+    }
+
     /// Returns the declarative environment if it is one.
-    pub(crate) const fn as_declarative(&self) -> Option<&Gc<DeclarativeEnvironment>> {
+    pub(crate) const fn as_declarative(self) -> Option<&'a Gc<DeclarativeEnvironment>> {
         match self {
             Self::Declarative(env) => Some(env),
             Self::Object(_) => None,
@@ -123,39 +118,39 @@ impl EnvironmentStack {
     /// Index 0 is the deepest (first pushed) environment in the chain.
     /// Index `len() - 1` is the tip (most recently pushed).
     #[inline]
-    pub(crate) fn get(&self, index: usize) -> Option<&Environment> {
+    pub(crate) fn get(&self, index: usize) -> Option<Environment<'_>> {
         let depth = self.depth as usize;
         if index >= depth {
             return None;
         }
         let steps = depth - 1 - index;
-        let mut current = self.tip.as_deref()?;
+        let mut current = self.tip.as_ref()?;
         for _ in 0..steps {
-            current = current.parent.as_deref()?;
+            current = current.parent()?;
         }
-        Some(&current.env)
+        Some(Environment::of(current))
     }
 
     /// Iterate from tip (most recent) toward root (oldest).
-    /// Yields `(&Environment, absolute_index)`.
+    /// Yields `(Environment, absolute_index)`.
     fn iter_from_tip(&self) -> EnvironmentChainIter<'_> {
         EnvironmentChainIter {
-            current: self.tip.as_deref(),
+            current: self.tip.as_ref(),
             index: self.depth,
         }
     }
 
     /// Get the tip (most recently pushed) environment.
     #[inline]
-    fn last(&self) -> Option<&Environment> {
-        self.tip.as_deref().map(|node| &node.env)
+    fn last(&self) -> Option<Environment<'_>> {
+        self.tip.as_ref().map(Environment::of)
     }
 
     /// Truncate current environments to the given depth.
     pub(crate) fn truncate(&mut self, len: usize) {
         while self.depth as usize > len {
-            let node = self.tip.as_ref().expect("depth > 0 implies tip is Some");
-            self.tip = node.parent.clone();
+            let tip = self.tip.as_ref().expect("depth > 0 implies tip is Some");
+            self.tip = tip.parent().cloned();
             self.depth -= 1;
         }
     }
@@ -204,7 +199,8 @@ impl EnvironmentStack {
 
     /// Push a new object environment on the environments stack.
     pub(crate) fn push_object(&mut self, object: JsObject) {
-        self.push_env(Environment::Object(object));
+        let kind = DeclarativeEnvironmentKind::Object(object);
+        self.push_env(kind, false, false);
     }
 
     /// Push a lexical environment on the environments stack and return it's index.
@@ -217,13 +213,11 @@ impl EnvironmentStack {
 
         let index = self.depth;
 
-        self.push_env(Environment::Declarative(Gc::new(
-            DeclarativeEnvironment::new(
-                DeclarativeEnvironmentKind::Lexical(LexicalEnvironment::new(bindings_count)),
-                poisoned,
-                with,
-            ),
-        )));
+        self.push_env(
+            DeclarativeEnvironmentKind::Lexical(LexicalEnvironment::new(bindings_count)),
+            poisoned,
+            with,
+        );
 
         index
     }
@@ -239,39 +233,35 @@ impl EnvironmentStack {
 
         let (poisoned, with) = self.compute_poisoned_with(global);
 
-        self.push_env(Environment::Declarative(Gc::new(
-            DeclarativeEnvironment::new(
-                DeclarativeEnvironmentKind::Function(FunctionEnvironment::new(
-                    num_bindings,
-                    function_slots,
-                    scope,
-                )),
-                poisoned,
-                with,
-            ),
-        )));
+        self.push_env(
+            DeclarativeEnvironmentKind::Function(FunctionEnvironment::new(
+                num_bindings,
+                function_slots,
+                scope,
+            )),
+            poisoned,
+            with,
+        );
     }
 
     /// Push a module environment on the environments stack.
     pub(crate) fn push_module(&mut self, scope: Scope) {
         let num_bindings = scope.num_bindings_non_local();
-        self.push_env(Environment::Declarative(Gc::new(
-            DeclarativeEnvironment::new(
-                DeclarativeEnvironmentKind::Module(ModuleEnvironment::new(num_bindings, scope)),
-                false,
-                false,
-            ),
-        )));
+        self.push_env(
+            DeclarativeEnvironmentKind::Module(ModuleEnvironment::new(num_bindings, scope)),
+            false,
+            false,
+        );
     }
 
     /// Pop environment from the environments stack.
     #[track_caller]
     pub(crate) fn pop(&mut self) {
-        let node = self
+        let tip = self
             .tip
             .as_ref()
             .expect("cannot pop empty environment chain");
-        self.tip = node.parent.clone();
+        self.tip = tip.parent().cloned();
         self.depth -= 1;
     }
 
@@ -404,11 +394,9 @@ impl EnvironmentStack {
     // ---- Private helpers ----
 
     /// Push an environment onto the chain.
-    fn push_env(&mut self, env: Environment) {
-        self.tip = Some(Gc::new(EnvironmentNode {
-            env,
-            parent: self.tip.take(),
-        }));
+    fn push_env(&mut self, kind: DeclarativeEnvironmentKind, poisoned: bool, with: bool) {
+        let env = DeclarativeEnvironment::new(kind, poisoned, with, self.tip.take());
+        self.tip = Some(Gc::new(env));
         self.depth += 1;
     }
 
@@ -429,23 +417,23 @@ impl EnvironmentStack {
 }
 
 /// Iterator from tip (most recent) toward root (oldest).
-/// Yields `(&Environment, absolute_index)`.
+/// Yields `(Environment, absolute_index)`.
 struct EnvironmentChainIter<'a> {
-    current: Option<&'a EnvironmentNode>,
+    current: Option<&'a Gc<DeclarativeEnvironment>>,
     index: u32,
 }
 
 impl<'a> Iterator for EnvironmentChainIter<'a> {
-    type Item = (&'a Environment, u32);
+    type Item = (Environment<'a>, u32);
 
     fn next(&mut self) -> Option<Self::Item> {
-        let node = self.current?;
+        let env = self.current?;
         self.index = self
             .index
             .checked_sub(1)
             .expect("iterator advanced past root");
-        self.current = node.parent.as_deref();
-        Some((&node.env, self.index))
+        self.current = env.parent();
+        Some((Environment::of(env), self.index))
     }
 }
 
@@ -743,7 +731,7 @@ impl Context {
     /// # Panics
     ///
     /// Panics if the `index` is out of range.
-    pub(crate) fn environment_expect(&self, index: u32) -> &Environment {
+    pub(crate) fn environment_expect(&self, index: u32) -> Environment<'_> {
         self.vm
             .frame()
             .environments

@@ -7,7 +7,7 @@ mod tests;
 use std::{collections::hash_map::RandomState, hash::Hash};
 
 use bitflags::bitflags;
-use boa_gc::{Finalize, Gc, Trace, WeakGc, empty_trace};
+use boa_gc::{Finalize, Gc, Trace, empty_trace};
 use indexmap::IndexMap;
 
 use crate::{JsObject, object::JsPrototype, property::PropertyKey};
@@ -15,7 +15,7 @@ use crate::{JsObject, object::JsPrototype, property::PropertyKey};
 use self::forward_transition::ForwardTransition;
 
 use super::{
-    ChangeTransition, ChangeTransitionAction, Slot, UniqueShape, property_table::PropertyTable,
+    ChangeTransition, ChangeTransitionAction, ShapeId, Slot, UniqueShape, property_table::PropertyTable,
     slot::SlotAttributes,
 };
 
@@ -81,6 +81,9 @@ unsafe impl Trace for ShapeFlags {
 /// The internal representation of a [`SharedShape`].
 #[derive(Debug, Trace, Finalize)]
 struct Inner {
+    #[unsafe_ignore_trace]
+    id: ShapeId,
+
     /// See [`ForwardTransition`].
     forward_transitions: ForwardTransition,
 
@@ -174,6 +177,7 @@ impl SharedShape {
     #[must_use]
     pub(crate) fn root() -> Self {
         Self::new(Inner {
+            id: ShapeId::default(),
             forward_transitions: ForwardTransition::default(),
             prototype: None,
             property_count: 0,
@@ -195,6 +199,7 @@ impl SharedShape {
             self.forward_transitions().prune_prototype_transitions();
         }
         let new_inner_shape = Inner {
+            id: ShapeId::default(),
             forward_transitions: ForwardTransition::default(),
             prototype: prototype.clone(),
             property_table: self.property_table().clone(),
@@ -229,6 +234,7 @@ impl SharedShape {
         );
         let new_inner_shape = Inner {
             prototype: self.prototype(),
+            id: ShapeId::default(),
             forward_transitions: ForwardTransition::default(),
             property_table,
             property_count: self.property_count() + 1,
@@ -278,6 +284,7 @@ impl SharedShape {
             let property_table = self.property_table().deep_clone_all();
             property_table.set_attributes_at_index(&key.property_key, key.attributes);
             let inner_shape = Inner {
+                id: ShapeId::default(),
                 forward_transitions: ForwardTransition::default(),
                 prototype: self.prototype(),
                 property_table,
@@ -501,35 +508,13 @@ impl SharedShape {
         )
     }
 
+    pub(super) fn id(&self) -> ShapeId {
+        self.inner.id
+    }
+
     /// Return location in memory of the [`SharedShape`].
     pub(crate) fn to_addr_usize(&self) -> usize {
         let ptr: *const _ = self.inner.as_ref();
         ptr as usize
-    }
-}
-
-/// Represents a weak reference to [`SharedShape`].
-#[derive(Debug, Trace, Finalize, Clone, PartialEq)]
-pub(crate) struct WeakSharedShape {
-    inner: WeakGc<Inner>,
-}
-
-impl WeakSharedShape {
-    /// Upgrade returns a [`SharedShape`] pointer for the internal value if the pointer is still live,
-    /// or [`None`] if the value was already garbage collected.
-    #[inline]
-    #[must_use]
-    pub(crate) fn upgrade(&self) -> Option<SharedShape> {
-        Some(SharedShape {
-            inner: self.inner.upgrade()?,
-        })
-    }
-}
-
-impl From<&SharedShape> for WeakSharedShape {
-    fn from(value: &SharedShape) -> Self {
-        WeakSharedShape {
-            inner: WeakGc::new(&value.inner),
-        }
     }
 }

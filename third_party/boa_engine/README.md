@@ -116,6 +116,10 @@ the same file:
 - `Date.parse` reads what V8 reads: `builtins/date/parse.rs` is ours (E170-M3).
 - `HostHooks::local_timezone_name`: `Date.prototype.toString` ends with it; the offset it writes is that
   of the time, not of the local time taken for one (E172-M3).
+- Speed (E173): the environment holds its parent (no `EnvironmentNode`), and `with` is a kind of
+  `DeclarativeEnvironment`; `ShapeId` in place of `WeakShape` in inline caches; `InlineCache::add` and
+  `JsObject::can_add` for a property that is added; `JsObject::own_shape` for prototypes and
+  namespaces. Compared with test262, before and after: no difference.
 
 When Boa is updated: run that test without the patch, and drop this directory
 if it passes.

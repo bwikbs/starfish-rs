@@ -481,6 +481,8 @@ layout time went. Golden unchanged.
 
 ## Build sizes (Epic 104)
 
+E173-M3 (2026-12-25): the default build is 37.7 MB, 34.4 stripped; without `lto` it had grown to 52.4 and 43.9.
+
 `cargo build --release -p starfish-cli`, x86-64 Linux, rustc 1.95, MB (10⁶
 bytes). E104-M5, 2026-12-17. What each feature leaves out: `docs/design/E104-M5.md`.
 
