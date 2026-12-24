@@ -31,5 +31,4 @@ chosun 18.6 → 17.6 s. theverge: no difference beyond that between runs.
   parsing and compiling 8–15 %. Compiling a function when it is first called would be next.
 - A change inside `@media` writes that whole rule again; one in an adopted sheet the whole sheet.
 - `insertRule` and then a layout, by turns: all sheets are parsed again each time (7 ms with 2,000 rules; Chrome 1 ms).
-- `Intl` knows nine locales. `en-CA`, which scripts use to get `2026-12-24`, gives `12/24/2026`: theverge's React says so.
-  `Date.prototype.toString` has no `(Korean Standard Time)`.
+- `Intl` knew nine locales, which made theverge's React write its page again: Epic 172.
