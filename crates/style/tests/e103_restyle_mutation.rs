@@ -192,7 +192,8 @@ fn mutate_shadow(doc: &mut Document, rng: &mut Rng) {
 fn interaction_in_shadow_trees_equals_the_full_cascade() {
     let sheets = [parse_stylesheet(
         "div:hover p { color: blue } i:hover { top: 5px } p:focus { left: 5px } .a:hover + * { right: 5px }
-         i:focus-within { bottom: 5px } span:active { color: lime }",
+         i:focus-within { bottom: 5px } span:active { color: lime }
+         @scope (div) to (.b) { p:hover { margin: 1px } i:hover * { padding: 2px } }",
     )];
     let vp = Viewport::from_width(800.0);
     let (mut answered, mut asked) = (0, 0);
@@ -285,7 +286,7 @@ fn run(html: &str, css: &str, seed: u64) -> usize {
     answered
 }
 
-const HTML: [&str; 13] = [
+const HTML: [&str; 16] = [
     "<html><body><div class=a id=x><p class=b>one <span class=c>two</span></p>\
      <p>three</p><ul><li>1</li><li class=a>2</li><li>3</li><li>4</li></ul></div>\
      <div class=d><span>s</span><i>i</i><b></b></div><p class='c d'>tail</p></body></html>",
@@ -329,9 +330,16 @@ const HTML: [&str; 13] = [
      <i class=host><li>3</li><i class=host><p>4</p></i></i><p class=c>5</p></body></html>",
     "<html><body><i class=host><p class=b>1</p><span class=a slot=s>2 <q>x</q></span></i>\
      <div dir=auto><i class=host title=t><li>3</li></i></div><p class=c>5</p></body></html>",
+    // E163-M2: scopes.
+    "<html><body><div class=a id=x><p class=b>one <span class=c>two</span></p><div class=b><p>3</p>\
+     <span class=a><q class=c>4</q></span></div></div><div class=d><p class=a>5</p><li>6</li></div></body></html>",
+    "<html><body><div class=a><p class=b>1</p><p class=b>2</p><div class=c><span class=d>3</span><p>4</p></div></div>\
+     <div class=b><p class=a>5</p><div><p class=b>6</p></div></div><p class=c>7</p></body></html>",
+    "<html><body><div class=a><p class=b>1</p><div class=c><span class=d>3</span><input></div><p>2</p></div>\
+     <div class=b><p class=a>5</p><div lang=en><p class=b>6</p></div></div><p class=c>7</p></body></html>",
 ];
 
-const CSS: [&str; 13] = [
+const CSS: [&str; 16] = [
     // Combinators and structural pseudo-classes.
     ".a .b { color: red } .a > p { margin-left: 4px } .b + p { color: green }
      .a ~ .d span { font-size: 20px } li:nth-child(2n) { background-color: silver }
@@ -385,6 +393,16 @@ const CSS: [&str; 13] = [
      .c b { margin: 1px } .d { font-weight: bold } p::first-line { color: navy }",
     ".host:has(.b) { color: red } .b ~ p { opacity: 0.5 } li { counter-increment: n }
      p:nth-child(2) { color: blue } .d ::before { color: red }",
+    "@scope (.a) { p { color: red } :scope { padding: 1px } .b > p { margin: 2px } }
+     @scope (.b) to (.c, [title]) { p, span { opacity: 0.5 } :scope > .a { left: 3px } li + p { top: 2px } }
+     @scope (.a + .d) { :scope { width: 9px } p:first-child { color: teal } }
+     @scope (div:has(.e)) to (p:empty) { * { font-size: 20px } } .c { color: blue }",
+    "div:has(:nth-child(2 of .b)) p { color: red } .a:has(> :nth-last-child(1 of [title], .c)) { padding: 1px }
+     p:has(+ .c .d) { top: 1px } .b:has(~ div p.a) span { left: 1px } div:has(+ .b > .a) { right: 1px }",
+    "html:has(.d) p { color: red } body:has(.a > .b) span { top: 1px } div:has(.c .d) ~ p { left: 1px }
+     div:has(:is(.a .d)) p { right: 1px } .a:has(:lang(fr)) p { bottom: 1px } .b:has(li:first-child):has(p) p { margin: 1px }
+     :has(:active) b, p:has(:focus) { top: 2px }
+     .a:not(:has(.e)) > * { padding: 1px } div:has([title]) + div p { width: 9px } .c:has(:empty) p { height: 9px }",
 ];
 
 #[test]
@@ -509,4 +527,27 @@ fn a_first_line_goes_by_the_rules_of_its_tree() {
     let tree = full(&doc, &sheets, Viewport::from_width(800.0));
     let line = tree.pseudo_style(b, starfish_css::PseudoElement::FirstLine).unwrap();
     assert_eq!(line.top, tree.get(b).unwrap().top);
+}
+
+/// E163-M4: each change is of a class in what a `:has()` looks at.
+#[test]
+fn a_has_beside_or_with_a_place_sees_a_class_change() {
+    for (html, css, id, class) in [
+        ("<p>1</p><div class=c><b><i id=x>2</i></b></div>", "p:has(+ .c .d) { top: 1px }", "x", "d"),
+        ("<p>1</p><u></u><div class=c><b><i id=x>2</i></b></div>", "p:has(~ .c .d) i, p:has(~ .c .d) { top: 1px }", "x", "d"),
+        ("<div><i class=d></i><i id=x></i></div>", "div:has(:nth-child(2 of .d)) { top: 1px }", "x", "d"),
+        ("<i id=x></i><p></p><i class=d></i>", "p:has(+ :nth-child(2 of .d)) { top: 1px }", "x", "d"),
+    ] {
+        let mut doc = starfish_html::parse(&format!("<!DOCTYPE html><body>{html}"));
+        let (sheets, vp) = ([parse_stylesheet(css)], Viewport::from_width(800.0));
+        let mut tree = full(&doc, &sheets, vp);
+        let x = nodes(&doc).1.into_iter().find(|&n| doc.get_attribute(n, "id") == Some(id)).unwrap();
+        let changed = HashMap::from([(x, Some(doc.node(x).clone()))]);
+        doc.set_attribute(x, "class", class);
+        let expected = full(&doc, &sheets, vp);
+        assert!(tree != expected, "{css}");
+        if restyle_mutation(&doc, &sheets, vp, &mut tree, &changed, Some(AT), None).is_some() {
+            assert_eq!(tree.first_difference(&expected), None, "{css}");
+        }
+    }
 }

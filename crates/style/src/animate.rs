@@ -1571,25 +1571,12 @@ fn cascade_animated(
     let ua = crate::ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
     let active = crate::active_sheets(&ua, sheets, vp);
     let dirty = decls.keys().copied().collect();
-    let mut changed = Vec::new();
-    // shortcut: where one element cannot be cascaded alone (counters, `@scope`,
-    // in shadow trees) the values stay on the animated elements; cascade all of
-    // the page when one shows up.
-    if sheets.iter().all(|s| s.scope_blocks.is_empty()) {
-        let run = crate::restyle_marked(
-            doc,
-            sheets,
-            &active,
-            vp,
-            tree,
-            dirty,
-            Default::default(),
-            None,
-            None,
-            decls,
-        );
-        changed = run.map(|r| r.1).unwrap_or_default();
-    }
+    // shortcut: where one element cannot be cascaded alone (counters, in shadow
+    // trees) the values stay on the animated elements; cascade all of the page
+    // when one shows up.
+    let forced = Default::default();
+    let run = crate::restyle_marked(doc, sheets, &active, vp, tree, dirty, forced, None, None, decls);
+    let changed = run.map(|r| r.1).unwrap_or_default();
     for (id, base) in animated {
         tree.unsampled.insert(*id, base.clone());
     }
@@ -1693,7 +1680,10 @@ impl StyleWatch {
             anims: Vec::new(),
             changed: Vec::new(),
             same: HashMap::new(),
+            gone: Vec::new(),
         };
+        // E163-M5: all it compares is held to its end, by `touched` or by `found.gone`.
+        let _once = crate::custom::CompareOnce::new();
         self.touched.clear();
         self.round += 1;
         let marks = only
@@ -1771,6 +1761,7 @@ impl StyleWatch {
                 let target = (key.0, SIDES[key.1 as usize].clone());
                 found.anims.push((target, Vec::new()));
             }
+            found.gone.push(old.style);
         }
     }
 
@@ -1849,6 +1840,7 @@ impl StyleWatch {
                 if !o.style.animation.is_empty() {
                     found.anims.push(((id, side.clone()), Vec::new()));
                 }
+                found.gone.push(o.style);
             }
             new |= i == 0 && old.is_none();
             let old = old.map(|o| o.style);
@@ -1944,6 +1936,8 @@ struct Found {
     changed: Vec<Changed>,
     /// E139-M9: what is another between two styles, which many elements share.
     same: HashMap<(*const ComputedStyle, *const ComputedStyle), Pair>,
+    /// The styles let go of.
+    gone: Vec<Rc<ComputedStyle>>,
 }
 
 /// Two styles, kept so that their addresses stay theirs, and the transitions

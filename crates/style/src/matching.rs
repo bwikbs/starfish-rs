@@ -784,12 +784,7 @@ fn is_or_contains(doc: &Document, el: NodeId, state: Option<NodeId>) -> bool {
 }
 
 /// Whether the `:has()` relative selector `r`, anchored at `el`, matches some
-/// element in `el`'s subtree/siblings per its combinator. The inner complex
-/// selector is matched against each candidate independently via `matches`
-/// (subject-against-candidate): correct for the common `:has(.x)`/`:has(> .x)`/
-/// `:has(+ .x)`/`:has(~ .x)` cases. Documented limitation: a multi-compound
-/// relative selector like `:has(.a .b)` is matched as "some descendant matches
-/// `.a .b`" rather than re-anchoring at `el`.
+/// element in `el`'s subtree or among its later siblings and what is in them.
 // E94-M5: each (anchor, relative selector) is walked once per memo.
 fn has_matches_memo(
     doc: &Document,
@@ -810,57 +805,49 @@ fn has_matches_memo(
 }
 
 fn has_matches(doc: &Document, el: NodeId, r: &RelativeSelector, hm: Option<&HasMemo>) -> bool {
-    match r.combinator {
-        Combinator::Child => element_children(doc, el)
-            .into_iter()
-            .any(|c| matches_memo(doc, c, &r.selector, hm)),
-        Combinator::Descendant => has_descendant(doc, el, &r.selector, 64, hm),
-        Combinator::NextSibling => doc
-            .next_element_sibling(el)
-            .is_some_and(|s| matches_memo(doc, s, &r.selector, hm)),
-        Combinator::SubsequentSibling => {
-            let mut s = doc.next_element_sibling(el);
-            while let Some(sib) = s {
-                if matches_memo(doc, sib, &r.selector, hm) {
+    has_from(doc, el, &r.combinator, &r.selector.parts, hm)
+}
+
+/// E163-M4: whether something is where `by` says from `el`, and the rest of `parts`
+/// from there on.
+fn has_from(doc: &Document, el: NodeId, by: &Combinator, parts: &[SelectorPart], hm: Option<&HasMemo>) -> bool {
+    let Some((SelectorPart::Compound(c), rest)) = parts.split_first() else {
+        return false;
+    };
+    let is = |n: NodeId| {
+        doc.tag_name(n).is_some() && compound_matches(doc, n, c, hm)
+    };
+    let on = |n: NodeId| match rest {
+        [SelectorPart::Combinator(by), rest @ ..] => has_from(doc, n, by, rest, hm),
+        _ => true,
+    };
+    let later = |n: Option<NodeId>| std::iter::successors(n, |&s| doc.next_sibling(s));
+    match by {
+        Combinator::Child => later(doc.first_child(el)).any(|n| is(n) && on(n)),
+        Combinator::NextSibling => doc.next_element_sibling(el).is_some_and(|n| is(n) && on(n)),
+        Combinator::SubsequentSibling => later(doc.next_sibling(el)).any(|n| is(n) && on(n)),
+        Combinator::Descendant => {
+            // What is not below one is not below another in it.
+            let below = matches!(rest.first(), Some(SelectorPart::Combinator(Combinator::Descendant)));
+            let mut next = doc.first_child(el);
+            while let Some(n) = next {
+                let found = is(n);
+                if found && on(n) {
                     return true;
                 }
-                s = doc.next_element_sibling(sib);
+                next = doc.first_child(n).filter(|_| !(found && below));
+                let mut up = n;
+                while next.is_none() && up != el {
+                    next = doc.next_sibling(up);
+                    match doc.parent(up) {
+                        Some(p) => up = p,
+                        None => break,
+                    }
+                }
             }
             false
         }
     }
-}
-
-/// Element children of `el` (skipping text/comment nodes).
-fn element_children(doc: &Document, el: NodeId) -> Vec<NodeId> {
-    doc.children(el)
-        .into_iter()
-        .filter(|&c| doc.tag_name(c).is_some())
-        .collect()
-}
-
-/// Depth-capped DFS: whether any element in `el`'s subtree matches `sel`.
-fn has_descendant(
-    doc: &Document,
-    el: NodeId,
-    sel: &Selector,
-    depth: usize,
-    hm: Option<&HasMemo>,
-) -> bool {
-    if depth == 0 {
-        return false;
-    }
-    // E93-M3: walk the child links instead of collecting `element_children`.
-    let mut cur = doc.first_child(el);
-    while let Some(child) = cur {
-        if doc.tag_name(child).is_some()
-            && (matches_memo(doc, child, sel, hm) || has_descendant(doc, child, sel, depth - 1, hm))
-        {
-            return true;
-        }
-        cur = doc.next_sibling(child);
-    }
-    false
 }
 
 /// Whether a 1-based index `i` (`i ≥ 1`) matches `An+B`, i.e. `∃ n ≥ 0 :
@@ -965,7 +952,7 @@ fn pseudo_states(p: &PseudoClass) -> Result<u8, ()> {
     }
 }
 
-fn uses_state(sel: &Selector) -> bool {
+pub(crate) fn uses_state(sel: &Selector) -> bool {
     state_reach(sel, &mut Vec::new()) != Ok(0)
 }
 
@@ -1336,6 +1323,34 @@ mod tests {
         );
         assert!(matches_id(&doc, "with", ":has(p)"));
         assert!(!matches_id(&doc, "without", ":has(p)"));
+    }
+
+    // E163-M4
+    #[test]
+    fn a_has_begins_at_its_element() {
+        let doc = parse(
+            "<div class=a><p id=x><b class=c><i class=d></i></b></p><p id=y></p>\
+             <u class=c><s><i class=d></i></s></u></div>",
+        );
+        let hits = |sel: &str| {
+            let sheet = starfish_css::parse_stylesheet(&format!("{sel} {{}}"));
+            let all = (0..doc.node_count()).map(NodeId::from_index);
+            let is = |n: &NodeId| doc.tag_name(*n) == Some("p") && matches(&doc, *n, &sheet.rules[0].selectors[0]);
+            all.filter(is).filter_map(|n| doc.get_attribute(n, "id")).collect::<String>()
+        };
+        for (sel, want) in [
+            ("p:has(> .c .d)", "x"),
+            ("p:has(.a .d)", ""),
+            ("p:has(.c > .d)", "x"),
+            ("p:has(> .c + .d)", ""),
+            ("p:has(+ .c .d)", "y"),
+            ("p:has(+ .c > .d)", ""),
+            ("p:has(~ .c .d)", "xy"),
+            ("p:has(+ p + .c .d)", "x"),
+            ("p:has(:is(.a .d))", "x"),
+        ] {
+            assert_eq!(hits(sel), want, "{sel}");
+        }
     }
 
     #[test]

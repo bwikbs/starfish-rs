@@ -49,6 +49,7 @@ pub(crate) fn parse_component_values(s: &str) -> Vec<Component> {
         pos: 0,
         namespaces: HashMap::new(),
         layers: Vec::new(),
+        in_has: Default::default(),
     };
     p.classify_components(0, hi)
 }
@@ -68,7 +69,14 @@ pub(crate) fn parse(css: &str) -> Stylesheet {
         }
     }
 
-    let mut p = Parser { css, toks, pos: 0, namespaces: HashMap::new(), layers: Vec::new() };
+    let mut p = Parser {
+        css,
+        toks,
+        pos: 0,
+        namespaces: HashMap::new(),
+        layers: Vec::new(),
+        in_has: Default::default(),
+    };
     let mut rules = Vec::new();
     let mut font_faces = Vec::new();
     let mut media_blocks = Vec::new();
@@ -124,6 +132,8 @@ struct Parser<'a> {
     namespaces: HashMap<String, String>,
     /// `Stylesheet::layer_order`
     layers: Vec<(String, Vec<Gate>)>,
+    /// E163-M1: the arguments of a `:has()` are being read.
+    in_has: std::cell::Cell<bool>,
 }
 
 impl<'a> Parser<'a> {
@@ -1616,7 +1626,13 @@ impl<'a> Parser<'a> {
                 self.parse_forgiving_selector_list(lo, hi),
             ))
         } else if name.eq_ignore_ascii_case("has") {
-            Some(PseudoClass::Has(self.parse_relative_selector_list(lo, hi)))
+            // E163-M1: not one in another (Selectors 4 §4.5).
+            if self.in_has.replace(true) {
+                return None;
+            }
+            let list = self.parse_relative_selector_list(lo, hi);
+            self.in_has.set(false);
+            list.map(PseudoClass::Has)
         } else if name.eq_ignore_ascii_case("host") {
             // E33-M3: `:host(<compound-selector>)`.
             self.parse_compound_selector(lo, hi).map(|c| PseudoClass::Host(Some(c)))
@@ -1670,15 +1686,10 @@ impl<'a> Parser<'a> {
 
     /// Parse a `:has()` relative-selector list from `[lo, hi)`: same top-level
     /// comma split, each segment a [`RelativeSelector`] (optional leading
-    /// combinator + complex selector). Failures are dropped (forgiving).
-    fn parse_relative_selector_list(&self, lo: usize, hi: usize) -> Vec<RelativeSelector> {
-        let mut out = Vec::new();
-        for (seg_lo, seg_hi) in self.split_top_level_commas(lo, hi) {
-            if let Some(rel) = self.parse_relative(seg_lo, seg_hi) {
-                out.push(rel);
-            }
-        }
-        out
+    /// combinator + complex selector). `None`: one is invalid.
+    fn parse_relative_selector_list(&self, lo: usize, hi: usize) -> Option<Vec<RelativeSelector>> {
+        let list = self.split_top_level_commas(lo, hi);
+        list.into_iter().map(|(lo, hi)| self.parse_relative(lo, hi)).collect()
     }
 
     /// Parse one relative selector: skip leading whitespace, read an optional
@@ -2637,8 +2648,8 @@ fn flatten_at(parent: &str, around: &Around, block: &RawBlock, at: &Place, out: 
 }
 
 /// Compose a child nested selector against its parent (E28). `&` is replaced by
-/// the parent (wrapped in `:is(…)` when the parent is a list); a child without
-/// `&` is treated as a descendant (`parent child`).
+/// the parent (wrapped in `:is(…)` when it is a list, or a complex selector that `&` does not
+/// begin with); a child without `&` is treated as a descendant (`parent child`).
 fn compose_selector(parent: &str, child: &str) -> String {
     // E140-M3: each selector of the child's list on its own; the parent's list as
     // one also where there is no `&`.
@@ -2647,9 +2658,15 @@ fn compose_selector(parent: &str, child: &str) -> String {
     } else {
         parent.to_string()
     };
+    // E163-M4
+    let simple = parent.starts_with(['.', '#']) && !parent.contains([' ', '\n', '\t', '>', '+', '~', ':', ',']);
+    let inner = if simple { parent.to_string() } else { format!(":is({parent})") };
     let one = |child: &str| match child {
         "" => String::new(), // not a selector: the rule is dropped
-        child if child.contains('&') => child.replace('&', &p),
+        child if child.contains('&') => match child.strip_prefix('&') {
+            Some(rest) => p.clone() + &rest.replace('&', &inner),
+            None => child.replace('&', &inner),
+        },
         child => format!("{p} {child}"),
     };
     selector_texts(child).into_iter().map(one).collect::<Vec<_>>().join(", ")
@@ -2715,6 +2732,7 @@ fn selector_parser(s: &str) -> Parser<'_> {
         pos: 0,
         namespaces: HashMap::new(),
         layers: Vec::new(),
+        in_has: Default::default(),
     }
 }
 

@@ -108,7 +108,7 @@ pub(crate) const UNLAYERED: u32 = u32::MAX;
 
 /// The render viewport, in CSS px (E13-M3). Threaded into the cascade so
 /// `@media` queries and `vw`/`vh`/`vmin`/`vmax` units can resolve against it.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Viewport {
     pub width: f32,
     pub height: f32,
@@ -320,6 +320,10 @@ pub struct StyledTree {
     scripted: bool,
     /// E139-M10: what `apply_overrides` put on it. Not part of `==`.
     sampling: Option<Box<animate::Sampling>>,
+    /// E163-M3: what the sheets read, for `restyle_mutation`. Not part of `==`.
+    reach: Option<Rc<restyle_mutation::KeptReach>>,
+    /// E163-M6: what each of its `asks` said of an element. Not part of `==`.
+    has_answers: HashMap<(usize, NodeId), bool>,
 }
 
 // E95-M2: equal when they render the same (`unsampled` aside).
@@ -669,15 +673,7 @@ fn style_tree_impl(
     // Empty on pages without `@scope`, so the per-element cascade stays on the
     // byte-identical path. Unlike `@container`, scope membership is independent
     // of measured sizes, so these apply on both passes.
-    let mut scope_blocks: Vec<(Origin, &starfish_css::ScopeBlock)> = Vec::new();
-    for sb in &ua.scope_blocks {
-        scope_blocks.push((Origin::UserAgent, sb));
-    }
-    for s in author_sheets.iter().filter(|s| applies(s, vp)) {
-        for sb in &s.scope_blocks {
-            scope_blocks.push((Origin::Author, sb));
-        }
-    }
+    let scope_blocks = scope_blocks(&ua, author_sheets, vp);
 
     // E11-M2: memoize per-element selector matches across the whole walk.
     let mut cache = CascadeCache::new(&active, sheet_ids(doc, author_sheets));
@@ -742,6 +738,17 @@ fn style_tree_impl(
     tree
 }
 
+/// The `@scope` blocks that apply.
+fn scope_blocks<'a>(
+    ua: &'a Stylesheet,
+    sheets: &'a [Stylesheet],
+    vp: Viewport,
+) -> Vec<(Origin, &'a starfish_css::ScopeBlock)> {
+    let author = sheets.iter().filter(|s| applies(s, vp)).flat_map(|s| &s.scope_blocks);
+    let ua = ua.scope_blocks.iter().map(|b| (Origin::UserAgent, b));
+    ua.chain(author.map(|b| (Origin::Author, b))).collect()
+}
+
 /// E108-M3: the sheets `doc` is styled with, for `CascadeCache::new`.
 fn sheet_ids(doc: &Document, author_sheets: &[Stylesheet]) -> Vec<starfish_css::SheetId> {
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
@@ -780,14 +787,9 @@ pub fn restyle_interaction(
     // with what they were; empty = no style changed.
     use matching::{ACTIVE, FOCUS, FOCUS_WITHIN, HOVER, TARGET};
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
-    // `@scope` roots: matched against other roots.
     let now = doc.interaction();
     let nodes = [old.hover, old.active, old.focus, old.target, now.hover, now.active, now.focus, now.target];
-    if tree.shadow_version != doc.shadow_version()
-        || std::iter::once(&*ua)
-            .chain(author_sheets)
-            .any(|s| !s.scope_blocks.is_empty())
-    {
+    if tree.shadow_version != doc.shadow_version() {
         return None;
     }
     let active = active_sheets(&ua, author_sheets, vp);
@@ -822,6 +824,16 @@ pub fn restyle_interaction(
                 return None;
             }
             used |= states;
+        }
+    }
+    for (_, block) in scope_blocks(&ua, author_sheets, vp) {
+        // shortcut: a scope that begins or ends at `:hover` styles in full; mark what is
+        // in it when a page has one.
+        if block.root.iter().chain(&block.limit).any(matching::uses_state) {
+            return None;
+        }
+        for sel in block.rules.iter().flat_map(|r| &r.selectors) {
+            used |= matching::state_reach(sel, &mut reach).ok()?;
         }
     }
 
@@ -926,6 +938,7 @@ fn restyle_marked(
         false => Vec::new(),
     };
     let scoped = scoped::Scoped::new(&ua, &owned, vp);
+    let scope_blocks = scope_blocks(&ua, author_sheets, vp);
     let mut walk = Restyle {
         doc,
         sheets: active,
@@ -938,6 +951,7 @@ fn restyle_marked(
         cache,
         scoped: &scoped,
         scoped_caches: scoped.caches(),
+        scope_blocks: &scope_blocks,
         counter_styles: &counter_styles,
         dirty,
         forced,
@@ -1061,6 +1075,7 @@ struct Restyle<'a> {
     /// E155-M1: of the shadow trees.
     scoped: &'a scoped::Scoped<'a>,
     scoped_caches: Vec<CascadeCache>,
+    scope_blocks: &'a [(Origin, &'a starfish_css::ScopeBlock)],
     counter_styles: &'a HashMap<String, CounterStyleData>,
     /// Elements entering / leaving a state.
     dirty: HashSet<NodeId>,
@@ -1151,7 +1166,7 @@ impl Restyle<'_> {
             cache,
             none,
             &foreign_rules(doc, node, None, self.scoped),
-            &[],
+            self.scope_blocks,
         );
         let (index, anc) = (cache.index.clone(), cache.anc.clone());
         // E103-M2: a new element (no old style) counts as restyled / changed.
