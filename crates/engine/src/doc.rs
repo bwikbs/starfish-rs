@@ -27,7 +27,7 @@ pub fn fetch(router: &RouterLoader, url: &Url, post: Option<&Post>) -> Result<Fe
     let loader = CachingLoader::new(router.clone());
     let resource = match post {
         Some((content_type, body)) => loader.post(url, content_type, body),
-        None => loader.fetch(url),
+        None => loader.document(url, &|_| true),
     }?;
     Ok(Fetched { loader, url: url.clone(), resource })
 }

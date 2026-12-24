@@ -39,15 +39,17 @@ impl<L: ResourceLoader> CachingLoader<L> {
     }
 }
 
-impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
-    fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
-        self.fetch_if(url, &|_| true)
-    }
-
-    fn fetch_if(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
+impl<L: ResourceLoader> CachingLoader<L> {
+    /// The answer kept for `url`, else what `load` gets.
+    fn kept(
+        &self,
+        url: &Url,
+        may: &dyn Fn(&Url) -> bool,
+        load: impl Fn(&dyn Fn(&Url) -> bool) -> Result<Resource, LoadError>,
+    ) -> Result<Resource, LoadError> {
         // E98-M4: a `blob:` URL can be revoked, so it is never memoized.
         if url.scheme() == "blob" {
-            return self.inner.fetch_if(url, may);
+            return load(may);
         }
         if let Some(result) = self.flights.land(&(None, url.clone())) {
             self.cache.borrow_mut().insert(url.clone(), Rc::new(result)); // E162-M1
@@ -63,7 +65,7 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
         // Miss: fetch once, memoize a copy, return the original.
         // (E145-M3: but not a refusal, which is about who asks.)
         let refused = Cell::new(false);
-        let result = self.inner.fetch_if(url, &|to| {
+        let result = load(&|to| {
             let ok = may(to);
             refused.set(!ok);
             ok
@@ -74,6 +76,20 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
                 .insert(url.clone(), Rc::new(result.clone()));
         }
         result
+    }
+}
+
+impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
+    fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
+        self.fetch_if(url, &|_| true)
+    }
+
+    fn fetch_if(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
+        self.kept(url, may, |may| self.inner.fetch_if(url, may))
+    }
+
+    fn document(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
+        self.kept(url, may, |may| self.inner.document(url, may))
     }
 
     fn cors_cache(&self) -> Option<&CorsCache> {

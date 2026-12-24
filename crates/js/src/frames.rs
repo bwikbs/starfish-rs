@@ -1490,7 +1490,7 @@ fn fetch(
         Some((content_type, body)) => {
             loader.post_if(&url, content_type, body, &|to| ask.may(to, true)) // E99-M5
         }
-        None => loader.fetch_if(&url, &|to| ask.may(to, true)),
+        None => loader.document(&url, &|to| ask.may(to, true)),
     };
     if ask.was_blocked() {
         dom::csp::violation(ctx, None, "frame-src", url.as_str());

@@ -162,11 +162,15 @@ impl ureq::unversioned::resolver::Resolver for WptHosts {
 
 impl ResourceLoader for HttpLoader {
     fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
-        self.load(url, None, &|_| true)
+        self.load(url, None, false, &|_| true)
     }
 
     fn fetch_if(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
-        self.load(url, None, may)
+        self.load(url, None, false, may)
+    }
+
+    fn document(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
+        self.load(url, None, true, may)
     }
 
     fn post(&self, url: &Url, content_type: &str, body: &[u8]) -> Result<Resource, LoadError> {
@@ -180,7 +184,7 @@ impl ResourceLoader for HttpLoader {
         body: &[u8],
         may: &dyn Fn(&Url) -> bool,
     ) -> Result<Resource, LoadError> {
-        self.load(url, Some((content_type, body)), may)
+        self.load(url, Some((content_type, body)), true, may)
     }
 
     fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
@@ -219,18 +223,24 @@ impl ResourceLoader for HttpLoader {
 
 impl HttpLoader {
     /// GET `url` (or POST `post`'s body to it); a non-2xx final status is
-    /// `LoadError::Http`.
+    /// `LoadError::Http`, unless it comes with a `page` to show (E170-M1).
     fn load(
         &self,
         url: &Url,
         post: Option<(&str, &[u8])>,
+        page: bool,
         may: &dyn Fn(&Url) -> bool,
     ) -> Result<Resource, LoadError> {
         let content_type = post.map(|(ct, _)| ("Content-Type".to_string(), ct.to_string()));
+        // (Fetch §4.1, and what browsers send.)
+        let accept = page.then(|| {
+            let html = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+            ("Accept".to_string(), html.to_string())
+        });
         let req = NetRequest {
             method: if post.is_some() { "POST" } else { "GET" }.to_string(),
             url: url.clone(),
-            headers: content_type.into_iter().collect(),
+            headers: content_type.into_iter().chain(accept).collect(),
             body: post.map(|(_, b)| b.to_vec()),
             credentials: true,
             redirect: Redirect::Follow,
@@ -238,7 +248,7 @@ impl HttpLoader {
         };
         let (mut res, hops) = self.send(&req, may)?;
         res.headers.extend(hops.iter().map(|u| (HOP.to_string(), u.to_string())));
-        if !(200..300).contains(&res.status) {
+        if !(200..300).contains(&res.status) && (!page || res.body.is_empty()) {
             return Err(LoadError::Http {
                 status: res.status,
                 url: res.url,
@@ -315,7 +325,7 @@ impl HttpLoader {
                 target.join(to).ok()
             });
             let Some(to) = location.filter(|_| matches!(status, 301..=303 | 307 | 308)) else {
-                return Ok((self.response(resp, &target, hop > 0)?, hops));
+                return Ok((self.response(resp, &target, (hop > 0, method == "HEAD"))?, hops));
             };
             match req.redirect {
                 Redirect::Error => {
@@ -324,7 +334,7 @@ impl HttpLoader {
                     )))
                 }
                 Redirect::Manual => {
-                    return Ok((self.response(resp, &target, hop > 0)?, hops));
+                    return Ok((self.response(resp, &target, (hop > 0, method == "HEAD"))?, hops));
                 }
                 Redirect::Follow if !may(&to) => return Err(redirect_refused(&to)),
                 Redirect::Follow => target = to,
@@ -383,7 +393,7 @@ impl HttpLoader {
         &self,
         resp: Result<ureq::http::Response<ureq::Body>, ureq::Error>,
         url: &Url,
-        redirected: bool,
+        (redirected, head): (bool, bool),
     ) -> Result<NetResponse, LoadError> {
         let mut resp = resp.map_err(|e| map_transport_error(e, url))?;
         let status = resp.status();
@@ -396,7 +406,10 @@ impl HttpLoader {
         let body = resp.body_mut().with_config().limit(self.max_body_bytes as u64).reader();
         let most = self.max_body_bytes * MAX_UNPACKED;
         let (mut unpacked, mut body) = (Vec::new(), body.take(most as u64 + 1));
-        let read = body.read_to_end(&mut unpacked).map_err(ureq::Error::from);
+        // E170-M4: nothing comes, whatever `Content-Encoding` says of it.
+        let none = head || matches!(status.as_u16(), 204 | 304);
+        let read = if none { Ok(0) } else { body.read_to_end(&mut unpacked) };
+        let read = read.map_err(ureq::Error::from);
         let body = read.map(|_| unpacked).and_then(|b| match b.len() > most {
             true => Err(ureq::Error::BodyExceedsLimit(most as u64)),
             false => Ok(b),
@@ -725,6 +738,47 @@ mod tests {
         let load = |path| HttpLoader::with_max_body(1024).fetch(&url(&base, path));
         assert_eq!(load("/a").unwrap().bytes, b"hello hello hello");
         assert!(matches!(load("/bomb"), Err(LoadError::Network(m)) if m.contains("cap")));
+    }
+
+    /// E170: a page is asked for as one, and shown whatever its status; no body of a `HEAD`
+    /// request is unpacked.
+    #[test]
+    fn pages_and_answers_without_a_body() {
+        let server = Arc::new(tiny_http::Server::http("127.0.0.1:0").unwrap());
+        let base = format!("http://{}", server.server_addr());
+        let srv = server.clone();
+        let handle = thread::spawn(move || {
+            while let Ok(request) = srv.recv() {
+                let accept = request.headers().iter().find(|h| h.field.equiv("Accept"));
+                let accept = accept.map_or(String::new(), |a| a.value.to_string());
+                let gzip = tiny_http::Header::from_bytes("Content-Encoding", "gzip").unwrap();
+                let _ = match (request.method(), request.url()) {
+                    (tiny_http::Method::Head, _) | (_, "/204") => {
+                        request.respond(tiny_http::Response::empty(204).with_header(gzip))
+                    }
+                    (_, "/empty") => request.respond(tiny_http::Response::empty(404)),
+                    _ => request.respond(tiny_http::Response::from_string(accept).with_status_code(404)),
+                };
+            }
+        });
+        let _g = ServerGuard { server, handle: Some(handle) };
+        let loader = HttpLoader::new();
+        let page = loader.document(&url(&base, "/"), &|_| true).unwrap();
+        assert!(page.bytes.starts_with(b"text/html,"));
+        assert!(matches!(loader.document(&url(&base, "/empty"), &|_| true), Err(LoadError::Http { status: 404, .. })));
+        assert!(matches!(loader.fetch(&url(&base, "/")), Err(LoadError::Http { status: 404, .. })));
+        for (method, path) in [("HEAD", "/"), ("GET", "/204")] {
+            let res = loader.request(&NetRequest {
+                method: method.to_string(),
+                url: url(&base, path),
+                headers: Vec::new(),
+                body: None,
+                credentials: false,
+                redirect: Redirect::Follow,
+                site: None,
+            });
+            assert_eq!(res.map(|r| (r.status, r.body.len())).unwrap(), (204, 0), "{method}");
+        }
     }
 
     #[test]

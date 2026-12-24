@@ -463,7 +463,7 @@ fn load_url<'a>(
     let loader = crate::guarded(&page.doc, &page.base, &*page.loader, "frame-src");
     let res = match post {
         Some((content_type, body)) => loader.post(&url, content_type, body),
-        None => loader.fetch(&url),
+        None => loader.document(&url, &|_| true),
     };
     let Ok(res) = res else {
         return empty();

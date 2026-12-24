@@ -146,6 +146,13 @@ impl ResourceLoader for RouterLoader {
         }
     }
 
+    fn document(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
+        match url.scheme() {
+            "http" | "https" => self.http.document(url, may),
+            _ => self.fetch_if(url, may),
+        }
+    }
+
     fn background(&self) -> Option<&RouterLoader> {
         Some(self)
     }
