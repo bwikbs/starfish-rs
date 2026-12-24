@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Epic 164: only what has another answer</title>
+<style>
+  body { font: 16px sans-serif; margin: 16px }
+  .box { border: 1px solid #999; padding: 6px; margin: 6px 0; min-height: 1.2em }
+  .box:empty + p { color: #36c }
+  li:nth-child(2 of .on) { font-weight: bold }
+  .step:has(~ .last) { border-left: 6px solid #36c }
+  .in { border: inherit; padding: 2px }
+</style>
+<h1>A script changes this page once</h1>
+<div class="box" id="space"> </div>
+<p>Black: white space is something.</p>
+<div class="box" id="gone">x</div>
+<p>Blue: the box is empty now.</p>
+<ul><li class="on">one</li><li>two</li><li class="on">three, bold until one more comes</li></ul>
+<div class="box step">A blue edge: the last one came after it.</div>
+<div class="box" id="outer">The box in here takes the border: <span class="in">green</span></div>
+<script>
+  document.body.offsetHeight; // the styles from before
+  document.querySelector('#gone').firstChild.remove();
+  const item = Object.assign(document.createElement('li'), { className: 'on', textContent: 'new: the second of them, bold' });
+  document.querySelector('ul').children[1].after(item);
+  document.querySelector('#outer').style.border = '2px solid green';
+  document.body.append(Object.assign(document.createElement('div'), { className: 'last' }));
+</script>
+</html>
