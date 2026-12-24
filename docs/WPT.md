@@ -40,6 +40,20 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 160 — missing images and the text of SVG (2026-12-24, release, `--jobs 6`, three lists at a time)
+
+All testdriver, testharness and reftest lists. Testdriver is as before (448 tests), testharness 2,188 →
+2,189 (`css_css-sizing`, 26 → 27 of 30). Reftests are 8,535 → 8,533 of 8,967: one won
+(`blocked-by-csp`), three lost. Those passed because the stroke of text and the colour of a `<tspan>` were
+not drawn: `svg-text-selection-stroke-only` and `-transparent-background` need the `stroke` of
+`::selection`, `svg/text/reftests/first-letter.svg` needs `::first-letter` in SVG.
+
+| List | Reftests |
+|---|---|
+| `css_css-pseudo` | 81 → 79 / 96 |
+| `html` | 418 → 419 / 471 |
+| `svg` | 157 → 156 / 177 |
+
 ## Epic 159 — controls and inline boxes as in Chrome (2026-12-24, release, `--jobs 6`, three lists at a time)
 
 All testdriver, testharness and reftest lists. Testdriver is as before (448 tests), testharness 2,189 →

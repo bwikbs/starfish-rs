@@ -7,7 +7,7 @@ that did not load, and the text in charts.
 
 | Milestone | What | Where | ✅ |
 |---|---|---|---|
-| **E160-M1** | An `<img>` without its picture is laid out as in Chrome: an icon and its `alt` (or `title`) as text that wraps, in the size it has where that counts. One smaller than 18px shows nothing. | `layout/src/boxtree.rs`, `paint/src/native.rs` | ✅ |
+| **E160-M1** | An `<img>` without its picture is laid out as in Chrome: an icon and its `alt` (or `title`) as text that wraps, in the size it has where that counts. One smaller than 18px shows nothing. `<img>` is `inline` by default, no longer `inline-block`. | `layout/src/boxtree.rs`, `paint/src/native.rs` | ✅ |
 | **E160-M2** | `getBBox()`, `getBoundingClientRect()`, `getTotalLength()` of an SVG shape go by its style: `cx`, `r`, `d` … from CSS, percentages, units. | `paint/src/smil.rs`, `js/src/dom/svg.rs` | ✅ |
 | **E160-M3** | SVG text: `x`, `y`, `dx`, `dy` and `rotate` lists, a `<tspan>` with a font and paint of its own, an anchor for each line, white space, `textLength`, `dominant-baseline`, `baseline-shift`, `letter-spacing`, gradients and strokes. Font attributes are part of the cascade: `<g font-size>` is inherited, a style sheet wins over them. | `paint/src/svg_text.rs`, `style/src/svg.rs` | ✅ |
 | **E160-M4** | `opacity` of an SVG `<g>`, `<a>`, `<use>`, `<svg>`, `<image>` and `<text>`. It did nothing before. | `paint/src/display.rs` | ✅ |
