@@ -4,16 +4,30 @@ use boa_gc::{Finalize, Trace};
 use boa_string::JsString;
 use thin_vec::ThinVec;
 
-use super::source_info::{NativeSourceInfo, SourceInfo};
+use super::source_info::{NativeSourceInfo, SourceInfo, SourcePath};
 
 #[derive(Debug, Default, Clone, Trace, Finalize)]
 pub(crate) struct Backtrace {
     // SAFETY: Nothing in `ShadowEntry` requires trace, so this is safe.
     #[unsafe_ignore_trace]
     stack: ThinVec<ShadowEntry>,
+    // starfish: how many of them `trace` tells; `None`: there is no trace.
+    #[unsafe_ignore_trace]
+    limit: Option<usize>,
 }
 
 impl Backtrace {
+    /// starfish: the lines of `Error.prototype.stack`, as in V8. `below`: only from the
+    /// caller of that function on, if it is there.
+    // shortcut: no `new `, no `Class.` before the name of a method, and the place of a call is
+    // its `(`; tell them when a page looks.
+    pub(crate) fn trace(&self, below: Option<&SourceInfo>) -> Option<String> {
+        let is = |e: &&ShadowEntry| matches!(e, ShadowEntry::Bytecode { source_info, .. } if below.is_some_and(|b| b.is(source_info)));
+        let skip = self.iter().rev().position(|e| is(&e)).map_or(0, |i| i + 1);
+        let lines = self.iter().rev().skip(skip).filter_map(ShadowEntry::line);
+        Some(lines.take(self.limit?).map(|line| format!("\n    at {line}")).collect())
+    }
+
     pub(crate) fn iter(&self) -> impl DoubleEndedIterator<Item = &ShadowEntry> {
         self.stack.iter()
     }
@@ -58,6 +72,34 @@ pub(crate) enum ShadowEntry {
 }
 
 impl ShadowEntry {
+    /// starfish: the entry in a trace; the host's own have none.
+    fn line(&self) -> Option<String> {
+        let (name, place) = match self {
+            Self::Native { function_name, .. } => {
+                let name = function_name.as_ref().filter(|name| !name.is_empty())?;
+                (name, "<anonymous>".to_string())
+            }
+            Self::Bytecode { pc, source_info } => {
+                let path = source_info.map().path();
+                let path = match path {
+                    SourcePath::Host => return None,
+                    SourcePath::Path(_) => path.to_string(),
+                    _ => "<anonymous>".into(),
+                };
+                // (What the host adds to a URL for itself.)
+                let path = path.split("#starfish-").next().unwrap_or_default();
+                let at = source_info.map().find(*pc);
+                let at = at.map(|p| format!(":{}:{}", p.line_number(), p.column_number()));
+                (source_info.function_name(), format!("{path}{}", at.unwrap_or_default()))
+            }
+        };
+        Some(match name.to_std_string_lossy().as_str() {
+            "" | "<main>" => place,
+            "<eval>" => format!("eval ({place})"),
+            name => format!("{name} ({place})"),
+        })
+    }
+
     /// Create a display wrapper for this entry.
     ///
     /// # Arguments
@@ -171,11 +213,16 @@ impl ShadowStack {
             .push(ShadowEntry::Bytecode { pc: 0, source_info });
     }
 
+    /// starfish: does a native function run now?
+    pub(crate) fn in_native(&self) -> bool {
+        matches!(self.stack.last(), Some(ShadowEntry::Native { .. }))
+    }
+
     pub(crate) fn pop(&mut self) -> Option<ShadowEntry> {
         self.stack.pop()
     }
 
-    pub(crate) fn take(&self, n: usize, last_pc: u32) -> Backtrace {
+    pub(crate) fn take(&self, (n, limit): (usize, Option<usize>), last_pc: u32) -> Backtrace {
         let mut stack = self
             .stack
             .iter()
@@ -189,10 +236,10 @@ impl ShadowStack {
             // NOTE: pc points to the next opcode, so we offset by -1 to put it within range.
             *pc = last_pc.saturating_sub(1);
         }
-        Backtrace { stack }
+        Backtrace { stack, limit }
     }
 
-    pub(crate) fn take_and_push(&self, n: usize, last_pc: u32, value: ShadowEntry) -> Backtrace {
+    pub(crate) fn take_and_push(&self, (n, limit): (usize, Option<usize>), last_pc: u32, value: ShadowEntry) -> Backtrace {
         let mut stack = self
             .stack
             .iter()
@@ -208,10 +255,10 @@ impl ShadowStack {
             // NOTE: pc points to the next opcode, so we offset by -1 to put it within range.
             *pc = last_pc.saturating_sub(1);
         }
-        Backtrace { stack }
+        Backtrace { stack, limit }
     }
 
-    pub(crate) fn caller_position(&self, n: usize) -> Backtrace {
+    pub(crate) fn caller_position(&self, (n, limit): (usize, Option<usize>)) -> Backtrace {
         // NOTE: We push the function that is currently executing, so skip the last one.
         let stack = self
             .stack
@@ -223,7 +270,7 @@ impl ShadowStack {
             .cloned()
             .collect::<ThinVec<_>>();
 
-        Backtrace { stack }
+        Backtrace { stack, limit }
     }
 
     #[cfg(feature = "native-backtrace")]

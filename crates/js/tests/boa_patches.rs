@@ -695,6 +695,52 @@ fn errors_have_what_browsers_give_them() {
     assert_eq!(eval(code), "string false true TypeError true false");
 }
 
+/// E168: the form of V8, which sites and tools read.
+#[test]
+fn stacks_and_messages_are_those_of_v8() {
+    let code = r"
+        const at = (f) => { try { f() } catch (e) { return e } };
+        class K { m() { throw new RangeError('no\nway') } }
+        const out = [at(() => [1].map(function each() { new K().m() })).stack];
+        Error.stackTraceLimit = 1; out.push(at(() => null.x).stack);
+        Error.stackTraceLimit = 0; out.push(at(() => { throw new Error }).stack);
+        Error.stackTraceLimit = 'x'; out.push(new Error('x').stack); Error.stackTraceLimit = 10;
+        const o = { name: 'N', message: 'm' }; (function lib() { Error.captureStackTrace(o, lib) })(); out.push(o.stack);
+        let u; const c = {};
+        for (const f of [() => u.a, () => { c.b.d = 1 }, () => u[Symbol('s')], () => c.d(), () => c
+          .e (), () => new c.F(), () => c.g?.h.i(), () => c.f()(), () => [1].map(c.x), () => zz, () => { y; let y },
+          () => { const k = 1; k = 2 }, () => { '\u{1F600}'; '😀'; c.z() }]) out.push(at(f)?.message);
+        out.join('|')";
+    let want = "RangeError: no\nway\n    at m (<anonymous>:3:31)\n    at each (<anonymous>:4:66)\n    at map (<anonymous>)\n    \
+        at <anonymous>:4:38\n    at at (<anonymous>:2:36)\n    at <anonymous>:4:24";
+    let got = eval(code);
+    let (stack, rest) = got.split_once('|').unwrap();
+    assert_eq!(stack, want);
+    let rest: Vec<_> = rest.split('|').collect();
+    assert_eq!(
+        rest,
+        [
+            "TypeError: Cannot read properties of null (reading 'x')\n    at <anonymous>:5:59",
+            "Error",
+            "",
+            "N: m\n    at <anonymous>:8:100",
+            "Cannot read properties of undefined (reading 'a')",
+            "Cannot set properties of undefined (setting 'd')",
+            "Cannot read properties of undefined (reading 'Symbol(s)')",
+            "c.d is not a function",
+            "(intermediate value).e is not a function",
+            "c.F is not a constructor",
+            "",
+            "c.f is not a function",
+            "Array.prototype.map: Callbackfn is not callable",
+            "zz is not defined",
+            "Cannot access 'y' before initialization",
+            "Assignment to constant variable.",
+            "c.z is not a function",
+        ]
+    );
+}
+
 /// E157-M1
 #[test]
 fn a_property_that_is_a_pattern_is_not_in_the_rest() {

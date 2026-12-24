@@ -10,11 +10,9 @@
 //! [spec]: https://tc39.es/ecma262/#sec-error-objects
 //! [mdn]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error
 
-use std::fmt::Write;
-
 use crate::{
     Context, JsArgs, JsData, JsResult, JsString, JsValue,
-    builtins::BuiltInObject,
+    builtins::{BuiltInObject, function::OrdinaryFunction},
     context::intrinsics::{Intrinsics, StandardConstructor, StandardConstructors},
     error::{IgnoreEq, JsNativeError},
     js_string,
@@ -169,8 +167,7 @@ impl Error {
 
     /// Get the position from the last called function.
     pub(crate) fn with_caller_position(tag: ErrorKind, context: &Context) -> Self {
-        let limit = context.runtime_limits().backtrace_limit();
-        let backtrace = context.vm.shadow_stack.caller_position(limit);
+        let backtrace = context.vm.shadow_stack.caller_position(context.trace_limits());
         Self {
             tag,
             stack: IgnoreEq(ErrorStack::Backtrace(backtrace)),
@@ -206,7 +203,12 @@ impl IntrinsicObject for Error {
         // starfish: every browser has these two (`isError` is ES2026).
         let builder = builder
             .static_method(Error::is_error, js_string!("isError"), 1)
-            .static_method(Error::capture_stack_trace, js_string!("captureStackTrace"), 2);
+            .static_method(Error::capture_stack_trace, js_string!("captureStackTrace"), 2)
+            .static_property(
+                js_string!("stackTraceLimit"),
+                10,
+                Attribute::WRITABLE | Attribute::ENUMERABLE | Attribute::CONFIGURABLE,
+            );
 
         builder.build();
     }
@@ -223,7 +225,7 @@ impl BuiltInObject for Error {
 impl BuiltInConstructor for Error {
     const CONSTRUCTOR_ARGUMENTS: usize = 1;
     const PROTOTYPE_STORAGE_SLOTS: usize = 5;
-    const CONSTRUCTOR_STORAGE_SLOTS: usize = 2; // starfish
+    const CONSTRUCTOR_STORAGE_SLOTS: usize = 3; // starfish
 
     const STANDARD_CONSTRUCTOR: fn(&StandardConstructors) -> &StandardConstructor =
         StandardConstructors::error;
@@ -303,7 +305,7 @@ impl Error {
     ///
     /// [spec]: https://tc39.es/proposal-error-stacks/
     #[allow(clippy::unnecessary_wraps)]
-    fn get_stack(this: &JsValue, _: &[JsValue], _context: &mut Context) -> JsResult<JsValue> {
+    fn get_stack(this: &JsValue, _: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
         // 1. Let E be the this value.
         // 2. If E is not an Object, return undefined.
         let Some(e) = this.as_object() else {
@@ -319,25 +321,23 @@ impl Error {
         // 5. Let stackString be an implementation-defined String value representing the call stack.
         // 6. Return stackString.
         // 7. If no stack trace is available, return undefined.
-        Ok(error_data.stack_text())
+        let backtrace = error_data.stack.0.backtrace().cloned();
+        drop(error_data);
+        Ok(Self::stack_text(&e, backtrace.and_then(|b| b.trace(None)), context))
     }
 
-    fn stack_text(&self) -> JsValue {
-        let Some(backtrace) = self.stack.0.backtrace() else {
-            return JsValue::undefined();
-        };
-        let stack_string = backtrace
-            .iter()
-            .rev()
-            .fold(String::new(), |mut output, entry| {
-                let _ = writeln!(&mut output, "    at {}", entry.display(true));
-                output
-            });
-        js_string!(stack_string).into()
+    // starfish: what was thrown, then the lines of `trace`, as in V8.
+    // shortcut: with the name and message it has now, not those it was made with; keep
+    // them in `Error` when a page changes one and reads the other.
+    fn stack_text(e: &JsObject, trace: Option<String>, context: &mut Context) -> JsValue {
+        let Some(trace) = trace else { return JsValue::undefined() };
+        let head = Self::to_string(&e.clone().into(), &[], context);
+        let head = head.ok().and_then(|head| head.as_string()).unwrap_or_else(|| js_string!("Error"));
+        js_string!(&head, &JsString::from(trace)).into()
     }
 
-    // starfish: `Error.captureStackTrace(object)`: `object.stack` tells where this is.
-    // shortcut: the frames above the function given second are not left out.
+    // starfish: `Error.captureStackTrace(object, below)`: `object.stack` tells where this
+    // is, or where the function `below` was called.
     fn capture_stack_trace(
         _: &JsValue,
         args: &[JsValue],
@@ -346,7 +346,10 @@ impl Error {
         let Some(object) = args.get_or_undefined(0).as_object() else {
             return Err(JsNativeError::typ().with_message("Invalid object passed to captureStackTrace").into());
         };
-        let stack = Error::with_caller_position(ErrorKind::Error, context).stack_text();
+        let below = args.get_or_undefined(1).as_object();
+        let below = below.and_then(|f| f.downcast_ref::<OrdinaryFunction>().map(|f| f.codeblock().source_info.clone()));
+        let backtrace = context.vm.shadow_stack.caller_position(context.trace_limits());
+        let stack = Self::stack_text(&object, backtrace.trace(below.as_ref()), context);
         let stack = PropertyDescriptor::builder()
             .value(stack)
             .writable(true)

@@ -43,8 +43,11 @@
         case "array": return [sub, name, sized(v.length)];
         case "map": case "set": return [sub, name, sized(v.size)];
         case "regexp": case "date": return [sub, name, String(v)];
-        // The message first, like V8; Boa's `stack` has the frames only.
-        case "error": return [sub, name, [v, v.stack].filter(Boolean).join("\n").trimEnd()];
+        // The message first, like V8, also when a script made its own `stack`.
+        case "error": {
+          const [head, stack] = [String(v), String(v.stack || "")];
+          return [sub, name, (stack.startsWith(head) ? stack : head + "\n" + stack).trimEnd()];
+        }
         default: return [sub, name, name];
       }
     } catch {

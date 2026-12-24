@@ -124,7 +124,10 @@ pub(super) fn run(job: Job) {
     }
     let doc = Rc::new(RefCell::new(doc));
     crate::globals::install(&mut ctx, &doc, &url, &loader, None, VIEWPORT_WIDTH.into());
-    if let Err(e) = install_scope(&mut ctx, &url, &name, &tx) {
+    ctx.set_host_sources(true); // E168-M1
+    let installed = install_scope(&mut ctx, &url, &name, &tx);
+    ctx.set_host_sources(false);
+    if let Err(e) = installed {
         debug_assert!(false, "worker scope shim failed: {e}");
         return;
     }

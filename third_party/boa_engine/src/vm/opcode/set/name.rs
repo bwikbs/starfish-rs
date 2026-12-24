@@ -16,18 +16,8 @@ pub(crate) struct ThrowMutateImmutable;
 impl ThrowMutateImmutable {
     #[inline(always)]
     pub(crate) fn operation(index: IndexOperand, context: &mut Context) -> JsError {
-        let name = context
-            .vm
-            .frame()
-            .code_block()
-            .constant_string(index.into());
-
-        JsNativeError::typ()
-            .with_message(format!(
-                "cannot mutate an immutable binding '{}'",
-                name.to_std_string_escaped()
-            ))
-            .into()
+        let _ = (index, context);
+        JsNativeError::typ().with_message("Assignment to constant variable.").into()
     }
 }
 

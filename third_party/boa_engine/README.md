@@ -109,6 +109,9 @@ the same file:
   `isDisjointFrom` with a set-like that empties the set.
 - `JsObject::stand_in` (E167-M1): an object that passes everything on to another, which may
   change (HTML's `WindowProxy`); `Realm::global_this` is public. Tests: `crates/js/tests/e99_frames.rs`.
+- `stack` has the form of V8, with `Error.stackTraceLimit` and the second argument of
+  `captureStackTrace`; scripts compiled after `Context::set_host_sources(true)` are not in it
+  (E168-M1). The most common `TypeError`s and `ReferenceError`s have V8's messages (E168-M2).
 
 When Boa is updated: run that test without the patch, and drop this directory
 if it passes.

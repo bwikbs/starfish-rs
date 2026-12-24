@@ -40,6 +40,11 @@ impl SourceInfo {
         }
     }
 
+    /// starfish: are both of one function?
+    pub(crate) fn is(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.inner, &other.inner)
+    }
+
     pub(crate) fn map(&self) -> &SourceMap {
         &self.inner.map
     }
@@ -147,6 +152,8 @@ pub enum SourcePath {
     /// There was no source associated with this call.
     #[default]
     None,
+    /// starfish: a source of the host (`Context::set_host_sources`): no trace names it.
+    Host,
     /// The source is from an `eval()` call.
     // TODO: Could add more information, like path in which the eval is located.
     Eval,
@@ -179,7 +186,7 @@ impl From<Option<Rc<Path>>> for SourcePath {
 impl Display for SourcePath {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            SourcePath::None => f.write_str("unknown at "),
+            SourcePath::None | SourcePath::Host => f.write_str("unknown at "),
             SourcePath::Eval => f.write_str("eval at "),
             SourcePath::Json => f.write_str("json at "),
             SourcePath::Path(path) => write!(f, "{}", path.display()),

@@ -28,6 +28,12 @@ impl SourceText {
         &self.source_text[pos.pos()..]
     }
 
+    /// starfish: all code points.
+    #[must_use]
+    pub fn code_points(&self) -> &[u16] {
+        &self.source_text
+    }
+
     /// Get code points within `span`.
     #[must_use]
     pub fn get_code_points_from_span(&self, span: LinearSpan) -> &[u16] {

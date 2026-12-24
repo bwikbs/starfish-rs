@@ -998,7 +998,7 @@ impl JsValue {
     pub fn to_object(&self, context: &mut Context) -> JsResult<JsObject> {
         match self.variant() {
             JsVariant::Undefined | JsVariant::Null => Err(JsNativeError::typ()
-                .with_message("cannot convert 'null' or 'undefined' to object")
+                .with_message("Cannot convert undefined or null to object")
                 .into()),
             JsVariant::Boolean(boolean) => Ok(context
                 .intrinsics()
@@ -1037,11 +1037,29 @@ impl JsValue {
         }
     }
 
+    /// starfish: the error for `doing` ("reading") the property `key` of `null` or
+    /// `undefined`, as V8 says it; `None` for other values.
+    #[inline]
+    pub(crate) fn nullish(&self, doing: &str, key: impl FnOnce() -> JsValue) -> JsResult<()> {
+        if !self.is_null_or_undefined() {
+            return Ok(());
+        }
+        let key = match key().variant() {
+            JsVariant::String(s) => s.to_std_string_escaped(),
+            JsVariant::Symbol(s) => s.to_string(),
+            JsVariant::Object(_) => "#<Object>".into(), // (its `toString` is not called)
+            other => JsValue::from(other).display().to_string(),
+        };
+        let (verb, what) = (if doing == "setting" { "set" } else { "read" }, self.display());
+        let message = format!("Cannot {verb} properties of {what} ({doing} '{key}')");
+        Err(JsNativeError::typ().with_message(message).into())
+    }
+
     pub(crate) fn base_class(&self, context: &Context) -> JsResult<JsObject> {
         let constructors = context.intrinsics().constructors();
         match self.variant() {
             JsVariant::Undefined | JsVariant::Null => Err(JsNativeError::typ()
-                .with_message("cannot convert 'null' or 'undefined' to object")
+                .with_message("Cannot convert undefined or null to object")
                 .into()),
             JsVariant::Boolean(_) => Ok(constructors.boolean().prototype()),
             JsVariant::Integer32(_) | JsVariant::Float64(_) => {

@@ -12,7 +12,7 @@ use super::{
     shape::slot::{Slot, SlotAttributes},
 };
 use crate::{
-    Context, JsNativeError, JsResult,
+    Context, JsResult,
     context::intrinsics::{StandardConstructor, StandardConstructors},
     object::JsObject,
     property::{DescriptorKind, PropertyDescriptor, PropertyKey},
@@ -1204,8 +1204,7 @@ fn non_existent_call(
     _argument_count: usize,
     context: &mut InternalMethodCallContext<'_>,
 ) -> JsResult<CallValue> {
-    Err(JsNativeError::typ()
-        .with_message("not a callable function")
+    Err(context.not_callable("function") // starfish
         .with_realm(context.realm().clone())
         .into())
 }
@@ -1215,8 +1214,7 @@ fn non_existent_construct(
     _argument_count: usize,
     context: &mut InternalMethodCallContext<'_>,
 ) -> JsResult<CallValue> {
-    Err(JsNativeError::typ()
-        .with_message("not a constructor")
+    Err(context.not_callable("constructor") // starfish
         .with_realm(context.realm().clone())
         .into())
 }

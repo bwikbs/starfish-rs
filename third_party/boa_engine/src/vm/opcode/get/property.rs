@@ -35,6 +35,9 @@ fn get_by_name<const LENGTH: bool>(
     //
     //    To prevent the creation of a temporary JsObject, we directly retrieve the prototype that
     //    `to_object()` would produce, such as `Number.prototype`, `String.prototype`, etc.
+    object.nullish("reading", || {
+        context.vm.frame().code_block().ic[usize::from(index)].name.clone().into()
+    })?;
     let object = object.base_class(context)?;
 
     let ic = &context.vm.frame().code_block().ic[usize::from(index)];
@@ -89,6 +92,7 @@ fn get_by_value<const PUSH_KEY: bool>(
 ) -> JsResult<()> {
     let key_value = context.vm.get_register(key.into()).clone();
     let base = context.vm.get_register(object.into()).clone();
+    base.nullish("reading", || key_value.clone())?;
     let object = base.base_class(context)?;
     let key_value = key_value.to_property_key(context)?;
 
