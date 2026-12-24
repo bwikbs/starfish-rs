@@ -1,17 +1,24 @@
 use boa_ast::scope::Scope;
 use boa_gc::{Finalize, GcRefCell, Trace, custom_trace};
 use std::cell::RefCell;
+use thin_vec::ThinVec;
 
 use crate::{JsNativeError, JsObject, JsResult, JsValue, builtins::function::OrdinaryFunction};
+
+/// starfish: whether `delete` works on a binding: only on one that `eval` has added.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Deletable {
+    No,
+    Yes,
+    Deleted,
+}
 
 #[derive(Debug, Trace, Finalize)]
 pub(crate) struct FunctionEnvironment {
     bindings: GcRefCell<Vec<Option<JsValue>>>,
     #[unsafe_ignore_trace]
-    deletable_bindings: RefCell<Vec<bool>>,
-    #[unsafe_ignore_trace]
-    deleted_bindings: RefCell<Vec<bool>>,
-    slots: Box<FunctionSlots>,
+    deletable: RefCell<ThinVec<Deletable>>, // starfish: empty until `eval` adds a binding
+    slots: FunctionSlots,
 
     // Safety: Nothing in `Scope` needs tracing.
     #[unsafe_ignore_trace]
@@ -23,9 +30,8 @@ impl FunctionEnvironment {
     pub(crate) fn new(bindings_count: u32, slots: FunctionSlots, scope: Scope) -> Self {
         Self {
             bindings: GcRefCell::new(vec![None; bindings_count as usize]),
-            deletable_bindings: RefCell::new(vec![false; bindings_count as usize]),
-            deleted_bindings: RefCell::new(vec![false; bindings_count as usize]),
-            slots: Box::new(slots),
+            deletable: RefCell::default(),
+            slots,
             scope,
         }
     }
@@ -71,28 +77,21 @@ impl FunctionEnvironment {
 
         bindings.resize(compile_bindings_len, None);
 
-        let mut deletable_bindings = self.deletable_bindings.borrow_mut();
-        deletable_bindings.resize(compile_bindings_len, false);
-        deletable_bindings[bindings_len..].fill(true);
-
-        self.deleted_bindings
-            .borrow_mut()
-            .resize(compile_bindings_len, false);
+        let mut deletable = self.deletable.borrow_mut();
+        deletable.resize(bindings_len, Deletable::No);
+        deletable.resize(compile_bindings_len, Deletable::Yes);
     }
 
     pub(crate) fn is_deleted_binding(&self, index: u32) -> bool {
-        self.deleted_bindings
-            .borrow()
-            .get(index as usize)
-            .copied()
-            .unwrap_or_default()
+        self.deletable.borrow().get(index as usize) == Some(&Deletable::Deleted)
     }
 
     #[track_caller]
     pub(crate) fn restore_deleted_binding(&self, index: u32) {
-        let index = index as usize;
-        if let Some(deleted) = self.deleted_bindings.borrow_mut().get_mut(index) {
-            *deleted = false;
+        if let Some(state @ Deletable::Deleted) =
+            self.deletable.borrow_mut().get_mut(index as usize)
+        {
+            *state = Deletable::Yes;
         }
     }
 
@@ -100,29 +99,15 @@ impl FunctionEnvironment {
     pub(crate) fn delete_binding(&self, index: u32) -> bool {
         let index = index as usize;
 
-        if self
-            .deleted_bindings
-            .borrow()
-            .get(index)
-            .copied()
-            .unwrap_or_default()
-        {
-            return true;
+        match self.deletable.borrow_mut().get_mut(index) {
+            Some(Deletable::Deleted) => true,
+            Some(state @ Deletable::Yes) => {
+                *state = Deletable::Deleted;
+                self.bindings.borrow_mut()[index] = None;
+                true
+            }
+            _ => false,
         }
-
-        if !self
-            .deletable_bindings
-            .borrow()
-            .get(index)
-            .copied()
-            .unwrap_or_default()
-        {
-            return false;
-        }
-
-        self.bindings.borrow_mut()[index] = None;
-        self.deleted_bindings.borrow_mut()[index] = true;
-        true
     }
 
     /// `BindThisValue`

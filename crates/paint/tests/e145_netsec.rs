@@ -449,10 +449,10 @@ fn only_what_is_a_file_or_made_by_one_loads_files() {
         frame({ src: 'data:text/html,' + code }); frame({ srcdoc: code });\
         frame({ srcdoc: code, sandbox: 'allow-scripts' });\
         frame({ src: URL.createObjectURL(new Blob([code], { type: 'text/html' })) });\
-        new Worker('data:text/javascript,' + encodeURIComponent(\
-          \"try { importScripts('DIRl.js'); } catch (e) { postMessage(e.name); }\"))\
-          .onmessage = (e) => ran.push(e.data);\
-        await new Promise((r) => setTimeout(r, 200)); done.push('ran=' + ran)"
+        const worker = new Worker('data:text/javascript,' + encodeURIComponent(\
+          \"try { importScripts('DIRl.js'); } catch (e) { postMessage(e.name); }\"));\
+        await new Promise((r) => { worker.onmessage = (e) => { ran.push(e.data); setTimeout(r, 200) } });\
+        done.push('ran=' + ran)"
         .replace("DIR", &dir);
     let page = format!("<body>{}", page(&script));
     assert_eq!(run(None, &page).0, ["ran=NetworkError"]);

@@ -756,6 +756,7 @@ impl OrdinaryObject {
                 .unwrap_or(&JsValue::undefined())
                 .to_property_descriptor(context)?;
 
+            object.own_shape(8);
             object.define_property_or_throw(key, desc, context)?;
 
             Ok(object.clone().into())
@@ -1471,6 +1472,7 @@ fn object_define_properties(
         }
     }
 
+    object.own_shape(8u32.saturating_sub(descriptors.len() as u32));
     // 6. For each element pair of descriptors, do
     // a. Let P be the first element of pair.
     // b. Let desc be the second element of pair.
