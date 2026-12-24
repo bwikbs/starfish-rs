@@ -429,7 +429,7 @@ fn frames_and_files_are_no_way_around() {
 fn folder(name: &str, page: &str) -> (std::path::PathBuf, String) {
     let dir = std::env::temp_dir().join(format!("starfish-e145-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let says = "(self.top || self).postMessage('ran', '*')";
+    let says = "(self.top || self).postMessage('ran', self.top ? '*' : [])";
     std::fs::write(dir.join("l.js"), says).unwrap();
     std::fs::write(dir.join("f.html"), "<script src=l.js></script>").unwrap();
     std::fs::write(dir.join("red.svg"), RED).unwrap();

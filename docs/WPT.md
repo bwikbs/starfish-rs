@@ -40,9 +40,30 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 161 — ports, channels and clocks of workers (2026-12-24, release, `--jobs 6`, three lists at a time)
+
+All 340 lists, 4,559 testharness tests among them: 3,712 → 3,729, nothing lost. Reftests (8,533 of 8,967),
+testdriver (448 of 1,324) and crashtests (1,435 of 1,436) are as before. Epics 156 to 160 did not run 64 of
+the testharness lists and the crashtests; one test had been lost there, by Epic 157
+(`unexpected-self-properties.worker.html`: `XPathEvaluator` in a worker), and passes again. The five lists
+that changed ran again with the last build.
+
+| List | Testharness |
+|---|---|
+| `html_postmessage` | 27 → 29 / 32 |
+| `webmessaging_channel` | 84 → 88 / 95 |
+| `websocket` | 256 → 258 / 261 |
+| `worker` | 109 → 116 / 128 |
+| `xhr_basic` | 124 → 126 / 141 |
+
+Run every list as `ls tests/wpt/lists/*/*.res` gives them, and count the results.
+
 ## Epic 160 — missing images and the text of SVG (2026-12-24, release, `--jobs 6`, three lists at a time)
 
-All testdriver, testharness and reftest lists. Testdriver is as before (448 tests), testharness 2,188 →
+The 14 testdriver lists, 79 testharness lists of CSS, DOM, SVG, selection and events, and the reftests.
+(Not all lists, as this said at first: 64 of testharness, those of fetch, XHR, workers and
+messaging among them, and the crashtests were left out. They ran with Epic 161.)
+Testdriver is as before (448 tests), testharness 2,188 →
 2,189 (`css_css-sizing`, 26 → 27 of 30). Reftests are 8,535 → 8,533 of 8,967: one won
 (`blocked-by-csp`), three lost. Those passed because the stroke of text and the colour of a `<tspan>` were
 not drawn: `svg-text-selection-stroke-only` and `-transparent-background` need the `stroke` of
@@ -56,7 +77,10 @@ not drawn: `svg-text-selection-stroke-only` and `-transparent-background` need t
 
 ## Epic 159 — controls and inline boxes as in Chrome (2026-12-24, release, `--jobs 6`, three lists at a time)
 
-All testdriver, testharness and reftest lists. Testdriver is as before (448 tests), testharness 2,189 →
+The 14 testdriver lists, 79 testharness lists of CSS, DOM, SVG, selection and events, and the reftests.
+(Not all lists, as this said at first: 64 of testharness, those of fetch, XHR, workers and
+messaging among them, and the crashtests were left out. They ran with Epic 161.)
+Testdriver is as before (448 tests), testharness 2,189 →
 2,188 (`css/cssom/resolved-border-width.html`: the border of a native checkbox). Reftests are 8,519 → 8,535
 of 8,967. Two that passed do not: `transform-input-009` by five pixels of a rounded corner, and
 `compute-kind-widget-no-fallback-props-001`, which differs from its reference in Chrome, too.
@@ -72,7 +96,10 @@ of 8,967. Two that passed do not: `transform-input-009` by five pixels of a roun
 
 ## Epic 158 — text as wide as in Chrome (2026-12-24, release, `--jobs 6`, three lists at a time)
 
-All testdriver, testharness and reftest lists. The first two are as before (448 and 2,189 tests).
+The 14 testdriver lists, 79 testharness lists of CSS, DOM, SVG, selection and events, and the reftests.
+(Not all lists, as this said at first: 64 of testharness, those of fetch, XHR, workers and
+messaging among them, and the crashtests were left out. They ran with Epic 161.)
+The first two are as before (448 and 2,189 tests).
 Reftests are 8,523 → 8,519 of 8,967: 12 won, 16 lost. Of the lost ones 14 differ from their references
 in Chrome, too, when text is in Liberation Serif: a line of it is 18px high and its letters 17px
 (`block-in-inline-001`, `-002`, `display-008`, `-009`, `inline-formatting-context-005`,

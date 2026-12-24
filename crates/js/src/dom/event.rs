@@ -171,9 +171,14 @@ pub(crate) fn add_event_listener(
         }
     }
     let by = crate::frames::registrant(ctx);
+    // E161-M5: a handler that is there comes before this listener.
+    let handler = is_plain(key, node.as_ref(), ctx) && property_handler(this, &ty, ctx).is_some();
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
         let mut map = state.listeners.borrow_mut();
         let v = map.entry((key, ty.clone())).or_default();
+        if handler && v.iter().all(|l| l.cb.is_some()) {
+            v.push(Listener::handler());
+        }
         if v.iter().any(|l| l.cb.as_ref() == Some(&cb) && l.capture == capture) {
             return Ok(JsValue::undefined());
         }
@@ -600,15 +605,25 @@ fn invoke(
     set_hidden(event, "current", item.value.clone(), ctx);
     // E108-M5: `mousewheel`, the legacy name, where nothing listens to `wheel`.
     let ty = if ty == "wheel" && !listened(item.key, "wheel", ctx) { "mousewheel" } else { ty };
-    run_listeners(item.key, item.node.as_ref(), ty, event, &item.value, Some(capture), ctx);
-    // E108-M2: an `XMLHttpRequest`, a worker, …: `target.on<type>` is a plain property.
-    let plain = item.node.is_none() && (item.key != WINDOW_KEY || !in_window(ctx));
-    if !plain || capture || flag(event, "imm", ctx) {
+    let handled = run_listeners(item.key, item.node.as_ref(), ty, event, &item.value, Some(capture), ctx);
+    if handled || capture || !is_plain(item.key, item.node.as_ref(), ctx) || flag(event, "imm", ctx) {
         return;
     }
-    let handler = item.value.as_object().and_then(|o| o.get(JsString::from(format!("on{ty}")), ctx).ok());
-    if let Some(f) = handler.and_then(|f| f.as_object()) {
-        if let Err(e) = super::handler::call(&f, false, ty, event, &item.value, ctx) {
+    run_property_handler(ty, event, &item.value, ctx);
+}
+
+/// E108-M2: an `XMLHttpRequest`, a worker, …: `target.on<type>` is a plain property.
+fn is_plain(key: u32, node: Option<&NodeHandle>, ctx: &Context) -> bool {
+    node.is_none() && (key != WINDOW_KEY || !in_window(ctx))
+}
+
+fn property_handler(target: &JsValue, ty: &str, ctx: &mut Context) -> Option<JsObject> {
+    target.as_object()?.get(JsString::from(format!("on{ty}")), ctx).ok()?.as_object()
+}
+
+fn run_property_handler(ty: &str, event: &JsObject, target: &JsValue, ctx: &mut Context) {
+    if let Some(f) = property_handler(target, ty, ctx) {
+        if let Err(e) = super::handler::call(&f, false, ty, event, target, ctx) {
             set_hidden(event, "threw", true, ctx); // E106-M2: IndexedDB aborts
             record_throw(&e, ctx);
         }
@@ -642,6 +657,7 @@ fn in_window(ctx: &Context) -> bool {
 
 /// Call the listeners registered under `(index, ty)` on a snapshot of the
 /// list; `capture: None` runs both kinds (lifecycle events fired directly).
+/// Whether the handler had its place among them.
 fn run_listeners(
     index: u32,
     node: Option<&NodeHandle>,
@@ -650,7 +666,7 @@ fn run_listeners(
     current: &JsValue,
     capture: Option<bool>,
     ctx: &mut Context,
-) {
+) -> bool {
     let mut listeners: Vec<Listener> = match ctx.realm().host_defined().get::<DomState>() {
         Some(state) => state
             .listeners
@@ -667,13 +683,16 @@ fn run_listeners(
         let host = ctx.realm().host_defined();
         host.get::<DomState>().and_then(|s| std::mem::replace(&mut *s.event.borrow_mut(), e))
     };
+    let handled = listeners.iter().any(|l| l.cb.is_none());
     let outer = (!listeners.is_empty()).then(|| now(Some(event.clone()), ctx));
     for l in listeners {
         if l.removed.get() || capture.is_some_and(|c| c != l.capture) {
             continue;
         }
         let Some(cb) = &l.cb else {
-            if let Err(e) = super::handler::run(index, node, ty, event, current, ctx) {
+            if is_plain(index, node, ctx) {
+                run_property_handler(ty, event, current, ctx);
+            } else if let Err(e) = super::handler::run(index, node, ty, event, current, ctx) {
                 record_throw(&e, ctx);
             }
             crate::after_callback(ctx);
@@ -712,6 +731,7 @@ fn run_listeners(
     if let Some(outer) = outer {
         now(outer, ctx);
     }
+    handled
 }
 
 /// Fire the `(target, type)` listeners at one node only (no path). `current` is

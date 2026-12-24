@@ -3,7 +3,8 @@
 //! `TextEncoder`, `atob`, `Blob`, `URL`, timers, … are the page's own
 //! installers), turns its global into a `DedicatedWorkerGlobalScope`
 //! (`scope.js`), runs the script, then loops: microtasks, due timers,
-//! nested sources, then the next message from the page.
+//! nested sources, then the next message from the page. Its clock is the real one, in a
+//! page that is rendered in virtual time, too (E161-M4): the page waits for it.
 
 use std::cell::{Cell, RefCell};
 use std::path::Path;
@@ -24,9 +25,9 @@ use starfish_net::csp::Csp;
 use starfish_net::fetch::{Credentials, Load};
 use starfish_net::{Resource, ResourceLoader, RouterLoader, Url};
 
-use super::{clone, FromWorker, ToWorker};
+use super::{FromWorker, ToWorker};
 use crate::dom::interfaces::dom_err;
-use crate::dom::{self, type_err, DomState, NativeFn};
+use crate::dom::{self, port, type_err, DomState, NativeFn};
 
 const SHIM: &str = include_str!("scope.js");
 
@@ -48,6 +49,9 @@ pub(super) struct Job {
     /// E147-M5: a module, asked for with these.
     pub module: Option<Credentials>,
     pub rx: Receiver<ToWorker>,
+    /// E161-M1: what wakes it, and the page it works for.
+    pub bell: Sender<ToWorker>,
+    pub page: u64,
     pub tx: Sender<FromWorker>,
     /// `terminate()` on the page side.
     pub stop: Arc<AtomicBool>,
@@ -66,7 +70,7 @@ struct Scope {
     /// An error is being fired at the global (no nested error events).
     #[unsafe_ignore_trace]
     reporting: Cell<bool>,
-    /// `scope.js`'s hooks (`message`, `messageerror`, `error`).
+    /// `scope.js`'s hooks (`message`, `error`, `rejection`).
     hooks: boa_gc::GcRefCell<Option<JsObject>>,
 }
 
@@ -81,9 +85,12 @@ pub(super) fn run(job: Job) {
         name,
         module,
         rx,
+        bell,
+        page,
         tx,
         stop,
     } = job;
+    port::enter_worker(page, bell);
     // The page's loader is borrowed and not `Send`: the worker has its own.
     // shortcut: a fresh `RouterLoader` (own cookie jar, 30 s timeout; WPT
     // `.test` hosts resolve to loopback), share the page's jar and timeout
@@ -122,6 +129,7 @@ pub(super) fn run(job: Job) {
         return;
     }
     let ctx = &mut ctx;
+    dom::timer::start_clock(ctx);
     let _ = tx.send(FromWorker::Alive);
     let done = match module {
         Some(credentials) => match run_module(ctx, (&url, credentials), &res, outside) {
@@ -153,15 +161,15 @@ pub(super) fn run(job: Job) {
         }
     }
     loop {
-        let nested = settle(ctx);
+        let wait = settle(ctx);
         for m in sink.take() {
             let _ = tx.send(FromWorker::Console(m));
         }
         if closing(ctx) || stop.load(Ordering::Relaxed) {
             break;
         }
-        let next = if nested {
-            match rx.recv_timeout(Duration::from_millis(POLL_MS)) {
+        let next = if let Some(wait) = wait {
+            match rx.recv_timeout(wait) {
                 Ok(m) => Some(m),
                 Err(RecvTimeoutError::Timeout) => None,
                 Err(RecvTimeoutError::Disconnected) => break,
@@ -172,12 +180,13 @@ pub(super) fn run(job: Job) {
                 Err(_) => break,
             }
         };
-        if let Some(ToWorker::Message(c)) = next {
-            dom::timer::reset_budget(ctx);
-            match clone::read(&c, ctx) {
-                Ok(v) => hook(ctx, "message", &[v]),
-                Err(_) => hook(ctx, "messageerror", &[]),
-            };
+        dom::timer::reset_budget(ctx);
+        match next {
+            Some(ToWorker::Message(sent)) => {
+                hook(ctx, "message", &[port::arrived(sent)]);
+            }
+            Some(ToWorker::Wake) | None => {}
+            Some(ToWorker::End) => break,
         }
     }
     for m in sink.take() {
@@ -237,7 +246,9 @@ fn install_scope(
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
         state.window.set(false); // E108-M2
     }
+    let private = dom::private(ctx)?;
     let mut init = ObjectInitializer::new(ctx);
+    init.property(JsString::from("private"), private, Default::default());
     for (n, f, len) in natives {
         init.function(NativeFunction::from_fn_ptr(f), JsString::from(n), len);
     }
@@ -266,18 +277,19 @@ fn install_scope(
     Ok(())
 }
 
-fn closing(ctx: &Context) -> bool {
+pub(crate) fn closing(ctx: &Context) -> bool {
     ctx.realm()
         .host_defined()
         .get::<Scope>()
         .is_some_and(|s| s.closing.get())
 }
 
-/// Run what is ready now: microtasks, due (virtual-time) timers and nested
-/// sources' tasks, until nothing is left or the worker is closing. Whether a nested
-/// source is still live.
-fn settle(ctx: &mut Context) -> bool {
-    loop {
+/// Run what is ready now: microtasks, due timers and nested sources' tasks, until
+/// nothing is left or the worker is closing. How long to wait for a message then: until
+/// the next timer, or a look at a live nested source; `None`: for ever.
+fn settle(ctx: &mut Context) -> Option<Duration> {
+    // (Timers without a delay, or two ports of this thread, can go on for ever.)
+    for _ in 0..1000 {
         // Listeners for what nobody handled make more microtasks, as in the page.
         for _ in 0..10 {
             crate::run_jobs(ctx, report); // E150-M8
@@ -286,7 +298,7 @@ fn settle(ctx: &mut Context) -> bool {
             }
         }
         if closing(ctx) {
-            return false;
+            return None;
         }
         // Bounded like the page's timers (`dom::timer` budgets).
         if let Some(step) = dom::timer::next_due_timer(ctx) {
@@ -297,12 +309,14 @@ fn settle(ctx: &mut Context) -> bool {
         }
         let (ready, live) = crate::tasks::poll_all(ctx);
         if ready.is_empty() {
-            return live;
+            let poll = live.then_some(Duration::from_millis(POLL_MS));
+            return poll.into_iter().chain(dom::timer::next_due_in(ctx)).min();
         }
         for task in ready {
             task(ctx);
         }
     }
+    Some(Duration::ZERO)
 }
 
 /// Rejected promises nobody handles, after the microtasks: `unhandledrejection` at the
@@ -417,9 +431,9 @@ fn report_parts(
 
 // --- natives ---
 
-/// `postMessage(message)`: clone here, send to the page.
+/// `postMessage(sent)`: send it to the page.
 fn post_message(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let message = clone::write(&args.first().cloned().unwrap_or_default(), ctx)?;
+    let message = port::sent_of(args.first())?;
     if let Some(s) = ctx.realm().host_defined().get::<Scope>() {
         let _ = s.tx.send(FromWorker::Message(message));
     }

@@ -363,12 +363,14 @@
         data = new Uint8ClampedArray(w * h * 4);
       }
       hide(this, '__sf', { w, h, data });
+      hide(this, '__sf_image', true); // for `worker/clone.rs`
     }
     get width() { return this.__sf.w; }
     get height() { return this.__sf.h; }
     get data() { return this.__sf.data; }
     get colorSpace() { return 'srgb'; }
   }
+  Object.defineProperty(ImageData.prototype, Symbol.toStringTag, { value: 'ImageData', configurable: true });
   hide(g, 'ImageData', ImageData);
 
   // --- CanvasGradient / CanvasPattern ---

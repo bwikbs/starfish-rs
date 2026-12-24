@@ -35,7 +35,7 @@ use boa_engine::{
     Trace,
 };
 
-use super::type_err;
+use super::{port, type_err};
 use crate::worker::clone;
 
 const SHIM: &str = include_str!("message.js");
@@ -128,9 +128,22 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         .function(NativeFunction::from_fn_ptr(detach), js_string!("detach"), 1)
         .function(NativeFunction::from_fn_ptr(detached), js_string!("detached"), 1)
         .function(NativeFunction::from_fn_ptr(super::fetch::streams), js_string!("streams"), 0)
+        // E161: ports and channels of other threads.
+        .function(NativeFunction::from_fn_ptr(port::pipe), js_string!("pipe"), 0)
+        .function(NativeFunction::from_fn_ptr(port::seal), js_string!("seal"), 3)
+        .function(NativeFunction::from_fn_ptr(port::unseal), js_string!("unseal"), 1)
+        .function(NativeFunction::from_fn_ptr(port::put), js_string!("put"), 2)
+        .function(NativeFunction::from_fn_ptr(port::entangled), js_string!("entangled"), 2)
+        .function(NativeFunction::from_fn_ptr(port::listen), js_string!("listen"), 2)
+        .function(NativeFunction::from_fn_ptr(port::unlisten), js_string!("unlisten"), 3)
+        .function(NativeFunction::from_fn_ptr(port::join), js_string!("join"), 2)
+        .function(NativeFunction::from_fn_ptr(port::broadcast), js_string!("broadcast"), 3)
+        .function(NativeFunction::from_fn_ptr(port::active), js_string!("active"), 0)
+        .function(NativeFunction::from_fn_ptr(port::origin_key), js_string!("originKey"), 0)
         .property(js_string!("private"), private, Default::default())
         .build();
-    shim.call(&JsValue::undefined(), &[native.into()], ctx)?;
+    let arrive = shim.call(&JsValue::undefined(), &[native.into()], ctx)?;
+    port::install(ctx, arrive.as_object().ok_or_else(|| type_err("no function"))?);
     Ok(())
 }
 
@@ -143,9 +156,9 @@ pub(crate) fn clone_value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
 
 /// A serialized message between [`write`] and [`read`].
 #[derive(Trace, Finalize, JsData)]
-struct Packed(#[unsafe_ignore_trace] clone::Cloned);
+pub(crate) struct Packed(#[unsafe_ignore_trace] pub(crate) clone::Cloned);
 
-fn objects(list: Option<&JsValue>, ctx: &mut Context) -> JsResult<Vec<JsObject>> {
+pub(crate) fn objects(list: Option<&JsValue>, ctx: &mut Context) -> JsResult<Vec<JsObject>> {
     let Some(list) = list.and_then(JsValue::as_object) else { return Ok(Vec::new()) };
     let len = list.get(js_string!("length"), ctx)?.to_length(ctx)?;
     let mut out = Vec::new();

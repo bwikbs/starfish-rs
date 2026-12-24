@@ -78,9 +78,42 @@ pub(crate) struct TimerQueue {
     /// id up to this (those pending when the current `advance` began; else 0).
     #[unsafe_ignore_trace]
     pub raf_cutoff_id: u64,
+    /// E161-M4: a worker's: the clock is the time since then.
+    #[unsafe_ignore_trace]
+    pub started: Option<std::time::Instant>,
     /// E79-M3: sub-millisecond remainder of the time given to `advance`.
     #[unsafe_ignore_trace]
     pub frac_ms: f64,
+}
+
+impl TimerQueue {
+    /// The clock (ms). What is due by it may run if it is that of a worker.
+    fn now(&mut self) -> u64 {
+        if let Some(t) = self.started {
+            self.now_ms = t.elapsed().as_millis() as u64;
+            self.deadline_ms = Some(self.now_ms);
+        }
+        self.now_ms
+    }
+}
+
+/// E161-M4: run the timers of this worker in real time from now on.
+#[cfg(feature = "workers")]
+pub(crate) fn start_clock(ctx: &Context) {
+    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+        let mut q = state.timers.borrow_mut();
+        (q.started, q.raf_cutoff_id) = (Some(std::time::Instant::now()), u64::MAX);
+    }
+}
+
+/// E161-M4: how long until the next timer of this worker is due.
+#[cfg(feature = "workers")]
+pub(crate) fn next_due_in(ctx: &Context) -> Option<std::time::Duration> {
+    let host = ctx.realm().host_defined();
+    let mut q = host.get::<DomState>()?.timers.borrow_mut();
+    let now = q.now();
+    let due = q.timers.iter().map(|t| t.due_ms).min()?;
+    Some(std::time::Duration::from_millis(due.saturating_sub(now)))
 }
 
 /// A drained timer step: the callback to invoke (the queue borrow is already
@@ -158,7 +191,7 @@ fn push(
     let mut q = state.timers.borrow_mut();
     q.next_id += 1;
     let id = q.next_id;
-    let due = q.now_ms.saturating_add(delay_ms);
+    let due = q.now().saturating_add(delay_ms);
     q.timers.push(Timer {
         id,
         due_ms: due,
@@ -217,7 +250,7 @@ pub(crate) fn end(ctx: &Context) -> u64 {
 
 /// E139-M9: the clock of the page (ms): one for all its realms.
 pub(crate) fn clock(ctx: &Context) -> u64 {
-    top(ctx).host_defined().get::<DomState>().map_or(0, |s| s.timers.borrow().now_ms)
+    top(ctx).host_defined().get::<DomState>().map_or(0, |s| s.timers.borrow_mut().now())
 }
 
 /// `setTimeout(fn, ms)` (or `setTimeout("code", ms)`, E102-M5). A
@@ -275,13 +308,15 @@ pub(crate) fn clear_timer(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
 }
 
 /// E80-M1: `performance.now()` — the virtual script clock (ms), the same clock
-/// animation-frame timestamps come from. Never the wall clock.
+/// animation-frame timestamps come from. Never the wall clock, but in a worker (to 0.1 ms).
 pub(crate) fn performance_now(
     _t: &JsValue,
     _a: &[JsValue],
     ctx: &mut Context,
 ) -> JsResult<JsValue> {
-    Ok(JsValue::from(clock(ctx) as f64))
+    let started = ctx.realm().host_defined().get::<DomState>().and_then(|s| s.timers.borrow().started);
+    let exact = |t: std::time::Instant| (t.elapsed().as_micros() / 100) as f64 / 10.0;
+    Ok(JsValue::from(started.map_or_else(|| clock(ctx) as f64, exact)))
 }
 
 /// E78-M1: give the next drain (one host event) a fresh callback-count and
@@ -385,6 +420,7 @@ pub(crate) fn next_due_timer(ctx: &mut Context) -> Option<TimerStep> {
     if q.callbacks_run >= MAX_TIMER_CALLBACKS {
         return None;
     }
+    q.now();
     let (deadline, raf_cutoff) = (q.deadline_ms, q.raf_cutoff_id);
     let asleep = q.wakes_run >= MAX_WAKES; // E139-M9
     let idx = q

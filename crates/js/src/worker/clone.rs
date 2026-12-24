@@ -44,6 +44,9 @@ pub(crate) enum Cloned {
     /// E149-M6
     #[cfg(feature = "canvas")]
     Bitmap(crate::dom::canvas::BitmapData),
+    /// E161-M3: an `ImageData`: its width and pixels.
+    #[cfg(feature = "canvas")]
+    ImageData(f64, Box<Cloned>),
     /// An `Error` object: its constructor name and message.
     Error(String, String),
     /// E106-M2: a `Boolean` / `Number` / `String` / `BigInt` object.
@@ -112,6 +115,12 @@ fn write_value(v: &JsValue, seen: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
     #[cfg(feature = "canvas")]
     if let Some(data) = crate::dom::canvas::bitmap_data(v) {
         return data.map(Cloned::Bitmap).map_err(|()| data_clone_error("This ImageBitmap", ctx));
+    }
+    #[cfg(feature = "canvas")]
+    if obj.has_own_property(js_string!("__sf_image"), ctx)? {
+        let width = obj.get(js_string!("width"), ctx)?.to_number(ctx)?;
+        let data = obj.get(js_string!("data"), ctx)?;
+        return Ok(Cloned::ImageData(width, Box::new(write_value(&data, seen, ctx)?)));
     }
     if let Ok(buf) = JsArrayBuffer::from_object(obj.clone()) {
         let bytes = buf.data().map(|d| d.to_vec()).unwrap_or_default();
@@ -365,6 +374,18 @@ fn read_value(c: &Cloned, memory: &mut Vec<JsObject>, ctx: &mut Context) -> JsRe
             let bitmap = crate::dom::canvas::new_bitmap(data, ctx)?;
             bitmap.as_object().map(|o| made(o, memory));
             bitmap
+        }
+        #[cfg(feature = "canvas")]
+        Cloned::ImageData(width, data) => {
+            // It comes before its pixels in visit order.
+            let slot = memory.len();
+            memory.push(JsObject::with_null_proto());
+            let data = read_value(data, memory, ctx)?;
+            let ctor = ctx.global_object().get(js_string!("ImageData"), ctx)?;
+            let ctor = ctor.as_constructor().ok_or_else(|| crate::dom::type_err("no ImageData"))?;
+            let image = ctor.construct(&[data, (*width).into()], None, ctx)?;
+            memory[slot] = image.clone();
+            image.into()
         }
         Cloned::Error(name, message) => {
             let ctor = ctx

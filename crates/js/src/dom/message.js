@@ -62,10 +62,12 @@
 
   // --- ports ---
   // A port's record. A transfer moves it to a new port object. `first`, `last`:
-  // the messages that wait, serialized.
+  // the messages that wait, serialized. With its peer in another thread (E161-M1) it has
+  // an `end` in place of `peer` and these; `id`: what it listens as.
   const dead = () => ({
     __proto__: null, kind: 'port', peer: null, first: null, last: null, enabled: false,
     detached: true, port: null, env: null, onmessage: null, onmessageerror: null,
+    end: null, id: 0,
   });
   const isPort = (o) => { const s = recordOf(o); return !!s && s.kind === 'port'; };
   const portOf = (o) => {
@@ -78,16 +80,23 @@
     postMessage(message, options) {
       if (arguments.length < 1) throw new TypeError("Failed to execute 'postMessage' on 'MessagePort': 1 argument required, but only 0 present.");
       const s = portOf(this);
-      // `(message, transfer)` or `(message, { transfer })`; null is the empty dictionary.
-      const transfer = transferOf(options === null ? undefined
-        : typeof options === 'object' && !isIterable(options) ? options.transfer : options);
+      const transfer = transferIn(options);
       if (transfer.includes(this)) throw dataCloneError('The source port');
       const { peer } = s;
       // Sent into the void when the peer is gone or goes with the message.
-      let doomed = !peer;
-      for (let i = 0; !doomed && i < transfer.length; i++) doomed = transfer[i] === peer.port;
+      let doomed = !peer && !s.end;
+      for (let i = 0; !doomed && i < transfer.length; i++) {
+        const t = recordOf(transfer[i]);
+        doomed = peer ? transfer[i] === peer.port
+          : !!t && t.kind === 'port' && !!t.end && native.entangled(s.end, t.end);
+      }
       const sent = pack(message, transfer);
       if (doomed) return;
+      if (s.end) {
+        native.put(s.end, wire(sent.message));
+        sent.start();
+        return;
+      }
       const last = { __proto__: null, message: sent.message, next: null };
       if (peer.last) peer.last.next = last; else peer.first = last;
       peer.last = last;
@@ -98,13 +107,15 @@
       const s = portOf(this);
       if (s.enabled || s.detached) return;
       s.enabled = true;
+      if (s.end) s.env.listen(s);
       for (let m = s.first; m; m = m.next) s.env.post(s);
     }
     close() {
       const s = portOf(this);
       s.detached = true;
       if (s.peer) s.peer.peer = null;
-      s.peer = null;
+      if (s.end) s.env.unlisten(s, true);
+      s.peer = s.end = null;
     }
   }
   defineProperty(MessagePort.prototype, Symbol.toStringTag, { value: 'MessagePort', configurable: true });
@@ -129,7 +140,22 @@
     __proto__: null,
     // A task of this realm delivering the next queued message of port `s`.
     post(s) { task(() => deliver(s)); },
+    // What comes from other threads for `s`, a port or a channel, goes to `arrive`.
+    listen(s) {
+      s.id = ++lastId;
+      listening[s.id] = s;
+      native.listen(s.id, s.end);
+    },
+    unlisten(s, close) {
+      delete listening[s.id];
+      native.unlisten(s.id, s.end, close);
+      s.id = 0;
+    },
+    // A task of this realm for a message to the channel `c`.
+    hear(c, data, origin) { task(() => heard(c, data, origin)); },
   };
+  const listening = { __proto__: null };
+  let lastId = 0;
   // One queued message of an enabled port (run as a task). A port that moved to
   // another realm meanwhile is that one's to serve.
   function deliver(s) {
@@ -137,10 +163,60 @@
     const { message, next } = s.first;
     s.first = next;
     if (!next) s.last = null;
-    const m = receive(message);
+    show(s, receive(message));
+  }
+  function show(s, m) {
     if (m) fire(s.port, 'message', m.data, '', null, m.ports);
     else fire(s.port, 'messageerror', null, '', null, []);
   }
+
+  // --- ports with the peer in another thread (E161-M1, `port.rs`) ---
+  // The end of the port `s`, whose peer gets the other one if they were still together.
+  function endOf(s) {
+    if (s.end) return s.end;
+    const { peer } = s, ends = native.pipe();
+    s.end = ends[0];
+    s.peer = null;
+    handOver(s);
+    if (!peer) native.unlisten(0, ends[1], true);
+    else {
+      peer.end = ends[1];
+      peer.peer = null;
+      handOver(peer);
+      if (peer.enabled) peer.env.listen(peer);
+    }
+    return s.end;
+  }
+  // What waits for `s` waits at its end from now on.
+  function handOver(s) {
+    for (let m = s.first; m; m = m.next) native.put(s.end, wire(m.message), true);
+    s.first = s.last = null;
+  }
+  // The message of `pack` for another thread.
+  function wire(m) {
+    const ends = [];
+    for (let i = 0; i < m.count; i++) ends[i] = endOf(m[i]);
+    return native.seal(m.data, m.ports, ends);
+  }
+  // As `receive`, of such a message.
+  function open(sent) {
+    const { data, ports, ends } = native.unseal(sent);
+    const m = { __proto__: null, data, ports, count: ends.length };
+    for (let i = 0; i < m.count; i++) {
+      m[i] = dead();
+      m[i].detached = false;
+      m[i].end = ends[i];
+    }
+    return receive(m);
+  }
+  // Called in a task of this realm for what came to the end that listens as `id`.
+  function arrive(id, sent) {
+    const s = listening[id];
+    if (!s) return;
+    if (s.kind === 'channel') heard(s, native.unseal(sent).data, originOf(g));
+    else show(s, open(sent));
+  }
+
   // Bind the record `s` to a new port object of this realm.
   function adopt(s) {
     const port = Object.create(MessagePort.prototype);
@@ -149,6 +225,7 @@
     s.port = port;
     s.env = env;
     s.enabled = false;
+    s.id = 0;
     s.onmessage = s.onmessageerror = null;
     return port;
   }
@@ -162,6 +239,9 @@
   }
   const isStream = (o) => { const s = recordOf(o); return !!s && s.kind === 'readable'; };
   const isIterable = (v) => typeof v[Symbol.iterator] === 'function';
+  // `(message, transfer)` or `(message, { transfer })`; null is the empty dictionary.
+  const transferIn = (options) => transferOf(options === null ? undefined
+    : typeof options === 'object' && !isIterable(options) ? options.transfer : options);
   // A transfer list: `sequence<object>`; every port and buffer must be live, once.
   function transferOf(list) {
     if (list === undefined) return [];
@@ -193,6 +273,7 @@
     };
     const move = (port, i) => {
       const s = m[i] = recordOf(port);
+      if (s.id) s.env.unlisten(s, false);
       s.enabled = false;
       s.port = s.env = null; // nobody's until `receive`
       remember(port, dead());
@@ -266,7 +347,12 @@
   // For the other realms: `accept` takes a message for this window, and
   // `frames.js` posts to a cross-origin window by `post`.
   remember(g, {
-    __proto__: null, kind: 'window', post,
+    __proto__: null, kind: 'window', post, open,
+    // For `worker.js` and `scope.js`: a message on its way to another thread.
+    seal(message, options) {
+      const { message: m, start } = pack(message, transferIn(options));
+      return { __proto__: null, sent: wire(m), start };
+    },
     accept(message, targetOrigin, origin, source) {
       task(() => {
         // An opaque origin ("null") matches no target origin but `*`.
@@ -314,42 +400,67 @@
   });
 
   // --- BroadcastChannel ---
-  // shortcut: the channels of this realm only (not same-origin frames or
-  // workers), share the registry when a page talks across them.
-  const channels = new Set();
-  const BC = '__sf_channel';
+  // E161-M2: the records of those of all realms of the page, in the order they were made;
+  // the ones of its workers hear by `native.broadcast`.
+  let channels = recordOf(native.private);
+  if (!channels) remember(native.private, channels = { __proto__: null, kind: 'channels', next: null });
   const channelOf = (o) => {
-    const s = o !== null && typeof o === 'object' ? o[BC] : undefined;
-    if (!s) throw new TypeError('Illegal invocation');
+    const s = recordOf(o);
+    if (!s || s.kind !== 'channel') throw new TypeError('Illegal invocation');
     return s;
   };
+  function heard(c, packed, origin) {
+    if (c.closed || !native.active()) return;
+    let data;
+    try {
+      data = native.read(packed, []);
+    } catch (e) {
+      fire(c.port, 'messageerror', null, origin, null, []);
+      return;
+    }
+    fire(c.port, 'message', data, origin, null, []);
+  }
   class BroadcastChannel extends EventTarget {
     constructor(name) {
       if (arguments.length < 1) throw new TypeError("Failed to construct 'BroadcastChannel': 1 argument required");
       super();
-      hide(this, BC, { name: String(name), closed: false });
-      channels.add(this);
+      const s = {
+        __proto__: null, kind: 'channel', name: String(name), origin: native.originKey(), closed: false,
+        port: this, env, end: null, id: 0, next: null, onmessage: null, onmessageerror: null,
+      };
+      remember(this, s);
+      let last = channels;
+      while (last.next) last = last.next;
+      last.next = s;
+      s.end = native.join(s.origin, s.name);
+      env.listen(s);
     }
     get name() { return channelOf(this).name; }
     postMessage(message) {
       if (arguments.length < 1) throw new TypeError("Failed to execute 'postMessage' on 'BroadcastChannel': 1 argument required, but only 0 present.");
       const s = channelOf(this);
       if (s.closed) throw new DOMException('The channel is closed.', 'InvalidStateError');
-      native.clone(message); // a DataCloneError is the sender's
-      for (const c of channels) {
-        const cs = c[BC];
-        if (c === this || cs.name !== s.name) continue;
-        const data = native.clone(message);
-        task(() => { if (!cs.closed) fire(c, 'message', data, originOf(g), null, []); });
+      const data = native.write(message, []); // a DataCloneError is the sender's
+      if (!native.active()) return;
+      const { name, origin } = s, from = originOf(g);
+      for (let c = channels.next; c; c = c.next) {
+        if (c !== s && c.origin === origin && c.name === name) c.env.hear(c, data, from);
       }
+      native.broadcast(origin, name, data);
     }
     close() {
-      channelOf(this).closed = true;
-      channels.delete(this);
+      const s = channelOf(this);
+      if (s.closed) return;
+      s.closed = true;
+      let before = channels;
+      while (before.next !== s) before = before.next;
+      before.next = s.next;
+      s.env.unlisten(s, true);
     }
   }
   defineProperty(BroadcastChannel.prototype, Symbol.toStringTag, { value: 'BroadcastChannel', configurable: true });
   handlerAttribute(BroadcastChannel.prototype, 'message', channelOf);
   handlerAttribute(BroadcastChannel.prototype, 'messageerror', channelOf);
   defineProperty(g, 'BroadcastChannel', { value: BroadcastChannel, writable: true, configurable: true });
+  return arrive;
 })
