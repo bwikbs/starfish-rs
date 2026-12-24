@@ -13,7 +13,8 @@ Forty public sites were opened here and in Chrome, and the errors that only we h
 
 - **crates.io** was blank: it answers 404 to who does not ask for HTML. (Then `Invalid time value`, by M3.)
 - **aljazeera, chosun, techcrunch**: `osdlfm is not defined` in each frame of an advertisement (M2).
-- **theverge**: 142 errors and the page made again in the browser, as `2026-12-24T10:00:00+0000` was no date (M3). 8 are left.
+- **theverge** has dates such as `2026-12-24T10:00:00+0000` (M3). React still makes the page again: that is `Intl` (Epic 171, "Not done").
+  (The pull request said "142 errors → 8". That was wrong: the 8 left out about 120 warnings on `indexedDB`.)
 - **kubernetes.io**: its search thought that Google was blocked, as `fetch(…, { method: 'HEAD' })` failed (M4).
 
 ## Compared with Chrome
