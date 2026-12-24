@@ -24,9 +24,9 @@ use starfish_net::csp::Csp;
 use starfish_net::fetch::{Credentials, Load};
 use starfish_net::{Resource, ResourceLoader, RouterLoader, Url};
 
-use super::{clone, FromWorker, ToWorker};
+use super::{FromWorker, ToWorker};
 use crate::dom::interfaces::dom_err;
-use crate::dom::{self, type_err, DomState, NativeFn};
+use crate::dom::{self, port, type_err, DomState, NativeFn};
 
 const SHIM: &str = include_str!("scope.js");
 
@@ -48,6 +48,9 @@ pub(super) struct Job {
     /// E147-M5: a module, asked for with these.
     pub module: Option<Credentials>,
     pub rx: Receiver<ToWorker>,
+    /// E161-M1: what wakes it, and the page it works for.
+    pub bell: Sender<ToWorker>,
+    pub page: u64,
     pub tx: Sender<FromWorker>,
     /// `terminate()` on the page side.
     pub stop: Arc<AtomicBool>,
@@ -66,7 +69,7 @@ struct Scope {
     /// An error is being fired at the global (no nested error events).
     #[unsafe_ignore_trace]
     reporting: Cell<bool>,
-    /// `scope.js`'s hooks (`message`, `messageerror`, `error`).
+    /// `scope.js`'s hooks (`message`, `error`, `rejection`).
     hooks: boa_gc::GcRefCell<Option<JsObject>>,
 }
 
@@ -81,9 +84,12 @@ pub(super) fn run(job: Job) {
         name,
         module,
         rx,
+        bell,
+        page,
         tx,
         stop,
     } = job;
+    port::enter_worker(page, bell);
     // The page's loader is borrowed and not `Send`: the worker has its own.
     // shortcut: a fresh `RouterLoader` (own cookie jar, 30 s timeout; WPT
     // `.test` hosts resolve to loopback), share the page's jar and timeout
@@ -172,12 +178,14 @@ pub(super) fn run(job: Job) {
                 Err(_) => break,
             }
         };
-        if let Some(ToWorker::Message(c)) = next {
-            dom::timer::reset_budget(ctx);
-            match clone::read(&c, ctx) {
-                Ok(v) => hook(ctx, "message", &[v]),
-                Err(_) => hook(ctx, "messageerror", &[]),
-            };
+        match next {
+            Some(ToWorker::Message(sent)) => {
+                dom::timer::reset_budget(ctx);
+                hook(ctx, "message", &[port::arrived(sent)]);
+            }
+            Some(ToWorker::Wake) => dom::timer::reset_budget(ctx),
+            Some(ToWorker::End) => break,
+            None => {}
         }
     }
     for m in sink.take() {
@@ -237,7 +245,9 @@ fn install_scope(
     if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
         state.window.set(false); // E108-M2
     }
+    let private = dom::private(ctx)?;
     let mut init = ObjectInitializer::new(ctx);
+    init.property(JsString::from("private"), private, Default::default());
     for (n, f, len) in natives {
         init.function(NativeFunction::from_fn_ptr(f), JsString::from(n), len);
     }
@@ -277,7 +287,8 @@ fn closing(ctx: &Context) -> bool {
 /// sources' tasks, until nothing is left or the worker is closing. Whether a nested
 /// source is still live.
 fn settle(ctx: &mut Context) -> bool {
-    loop {
+    // (Two ports of this thread can keep each other busy for ever.)
+    for _ in 0..1000 {
         // Listeners for what nobody handled make more microtasks, as in the page.
         for _ in 0..10 {
             crate::run_jobs(ctx, report); // E150-M8
@@ -303,6 +314,7 @@ fn settle(ctx: &mut Context) -> bool {
             task(ctx);
         }
     }
+    true
 }
 
 /// Rejected promises nobody handles, after the microtasks: `unhandledrejection` at the
@@ -417,9 +429,9 @@ fn report_parts(
 
 // --- natives ---
 
-/// `postMessage(message)`: clone here, send to the page.
+/// `postMessage(sent)`: send it to the page.
 fn post_message(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let message = clone::write(&args.first().cloned().unwrap_or_default(), ctx)?;
+    let message = port::sent_of(args.first())?;
     if let Some(s) = ctx.realm().host_defined().get::<Scope>() {
         let _ = s.tx.send(FromWorker::Message(message));
     }

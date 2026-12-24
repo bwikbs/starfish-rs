@@ -24,7 +24,7 @@ use crate::{ConsoleLevel, ConsoleMessage};
 pub(crate) mod clone; // E99-M4: also `dom/message.rs`
 pub(crate) mod scope;
 
-use clone::Cloned;
+use crate::dom::port::{self, Sent};
 
 const SHIM: &str = include_str!("worker.js");
 
@@ -32,13 +32,17 @@ const SHIM: &str = include_str!("worker.js");
 const STACK_BYTES: usize = 8 << 20;
 
 /// Main thread → worker.
-enum ToWorker {
-    Message(Cloned),
+pub(crate) enum ToWorker {
+    Message(Sent),
+    /// E161-M1: one of its ports has a message.
+    Wake,
+    /// The page let go of it.
+    End,
 }
 
 /// Worker → main thread.
 enum FromWorker {
-    Message(Cloned),
+    Message(Sent),
     /// An uncaught exception the worker's global did not cancel.
     Error {
         message: String,
@@ -65,6 +69,12 @@ struct Handle {
     stop: Arc<AtomicBool>,
 }
 
+impl Drop for Handle {
+    fn drop(&mut self) {
+        let _ = self.tx.send(ToWorker::End); // (its ports have senders, too)
+    }
+}
+
 /// Realm host-defined state of the page side.
 #[derive(Trace, Finalize, JsData)]
 struct WorkerHost {
@@ -89,7 +99,9 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("post", post, 2),
         ("terminate", terminate, 1),
     ];
+    let private = crate::dom::private(ctx)?;
     let mut init = ObjectInitializer::new(ctx);
+    init.property(JsString::from("private"), private, Default::default());
     for (name, f, len) in natives {
         init.function(NativeFunction::from_fn_ptr(f), JsString::from(name), len);
     }
@@ -156,6 +168,8 @@ fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
         name,
         module,
         rx: from_main,
+        bell: to_worker.clone(),
+        page: port::page(),
         tx: to_main,
         stop: stop.clone(),
     };
@@ -194,11 +208,10 @@ fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     Ok(id.into())
 }
 
-/// `post(id, message)`: clone `message` here and send it; a terminated
-/// worker drops it.
+/// `post(id, sent)`: a terminated worker drops it.
 fn post(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = id_arg(args, ctx)?;
-    let message = clone::write(&args.get(1).cloned().unwrap_or_default(), ctx)?;
+    let message = port::sent_of(args.get(1))?;
     if let Some(host) = ctx.realm().host_defined().get::<WorkerHost>() {
         if let Some(h) = host.workers.borrow().get(&id) {
             let _ = h.tx.send(ToWorker::Message(message));
@@ -278,10 +291,7 @@ impl TaskSource for WorkerSource {
 /// Fire what the worker sent at its `Worker` object.
 fn deliver(ctx: &mut Context, id: u32, msg: FromWorker) {
     match msg {
-        FromWorker::Message(c) => match clone::read(&c, ctx) {
-            Ok(v) => call(ctx, id, "message", &[v]),
-            Err(_) => call(ctx, id, "messageerror", &[]),
-        },
+        FromWorker::Message(sent) => call(ctx, id, "message", &[port::arrived(sent)]),
         // shortcut: an error the `Worker` does not cancel is not reported
         // again at the page's `window` (HTML §10.2.5 step 4), add it when
         // a page relies on `window.onerror` for worker errors.

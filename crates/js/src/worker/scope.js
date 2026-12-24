@@ -99,11 +99,14 @@
   method(WGS, 'importScripts', function importScripts() {
     native.importScripts(...arguments);
   });
-  method(DWGS, 'postMessage', function postMessage(message) {
+  const messages = native.private.get(g); // of `message.js`
+  method(DWGS, 'postMessage', function postMessage(message, options) {
     if (arguments.length < 1) {
       throw new TypeError("Failed to execute 'postMessage' on 'DedicatedWorkerGlobalScope': 1 argument required, but only 0 present.");
     }
-    native.postMessage(message);
+    const m = messages.seal(message, options); // E161-M1
+    native.postMessage(m.sent);
+    m.start();
   });
   method(DWGS, 'close', function close() { native.close(); });
 
@@ -152,12 +155,12 @@
   }
 
   return {
-    message(data) {
-      const ev = new MessageEvent('message');
-      ev.__sf_data = data; // `undefined` stays undefined (the init dictionary would make it null)
+    message(sent) {
+      const m = messages.open(sent);
+      const ev = new MessageEvent(m ? 'message' : 'messageerror', { ports: m ? m.ports : [] });
+      if (m) ev.__sf_data = m.data; // `undefined` stays undefined (the init dictionary would make it null)
       fire(ev);
     },
-    messageerror() { fire(new MessageEvent('messageerror')); },
     // Whether the worker canceled the error (`preventDefault()` or
     // `onerror` returning true).
     error(message, filename, lineno, colno, error) {

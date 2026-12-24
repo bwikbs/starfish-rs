@@ -11,6 +11,8 @@
   // Running workers stay reachable until their thread ends.
   const running = new Map();
   const handlers = new WeakMap();
+  const recordOf = native.private.get;
+  const messages = () => recordOf(g); // of `message.js`, which comes later
 
   function idOf(w) {
     const id = ids.get(w);
@@ -45,13 +47,14 @@
       running.set(id, this);
     }
 
-    // shortcut: the transfer list / `{ transfer }` is ignored (buffers are
-    // copied, ports unsupported), honour it with MessagePort.
-    postMessage(message) {
+    postMessage(message, options) {
       if (arguments.length < 1) {
         throw new TypeError("Failed to execute 'postMessage' on 'Worker': 1 argument required, but only 0 present.");
       }
-      native.post(idOf(this), message);
+      const id = idOf(this);
+      const m = messages().seal(message, options); // E161-M1
+      native.post(id, m.sent);
+      m.start();
     }
 
     terminate() {
@@ -80,10 +83,9 @@
     if (!w) return;
     let ev;
     if (kind === 'message') {
-      ev = new MessageEvent('message');
-      ev.__sf_data = a; // `undefined` stays undefined (the init dictionary would make it null)
-    } else if (kind === 'messageerror') {
-      ev = new MessageEvent('messageerror');
+      const m = messages().open(a);
+      ev = new MessageEvent(m ? 'message' : 'messageerror', { ports: m ? m.ports : [] });
+      if (m) ev.__sf_data = m.data; // `undefined` stays undefined (the init dictionary would make it null)
     } else if (kind === 'error') {
       ev = new ErrorEvent('error', { message: a, filename: b, lineno: c, colno: d, cancelable: true });
     } else ev = new Event('error');

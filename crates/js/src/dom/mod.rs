@@ -53,6 +53,7 @@ pub use svg::{set_smil_sampler, SmilSampler}; // E117-M3
 pub use svg::{set_smil_timeline, set_svg_geometry, SmilTimeline, SvgGeometry}; // E117-M4
 pub(crate) mod navigation;
 pub(crate) mod node;
+pub(crate) mod port; // E161-M1
 pub(crate) mod observer;
 pub(crate) mod parser; // E52-M3
 mod editing; // E101-M4

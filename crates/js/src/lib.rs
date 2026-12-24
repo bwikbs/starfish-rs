@@ -44,6 +44,9 @@ mod worker; // E102-M4
 mod worker {
     #[path = "clone.rs"]
     pub(crate) mod clone;
+    pub(crate) enum ToWorker {
+        Wake,
+    }
 }
 #[cfg(feature = "canvas")] // E104-M5
 pub use dom::canvas::{set_canvas_rasterizer, CanvasRasterizer}; // E100-M5
@@ -1408,7 +1411,8 @@ fn animation_frame(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
 /// Returns (whether a task ran, whether a source is still live).
 fn run_external(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> (bool, bool) {
     let mut ran = false;
-    loop {
+    // (Two ports of this thread can keep each other busy for ever.)
+    for _ in 0..1000 {
         frames::run_tasks(ctx, errors); // E99-M3
         let (ready, live) = frames::poll_tasks(ctx); // E99-M3: every realm's
         if ready.is_empty() {
@@ -1421,6 +1425,7 @@ fn run_external(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> (bool, bool
         drain_timers(ctx, errors);
         ran = true;
     }
+    (ran, true)
 }
 
 /// E102-M1: the load-time drain with external sources. Without a live

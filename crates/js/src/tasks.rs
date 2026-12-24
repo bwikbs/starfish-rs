@@ -62,11 +62,12 @@ pub fn register(ctx: &mut Context, source: Box<dyn TaskSource>) {
 pub(crate) fn poll_all(ctx: &Context) -> (Vec<Task>, bool) {
     let realm = ctx.realm().clone();
     let host = realm.host_defined();
+    let mut tasks = crate::dom::port::poll(ctx); // E161-M1
     let Some(s) = host.get::<Sources>() else {
-        return (Vec::new(), false);
+        return (tasks, false);
     };
     let mut sources = s.0.borrow_mut();
-    let tasks: Vec<Task> = sources.iter_mut().flat_map(|s| s.poll()).collect();
+    tasks.extend(sources.iter_mut().flat_map(|s| s.poll()));
     sources.retain(|s| s.is_live());
     (tasks, !sources.is_empty())
 }
