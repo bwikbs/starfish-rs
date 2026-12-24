@@ -163,7 +163,7 @@ fn parse_color_lenient(token: &str) -> Option<Rgba> {
 pub(crate) fn system_color(name: &str) -> Option<Rgba> {
     let (r, g, b) = match name {
         "canvas" | "field" | "highlighttext" => (255, 255, 255),
-        "buttonface" => (240, 240, 240),
+        "buttonface" => (239, 239, 239),
         "canvastext" | "fieldtext" | "buttontext" | "marktext" => (0, 0, 0),
         "graytext" => (128, 128, 128),
         "buttonborder" => (118, 118, 118),
@@ -2405,7 +2405,7 @@ mod e44m2_tests {
         assert_eq!(parse_color("CanvasText"), Some(Rgba { r: 0, g: 0, b: 0, a: 255 }));
         assert_eq!(parse_color("Canvas"), Some(Rgba { r: 255, g: 255, b: 255, a: 255 }));
         assert_eq!(parse_color("GrayText"), Some(Rgba { r: 128, g: 128, b: 128, a: 255 }));
-        assert_eq!(parse_color("ButtonFace"), Some(Rgba { r: 240, g: 240, b: 240, a: 255 }));
+        assert_eq!(parse_color("ButtonFace"), Some(Rgba { r: 239, g: 239, b: 239, a: 255 }));
         assert_eq!(parse_color("LinkText"), Some(Rgba { r: 0, g: 0, b: 238, a: 255 }));
         assert_eq!(parse_color("notasystemcolor"), None);
     }

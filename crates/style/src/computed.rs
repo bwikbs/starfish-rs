@@ -549,16 +549,15 @@ pub enum Direction {
     Rtl,
 }
 
-/// `unicode-bidi` (minimal subset, E6-M3). Initial `Normal`; NOT inherited.
-/// Only `BidiOverride` meaningfully changes behaviour in M3 (forces the run's
-/// direction = `direction`, ignoring character types). `Embed`/`Isolate` behave
-/// like `Normal` for a single run (documented limit §7).
+/// `unicode-bidi` (E6-M3, E159-M3). Initial `Normal`; NOT inherited.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UnicodeBidi {
     Normal,
     Embed,
     BidiOverride,
     Isolate,
+    IsolateOverride,
+    Plaintext,
 }
 
 /// `writing-mode` (E18-M3). Initial `HorizontalTb`; INHERITED. `sideways-rl`/

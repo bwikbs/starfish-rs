@@ -1,14 +1,13 @@
 //! Inline layout (§4): greedy word-wrap into `LineBox` children with `TextRun`
 //! fragments. text-align Left/Center/Right honored (Justify → Left).
 
-use starfish_dom::{Document, NodeId, NodeKind};
+use starfish_dom::{Document, NodeId};
 use starfish_style::{
     AlignItems, AlignSelf,
     ComputedStyle, Direction, Display, Hyphens, Length, LineBreak, LineHeight, ListStylePosition, Overflow, OverflowWrap, Position,
     StyledTree, TabSize, TextAlign, TextJustify, TextOverflow, TextWrap, UnicodeBidi, VerticalAlign, WhiteSpace,
     TextSpacingTrim, WordBreak, WritingMode,
 };
-use unicode_bidi::{BidiInfo, Level};
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -43,7 +42,7 @@ fn is_hangable_opener(c: char) -> bool {
 }
 
 /// One placed item on a line, before it is committed to a `LineBox`.
-enum PlacedItem {
+pub(crate) enum PlacedItem {
     /// A word fragment → becomes a `TextRun`.
     Word {
         text: String,
@@ -59,6 +58,8 @@ enum PlacedItem {
         space_w: f32,
         /// E140-M2: see `LayoutBox::half`.
         half: bool,
+        /// E159-M2: the element whose text the spaces before it are from.
+        space_from: Option<NodeId>,
     },
     /// A pre-laid-out inline-block sub-box (its index into `atomics`).
     Atomic {
@@ -71,11 +72,12 @@ enum PlacedItem {
         x: f32,
         /// margin-box width (advance on the line).
         width: f32,
+        space_from: Option<NodeId>,
     },
 }
 
 impl PlacedItem {
-    fn right_edge(&self) -> f32 {
+    pub fn right_edge(&self) -> f32 {
         match self {
             PlacedItem::Word { x, width, .. } | PlacedItem::Atomic { x, width, .. } => x + width,
         }
@@ -402,35 +404,41 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                         flavor: crate::form::TextFlavor::DateLike, ..
                     }) => {
                         let ty = c.doc.get_attribute(id, "type").unwrap_or_default();
-                        let ems = match ty.to_ascii_lowercase().as_str() {
-                            "time" => 7.2,
-                            "month" => 11.05,
-                            "week" => 10.45,
-                            "datetime-local" => 15.25,
-                            _ => 8.8,
+                        let (ems, more) = match ty.to_ascii_lowercase().as_str() {
+                            "time" => (5.85, 21.0),
+                            "month" => (10.6, 9.0),
+                            "week" => (10.0, 9.0),
+                            "datetime-local" => (14.2, 17.0),
+                            _ => (8.2, 11.0),
                         };
-                        (ems * em, line_h)
+                        // (As wide as digits; with the button of the picker.)
+                        let ems = ems * c.m.measure("0", &q) / 0.602;
+                        let button = if ty.eq_ignore_ascii_case("time") { 1.05 * em + 6.0 } else { em + 4.0 };
+                        (ems + more, button.max(line_h + 2.0))
                     }
                     Some(crate::form::FormControl::TextInput { .. }) => {
                         let cols = attr_count(c.doc, id, "size")
                             .filter(|&n| n >= 1)
                             .unwrap_or(20);
-                        (cols as f32 * ch + lm.max_char_width - ch, line_h)
+                        ((cols as f32 * ch + lm.max_char_width - ch).ceil(), line_h)
                     }
                     Some(crate::form::FormControl::TextArea) => {
                         let cols = attr_count(c.doc, id, "cols").unwrap_or(20);
                         let rows = attr_count(c.doc, id, "rows").unwrap_or(2);
                         // The room of a scroll bar.
-                        (cols as f32 * ch + 16.0, rows as f32 * line_h)
+                        ((cols as f32 * ch).ceil() + 15.0, rows as f32 * line_h)
                     }
                     Some(crate::form::FormControl::Button) => {
                         let label = crate::form::control_label(c.doc, id);
-                        (c.m.measure(&label, &q), line_h)
+                        (c.m.measure(&label, &q), lm.normal_line_height())
                     }
                     // E14-M2: checkbox/radio are a fixed 13×13 (size/value ignored;
                     // CSS width/height still overrides via the common path below).
                     Some(crate::form::FormControl::Checkbox { .. })
-                    | Some(crate::form::FormControl::Radio { .. }) => (13.0, 13.0),
+                    | Some(crate::form::FormControl::Radio { .. }) => {
+                        let size = if style.appearance_none { 0.0 } else { 13.0 };
+                        (size, size)
+                    }
                     // E14-M2: select fits its widest option's text + a dropdown
                     // arrow. E72-M1: a listbox (`size`>1 / `multiple`) is `rows`
                     // lines tall.
@@ -451,10 +459,11 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                         }
                         match crate::form::select_listbox_rows(c.doc, id) {
                             Some(rows) => {
-                                let row_h = line_h.max(1.2 * em) + 1.0;
-                                (text_w + 4.0, rows as f32 * row_h)
+                                let row_h = lm.normal_line_height().max(1.2 * em) + 1.0;
+                                // (The room of a scroll bar.)
+                                (text_w + 19.0, rows as f32 * row_h)
                             }
-                            None => (text_w.ceil() + 20.0, line_h + 2.0),
+                            None => (text_w.ceil() + 20.0, lm.ascent + lm.descent + 2.0),
                         }
                     }
                     // E14-M3: color swatch / range slider (CSS width/height still
@@ -476,11 +485,26 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                         let label = crate::form::file_input_label(c.doc, id);
                         let label_w = c.m.measure(&label, &q);
                         (
-                            btn_w + ch + label_w,
-                            line_h + crate::form::FILE_BUTTON_PAD_V * 2.0,
+                            (btn_w + ch + label_w).max((34.0 * c.m.measure("0", &q)).ceil()),
+                            line_h.max(lm.normal_line_height() + crate::form::FILE_BUTTON_PAD_V * 2.0),
                         )
                     }
                     None => (0.0, 0.0),
+                };
+                // E159-M1: the size of these is that of the box `box-sizing` says.
+                let (content_w, content_h) = match crate::form::form_control_kind(c.doc, id) {
+                    Some(
+                        crate::form::FormControl::Color
+                        | crate::form::FormControl::Progress { .. }
+                        | crate::form::FormControl::Meter { .. },
+                    ) => {
+                        let (h, v) = replaced_pb(&style, cbw);
+                        (
+                            content_from_specified(content_w, style.box_sizing, h),
+                            content_from_specified(content_h, style.box_sizing, v),
+                        )
+                    }
+                    _ => (content_w, content_h),
                 };
 
                 // CSS width/height (definite) override the intrinsic size like
@@ -545,8 +569,6 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
 /// `c.decos` (`nest_inline_decos` builds its fragment on each line), and its
 /// start / end edge (margin + border + padding) becomes a zero-height `Atomic`
 /// so it takes space on the line (`box-decoration-break: slice`).
-// shortcut: a line holding an edge is not bidi-reordered, and a box without a
-// left edge does not cover a space it starts with.
 fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     let style = style_of(c.styled, ib);
     let cbw = edge_base(c.cb.content.width);
@@ -554,11 +576,13 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     let mut left = px(&style.margin_left) + style.border_left_width + px(&style.padding_left);
     let mut right = px(&style.margin_right) + style.border_right_width + px(&style.padding_right);
     // E90-M3: a part split around a block keeps only its outer edges.
+    let rtl = style.direction == Direction::Rtl;
+    let (first, last) = if rtl { (&mut right, &mut left) } else { (&mut left, &mut right) };
     if ib.split_edges.0 {
-        left = 0.0;
+        *first = 0.0;
     }
     if ib.split_edges.1 {
-        right = 0.0;
+        *last = 0.0;
     }
     let visible = style.background_color.a != 0
         || !style.background_layers.is_empty()
@@ -577,14 +601,15 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
     if !c.decos.contains(&ib.style) {
         c.decos.push(ib.style.clone());
     }
-    // The edge placeholder is an `InlineBox` leaf; margin.left marks a start.
+    // The edge placeholder is an `InlineBox` leaf; margin.left marks a left one.
     let edge = |c: &mut Collector, w: f32, start: bool| {
         // E108-M7: a space the box ends with is in it, too.
         if w == 0.0 && (start || ib.split_edges.1 || c.pending_space.is_none()) {
             return;
         }
         let mut e = LayoutBox::new(BoxKind::InlineBox, ib.style.clone());
-        if start {
+        e.cb_rtl = rtl;
+        if start != rtl {
             e.dimensions.margin.left = w;
         } else {
             e.dimensions.margin.right = w;
@@ -597,17 +622,35 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
             space_before: c.pending_space.take(),
         });
     };
-    edge(c, left, true);
+    let (first, last) = if rtl { (right, left) } else { (left, right) };
+    edge(c, first, true);
     collect_items(c, ib);
-    edge(c, right, false);
+    edge(c, last, false);
 }
 
-fn is_edge(atomic: &LayoutBox) -> bool {
+/// The run the spaces before `item` are from.
+fn space_of_item(item: &CollectedItem) -> Option<&BoxStyleRef> {
+    match item {
+        CollectedItem::Word { spaces_before: 0, .. } => None,
+        CollectedItem::Word { style_ref, space_from, .. } => Some(space_from.as_ref().unwrap_or(style_ref)),
+        CollectedItem::Atomic { space_before, .. } => space_before.as_ref(),
+        _ => None,
+    }
+}
+
+pub(crate) fn is_edge(atomic: &LayoutBox) -> bool {
     atomic.kind == BoxKind::InlineBox
 }
 
+/// (E159-M3: `cb_rtl` is set on the edges of a box from right to left.)
 fn is_start_edge(atomic: &LayoutBox) -> bool {
-    is_edge(atomic) && atomic.dimensions.margin.left != 0.0
+    let margin = atomic.dimensions.margin;
+    is_edge(atomic) && if atomic.cb_rtl { margin.right != 0.0 } else { margin.left != 0.0 }
+}
+
+/// Whether an edge is on the left of its box; else on the right.
+pub(crate) fn is_left_edge(atomic: &LayoutBox) -> bool {
+    is_start_edge(atomic) != atomic.cb_rtl
 }
 
 /// E108-M7: how far over the end of a line counts as rounding.
@@ -732,33 +775,6 @@ fn decorating_boxes(r: &BoxStyleRef, styled: &StyledTree, doc: &Document) -> Vec
     out
 }
 
-/// E95-M5: the space after `d`'s last word is inside `d`: its last non-empty
-/// text ends in white space (a collapsed run keeps its first space, so it is
-/// `d`'s even when more follows outside).
-fn ends_in_space(doc: &Document, d: NodeId) -> bool {
-    let mut cur = doc.last_child(d);
-    while let Some(id) = cur {
-        if let NodeKind::Text(t) = doc.kind(id) {
-            if let Some(ch) = t.chars().next_back() {
-                return ch.is_ascii_whitespace();
-            }
-        }
-        // Mirrored pre-order: text leaves come in reverse document order.
-        cur = doc.last_child(id);
-        let mut n = id;
-        while cur.is_none() {
-            cur = doc.prev_sibling(n);
-            if cur.is_none() {
-                let Some(p) = doc.parent(n).filter(|&p| p != d) else {
-                    return false;
-                };
-                n = p;
-            }
-        }
-    }
-    false
-}
-
 /// E88-M3: the decorated inline boxes (indices into `decos`, outermost first)
 /// holding a line fragment styled by `r`: its own box, then its ancestors'.
 // shortcut: found through DOM ancestors, so slotted content is outside its
@@ -793,11 +809,12 @@ fn nest_inline_decos(
     decos: &[BoxStyleRef],
     line_y: f32,
     deco_ys: &[f32],
-    styled: &StyledTree,
+    (styled, doc): (&StyledTree, &Document),
     m: &dyn TextMeasurer,
     cbw: f32,
 ) -> Vec<LayoutBox> {
     let cbw = edge_base(cbw);
+    let inside = |n: NodeId, r: &BoxStyleRef| std::iter::successors(Some(n), |&n| doc.parent(n)).any(|n| n == r.node());
     let mut out = Vec::new();
     let mut kids = kids.into_iter().peekable();
     while let Some((kid, chain)) = kids.next() {
@@ -810,11 +827,13 @@ fn nest_inline_decos(
             run.push(k);
         }
         let (mut start, mut end) = (None, None);
+        // E159-M2: the space before the box, or the first in it.
+        let mut space = run[0].0.space.take_if(|(n, _)| !inside(*n, &decos[s]));
         run.retain(|(k, ch)| {
             let own_edge = ch.len() == depth + 1 && k.kind == BoxKind::InlineBox;
             if own_edge {
                 let mb = k.dimensions.margin_box();
-                if is_start_edge(k) {
+                if is_left_edge(k) {
                     start = Some(mb.x + mb.width);
                 } else {
                     end = Some(mb.x);
@@ -822,19 +841,19 @@ fn nest_inline_decos(
             }
             !own_edge
         });
-        let inner = nest_inline_decos(run, depth + 1, decos, line_y, deco_ys, styled, m, cbw);
+        let inner = nest_inline_decos(run, depth + 1, decos, line_y, deco_ys, (styled, doc), m, cbw);
         let extent = inner
             .iter()
-            .map(|k| k.dimensions.margin_box())
-            .fold(None, |acc, r| {
-                let (lo, hi) = acc.unwrap_or((r.x, r.x + r.width));
-                Some((lo.min(r.x), hi.max(r.x + r.width)))
+            .map(|k| (k.dimensions.margin_box(), k.space.map_or(0.0, |s| s.1)))
+            .fold(None, |acc, (r, space)| {
+                let (lo, hi) = acc.unwrap_or((r.x - space, r.x + r.width));
+                Some((lo.min(r.x - space), hi.max(r.x + r.width)))
             });
         // An empty box still paints between its edges, or the one it has here.
         let Some((lo, hi)) = extent.or(start.or(end).zip(end.or(start))) else {
             continue;
         };
-        let hi = end.map_or(hi, |end| hi.max(end));
+        let (lo, hi) = (start.map_or(lo, |s| lo.min(s)), end.map_or(hi, |end| hi.max(end)));
         let mut f = LayoutBox::new(BoxKind::InlineBox, decos[s].clone());
         let st = style_of(styled, &f);
         let px = |l: &Length| resolve_or_zero(l, cbw);
@@ -874,6 +893,7 @@ fn nest_inline_decos(
             d.margin.right = px(&st.margin_right);
         }
         f.children = inner;
+        f.space = space.take();
         out.push(f);
     }
     out
@@ -1343,6 +1363,7 @@ fn halve(line: &mut Vec<PlacedItem>, at: usize, last: bool, (full, to): (f32, f3
         spaces_before: 0,
         space_w: 0.0,
         half: last,
+        space_from: None,
     };
     line.insert(at + 1, next);
 }
@@ -1666,427 +1687,8 @@ pub(crate) fn drop_percent(l: &Length, cbh: Option<f32>) -> Length {
     }
 }
 
-/// E64-M2: resolve a word's `unicode-bidi: isolate` membership. Returns
-/// `Some(direction)` (the isolate element's own resolved `direction`, inherited
-/// onto the word's style) when the word's own style is `Isolate`, else `None`.
-fn isolate_dir_of(
-    item: &PlacedItem,
-    styled: &StyledTree,
-    container_style: &starfish_style::ComputedStyle,
-) -> Option<Direction> {
-    let PlacedItem::Word { style_ref, .. } = item else {
-        return None;
-    };
-    let style = match style_ref {
-        BoxStyleRef::Node(id) | BoxStyleRef::Anonymous(id) => styled.get(*id),
-        BoxStyleRef::Generated { origin, side } => styled.pseudo_style(*origin, side.clone()),
-    };
-    let style = style.unwrap_or(container_style);
-    (style.unicode_bidi == UnicodeBidi::Isolate).then_some(style.direction)
-}
-
-/// E64-M2 isolate path: build the parent paragraph treating each maximal
-/// contiguous isolate run as ONE neutral U+FFFC object, reorder the parent, then
-/// order each isolate run internally by its own direction and splice the visual
-/// word indices back. `word_idx[k]` is the index into `line` of the k-th word;
-/// `word_iso[k]` is its isolate direction (or `None`). Returns the relaid line.
-fn reorder_line_isolate(
-    line: Vec<PlacedItem>,
-    l_start: f32,
-    base: Level,
-    word_idx: &[usize],
-    word_iso: &[Option<Direction>],
-) -> Vec<PlacedItem> {
-    // Group consecutive words: each group is either a single non-isolate word or
-    // a run of isolate words sharing a direction. `groups[g]` = the word indices
-    // (positions in `word_idx`) it contains; `group_dir[g]` = Some(dir) if isolate.
-    let mut groups: Vec<Vec<usize>> = Vec::new();
-    let mut group_dir: Vec<Option<Direction>> = Vec::new();
-    for k in 0..word_idx.len() {
-        match word_iso[k] {
-            None => {
-                groups.push(vec![k]);
-                group_dir.push(None);
-            }
-            Some(d) => {
-                if let Some(last) = group_dir.last() {
-                    if *last == Some(d) {
-                        groups.last_mut().unwrap().push(k);
-                        continue;
-                    }
-                }
-                groups.push(vec![k]);
-                group_dir.push(Some(d));
-            }
-        }
-    }
-
-    // Parent logical string: one group = one token. Non-isolate → the word text;
-    // isolate group → a single U+FFFC (treated as a neutral object by the parent).
-    let mut logical = String::new();
-    let mut ranges: Vec<(usize, usize)> = Vec::new(); // (char_start, char_len) per group token
-    let mut char_pos = 0usize;
-    for (g, words) in groups.iter().enumerate() {
-        if g > 0 {
-            logical.push(' ');
-            char_pos += 1;
-        }
-        let start = char_pos;
-        if group_dir[g].is_some() {
-            logical.push('\u{FFFC}');
-            char_pos += 1;
-        } else {
-            if let PlacedItem::Word { text, .. } = &line[word_idx[words[0]]] {
-                let len = text.chars().count();
-                logical.push_str(text);
-                char_pos += len;
-            }
-        }
-        ranges.push((start, char_pos - start));
-    }
-
-    let info = BidiInfo::new(&logical, Some(base));
-    let para = &info.paragraphs[0];
-    let (levels, runs) = info.visual_runs(para, para.range.clone());
-    let char_starts = byte_to_char_index(&logical);
-
-    // Visual order of GROUP tokens.
-    let mut group_order: Vec<usize> = Vec::with_capacity(groups.len());
-    for run in &runs {
-        let run_rtl = levels[run.start].is_rtl();
-        let run_cs = char_starts[run.start];
-        let run_ce = char_starts[run.end];
-        let mut in_run: Vec<usize> = Vec::new();
-        for (gi, &(cs, len)) in ranges.iter().enumerate() {
-            if cs >= run_cs && cs + len <= run_ce {
-                in_run.push(gi);
-            }
-        }
-        if run_rtl {
-            in_run.reverse();
-        }
-        group_order.extend(in_run);
-    }
-    if group_order.len() != groups.len() {
-        return line;
-    }
-
-    // Expand each group into its visual word order: non-isolate emits its word;
-    // an isolate group reorders its own words by a sub-BidiInfo at its direction.
-    let mut visual_words: Vec<usize> = Vec::with_capacity(word_idx.len());
-    for &g in &group_order {
-        match group_dir[g] {
-            None => visual_words.push(word_idx[groups[g][0]]),
-            Some(d) => {
-                let inner = order_isolate_group(&line, word_idx, &groups[g], d);
-                visual_words.extend(inner);
-            }
-        }
-    }
-    if visual_words.len() != word_idx.len() {
-        return line;
-    }
-
-    relay_in_order(line, &visual_words, l_start)
-}
-
-/// E64-M2: order one isolate group's words by its own `direction`, returning
-/// indices into `line` in visual L→R order.
-fn order_isolate_group(
-    line: &[PlacedItem],
-    word_idx: &[usize],
-    group: &[usize],
-    dir: Direction,
-) -> Vec<usize> {
-    let base = if dir == Direction::Rtl {
-        Level::rtl()
-    } else {
-        Level::ltr()
-    };
-    let mut logical = String::new();
-    let mut ranges: Vec<(usize, usize)> = Vec::new();
-    let mut char_pos = 0usize;
-    for (j, &k) in group.iter().enumerate() {
-        if j > 0 {
-            logical.push(' ');
-            char_pos += 1;
-        }
-        let start = char_pos;
-        if let PlacedItem::Word { text, .. } = &line[word_idx[k]] {
-            let len = text.chars().count();
-            logical.push_str(text);
-            char_pos += len;
-        }
-        ranges.push((start, char_pos - start));
-    }
-    let info = BidiInfo::new(&logical, Some(base));
-    let para = &info.paragraphs[0];
-    let (levels, runs) = info.visual_runs(para, para.range.clone());
-    let char_starts = byte_to_char_index(&logical);
-    let mut order: Vec<usize> = Vec::with_capacity(group.len());
-    for run in &runs {
-        let run_rtl = levels[run.start].is_rtl();
-        let run_cs = char_starts[run.start];
-        let run_ce = char_starts[run.end];
-        let mut in_run: Vec<usize> = Vec::new();
-        for (gi, &(cs, len)) in ranges.iter().enumerate() {
-            if cs >= run_cs && cs + len <= run_ce {
-                in_run.push(gi);
-            }
-        }
-        if run_rtl {
-            in_run.reverse();
-        }
-        order.extend(in_run);
-    }
-    if order.len() != group.len() {
-        // Fallback: logical order.
-        return group.iter().map(|&k| word_idx[k]).collect();
-    }
-    order.into_iter().map(|gi| word_idx[group[gi]]).collect()
-}
-
-/// Build a byte→char index map for `s`: `idx[b]` is the char count before byte
-/// `b`. Length is `s.len()+1`.
-fn byte_to_char_index(s: &str) -> Vec<usize> {
-    let mut v = Vec::with_capacity(s.len() + 1);
-    for (ci, (bi, _)) in s.char_indices().enumerate() {
-        while v.len() <= bi {
-            v.push(ci);
-        }
-    }
-    while v.len() <= s.len() {
-        v.push(s.chars().count());
-    }
-    v
-}
-
-/// Reorder one line's items into visual left-to-right order per the bidi
-/// algorithm (E6-M3 §5). Returns the items with recomputed visual `x`.
-///
-/// Pragmatic subset: only `PlacedItem::Word`s reorder; if the line contains any
-/// atomic inline it keeps its logical order (atoms are neutral, §7) but an RTL
-/// base still right-aligns via text-align. Pure-LTR lines (LTR base, no strong
-/// RTL char) are returned unchanged (fast path → byte-identical to pre-M3).
-fn reorder_line(
-    line: Vec<PlacedItem>,
-    l_start: f32,
-    dir: Direction,
-    bidi_override: bool,
-    styled: &StyledTree,
-    container_style: &starfish_style::ComputedStyle,
-) -> Vec<PlacedItem> {
-    // Atomics present → don't attempt word reordering (subset). LTR base keeps
-    // logical order; RTL base relies on text-align for the right edge.
-    if line.iter().any(|i| matches!(i, PlacedItem::Atomic { .. })) {
-        return line;
-    }
-
-    let base = if dir == Direction::Rtl {
-        Level::rtl()
-    } else {
-        Level::ltr()
-    };
-
-    // bidi-override: force the whole line to the base direction (§5.3). For an
-    // RTL base that means reverse the whole visual order; LTR base = unchanged.
-    if bidi_override {
-        if dir == Direction::Rtl {
-            return relay_visual(line, l_start, true);
-        }
-        return line;
-    }
-
-    // E64-M2 `unicode-bidi: isolate` (e.g. `<bdi>`): a maximal contiguous run of
-    // words whose own style is `Isolate` is treated by the surrounding paragraph
-    // as a single neutral object (a U+FFFC placeholder), so the parent bidi does
-    // NOT reorder across the boundary; the isolated run is then ordered
-    // internally by its OWN direction and spliced back. Subset: two adjacent
-    // isolate elements with the same direction merge into one group, and the
-    // group's direction is taken from the first isolated word's resolved
-    // `direction` (inherited from the isolate element). Only activates when at
-    // least one isolate word is present, so non-isolate lines stay byte-identical.
-    let word_idx: Vec<usize> = line
-        .iter()
-        .enumerate()
-        .filter_map(|(i, it)| matches!(it, PlacedItem::Word { .. }).then_some(i))
-        .collect();
-    let word_iso: Vec<Option<Direction>> = word_idx
-        .iter()
-        .map(|&i| isolate_dir_of(&line[i], styled, container_style))
-        .collect();
-    if word_iso.iter().any(Option::is_some) {
-        return reorder_line_isolate(line, l_start, base, &word_idx, &word_iso);
-    }
-
-    // Build the logical string + per-word char ranges (words joined by a single
-    // separator space, matching the inter-word gap model).
-    let mut logical = String::new();
-    let mut ranges: Vec<(usize, usize)> = Vec::new(); // (char_start, char_len) per word
-    let mut char_pos = 0usize;
-    for (i, item) in line.iter().enumerate() {
-        if let PlacedItem::Word { text, .. } = item {
-            if i > 0 {
-                logical.push(' ');
-                char_pos += 1;
-            }
-            let len = text.chars().count();
-            ranges.push((char_pos, len));
-            logical.push_str(text);
-            char_pos += len;
-        }
-    }
-
-    // E96-M6: no char below U+0590 is strong RTL / AN or an explicit embedding,
-    // so an LTR line of them has no odd level: skip the bidi analysis.
-    if dir == Direction::Ltr && logical.chars().all(|c| c < '\u{590}') {
-        return line;
-    }
-    // E107-M2: a blank line (preserved line break or an empty word under
-    // `pre*`) has no text, so bidi finds no paragraph and nothing reorders.
-    if logical.is_empty() {
-        return line;
-    }
-    let info = BidiInfo::new(&logical, Some(base));
-    if !info.has_rtl() && dir == Direction::Ltr {
-        // Pure-LTR fast path: nothing reorders.
-        return line;
-    }
-    let para = &info.paragraphs[0];
-    let (levels, runs) = info.visual_runs(para, para.range.clone());
-
-    // Map each visual run (byte range) to the words it covers, in visual order.
-    // Build a byte→char index for the logical string.
-    let char_starts: Vec<usize> = {
-        let mut v = Vec::with_capacity(logical.len() + 1);
-        for (ci, (bi, _)) in logical.char_indices().enumerate() {
-            while v.len() <= bi {
-                v.push(ci);
-            }
-        }
-        while v.len() <= logical.len() {
-            v.push(logical.chars().count());
-        }
-        v
-    };
-
-    // Reconstruct: walk visual runs L→R, gather covered words (reverse word order
-    // within an RTL run), append to the visual order. The word TEXT stays in
-    // LOGICAL order — shaping (measure + paint) infers RTL from the chars and
-    // emits glyphs in visual order itself (E10-M2), so no char pre-reversal here.
-    let words: Vec<PlacedItem> = line;
-    // index words by their logical position for O(1) take.
-    let mut visual_indices: Vec<usize> = Vec::with_capacity(words.len());
-    for run in &runs {
-        let run_rtl = levels[run.start].is_rtl();
-        let run_cs = char_starts[run.start];
-        let run_ce = char_starts[run.end];
-        // words whose char range lies within [run_cs, run_ce).
-        let mut in_run: Vec<usize> = Vec::new();
-        for (wi, &(cs, len)) in ranges.iter().enumerate() {
-            if cs >= run_cs && cs + len <= run_ce {
-                in_run.push(wi);
-            }
-        }
-        if run_rtl {
-            in_run.reverse();
-        }
-        visual_indices.extend(in_run);
-    }
-    // Any words not captured by a run (shouldn't happen) keep logical order.
-    if visual_indices.len() != ranges.len() {
-        return words;
-    }
-
-    // Re-place the words at their visual order positions, advancing L→R from the
-    // line start. The first visual word gets no leading space.
-    relay_in_order(words, &visual_indices, l_start)
-}
-
-/// Lay the given words out L→R in `order` (indices into `words`), starting at
-/// `l_start`, advancing by each word's width plus the inter-word gap. The very
-/// first visual word drops its leading space (line edge).
-///
-/// The inter-word gap belongs to the LOGICAL boundary between two words, not to
-/// whichever word lands in a given visual slot. `spaces_before`/`space_w` are
-/// recorded against the word that logically *follows* the space. So for two
-/// visually-adjacent words the gap between them is taken from the logically
-/// *later* of the pair (the one that owns that boundary's space). For an LTR run
-/// this is just each word's own `spaces_before` (unchanged); for a reversed RTL
-/// run it keeps the space on the correct boundary instead of dropping it.
-fn relay_in_order(words: Vec<PlacedItem>, order: &[usize], l_start: f32) -> Vec<PlacedItem> {
-    // Per logical-word space metadata, captured before draining the slots so the
-    // gap for a boundary can be read from the logically-later neighbour.
-    let space_info: Vec<(u16, f32)> = words
-        .iter()
-        .map(|it| match it {
-            PlacedItem::Word {
-                spaces_before,
-                space_w,
-                ..
-            } => (*spaces_before, *space_w),
-            _ => (0, 0.0),
-        })
-        .collect();
-    let mut slots: Vec<Option<PlacedItem>> = words.into_iter().map(Some).collect();
-    let mut out: Vec<PlacedItem> = Vec::with_capacity(order.len());
-    let mut cursor = l_start;
-    for (pos, &wi) in order.iter().enumerate() {
-        let Some(item) = slots[wi].take() else {
-            continue;
-        };
-        if let PlacedItem::Word {
-            text,
-            style_ref,
-            y,
-            width,
-            spaces_before,
-            space_w,
-            half,
-            ..
-        } = item
-        {
-            let gap = if pos == 0 {
-                0.0
-            } else {
-                // Gap between this word and the previous visual word lives on the
-                // boundary owned by the logically-later of the two.
-                let prev = order[pos - 1];
-                let (sb, sw) = space_info[wi.max(prev)];
-                sw * sb as f32
-            };
-            let x = cursor + gap;
-            cursor = x + width;
-            out.push(PlacedItem::Word {
-                text,
-                style_ref,
-                y,
-                x,
-                width,
-                spaces_before,
-                space_w,
-                half,
-            });
-        }
-    }
-    out
-}
-
-/// bidi-override relayout: optionally reverse the run/word order, then lay out
-/// L→R (used for the whole-line forced override, §5.3). Word TEXT stays LOGICAL;
-/// shaping infers direction and emits glyphs in visual order (E10-M2).
-fn relay_visual(line: Vec<PlacedItem>, l_start: f32, reverse_order: bool) -> Vec<PlacedItem> {
-    let order: Vec<usize> = if reverse_order {
-        (0..line.len()).rev().collect()
-    } else {
-        (0..line.len()).collect()
-    };
-    relay_in_order(line, &order, l_start)
-}
-
 /// E22-M2 justify: distribute `slack` px evenly across the line's inter-word
-/// gaps. A gap is a `Word` (not the first item) that has at least one preceding
-/// space (`spaces_before > 0`) with a positive per-space width. The accumulated
+/// gaps. A gap is before an item (not the first) with a space there. The accumulated
 /// shift is added to that word and every item after it (in visual order), so the
 /// last fragment's right edge reaches the line's available extent.
 fn justify_line(line: &mut [PlacedItem], slack: f32) {
@@ -2101,38 +1703,18 @@ fn justify_line(line: &mut [PlacedItem], slack: f32) {
     };
     let after = line.iter().rposition(tab).map_or(0, |i| i + 1);
     let line = &mut line[after..];
-    let gap_count = line
-        .iter()
-        .enumerate()
-        .filter(|(i, item)| {
-            *i > 0
-                && matches!(
-                    item,
-                    PlacedItem::Word {
-                        spaces_before,
-                        space_w,
-                        ..
-                    } if *spaces_before > 0 && *space_w > 0.0
-                )
-        })
-        .count();
+    let spaced = |i: &PlacedItem| {
+        matches!(i, PlacedItem::Word { space_from: Some(_), .. } | PlacedItem::Atomic { space_from: Some(_), .. })
+    };
+    let gap_count = line.iter().skip(1).filter(|i| spaced(i)).count();
     if gap_count == 0 {
         return;
     }
     let extra = slack / gap_count as f32;
     let mut cum = 0.0f32;
     for (i, item) in line.iter_mut().enumerate() {
-        if i > 0 {
-            if let PlacedItem::Word {
-                spaces_before,
-                space_w,
-                ..
-            } = item
-            {
-                if *spaces_before > 0 && *space_w > 0.0 {
-                    cum += extra;
-                }
-            }
+        if i > 0 && spaced(item) {
+            cum += extra;
         }
         match item {
             PlacedItem::Word { x, .. } | PlacedItem::Atomic { x, .. } => *x += cum,
@@ -2253,8 +1835,6 @@ pub(crate) fn layout_inline(
     } else {
         origin.width
     };
-    let dir = container_style.direction;
-    let bidi_override = container_style.unicode_bidi == UnicodeBidi::BidiOverride;
     // In vertical mode, text-align MVP is treated as start (slack distribution
     // skipped below).
     let align = container_style.text_align;
@@ -2276,6 +1856,23 @@ pub(crate) fn layout_inline(
     };
     collect_items(&mut collector, b);
     let items = std::mem::take(&mut collector.out);
+    let texts = || items.iter().filter_map(|i| match i {
+        CollectedItem::Word { text, style_ref, .. } => Some((text.as_str(), style_ref.node())),
+        _ => None,
+    });
+    // E159-M3: (shortcut: one direction for all lines of the block, not each paragraph.)
+    let dir = match container_style.unicode_bidi {
+        UnicodeBidi::Plaintext => crate::bidi::plaintext(&texts().map(|t| t.0).collect::<String>()),
+        _ => container_style.direction,
+    };
+    let bidi = crate::bidi::Bidi { doc, styled, m, container: b.style.node(), style: &container_style, dir };
+    // Whether a line can have another order than that of its text.
+    let turns = !vertical
+        && (dir == Direction::Rtl
+            || container_style.unicode_bidi == UnicodeBidi::BidiOverride
+            || texts().any(|t| t.0.chars().any(|c| c >= '\u{590}'))
+            || collector.atomics.iter().any(|a| a.cb_rtl)
+            || texts().fold((None, false), |(last, any), t| (Some(t.1), any || last != Some(t.1) && bidi.turns(t.1))).1);
     let mut atomics = std::mem::take(&mut collector.atomics);
     let marker = collector.marker.take();
     let marker_at = collector.inside_marker;
@@ -2339,7 +1936,7 @@ pub(crate) fn layout_inline(
         let (old, style) = (lookup_style(r, styled, &container_style), lookup_style(style_ref, styled, &container_style));
         let feats = style.effective_font_features();
         let q = font_query(style, &feats);
-        let isolate = |r: &BoxStyleRef, s: &ComputedStyle| *r != b_style && s.unicode_bidi == UnicodeBidi::Isolate;
+        let isolate = |r: &BoxStyleRef, s: &ComputedStyle| *r != b_style && matches!(s.unicode_bidi, UnicodeBidi::Isolate | UnicodeBidi::IsolateOverride | UnicodeBidi::Plaintext);
         let same = r == style_ref || !isolate(r, old) && !isolate(style_ref, style) && {
             let feats = old.effective_font_features();
             let o = font_query(old, &feats);
@@ -2623,11 +2220,13 @@ pub(crate) fn layout_inline(
                 spaces_before: 0,
                 space_w: 0.0,
                 half: false,
+                space_from: None,
             });
             cursor_x = stop;
             continue;
         }
 
+        let space_from = space_of_item(&item).map(BoxStyleRef::node);
         let kerned = kern(before.as_ref().filter(|_| !cur.is_empty()), &item);
         before = end_of(&item).filter(|_| marker_at != Some(item_i)); // (A marker is an isolate.)
         let (width, space_w, sp_before, per_space): (f32, f32, u16, f32) = match &item
@@ -2765,6 +2364,7 @@ pub(crate) fn layout_inline(
                                 spaces_before: sp_before,
                                 space_w: if sp_before > 0 { per_space } else { 0.0 },
                                 half: *half,
+                                space_from: space_from.filter(|_| sp_before > 0),
                             });
                         }
                         cursor_x = x + width;
@@ -2880,6 +2480,7 @@ pub(crate) fn layout_inline(
                             spaces_before: sp_before,
                             space_w: per_space,
                             half: false,
+                            space_from: space_from.filter(|_| sp_before > 0),
                         });
                     }
                     // (E118-M4: not where the line may not break, `may_break`.)
@@ -2961,6 +2562,7 @@ pub(crate) fn layout_inline(
                             spaces_before: spc,
                             space_w: if first_piece { per_space } else { 0.0 },
                             half: false,
+                            space_from: space_from.filter(|_| spc > 0),
                         });
                         cursor_x = x + piece_w;
                         idx += take;
@@ -3016,6 +2618,7 @@ pub(crate) fn layout_inline(
                         spaces_before: sp_before,
                         space_w: per_space,
                         half: false,
+                        space_from: space_from.filter(|_| sp_before > 0),
                     });
                     commit_line(&mut cur, &mut line_start, &mut line_avail, &mut line_y, false);
                     (space_w, sp_before) = (0.0, 0);
@@ -3079,6 +2682,7 @@ pub(crate) fn layout_inline(
                     spaces_before: sp_before,
                     space_w: per_space,
                     half,
+                    space_from: space_from.filter(|_| sp_before > 0),
                 });
                 // E140-M2: the opening mark that starts a line and the closing one
                 // that ends it (CSS Text 4 §8.6).
@@ -3117,6 +2721,7 @@ pub(crate) fn layout_inline(
                     y: 0.0,
                     x,
                     width,
+                    space_from,
                 });
             }
             CollectedItem::ForcedBreak | CollectedItem::Tab { .. } => unreachable!(),
@@ -3380,27 +2985,15 @@ pub(crate) fn layout_inline(
             }
             _ => 0.0,
         };
-        // bidi: reorder this line's words into visual L→R order when it has any
-        // strong-RTL content or an RTL base/override (§5). Pure-LTR lines are a
-        // no-op (positions unchanged). Disabled in vertical mode (no-op).
-        let mut line = if vertical {
-            line
-        } else {
-            reorder_line(line, l_start, dir, bidi_override, styled, &container_style)
-        };
+        let mut line = if turns { bidi.reorder(line, &atomics, l_start) } else { line };
 
         // E22-M2 justify: widen inter-word gaps so the last fragment reaches the
         // line's right edge. Only for `text-align:justify`, non-last lines (a line
-        // ended by a forced break is "last"), when `text-justify != none`, and
-        // when the line has no atomic items (subset — atomics don't stretch).
+        // ended by a forced break is "last") and when `text-justify != none`.
         // Vertical mode keeps natural spacing (offset stays 0, no justify).
         if !vertical && align == TextAlign::Justify && text_justify != TextJustify::None {
             let is_last_line = idx + 1 == n_lines || forced_end;
-            // E91-M3: an out-of-flow box on the line does not stop justification.
-            let has_atomic = line.iter().any(
-                |i| matches!(i, PlacedItem::Atomic { atom, .. } if !atomics[*atom].oof_on_line && !is_edge(&atomics[*atom])),
-            );
-            if !is_last_line && !has_atomic {
+            if !is_last_line {
                 let used_width = line
                     .iter()
                     .map(|w| w.right_edge() - l_start)
@@ -3474,7 +3067,12 @@ pub(crate) fn layout_inline(
             }
         };
 
+        let mut edge = l_start; // the right of what is before
         for (item_i, item) in line.into_iter().enumerate() {
+            let (PlacedItem::Word { x, space_from, .. } | PlacedItem::Atomic { x, space_from, .. }) = &item;
+            let gap = x - edge;
+            let space = space_from.filter(|_| gap > 0.0 && !vertical).map(|n| (n, gap));
+            edge = item.right_edge();
             match item {
                 PlacedItem::Word {
                     text,
@@ -3493,6 +3091,7 @@ pub(crate) fn layout_inline(
                     let mut frag = LayoutBox::new(kind, style_ref);
                     frag.text = Some(text);
                     frag.half = half;
+                    frag.space = space;
                     let mut rect = phys(x, width, cross);
                     rect.y += y;
                     frag.dimensions.content = rect;
@@ -3504,6 +3103,7 @@ pub(crate) fn layout_inline(
                     width,
                     height,
                     y,
+                    ..
                 } => {
                     // Translate the pre-laid-out sub-box so its margin-box's
                     // top-left sits at the committed line position. The sub-box
@@ -3513,6 +3113,7 @@ pub(crate) fn layout_inline(
                         &mut atomics[atom],
                         LayoutBox::new(BoxKind::InlineBlock, b.style.clone()),
                     );
+                    sub.space = space;
                     let cur_mb = sub.dimensions.margin_box();
                     let mut target = phys(x, width, height);
                     if sub.oof_on_line {
@@ -3703,10 +3304,7 @@ pub(crate) fn layout_inline(
     // E94-M2: a text decoration spans the space between two adjacent runs of
     // the same decorating box (CSS Text Decoration §2) — not the line's
     // trailing space nor across an atomic inline (only `TextRun` neighbours).
-    // E95-M5: per decorating box: one holding the next run too (`<p underline>
-    // <a>x</a> <a>y`), or whose own trailing space it is (`<u>a </u>b`).
-    // shortcut: a space starting a box after a run outside it (`a<u> b</u>`)
-    // is not covered; check the text before the box when a page needs it.
+    // E95-M5, E159-M2: per decorating box: each the space is in.
     if !vertical {
         for lb in &mut line_boxes {
             // The previous fragment's decorating boxes, if it is a `TextRun`.
@@ -3720,26 +3318,19 @@ pub(crate) fn layout_inline(
                 }
                 let a = lb.children[i.saturating_sub(1)].dimensions.content;
                 let gap = k.dimensions.content.x - (a.x + a.width);
-                if !prev.is_empty() && gap > 0.0 {
-                    let next = k.style.node();
-                    let holds = |d: NodeId| {
-                        let mut n = Some(next);
-                        while let Some(id) = n.filter(|&id| id != d) {
-                            n = doc.parent(id);
-                        }
-                        n.is_some()
-                    };
-                    // Outer boxes cover whenever an inner one does: a prefix.
-                    let covered = prev
-                        .iter()
-                        .take_while(|&&d| holds(d) || ends_in_space(doc, d))
-                        .count();
-                    if covered > 0 {
-                        lb.children[i - 1].deco_trail = gap;
-                        lb.children[i - 1].deco_trail_boxes = covered as u8;
-                    }
+                let from = k.space.map_or(k.style.node(), |s| s.0);
+                let holds = |d: &&NodeId| std::iter::successors(Some(from), |&n| doc.parent(n)).any(|n| n == **d);
+                // Outer boxes cover whenever an inner one does: a prefix.
+                let covered = prev.iter().take_while(holds).count();
+                if covered > 0 && gap > 0.0 {
+                    lb.children[i - 1].deco_trail = gap;
+                    lb.children[i - 1].deco_trail_boxes = covered as u8;
                 }
                 let now = decorating_boxes(&lb.children[i].style, styled, doc);
+                let lead = now.iter().take_while(holds).count();
+                if lead > covered && i > 0 && gap > 0.0 {
+                    lb.children[i].deco_lead = (gap, covered as u8, lead as u8);
+                }
                 let x = lb.children[i].dimensions.content.x;
                 if prev.is_empty() || now.first() != prev.first() {
                     start = x;
@@ -3784,7 +3375,7 @@ pub(crate) fn layout_inline(
                 })
                 .collect();
             let y = lb.dimensions.content.y;
-            lb.children = nest_inline_decos(kids, 0, &decos, y, &line_deco_ys[li], styled, m, origin.width);
+            lb.children = nest_inline_decos(kids, 0, &decos, y, &line_deco_ys[li], (styled, doc), m, origin.width);
         }
     }
 
@@ -4192,14 +3783,7 @@ impl<'a> Aligner<'a> {
     /// E151-M15: a space is before `item`, which goes on the line after others: text
     /// of the box it is from.
     fn space_before(&self, item: &CollectedItem) {
-        let from = match item {
-            CollectedItem::Word { spaces_before: 0, .. } => None,
-            CollectedItem::Word { style_ref, space_from, .. } => {
-                Some(space_from.as_ref().unwrap_or(style_ref))
-            }
-            CollectedItem::Atomic { space_before, .. } => space_before.as_ref(),
-            _ => None,
-        };
+        let from = space_of_item(item);
         self.spaces.borrow_mut().extend(from.filter(|_| self.root.quirks).cloned());
     }
 
@@ -4370,7 +3954,7 @@ impl<'a> Aligner<'a> {
 
 /// E89-M6: resolve a `BoxStyleRef` to its `ComputedStyle`, falling back to the
 /// container style.
-fn lookup_style<'a>(
+pub(crate) fn lookup_style<'a>(
     style_ref: &BoxStyleRef,
     styled: &'a StyledTree,
     fallback: &'a ComputedStyle,

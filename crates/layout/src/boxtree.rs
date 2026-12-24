@@ -177,6 +177,9 @@ pub struct LayoutBox {
     /// E140-M2: on a `TextRun`: a fullwidth mark that `text-spacing-trim` sets
     /// half width (`ComputedStyle::run_features`).
     pub half: bool,
+    /// E159-M2: the space on the line before this: the element whose text it is from,
+    /// and how wide.
+    pub space: Option<(NodeId, f32)>,
     /// E108-M4: the inline-level children its `LineBox`es were made from, for
     /// laying the box out again; only while a layout runs.
     pub(crate) source: Option<Vec<LayoutBox>>,
@@ -222,6 +225,9 @@ pub struct LayoutBox {
     /// E95-M5: how many of the run's decorating boxes (outermost first, as in
     /// `ComputedStyle::decoration_boxes`) draw over `deco_trail`.
     pub deco_trail_boxes: u8,
+    /// E159-M2: the space before the run that decorating boxes start with: how wide,
+    /// and the first and the end of them (as in `deco_trail_boxes`).
+    pub deco_lead: (f32, u8, u8),
     /// E108-M9: how far before and after the run (and its `deco_trail`) the text
     /// of the same element goes on: one line of dashes or waves is under all of it.
     pub deco_span: (f32, f32),
@@ -296,6 +302,7 @@ impl LayoutBox {
             grid_area: None,    // E141-M4
             ellipsis_hidden: false,
             half: false,
+            space: None,
             source: None,
             cb_height: None,    // E92-M2
             cb_rtl: false,      // E133-M2
@@ -304,6 +311,7 @@ impl LayoutBox {
             baseline: 0.0,
             collapse: None,
             deco_trail_boxes: 0, // E95-M5
+            deco_lead: (0.0, 0, 0),
             deco_span: (0.0, 0.0),
             deco_start: 0.0,
             unlaid: None,        // E103-M3

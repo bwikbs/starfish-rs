@@ -185,15 +185,13 @@ impl Rects<'_> {
                 let block = (c.kind == BoxKind::BlockContainer || c.replaced_block)
                     && matches!(c.style, BoxStyleRef::Node(_));
                 if inline && block && self.is_in(c, id) && c.style.node() != id {
-                    // A block in an inline element: an image has the width of the line.
+                    // A block in an inline element has the width of the line (E159-M2).
                     // E146-M4: one out of the flow is not part of it, nor are the lines
                     // in that.
-                    if !is_out_of_flow(&style_of(self.styled, c)) {
-                        let (mut r, line) = (c.dimensions.border_box(), b.dimensions.content);
-                        if c.replaced_block {
-                            (r.x, r.width) = (line.x, line.width);
-                        }
-                        out.push((r, None));
+                    let style = style_of(self.styled, c);
+                    if !is_out_of_flow(&style) && style.float == Float::None {
+                        let (r, line) = (c.dimensions.border_box(), b.dimensions.content);
+                        out.push((Rect { x: line.x, width: line.width, ..r }, None));
                     }
                 } else if up.may_hold(c)
                     && self.walk(c, (id, up), inline, (&mut *out, &mut *position))
@@ -257,7 +255,8 @@ impl Rects<'_> {
             // (An atomic inline is a box of its own.)
             let from = !matches!(b.kind, BoxKind::TextRun | BoxKind::InlineBox);
             let up = up.skip(from as usize).take_while(inline).filter(|n| ids.contains(n));
-            for n in up {
+            let space = std::iter::successors(b.space.map(|s| s.0), |&n| self.doc.parent(n));
+            for n in up.chain(space.take_while(inline).filter(|n| ids.contains(n))) {
                 if !found.contains(&n) {
                     found.push(n);
                 }
@@ -310,7 +309,11 @@ impl Rects<'_> {
 
     /// Whether `b` is of the element `id` or something in it.
     fn is_in(&self, b: &LayoutBox, id: NodeId) -> bool {
-        std::iter::successors(Some(b.style.node()), |&n| self.doc.parent(n)).any(|n| n == id)
+        self.holds(id, b.style.node())
+    }
+
+    fn holds(&self, id: NodeId, n: NodeId) -> bool {
+        std::iter::successors(Some(n), |&n| self.doc.parent(n)).any(|n| n == id)
     }
 
     /// The part of the inline element `id` on a line.
@@ -325,6 +328,12 @@ impl Rects<'_> {
         let mut baseline = line.dimensions.content.y + line.baseline;
         let mut stack: Vec<&LayoutBox> = line.children.iter().rev().collect();
         while let Some(b) = stack.pop() {
+            // E159-M2: the space before it, when that is in the element.
+            if let Some((_, w)) = b.space.filter(|s| self.holds(id, s.0)) {
+                let right = b.dimensions.margin_box().x;
+                let (lo, hi) = extent.unwrap_or((right - w, right));
+                extent = Some((lo.min(right - w), hi.max(right)));
+            }
             let style = style_of(self.styled, b);
             let flows = b.kind == BoxKind::TextRun || !is_out_of_flow(&style) && style.float == Float::None;
             if !flows || !self.is_in(b, id) {

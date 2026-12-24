@@ -1333,6 +1333,14 @@ fn apply_rules(
     }
     finish_images(style, parent);
     style.appearance_fallback = disables_appearance(&matched);
+    // E159-M1: a native checkbox or radio button has no padding and no border.
+    if !style.appearance_none && crate::matching::is_check(doc, element) {
+        let none = Length::Px(0.0);
+        (style.padding_top, style.padding_right) = (none.clone(), none.clone());
+        (style.padding_bottom, style.padding_left) = (none.clone(), none);
+        (style.border_top_width, style.border_right_width) = (0.0, 0.0);
+        (style.border_bottom_width, style.border_left_width) = (0.0, 0.0);
+    }
     let uses_lang = auto_by_language(style, &matched, doc, element);
     uses_attr || uses_lang
 }

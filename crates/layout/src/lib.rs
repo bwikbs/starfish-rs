@@ -16,6 +16,7 @@ mod float;
 mod form;
 mod fragments; // E151-M3
 mod grid;
+mod bidi;
 mod inline;
 mod margins;
 mod intrinsic;
@@ -621,7 +622,7 @@ pub fn first_difference(a: &LayoutBox, b: &LayoutBox) -> Option<String> {
             b.split_edges,
             b.oof_on_line,
             b.cb_height,
-            (b.deco_trail, b.deco_trail_boxes, b.deco_span, b.deco_start),
+            (b.deco_trail, b.deco_trail_boxes, b.deco_lead, b.deco_span, b.deco_start, b.space),
             b.children.len(),
         )
     }
@@ -4773,11 +4774,8 @@ mod tests {
 
     #[test]
     fn bidi_override_reverses_whole_line() {
-        // direction:rtl + unicode-bidi:bidi-override. Post E10-M2 the override
-        // reverses run/WORD order (not glyphs) and keeps logical text; shaping
-        // handles intra-word glyph order. A single LTR word "abc" thus keeps its
-        // logical text and right-aligns (RTL base). The two-word ordering case is
-        // covered by `bidi_override_multiword_spacing_preserved`.
+        // direction:rtl + unicode-bidi:bidi-override: from right to left (E159-M3: the
+        // letters of a word too), at the right.
         let (doc, t) = build(
             "<html><body><p id='p'>abc</p></body></html>",
             "body{margin:0} p{margin:0;font-size:10px;direction:rtl;unicode-bidi:bidi-override}",
@@ -4788,8 +4786,8 @@ mod tests {
         let frag = &lines[0].children[0];
         assert_eq!(
             frag.text(),
-            Some("abc"),
-            "bidi-override keeps logical word text"
+            Some("cba"),
+            "the word is turned"
         );
         // RTL base right-aligns the single word.
         let line_right = lines[0].dimensions.content.x + lines[0].dimensions.content.width;
@@ -6626,8 +6624,9 @@ mod tests {
         let w10 = form_box(&r10).dimensions.content.width;
 
         // A character is 0.5 * 13.3333 wide; 30 cols vs 10 cols.
-        assert!((w30 - 200.0).abs() < 0.01);
-        assert!((w10 - 200.0 / 3.0).abs() < 0.01);
+        // (In whole pixels.)
+        assert!((w30 - 200.0).abs() <= 1.0);
+        assert_eq!(w10, 67.0);
         assert!(w30 > w10);
     }
 
@@ -6636,7 +6635,7 @@ mod tests {
         let (doc, t) = build("<html><body><input id='i'></body></html>", "");
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
         let fc = form_box(&root);
-        assert!((fc.dimensions.content.width - 400.0 / 3.0).abs() < 0.01);
+        assert_eq!(fc.dimensions.content.width, 134.0);
         // UA border 2px each side + padding 1px/2px are reflected in the dims.
         assert_eq!(fc.dimensions.border.left, 2.0);
         assert_eq!(fc.dimensions.padding.left, 2.0);
@@ -6651,7 +6650,7 @@ mod tests {
         let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
         let fc = form_box(&root);
         // 10 cols and a scroll bar wide, 4 rows * (13.3333 * 1.2) tall.
-        assert!((fc.dimensions.content.width - 200.0 / 3.0 - 16.0).abs() < 0.01);
+        assert_eq!(fc.dimensions.content.width, 67.0 + 15.0);
         assert!((fc.dimensions.content.height - 64.0).abs() < 0.01);
     }
 
@@ -6675,8 +6674,8 @@ mod tests {
         );
         let rs = layout(&ds, &ts, 800.0, &DefaultMeasurer, &NoImages);
         let sh = form_box(&rs).dimensions.content.height;
-        // Plain select stays single-line.
-        assert!((sh - 18.0).abs() < 0.01);
+        // Plain select stays single-line (as high as its font).
+        assert!((sh - 13.3333 - 2.0).abs() < 0.01);
         assert!(lh > sh);
     }
 

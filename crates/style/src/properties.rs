@@ -7102,9 +7102,8 @@ fn unicode_bidi_of(comps: &[Component]) -> Option<UnicodeBidi> {
             "embed" => Some(UnicodeBidi::Embed),
             "bidi-override" => Some(UnicodeBidi::BidiOverride),
             "isolate" => Some(UnicodeBidi::Isolate),
-            // fold the un-modelled values to their nearest modelled value.
-            "isolate-override" => Some(UnicodeBidi::BidiOverride),
-            "plaintext" => Some(UnicodeBidi::Normal),
+            "isolate-override" => Some(UnicodeBidi::IsolateOverride),
+            "plaintext" => Some(UnicodeBidi::Plaintext),
             _ => None,
         },
         _ => None,
