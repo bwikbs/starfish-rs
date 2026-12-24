@@ -11,6 +11,8 @@ mod forms; // E114-M1
 mod memory; // E104-M2
 mod sanitize; // E114-M1
 mod select; // E114-M1
+mod sheet_text; // E171-M1
+pub use sheet_text::SheetText;
 
 pub use forms::{ControlState, CustomState}; // E114-M1
 
@@ -550,7 +552,7 @@ pub enum Change {
 pub struct Cssom {
     /// A `<style>` / `<link>` sheet's rules as text now, with the source they
     /// were read from (its text, or its `href`): a new source drops them.
-    pub rewritten: std::collections::HashMap<NodeId, (String, String)>,
+    pub rewritten: std::collections::HashMap<NodeId, (String, SheetText)>,
     /// The `<style>` / `<link>` sheets that are `disabled`.
     pub disabled: std::collections::HashSet<NodeId>,
     /// `adoptedStyleSheets` as text, by document or shadow root.

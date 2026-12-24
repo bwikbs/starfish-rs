@@ -2530,9 +2530,34 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
         assert!(out.errors.is_empty(), "{:?}", out.errors);
         assert_eq!(out.console[0].text, "2 #p { color: rgb(1, 2, 3); }");
         let style = find_id_by_tag(&doc, "style");
-        let rewritten = doc.cssom().rewritten.get(&style).map(|(_, css)| css.as_str());
+        let rewritten = doc.cssom().rewritten.get(&style).map(|(_, css)| &**css);
         assert_eq!(rewritten, Some("p { color: green; }\n#p { color: rgb(1, 2, 3); }"));
         assert_eq!(doc.cssom().adopted.get(&doc.root()), Some(&vec!["p { width: 33px; }".to_string()]));
+    }
+
+    /// E171-M1: rules go in and out one by one, also below others.
+    #[test]
+    fn cssom_changes_one_rule_at_a_time() {
+        let (doc, out) = run(
+            "<style id=s>a {} b {}</style><script>\
+             const s = document.getElementById('s').sheet, text = () => [...s.cssRules].map((r) => r.cssText).join(' ');\
+             s.insertRule('@media print { i { top: 0 } }', 1); const m = s.cssRules[1];\
+             s.insertRule('c>d{ left:1px }', 3); s.deleteRule(0);\
+             m.insertRule('u { top: 1px }', 1); m.deleteRule(0); m.cssRules[0].style.top = '2px';\
+             s.cssRules[2].selectorText = 'e'; console.log(text());\
+             const t = document.createElement('style'); t.textContent = 'x{}'; document.head.append(t);\
+             console.log(document.styleSheets.length, t.sheet.cssRules.length); t.textContent = 'x{} y{}';\
+             console.log(t.sheet.cssRules.length); t.sheet.insertRule('z{}', 2); t.textContent = 'w{}';\
+             t.sheet.insertRule('v{}', 0); t.remove(); console.log(document.styleSheets.length);\
+             document.head.append(t);</script>",
+        );
+        assert!(out.errors.is_empty(), "{:?}", out.errors);
+        let log: Vec<_> = out.console.iter().map(|m| m.text.as_str()).collect();
+        assert_eq!(log[0], "@media print {\n  u { top: 2px; }\n} b { } e { left: 1px; }");
+        assert_eq!(log[1..], ["2 1", "2", "1"]);
+        let mut now: Vec<_> = doc.cssom().rewritten.values().map(|(_, css)| &**css).collect();
+        now.sort();
+        assert_eq!(now, ["@media print {\n  u { top: 2px; }\n}\nb { }\ne { left: 1px; }", "v { }\nw { }"]);
     }
 
     #[test]

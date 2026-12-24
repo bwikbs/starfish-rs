@@ -5,9 +5,9 @@
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{js_string, Context, JsResult, JsString, JsValue, NativeFunction};
-use starfish_dom::{Document, NodeId, NodeKind};
+use starfish_dom::{Document, NodeId, NodeKind, SheetText};
 
-use super::NodeHandle;
+use super::{sheet_scan as scan, NodeHandle};
 
 const SHIM: &str = include_str!("sheets.js");
 
@@ -19,6 +19,11 @@ pub(crate) fn install(ctx: &mut Context) {
             .function(NativeFunction::from_fn_ptr(list), js_string!("list"), 1)
             .function(NativeFunction::from_fn_ptr(source), js_string!("source"), 1)
             .function(NativeFunction::from_fn_ptr(text), js_string!("text"), 1)
+            .function(NativeFunction::from_fn_ptr(version), js_string!("version"), 1)
+            .function(NativeFunction::from_fn_ptr(scan), js_string!("scan"), 1)
+            .function(NativeFunction::from_fn_ptr(strip_text), js_string!("strip"), 1)
+            .function(NativeFunction::from_fn_ptr(selector), js_string!("selector"), 1)
+            .function(NativeFunction::from_fn_ptr(splice), js_string!("splice"), 4)
             .function(NativeFunction::from_fn_ptr(commit), js_string!("commit"), 2)
             .function(NativeFunction::from_fn_ptr(disable), js_string!("disable"), 2)
             .function(NativeFunction::from_fn_ptr(adopt), js_string!("adopt"), 2)
@@ -95,7 +100,7 @@ fn text(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
     let (src, rewritten, link, fallback) = {
         let doc = h.shared.borrow();
         let src = source_of(&doc, h.id);
-        let rewritten = doc.cssom().rewritten.get(&h.id).filter(|(s, _)| *s == src).map(|(_, css)| css.clone());
+        let rewritten = doc.cssom().rewritten.get(&h.id).filter(|(s, _)| *s == src).map(|(_, css)| css.to_string());
         // E126-M1: decoded as the page's style pass decodes it.
         let fallback = doc.get_attribute(h.id, "charset").unwrap_or(doc.encoding());
         let fallback = fallback.to_string();
@@ -134,14 +139,60 @@ fn with_cssom(h: &NodeHandle, f: impl FnOnce(&mut starfish_dom::Cssom, &Document
     doc.set_cssom(cssom);
 }
 
-/// `commit(el, css)`: the sheet's rules are `css` now.
+/// `commit(el, [css])`: the sheet's rules are `css` now.
 fn commit(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = handle(args, 0)?;
-    let css = str_arg(args, 1, ctx)?;
+    let css = SheetText::new(strings(args, 1, ctx)?);
     with_cssom(&h, |c, doc| {
         c.rewritten.insert(h.id, (source_of(doc, h.id), css));
     });
     Ok(JsValue::undefined())
+}
+
+/// E171-M1: `splice(el, at, remove, css?)`: that changed in the rules of the last `commit`.
+/// False: there was none.
+fn splice(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = handle(args, 0)?;
+    let at = args.get(1).cloned().unwrap_or_default().to_length(ctx)? as usize;
+    let remove = args.get(2).cloned().unwrap_or_default().to_length(ctx)? as usize;
+    let css = args.get(3).filter(|c| !c.is_undefined()).map(|_| str_arg(args, 3, ctx)).transpose()?;
+    let mut doc = h.shared.borrow_mut();
+    let source = source_of(&doc, h.id);
+    Ok(doc.splice_sheet(h.id, &source, at, remove, css.as_deref()).into())
+}
+
+/// The array of strings that is argument `i`.
+fn strings(args: &[JsValue], i: usize, ctx: &mut Context) -> JsResult<Vec<String>> {
+    let Some(list) = args.get(i).and_then(JsValue::as_object) else { return Ok(Vec::new()) };
+    let list = JsArray::from_object(list.clone())?;
+    let mut out = Vec::new();
+    for i in 0..list.length(ctx)? {
+        out.push(list.get(i, ctx)?.to_string(ctx)?.to_std_string_escaped());
+    }
+    Ok(out)
+}
+
+/// `version(node)`: changes whenever its document does.
+fn version(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    Ok((handle(args, 0)?.shared.borrow().mutation_version() as f64).into())
+}
+
+/// `scan(css)`: the preludes and bodies (null for a statement) of its top-level rules, by turns.
+fn scan(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let css = str_arg(args, 0, ctx)?;
+    let rules = scan::rules(&css).into_iter().flat_map(|(prelude, body)| {
+        let body = body.map_or(JsValue::null(), |b| JsString::from(b).into());
+        [JsString::from(prelude).into(), body]
+    });
+    Ok(JsArray::from_iter(rules, ctx).into())
+}
+
+fn strip_text(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(JsString::from(scan::strip(&str_arg(args, 0, ctx)?)).into())
+}
+
+fn selector(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(JsString::from(scan::selector(&str_arg(args, 0, ctx)?)).into())
 }
 
 /// `disable(el, on)`.
@@ -161,13 +212,7 @@ fn disable(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsVal
 /// `adopt(root, [css])`: the adopted sheets of a document or shadow root.
 fn adopt(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = handle(args, 0)?;
-    let list = args.get(1).and_then(JsValue::as_object).map(|o| JsArray::from_object(o.clone())).transpose()?;
-    let mut sheets = Vec::new();
-    if let Some(list) = list {
-        for i in 0..list.length(ctx)? {
-            sheets.push(list.get(i, ctx)?.to_string(ctx)?.to_std_string_escaped());
-        }
-    }
+    let sheets = strings(args, 1, ctx)?;
     with_cssom(&h, |c, _| {
         if sheets.is_empty() {
             c.adopted.remove(&h.id);

@@ -33,6 +33,14 @@ type Entry = (u32, u32, u32, u32);
 /// A matched rule: `(sheet, rule within sheet, max matching specificity)`.
 pub(crate) type RuleMatch = (u32, u32, Specificity);
 
+/// The compound `matching::matches` starts from.
+fn subject(sel: &Selector) -> Option<&Compound> {
+    sel.parts.iter().rev().find_map(|p| match p {
+        SelectorPart::Compound(c) => Some(c),
+        SelectorPart::Combinator(_) => None,
+    })
+}
+
 #[derive(Default)]
 struct Buckets {
     by_id: HashMap<String, Vec<Entry>>,
@@ -42,19 +50,15 @@ struct Buckets {
 }
 
 impl Buckets {
-    fn insert(&mut self, sel: &Selector, e: Entry) {
-        // Same subject compound `matching::matches` starts from.
-        let subject = sel.parts.iter().rev().find_map(|p| match p {
-            SelectorPart::Compound(c) => Some(c),
-            SelectorPart::Combinator(_) => None,
-        });
-        match subject {
+    fn insert(&mut self, sel: &Selector, e: Entry, uses: &HashMap<&str, u32>) {
+        match subject(sel) {
             Some(c) if !c.ids.is_empty() => self.by_id.entry(c.ids[0].clone()).or_default().push(e),
-            Some(c) if !c.classes.is_empty() => self
-                .by_class
-                .entry(c.classes[0].clone())
-                .or_default()
-                .push(e),
+            // E171-M5: by the class the fewest selectors have: `.dir.a1`, `.dir.a2`, … would
+            // all be tried for each element that is a `.dir`.
+            Some(c) if !c.classes.is_empty() => {
+                let rare = c.classes.iter().min_by_key(|c| uses.get(c.as_str()));
+                self.by_class.entry(rare.cloned().unwrap_or_default()).or_default().push(e)
+            }
             Some(c) if c.tag.is_some() => {
                 let tag = c.tag.clone().unwrap_or_default();
                 self.by_tag.entry(tag).or_default().push(e)
@@ -206,6 +210,12 @@ impl RuleIndex {
             pseudo: Vec::new(),
             ancestor_reqs: Vec::new(),
         };
+        // In how many subjects each class is.
+        let mut uses: HashMap<&str, u32> = HashMap::new();
+        let selectors = sheets.iter().flat_map(|(_, rules)| rules).flat_map(|(r, _)| &r.selectors);
+        for class in selectors.filter_map(subject).flat_map(|c| &c.classes) {
+            *uses.entry(class).or_default() += 1;
+        }
         for (si, (_, rules)) in sheets.iter().enumerate() {
             for (ri, (rule, _)) in rules.iter().enumerate() {
                 for (sj, sel) in rule.selectors.iter().enumerate() {
@@ -226,7 +236,7 @@ impl RuleIndex {
                             }
                         },
                     };
-                    buckets.insert(sel, e);
+                    buckets.insert(sel, e, &uses);
                 }
             }
         }
@@ -316,6 +326,19 @@ mod e91_tests {
             }
         }
         out
+    }
+
+    /// E171-M5: a class that most selectors have does not make them all candidates.
+    #[test]
+    fn selectors_are_found_by_their_rarest_class() {
+        let sheet = parse_stylesheet(".all.a {} .all.b, .c.all {} .all {}");
+        let sheets = [(Origin::Author, sheet.rules.iter().zip(0..).collect::<Vec<_>>())];
+        let doc = parse("<p class='all a'></p>");
+        let p = elements(&doc).into_iter().find(|&n| doc.tag_name(n) == Some("p")).unwrap();
+        let index = RuleIndex::new(&sheets);
+        let tried: usize = index.element.candidates(&doc, p).iter().map(|b| b.len()).sum();
+        assert_eq!(tried, 2);
+        assert_eq!(index.matches(&doc, p, &sheets, None, &AncestorMemo::default()).len(), 2);
     }
 
     fn elements(doc: &Document) -> Vec<NodeId> {

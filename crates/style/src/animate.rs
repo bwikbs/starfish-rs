@@ -1534,7 +1534,7 @@ fn cascade_animated(
                     let set = |n: &str| important.contains(n);
                     set("all")
                         || set(&e.property)
-                        || shorthands::of(&e.property).into_iter().any(set)
+                        || shorthands::of(&e.property).iter().any(|s| set(s))
                 };
         }
         // A child that animates the same does not take them from here.

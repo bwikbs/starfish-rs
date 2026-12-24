@@ -158,7 +158,7 @@ fn collect_author_sheets(
                 }
                 // E108-M3: rules the CSSOM changed, while the text is the same.
                 if let Some((_, now)) = doc.cssom().rewritten.get(&id).filter(|(s, _)| *s == text) {
-                    css = now.clone();
+                    css = now.to_string();
                 }
                 if doc.cssom().disabled.contains(&id) {
                     continue;
@@ -393,19 +393,19 @@ fn push_with_imports(
     sheets: &mut Vec<Stylesheet>,
     sheet: Stylesheet,
     url: &Url,
-    loader: &dyn ResourceLoader,
+    loader: &Guarded,
     encoding: &str,
     csp: &Csp,
     depth: usize,
 ) {
     if depth < 8 {
-        for import in &sheet.imports {
-            let Some(import_url) = url.join(import.url.trim()).ok() else {
-                continue;
-            };
-            if !csp.allows_url("style-src", &import_url, None) {
-                continue; // E102-M5
-            }
+        let found = sheet.imports.iter().filter_map(|i| Some((i, url.join(i.url.trim()).ok()?)));
+        let found = found.filter(|(_, u)| csp.allows_url("style-src", u, None)); // E102-M5
+        let found: Vec<_> = found.collect();
+        // E171-M4: all at once.
+        let asks: Vec<_> = found.iter().map(|(_, u)| loader.ask(u, None)).collect();
+        starfish_net::fetch::prefetch(loader.loader, &asks);
+        for (import, import_url) in found {
             let res = loader.fetch(&import_url).ok();
             if let Some(res) = res.filter(|r| !r.blocked_by_nosniff(false)) {
                 let ct = res.content_type.as_deref();
@@ -8572,7 +8572,7 @@ mod e107_tests {
             &mut sheets,
             main,
             &url,
-            &LocalLoader,
+            &guarded(&Document::new(), &url, &LocalLoader, "style-src"),
             "UTF-8",
             &Csp::default(),
             0,
@@ -8583,6 +8583,35 @@ mod e107_tests {
         assert!(first(&sheets[1]).contains("\"b\""));
         assert!(first(&sheets[2]).contains("\"p\""));
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// E171-M4: the imports of a sheet are asked for together: each answer waits for the
+    /// other question.
+    #[test]
+    fn imports_load_at_once() {
+        use std::io::{BufRead, BufReader, Write};
+        use std::sync::{Arc, Barrier};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = Url::parse(&format!("http://{}/m.css", listener.local_addr().unwrap())).unwrap();
+        let both = Arc::new(Barrier::new(2));
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let both = both.clone();
+                std::thread::spawn(move || {
+                    let lines = BufReader::new(&stream).lines().map_while(Result::ok);
+                    lines.take_while(|l| !l.is_empty()).for_each(drop);
+                    both.wait();
+                    let _ = write!(&stream, "HTTP/1.1 200 OK\r\nContent-Type: text/css\r\nContent-Length: 4\r\nConnection: close\r\n\r\np {{}}");
+                });
+            }
+        });
+        let router = RouterLoader::with_timeout(std::time::Duration::from_secs(5));
+        let loader = CachingLoader::new(router);
+        let main = starfish_css::parse_stylesheet("@import 'a.css'; @import 'b.css';");
+        let mut sheets = Vec::new();
+        let guard = guarded(&Document::new(), &url, &loader, "style-src");
+        push_with_imports(&mut sheets, main, &url, &guard, "UTF-8", &Csp::default(), 0);
+        assert_eq!(sheets.len(), 3);
     }
 }
 
