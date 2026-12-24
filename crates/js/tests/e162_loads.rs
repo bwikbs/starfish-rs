@@ -68,7 +68,7 @@ fn a_script_runs_when_it_is_there() {
     let (said, _) = run(&format!(
         "<script>{ADD} onload = () => L('load');\
          addEventListener('DOMContentLoaded', () => L('ready'));\
-         add('/300/L(1)'); add('/1/L(2)');\
+         add('/300/L(1)'); add('/70/L(2)');\
          add('/150/L(3)', {{ async: false }}); add('/1/L(4)', {{ async: false }})</script>"
     ));
     assert_eq!(said, ["ready", "2", "3", "4", "1", "load"]);

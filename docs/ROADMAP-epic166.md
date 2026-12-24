@@ -33,5 +33,5 @@ WPT, all 343 lists: nothing lost; `html_iframe` has one test more (62 of 102).
 
 ## Not done
 
-- A `contentWindow` a script took before its frame was navigated is still the old window, not the new one.
+- A `contentWindow` a script took before its frame was navigated is still the old window (done in Epic 167).
 - `location` of a window of another origin has `href =` and `replace()` only.

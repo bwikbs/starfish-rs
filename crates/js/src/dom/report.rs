@@ -161,7 +161,7 @@ fn fire(interface: &str, ty: &str, init: &[(&str, JsValue)], ctx: &mut Context) 
     let dict = dict.build();
     let ev = event::construct(interface, ty, dict, ctx);
     event::set_hidden(&ev, "trusted", true, ctx);
-    let window = ctx.global_object().into();
+    let window = ctx.realm().global_this().clone().into();
     !event::dispatch(&window, WINDOW_KEY, None, &ev, ctx)
 }
 

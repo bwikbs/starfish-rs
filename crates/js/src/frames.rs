@@ -110,6 +110,8 @@ struct Child {
     /// see [`again`] for what it loaded, and whether the document is a new one.
     #[unsafe_ignore_trace]
     loading: Option<(u64, bool)>,
+    /// E167-M1: what scripts have of the frame's window, whatever document it shows.
+    window: Option<JsObject>,
 }
 
 /// Realm host-defined state next to [`DomState`]: where the realm sits in
@@ -151,7 +153,8 @@ pub(crate) struct FrameState {
     clean: boa_gc::GcRefCell<Option<(JsObject, JsObject)>>,
     /// E166-M1: the proxies `frames.js` has for the windows of other origins, by window.
     /// The realms of an origin share them: each window is one object to its scripts.
-    views: boa_gc::GcRefCell<Option<JsObject>>,
+    /// And the function that makes one for this realm.
+    views: boa_gc::GcRefCell<Option<(JsObject, JsObject)>>,
     /// The script [`eval`] hands to that native.
     #[unsafe_ignore_trace]
     code: RefCell<Option<(String, Option<Url>)>>,
@@ -319,7 +322,7 @@ pub(crate) fn registrant(ctx: &Context) -> Option<JsObject> {
     if !any() {
         return None; // the common case
     }
-    window_of(&entered(ctx)).as_object()
+    host(&entered(ctx), |fs, _| fs.global.clone()) // the realm's, not the frame's
 }
 
 /// Run a job of the engine for the current realm, as the window of that.
@@ -516,6 +519,7 @@ fn sync(realm: &Realm) {
                     pending: Some(Load::Attrs),
                     ticket: None,
                     loading: None,
+                    window: None,
                 },
             };
             if child.key != key {
@@ -601,6 +605,30 @@ fn inherit_csp(doc: &mut Document, from: &Realm) {
     }
 }
 
+thread_local! {
+    /// E167-M1: the global `this` of the realm that is made next (`dom::csp::Hooks`).
+    pub(crate) static WINDOW: Cell<Option<JsObject>> = const { Cell::new(None) };
+}
+
+/// E167-M1: what the current realm sees of the frame's `window`: the global object of the
+/// document it shows, or for another origin the proxy of `frames.js`.
+fn seen(window: &JsObject, ctx: &mut Context) -> JsResult<JsObject> {
+    let global = window.stands_for().ok_or_else(|| dom::type_err("no window"))?;
+    let other = global.downcast_ref::<Window>().and_then(|w| w.0.borrow().clone());
+    let same = other.is_some_and(|other| {
+        host(&other, |theirs, _| {
+            host(ctx.realm(), |own, _| own.origin == theirs.origin) == Some(true)
+        }) == Some(true)
+    });
+    if same {
+        return Ok(global);
+    }
+    let make = host(ctx.realm(), |fs, _| fs.views.borrow().as_ref().map(|v| v.1.clone()));
+    let make = make.flatten().ok_or_else(|| dom::type_err("no view of the window"))?;
+    let made = make.call(&JsValue::undefined(), &[window.clone().into()], ctx)?;
+    made.as_object().ok_or_else(|| dom::type_err("no view of the window"))
+}
+
 /// A new realm for the frame of `element` (in `parent`'s document) showing
 /// `doc`: globals, DOM bindings and `frames.js`, nothing run yet. `origin`
 /// `None` inherits the parent's (`about:blank`, `srcdoc`).
@@ -654,7 +682,12 @@ fn create(
     let loader = dom::loader_and_base(ctx).map(|(loader, _)| loader);
     ctx.enter_realm(old);
     let loader = loader?;
-    let realm = ctx.create_realm().ok()?;
+    let window = with_child(parent, element, |c| c.window.clone()).flatten();
+    let window = window.unwrap_or_else(|| JsObject::stand_in(seen));
+    WINDOW.set(Some(window.clone()));
+    let realm = ctx.create_realm();
+    WINDOW.take();
+    let realm = realm.ok()?;
     FRAMES.set(true);
     let shared = Rc::new(RefCell::new(doc));
     let old = ctx.enter_realm(realm.clone());
@@ -674,6 +707,8 @@ fn create(
         views: Default::default(),
         code: RefCell::new(None),
     });
+    window.stand_for(ctx.global_object());
+    with_child(parent, element, |c| c.window = Some(window));
     crate::console::install_frame(ctx, &top_of(parent)); // E144-M10
     crate::globals::install(ctx, &shared, url, loader, None, viewport);
     // E143-M6: an `about:blank` / `srcdoc` document resolves against its
@@ -730,15 +765,16 @@ fn child_window(
 }
 
 pub(crate) fn window_of(realm: &Realm) -> JsValue {
-    host(realm, |fs, _| fs.global.clone().into()).unwrap_or(JsValue::null())
+    host(realm, |_, _| realm.global_this().clone().into()).unwrap_or(JsValue::null())
 }
 
 /// The realm whose window is `win`, also when it left the page.
 pub(crate) fn realm_of(ctx: &Context, win: Option<&JsValue>) -> Option<Realm> {
     let win = win?.as_object()?;
-    if JsObject::equals(&win, &ctx.global_object()) {
+    if win == ctx.global_object() || win == *ctx.realm().global_this() {
         return Some(ctx.realm().clone());
     }
+    let win = win.stands_for().unwrap_or(win);
     let window = win.downcast_ref::<Window>()?;
     let realm = window.0.borrow().clone();
     realm
@@ -833,16 +869,20 @@ fn cross(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     Ok(JsValue::from(other.is_none() || other != origin(ctx.realm())))
 }
 
-/// E166-M1: `proxies(map)`: the map of a realm of this origin that is in the page, or
-/// else `map`, for those to come.
+/// E166-M1: `proxies(map, make)`: the map of a realm of this origin that is in the page,
+/// or else `map`, for those to come.
 fn proxies(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let own = asker(ctx.realm()).map(|a| a.origin);
     let of = |r: &Realm| {
-        host(r, |fs, _| fs.views.borrow().clone().filter(|_| Some(&fs.origin) == own.as_ref()))?
+        host(r, |fs, _| {
+            let views = fs.views.borrow();
+            views.as_ref().filter(|_| Some(&fs.origin) == own.as_ref()).map(|v| v.0.clone())
+        })?
     };
     let found = subtree(&top_of(ctx.realm())).iter().find_map(of);
     let map = found.or_else(|| args.first()?.as_object());
-    host(ctx.realm(), |fs, _| fs.views.borrow_mut().clone_from(&map));
+    let views = map.clone().zip(args.get(1).and_then(JsValue::as_object));
+    host(ctx.realm(), |fs, _| *fs.views.borrow_mut() = views);
     Ok(map.map_or(JsValue::undefined(), Into::into))
 }
 
@@ -859,6 +899,11 @@ fn as_entered<R>(ctx: &mut Context, f: impl FnOnce(&mut Context) -> R) -> R {
 fn deny(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let message = "Blocked a frame from accessing a cross-origin frame.";
     Err(as_entered(ctx, |ctx| dom::interfaces::dom_err(ctx, "SecurityError", message)))
+}
+
+/// `stable(window)`: is it a frame's, which looks at who asks by itself?
+fn stable(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    Ok(args.first().and_then(JsValue::as_object).is_some_and(|w| w.is_stand_in()).into())
 }
 
 /// `asking()`: the window whose script is running.
@@ -1031,7 +1076,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let natives: [(&str, dom::NativeFn, usize); 16] = [
+    let natives: [(&str, dom::NativeFn, usize); 17] = [
         ("frame", frame, 1),
         ("named", named, 1),
         ("count", count, 1),
@@ -1045,9 +1090,10 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("origin", origin, 0),
         ("srcSet", src_set, 1), // E124-M2
         ("navigate", navigate_window, 2),
-        ("proxies", proxies, 1), // E166-M1
+        ("proxies", proxies, 2), // E166-M1
         ("deny", deny, 0),
         ("asking", asking, 0),
+        ("stable", stable, 1), // E167-M1
     ];
     let private = dom::private(ctx)?;
     let mut init = ObjectInitializer::new(ctx);

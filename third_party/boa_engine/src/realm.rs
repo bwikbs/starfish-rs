@@ -176,7 +176,9 @@ impl Realm {
         &self.inner.global_object
     }
 
-    pub(crate) fn global_this(&self) -> &JsObject {
+    /// The global `this` of the realm.
+    #[must_use]
+    pub fn global_this(&self) -> &JsObject { // starfish: public
         &self.inner.global_this
     }
 

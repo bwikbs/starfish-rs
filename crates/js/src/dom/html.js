@@ -463,7 +463,7 @@
     // The stores of an origin, shared by the same-origin windows of the page
     // (kept on the top window), and those windows, for `storage` events.
     let entry = null;
-    // A frame navigated away or removed: its old window hears nothing more.
+    // A frame removed, or gone to another origin: its window hears nothing more.
     const shown = (w) => {
       try {
         const el = w.frameElement;
@@ -484,7 +484,8 @@
       const origin = g.location.origin;
       if (!reg.has(origin)) reg.set(origin, { localStorage: native.localStorage, sessionStorage: native.sessionStorage, windows: [] });
       entry = reg.get(origin);
-      entry.windows = entry.windows.filter(shown); // E145-M10: nor is it kept
+      // E145-M10: nor is it kept. (A frame's next document has the same window.)
+      entry.windows = entry.windows.filter((w) => w !== g && shown(w));
       entry.windows.push(g);
       return entry;
     };

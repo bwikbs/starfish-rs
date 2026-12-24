@@ -40,6 +40,10 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 167 — the window of a frame (2026-12-24, release, `--jobs 6`, three lists at a time)
+
+All 343 lists: nothing lost, six tests more (`html_postmessage` passes whole, 32 of 32).
+
 ## Epic 166 — windows of other origins (2026-12-24, release, `--jobs 6`, three lists at a time)
 
 All 343 lists: nothing lost; `html_iframe` has one test more (62 of 102).

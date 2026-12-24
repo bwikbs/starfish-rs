@@ -35,7 +35,7 @@ pub(crate) fn install(
 ) {
     // window === globalThis: register `window` as the realm's global object so
     // `window.foo` and a bare `foo` reference the same global.
-    let global = ctx.global_object();
+    let global = ctx.realm().global_this().clone();
     let _ = ctx.register_global_property(js_string!("window"), global.clone(), Attribute::all());
     // E97-M2: `self` is the window too (testharness.js walks `self` …
     // `parent`). E99-M3: `parent`, `top` and `frames` come from

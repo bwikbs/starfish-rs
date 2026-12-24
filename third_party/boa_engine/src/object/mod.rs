@@ -38,6 +38,7 @@ mod operations;
 mod property_map;
 
 pub mod shape;
+mod stand_in; // starfish:
 
 pub(crate) use builtins::*;
 

@@ -28,7 +28,7 @@
   const made = new WeakMap();
   // E143-M9: its methods are handed the windows: the page's own do not get them.
   for (const k of ['get', 'set']) define(made, k, { value: WeakMap.prototype[k] });
-  const proxies = native.proxies(made);
+  const proxies = native.proxies(made, crossWindow);
   const INDEX = /^(0|[1-9]\d*)$/;
   const SAFE = ['window', 'self', 'location', 'close', 'closed', 'focus', 'blur', 'frames', 'length',
     'top', 'opener', 'parent', 'postMessage'];
@@ -57,7 +57,7 @@
     // The value of a safe member, or `deny` itself for anything else.
     const member = (k) => {
       switch (k) {
-        case 'window': case 'self': case 'frames': return p;
+        case 'window': case 'self': case 'frames': return view(t);
         case 'parent': return view(native.parentOf(t) || t);
         case 'top': return view(native.top());
         case 'opener': return null;
@@ -103,7 +103,9 @@
     proxies.set(t, p);
     return p;
   }
-  const view = (w) => (w !== null && native.cross(w) ? crossWindow(w) : w);
+  // E167-M1: a frame's window goes to `crossWindow` by itself, at each use: its
+  // document may be of another origin by then.
+  const view = (w) => (w !== null && !native.stable(w) && native.cross(w) ? crossWindow(w) : w);
   // E99-M6: `message.js` hands a cross-origin sender over as this realm sees it.
   Object.defineProperty(g, Symbol.for('sf.view'), { value: view });
 

@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 369,
+    "ms": 628,
     "outcome": "pass",
     "subtests": [
       {
@@ -34,7 +34,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -47,7 +47,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1100,
+    "ms": 1483,
     "outcome": "pass",
     "subtests": [
       {
@@ -95,7 +95,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 233,
+    "ms": 193,
     "outcome": "pass",
     "subtests": [
       {
@@ -118,7 +118,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 200,
     "outcome": "pass",
     "subtests": [
       {
@@ -146,7 +146,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 269,
     "outcome": "fail",
     "subtests": [
       {
@@ -159,7 +159,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 223,
     "outcome": "pass",
     "subtests": [
       {
@@ -177,7 +177,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 222,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [
       {
@@ -195,7 +195,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 218,
     "outcome": "pass",
     "subtests": [
       {
@@ -208,7 +208,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [
       {
@@ -231,7 +231,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 228,
+    "ms": 187,
     "outcome": "pass",
     "subtests": [
       {
@@ -292,7 +292,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 202,
+    "ms": 173,
     "outcome": "pass",
     "subtests": [
       {
@@ -535,7 +535,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 359,
+    "ms": 294,
     "outcome": "pass",
     "subtests": [
       {
@@ -548,7 +548,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 389,
+    "ms": 380,
     "outcome": "fail",
     "subtests": [
       {
@@ -566,7 +566,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 283,
+    "ms": 314,
     "outcome": "pass",
     "subtests": [
       {
@@ -579,7 +579,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 410,
+    "ms": 388,
     "outcome": "pass",
     "subtests": [
       {
@@ -597,7 +597,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 314,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -610,7 +610,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 183,
     "outcome": "pass",
     "subtests": [
       {
@@ -688,7 +688,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 177,
     "outcome": "pass",
     "subtests": [
       {
@@ -766,7 +766,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [
       {
@@ -794,7 +794,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 182,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [
       {
@@ -807,7 +807,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 268,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [
       {
@@ -890,13 +890,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 542,
-    "outcome": "fail",
+    "ms": 598,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_not_equals: got disallowed value object \"[object CustomElementRegistry]\"",
+        "message": null,
         "name": "Navigating from the initial about:blank must replace window.customElements",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,

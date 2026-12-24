@@ -303,6 +303,41 @@ fn a_window_of_another_origin_is_one_object() {
     assert_eq!(lines(&out), ["true,true,true,true true", "again,true,true true"]);
 }
 
+/// E167-M1: what a script took of a frame before it showed a document is its window after
+/// that, and a message to it arrives. It is closed as soon as the document is another's.
+#[test]
+fn a_window_that_was_kept_is_that_of_the_next_document() {
+    let says = "<script>var inner = 5; onmessage = (e) =>\
+        parent.postMessage([e.data, e.source === parent, window === self, this === window].join(), '*')</script>";
+    let files = Box::leak(Box::new([
+        ("http://h/d/own.html", says, &[][..]),
+        ("http://other/x.html", says, &[][..]),
+    ]));
+    let out = run(
+        "<body><script>for (const u of ['own.html', 'http://other/x.html']) {\
+           const f = document.createElement('iframe'); document.body.append(f);\
+           const w = f.contentWindow; w.mark = 1;\
+           const at = (f) => { try { return String(f()) } catch (e) { return e.name } };\
+           f.onload = () => { console.log([w === f.contentWindow, at(() => w.mark), at(() => w.inner),\
+             at(() => w.document === f.contentDocument), at(() => Object.keys(w).includes('inner')),\
+             w.parent === window].join()); w.postMessage(u, '*') };\
+           addEventListener('message', (e) => { if (e.source === w) console.log(e.data) });\
+           f.src = u }</script>",
+        &Files(files),
+    );
+    let mut said = lines(&out);
+    said.sort_unstable();
+    assert_eq!(
+        said,
+        [
+            "http://other/x.html,true,true,true",
+            "own.html,true,true,true",
+            "true,SecurityError,SecurityError,SecurityError,false,true",
+            "true,undefined,5,true,true,true",
+        ]
+    );
+}
+
 #[test]
 fn nested_frames_and_refused_loops() {
     let files = Files(&[
