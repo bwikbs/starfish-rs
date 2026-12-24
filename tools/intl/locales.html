@@ -1,0 +1,111 @@
+<!doctype html><meta charset=utf-8><body><script>
+// What `Intl` of the browser that opens this page says for LOCALES (see locales.py): the files of
+// crates/js/src/intl/. `{?` in one marks what was not understood.
+const LOC=LOCALES;
+const D=new Date(Date.UTC(2023,8,3,9,7,8)), P=new Date(Date.UTC(2023,8,3,15,7,8)); // a Sunday
+const T={timeZone:'UTC'};
+function mine(L){
+  const o={};
+  const digits=[...new Intl.NumberFormat(L,{useGrouping:false,minimumIntegerDigits:10}).format(123456789)].join('');
+  const latin=(ps)=>ps.map(p=>({...p,value:p.value.replace(/\p{Nd}/gu,c=>{const i=digits.indexOf(c);return i<0?c:i;})}));
+  if(digits!=='0123456789') o.N=digits;
+  // The plural forms of the language, and a number that takes each.
+  const rules=new Intl.PluralRules(L), cats=rules.resolvedOptions().pluralCategories;
+  if(L==='pt-PT') o.L=L; // (its plurals are not those of `pt`)
+  o.P=[cats,new Intl.PluralRules(L,{type:'ordinal'}).resolvedOptions().pluralCategories];
+  const S=cats.map(c=>[1,2,3,5,0,11,1000000,1.5].find(v=>rules.select(v)===c)??[...Array(200).keys()].find(v=>rules.select(v)===c));
+  const forms=(f)=>{const a=S.map(f); return a.every(x=>x===a[0])?[a[0]]:a;}; // one when all are the same
+  const f=(opt,d=D)=>latin(new Intl.DateTimeFormat(L,{...T,...opt}).formatToParts(d));
+  const names=(opt,type,n,mk)=>[...Array(n)].map((_,i)=>f(opt,mk(i)).find(p=>p.type===type).value);
+  const mon=i=>new Date(Date.UTC(2023,i,5)), wd=i=>new Date(Date.UTC(2023,2,5+i));
+  // The months next to a day, next to a year, alone; the last ones left out are as those before.
+  o.M={}; for(const w of ['long','short','narrow']) {
+    const m=opt=>names({month:w,...opt},'month',12,mon);
+    o.M[w]=[m({day:'numeric'}),m({year:'numeric'}),m({})];
+    if(/^\d/.test(o.M[w][0][0])) o.M[w][0]=m({weekday:'long',year:'numeric',day:'numeric'}); // a pattern that has the number
+    while(o.M[w].length>1&&o.M[w].at(-1).join()===o.M[w].at(-2).join()) o.M[w].pop();
+  }
+  // The days in a date, and alone.
+  o.E={}; for(const w of ['long','short','narrow']) { o.E[w]=[names({weekday:w,year:'numeric',month:'long',day:'numeric'},'weekday',7,wd),names({weekday:w},'weekday',7,wd)]; if(o.E[w][0].join()===o.E[w][1].join()) o.E[w].pop(); }
+  o.a=[D,P].map(d=>f({hour:'numeric',hour12:true},d).find(p=>p.type==='dayPeriod').value);
+  o.B=[...Array(24)].map((_,h)=>f({timeStyle:'short',hour12:true},new Date(Date.UTC(2023,8,3,h))).find(p=>p.type==='dayPeriod').value);
+  o.b=[...Array(24)].map((_,h)=>f({hour:'numeric',minute:'numeric',hour12:true},new Date(Date.UTC(2023,8,3,h))).find(p=>p.type==='dayPeriod').value);
+  o.G={}; for(const w of ['long','short','narrow']) o.G[w]=[new Date(Date.UTC(-5,2,5)),D].map(d=>f({era:w,year:'numeric'},d).find(p=>p.type==='era')?.value);
+  // patterns: tokens in {}
+  const enc=(parts,h12)=>parts.map(p=>{const v=p.value; switch(p.type){
+    case 'literal': return v;
+    case 'year': case 'relatedYear': return v.length===2?'{yy}':'{y}';
+    case 'month': return v==='9'?'{M}':v==='09'?'{MM}':o.M.long.some(m=>m[8]===v)?'{MMMM}':o.M.short.some(m=>m[8]===v)?'{MMM}':'{?'+v+'}';
+    case 'day': return v==='3'?'{d}':v==='03'?'{dd}':'{?'+v+'}';
+    case 'weekday': return o.E.long[1]?.[0]===v&&o.E.long[0][0]!==v?'{cccc}':o.E.long[0][0]===v?'{EEEE}':'{E}';
+    case 'hour': return v.length===2?'{hh}':'{h}';
+    case 'minute': return v.length===2?'{mm}':'{m}'; case 'second': return v.length===2?'{ss}':'{s}';
+    case 'dayPeriod': return '{a}'; case 'timeZoneName': return '{z}'; case 'era': return '{G}';
+    default: return '{?'+p.type+'}';}}).join('');
+  // `mark` in `text` in place of `part`, whose widths can differ there.
+  const put=(text,part,mark)=>{ const like=part.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{hh?\}/g,'\\{hh?\\}').replace(/\{(cccc|EEEE)\}/g,'\\{(?:cccc|EEEE)\\}'); return text.replace(new RegExp(like),()=>mark); };
+  o.d={};
+  for(const w of ['','short','long']) for(const y of ['','numeric']) for(const m of ['','numeric','short','long']) for(const d of ['','numeric']){
+    if(!w&&!y&&!m&&!d) continue; const opt={}; if(w)opt.weekday=w; if(y)opt.year=y; if(m)opt.month=m; if(d)opt.day=d;
+    o.d[(w&&(w==='long'?'EEEE':'E'))+(y&&'y')+({'':'',numeric:'M',short:'MMM',long:'MMMM'}[m])+(d&&'d')]=enc(f(opt));
+  }
+  // all 2-digit
+  o.d2=enc(f({year:'2-digit',month:'2-digit',day:'2-digit'}));
+  o.Gy=enc(f({era:'short',year:'numeric'})); o.Gd=enc(f({era:'short',year:'numeric',month:'long',day:'numeric'}));
+  o.t={}; for(const c of ['h12','h23']) for(const k of ['h','hm','hms','ms','m','s']){ const opt={hourCycle:c}; if(k[0]==='h')opt.hour='numeric'; if(k.includes('m'))opt.minute='numeric'; if(k.includes('s'))opt.second='numeric'; o.t[(c==='h12'?'a':'')+k]=enc(f(opt)); }
+  o.h=new Intl.DateTimeFormat(L,{hour:'numeric'}).resolvedOptions().hourCycle; o.C=new Intl.DateTimeFormat(L).resolvedOptions().calendar;
+  o.z=enc(f({hour:'numeric',minute:'numeric',timeZoneName:'short'}));
+  o.z=put(o.z,enc(f({hour:'numeric',minute:'numeric'})),'#');
+  o.dz=enc(f({year:'numeric',month:'numeric',day:'numeric',timeZoneName:'short'}));
+  o.dz=put(o.dz,o.d.yMd,'#');
+  o.D=['full','long','medium','short'].map(s=>enc(f({dateStyle:s}))); o.T=['full','long','medium','short'].map(s=>enc(f({timeStyle:s})));
+  const time=enc(f({timeStyle:'short'}));
+  o.J=['full','long','medium','short'].map((s,i)=>put(put(enc(f({dateStyle:s,timeStyle:'short'})),o.D[i],'#'),time,'@'));
+  const hm=enc(f({hour:'numeric',minute:'numeric'})); const jj=(k,opt)=>put(put(enc(f({...opt,hour:'numeric',minute:'numeric'})),o.d[k],'#'),hm,'@');
+  o.j={M:jj('yMd',{year:'numeric',month:'numeric',day:'numeric'}),MMM:jj('yMMMd',{year:'numeric',month:'short',day:'numeric'}),MMMM:jj('yMMMMd',{year:'numeric',month:'long',day:'numeric'}),EEEE:jj('EEEEyMMMMd',{weekday:'long',year:'numeric',month:'long',day:'numeric'}),E:jj('E',{weekday:'short'}),EL:jj('EEEE',{weekday:'long'}),d:jj('d',{day:'numeric'})};
+  // ranges
+  const rg=(a,b,opt)=>{ const F=new Intl.DateTimeFormat(L,{...T,...opt}), t=F.formatRange(a,b), x=F.format(a), y=F.format(b);
+    return t.startsWith(x)&&t.endsWith(y)?t.slice(x.length,t.length-y.length):/\s*[–~～至-]\s*/.exec(t)?.[0]??' – '; };
+  o.tz={}; for(const [k,z,m] of [['UTC','UTC',0],['KST','Asia/Seoul',0],['JST','Asia/Tokyo',0],['CST8','Asia/Shanghai',0],['IST','Asia/Kolkata',0],['EST','America/New_York',0],['EDT','America/New_York',6],['CST','America/Chicago',0],['CDT','America/Chicago',6],['MST','America/Denver',0],['MDT','America/Denver',6],['PST','America/Los_Angeles',0],['PDT','America/Los_Angeles',6],['GMT','Europe/London',0],['BST','Europe/London',6],['AEST','Australia/Sydney',6],['AEDT','Australia/Sydney',0],['NZST','Pacific/Auckland',6],['NZDT','Pacific/Auckland',0],['HKT','Asia/Hong_Kong',0],['MSK','Europe/Moscow',0],['AKST','America/Anchorage',0],['AKDT','America/Anchorage',6],['HST','Pacific/Honolulu',0],['SAST','Africa/Johannesburg',0],['CET','Europe/Paris',0],['CEST','Europe/Paris',6],['EET','Europe/Helsinki',0],['EEST','Europe/Helsinki',6]]) o.tz[k]=['short','long'].map(w=>new Intl.DateTimeFormat(L,{timeZone:z,timeZoneName:w}).formatToParts(new Date(Date.UTC(2023,m,5))).find(p=>p.type==='timeZoneName')).map(p=>latin([p])[0].value);
+  o.R=[rg(D,new Date(Date.UTC(2024,9,6)),{year:'numeric',month:'short',day:'numeric'}),rg(D,P,{hour:'numeric',minute:'numeric'})];
+  // numbers
+  const n=(opt)=>new Intl.NumberFormat(L,opt), np=(opt,v)=>latin(n(opt).formatToParts(v)), pt=(ps,t)=>ps.find(p=>p.type===t)?.value;
+  // (With the marks of direction before it.)
+  const sign0=(opt,v)=>{const ps=np(opt,v); return ps.slice(0,ps.findIndex(p=>p.type==='integer')).map(p=>p.value).join('');};
+  const big=np({},-1234567.5); o.n={g:pt(big,'group'),d:pt(big,'decimal'),m:sign0({},-1),i:pt(np({},Infinity),'infinity'),N:pt(np({},NaN),'nan'),g4:pt(np({},1234),'group')?1:2,g2:np({},1234567)[0].value==='12'?1:0,pl:sign0({signDisplay:'always'},1),e:[pt(np({notation:'scientific'},1234),'exponentSeparator'),pt(np({notation:'scientific'},.001),'exponentMinusSign')]};
+  const numless=(ps)=>ps.map(p=>['integer','group','decimal','fraction','compact'].includes(p.type)?(p.type==='integer'?'#':p.type==='compact'?'{'+p.value+'}':''):p.type==='currency'?'¤':p.type==='minusSign'?'-':p.value).join('').replace(/#+/,'#').replace(/[\u200e\u061c]*-/,'-');
+  o.n.p=numless(np({style:'percent'},.5));
+  // (A sign that is a letter is set apart: that is not in the pattern.)
+  const sign=['EUR','GBP','USD','JPY','KRW','INR'].find(c=>!/\p{L}$/u.test(pt(np({style:'currency',currency:c},1),'currency')))||'EUR';
+  const cu=(d,v)=>numless(np({style:'currency',currency:sign,currencyDisplay:'symbol',currencySign:d},v));
+  o.n.c=[cu('standard',5),cu('standard',-5),cu('accounting',-5)];
+  const money=np({style:'currency',currency:sign},-1234567.5); for(const [k,t] of [['g','group'],['d','decimal']]) if(pt(money,t)!==o.n[k]) o.n['c'+k]=pt(money,t);
+  o.n.cc=[5,-5].map(v=>numless(np({style:'currency',currency:'USD',currencyDisplay:'code'},v)));
+  const CUR='USD EUR GBP JPY KRW CNY TWD HKD INR CAD AUD NZD CHF SEK NOK DKK PLN CZK HUF RUB TRY BRL MXN ILS ZAR SGD THB VND IDR MYR PHP UAH AED SAR EGP ARS CLP COP PEN NGN KES XAF'.split(' ');
+  o.c={}; for(const c of CUR){ const s=pt(np({style:'currency',currency:c},5),'currency'), na=pt(np({style:'currency',currency:c,currencyDisplay:'narrowSymbol'},5),'currency');
+    const nm=v=>pt(np({style:'currency',currency:c,currencyDisplay:'name',minimumFractionDigits:0,maximumFractionDigits:1},v),'currency'); o.c[c]=[s,na,new Intl.DisplayNames(L,{type:'currency'}).of(c),...forms(nm)]; }
+  o.cn=np({style:'currency',currency:'USD',currencyDisplay:'name'},5).map(p=>p.type==='currency'?'¤':p.type==='integer'?'#':p.type==='literal'?p.value:'').join('');
+  // [digits before the point, a form each[, the form of just 1]]
+  const X={1:[1,2,3,5,0,1.5],2:[10,11,12,20,21,22,23,25],3:[100,101,102,103,105,110,111,120,121,122,125]};
+  o.k={}; for(const s of ['short','long']){ o.k[s]=[]; for(let e=3;e<15;e++) {
+    const say=v=>np({notation:'compact',compactDisplay:s},v).map(p=>['integer','decimal','fraction'].includes(p.type)?'#':p.type==='group'?'':p.value).join('').replace(/#+/,'#');
+    const w=(pt(np({notation:'compact',compactDisplay:s},10**e),'integer')||'1').length, k=w>3?1:w;
+    const of=forms((_,i)=>{const x=X[k].find(v=>rules.select(v)===cats[i]&&(v||e<4)); return x===undefined||w>3?null:say(x*10**(e-w+1));});
+    const last=of.filter(x=>x!==null).pop()??say(10**e), row=of.map(x=>x??last), one=say(10**e), usual=row[Math.min(cats.indexOf(rules.select(10**(w-1))),row.length-1)];
+    const all=row.every(x=>x===row[0])?[row[0]]:row;
+    o.k[s].push(one===usual?[w,all]:[w,all,one]); } }
+  const U='acre bit byte celsius centimeter day degree fahrenheit fluid-ounce foot gallon gigabit gigabyte gram hectare hour inch kilobit kilobyte kilogram kilometer liter megabit megabyte meter microsecond mile mile-scandinavian milliliter millimeter millisecond minute month nanosecond ounce percent petabyte pound second stone terabit terabyte week yard year'.split(' ');
+  o.u={}; for(const u of U.concat('kilometer-per-hour','mile-per-hour','meter-per-second','mile-per-gallon','liter-per-kilometer')) o.u[u]=['short','long','narrow'].map(d=>forms(v=>numless(np({style:'unit',unit:u,unitDisplay:d},v))));
+  o.r={}; for(const u of ['second','minute','hour','day','week','month','quarter','year']) o.r[u]=['long','short','narrow'].map(style=>{const r=new Intl.RelativeTimeFormat(L,{style}), ra=new Intl.RelativeTimeFormat(L,{style,numeric:'auto'}); const e=v=>latin(r.formatToParts(v,u)).map(p=>p.type==='literal'?p.value:'#').join('').replace(/#+/,'#'); const sp={}; for(const v of [-2,-1,0,1,2]){const s=ra.format(v,u); if(s!==r.format(v,u)) sp[v]=s;} return [forms(v=>e(-v||-0)),forms(e),sp];});
+  o.l={}; for(const t of ['conjunction','disjunction','unit']) o.l[t]=['long','short','narrow'].map(style=>{const l=new Intl.ListFormat(L,{type:t,style}); const s2=l.formatToParts(['A','B']), s4=l.formatToParts(['A','B','C','D']).filter(p=>p.type==='literal').map(p=>p.value); return [s2.filter(p=>p.type==='literal').map(p=>p.value).join(''),...s4];});
+  const REG='US GB KR KP JP CN TW HK MO DE FR ES IT PT NL BE CH AT SE NO DK FI IS IE PL CZ SK HU RO BG GR TR RU UA IL SA AE EG ZA NG KE MA IN PK BD LK NP TH VN ID MY SG PH AU NZ CA MX BR AR CL CO PE VE EU'.split(' ');
+  const LAN='en ko ja zh zh-Hans zh-Hant de fr es pt pt-BR it nl sv no nb da fi is pl cs sk hu ro bg el tr ru uk he ar fa hi bn ur ta te th vi id ms tl en-US en-GB en-AU en-CA es-ES es-MX fr-CA fr-CH de-AT de-CH pt-PT'.split(' ');
+  const dn=(t,l)=>Object.fromEntries(l.map(c=>[c,new Intl.DisplayNames(L,{type:t}).of(c)]));
+  o.nr=dn('region',REG); o.rs=Object.fromEntries(REG.map(c=>[c,new Intl.DisplayNames(L,{type:'region',style:'short'}).of(c)]).filter(([c,v])=>v!==o.nr[c])); o.nl=dn('language',LAN); o.ns=dn('script','Latn Hang Kore Jpan Hans Hant Cyrl Arab Hebr Deva Thai Grek'.split(' '));
+  if(new Set(o.B).size===2) delete o.B;
+  delete o.b; delete o.n.cc;
+  return o;
+}
+const out={}; for(const l of LOC) try { out[l]=mine(l); } catch(e) { document.title=String(e.stack); }
+document.body.innerHTML=document.title; document.body.append(Object.assign(document.createElement('pre'),{textContent:JSON.stringify(out)}));
+</script>

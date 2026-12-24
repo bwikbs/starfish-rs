@@ -205,6 +205,12 @@ pub trait HostHooks {
             .map_or(0, UtcOffset::whole_seconds)
     }
 
+    // starfish: E172-M3.
+    /// The name of the local time zone at a time, which `Date.prototype.toString` ends with.
+    fn local_timezone_name(&self, _unix_time_seconds: i64) -> Option<String> {
+        None
+    }
+
     /// Gets the maximum size in bits that can be allocated for an `ArrayBuffer` or a
     /// `SharedArrayBuffer`.
     ///

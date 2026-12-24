@@ -643,7 +643,10 @@ pub(super) fn time_zone_string(t: f64, hooks: &dyn HostHooks) -> JsString {
     // string-concatenation of the code unit 0x0020 (SPACE), the code unit 0x0028 (LEFT PARENTHESIS),
     // an implementation-defined timezone name, and the code unit 0x0029 (RIGHT PARENTHESIS).
     // 10. Return the string-concatenation of offsetSign, offsetHour, offsetMin, and tzName.
-    js_string!(offset_sign, offset_hour, offset_min)
+    // starfish: the name, from the host (E172-M3).
+    let name = hooks.local_timezone_name((t / MS_PER_SECOND).floor() as i64);
+    let name = name.map_or(js_string!(), |n| JsString::from(format!(" ({n})")));
+    js_string!(offset_sign, offset_hour, offset_min, &name)
 }
 
 /// Abstract operation `ToDateString ( tv )`
@@ -670,7 +673,7 @@ pub(super) fn to_date_string_t(tv: f64, hooks: &dyn HostHooks) -> JsString {
         &date_string(t),
         js_str!(" "),
         &time_string(t),
-        &time_zone_string(t, hooks)
+        &time_zone_string(tv, hooks) // starfish: `tv`, as the specification has it
     )
 }
 

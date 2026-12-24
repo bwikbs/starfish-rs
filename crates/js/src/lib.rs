@@ -6587,7 +6587,7 @@ el.remove();\
              console.log(new Intl.RelativeTimeFormat('ko', { numeric: 'auto' }).format(-1, 'day'), new Intl.RelativeTimeFormat('en').format(3, 'weeks'), new Intl.ListFormat('en').format(['a', 'b', 'c']));\
              console.log(new Intl.PluralRules('en', { type: 'ordinal' }).select(22), new Intl.DisplayNames('ko', { type: 'region' }).of('US'), String(new Intl.Locale('zh-tw').maximize()));\
              console.log(['b', 'a', 'B', 'ä', 'A', '10', '9'].sort(new Intl.Collator('en', { numeric: true }).compare).join(''), ['z', 'é', 'e'].sort((a, b) => a.localeCompare(b)).join(''));\
-             console.log([...new Intl.Segmenter('en', { granularity: 'word' }).segment('Hi, you')].filter(s => s.isWordLike).map(s => s.segment).join('|'), new Intl.NumberFormat('sv').resolvedOptions().locale);\
+             console.log([...new Intl.Segmenter('en', { granularity: 'word' }).segment('Hi, you')].filter(s => s.isWordLike).map(s => s.segment).join('|'), new Intl.NumberFormat('is').resolvedOptions().locale);\
              for (const f of [() => n('en', 1, { style: 'currency' }), () => new Intl.DateTimeFormat('en', { timeZone: '../../etc/passwd' }), () => n('x', 1), () => d.toLocaleString.call(1)]) try { f(); console.log('no'); } catch (e) { console.log(e.name); }\
              console.log(typeof Intl, String(Intl), Intl === window.Intl, Object.keys(window).includes('Intl'), Intl.NumberFormat('en') instanceof Intl.NumberFormat);</script>",
         );
@@ -6607,6 +6607,38 @@ el.remove();\
                 "RangeError",
                 "TypeError",
                 "object [object Intl] true false true",
+            ]
+        );
+    }
+
+    /// E172-M1: forty languages; what Chrome gives for the same calls.
+    #[cfg(not(feature = "intl"))]
+    #[test]
+    fn intl_formats_in_forty_languages() {
+        let lines = lines_of(
+            "<script>\
+             const say = (...a) => console.log(a.join(' '));\
+             const n = (l, v, o) => new Intl.NumberFormat(l, o).format(v), d = new Date(Date.UTC(2026, 11, 25, 9, 5)), D = (l, o) => new Intl.DateTimeFormat(l, { timeZone: 'UTC', ...o }).format(d);\
+             const num = { year: 'numeric', month: '2-digit', day: '2-digit' };\
+             say(D('en-CA', num), D('sv', num), D('pt-BR'), D('th'), D('ar-EG'), D('th-u-ca-gregory'));\
+             say(D('ru', { month: 'long' }), D('ru', { month: 'long', day: 'numeric' }), D('fr', { hour: 'numeric', minute: '2-digit' }), D('es-MX', { timeStyle: 'short' }));\
+             say([1, 2, 5, 1.5].map((v) => n('ru', v, { style: 'unit', unit: 'day', unitDisplay: 'long' })), n('en-IN', 1234567.5), n('ar-EG', -12), n('pt-PT', 1234.5), n('de-CH', 1234.5));\
+             say(new Intl.RelativeTimeFormat('pl').format(-3, 'day'), new Intl.RelativeTimeFormat('ar').format(2, 'day'), new Intl.PluralRules('cs').select(3));\
+             say(['z', 'ö', 'å', 'a', 'ä'].sort(new Intl.Collator('sv').compare).join(''), ['ch', 'i', 'cz', 'h'].sort(new Intl.Collator('cs').compare), ['ж', 'ё', 'е', 'a'].sort(new Intl.Collator('ru').compare).join(''));\
+             say(new Intl.NumberFormat('ar-EG').resolvedOptions().numberingSystem, new Intl.DateTimeFormat('th').resolvedOptions().calendar, Intl.NumberFormat.supportedLocalesOf(['no', 'xx', 'pt-AO']));\
+             say(/ GMT[+-]\\d{4} \\(.+\\)$/.test(new Date()));\
+             </script>",
+        );
+        assert_eq!(
+            lines,
+            [
+                "2026-12-25 2026-12-25 25/12/2026 25/12/2569 ٢٥\u{200f}/١٢\u{200f}/٢٠٢٦ 25/12/2026",
+                "декабрь 25 декабря 9:05 9:05 a.m.",
+                "1 день,2 дня,5 дней,1,5 дня 12,34,567.5 \u{61c}-١٢ 1234,5 1'234.5",
+                "3 dni temu خلال يومين few",
+                "azåäö cz,h,ch,i еёжa",
+                "arab buddhist no,pt-AO",
+                "true",
             ]
         );
     }
