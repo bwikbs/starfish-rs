@@ -10917,6 +10917,8 @@ mod tests {
         assert_eq!(got, [p("a", 1.0, 10.0, 10.0), p("bc", 20.0, 10.0, 10.0)]);
         let got = svg_pieces("<text x=0 y=10 textLength=30>abc</text>");
         assert_eq!(got.iter().map(|g| g.1).collect::<Vec<_>>(), [0.0, 12.0, 24.0]);
+        // What is no number ends the list.
+        assert_eq!(svg_pieces("<text x=nanem y='10 infem'>a</text>"), [p("a", 0.0, 10.0, 10.0)]);
     }
 
     #[test]

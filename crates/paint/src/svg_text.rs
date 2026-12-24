@@ -138,7 +138,7 @@ fn lengths(doc: &Document, styled: &StyledTree, el: NodeId, name: &str) -> Vec<f
     };
     list.split(|c: char| c == ',' || c.is_ascii_whitespace())
         .filter(|v| !v.is_empty())
-        .map_while(one)
+        .map_while(|v| one(v).filter(|n| n.is_finite()))
         .collect()
 }
 

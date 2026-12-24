@@ -6,9 +6,9 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use starfish_dom::{Document, NodeKind};
-use starfish_style::{Length, 
-    ComputedStyle, Content, Direction, Display, Float, ListStylePosition, ListStyleType, NodeId, Position, PseudoElement,
-    StyledTree, TextTransform, Viewport, Visibility, WhiteSpace,
+use starfish_style::{
+    ComputedStyle, Content, Direction, Display, Float, Length, ListStylePosition, ListStyleType, NodeId, Position,
+    PseudoElement, StyledTree, TextTransform, Viewport, Visibility, WhiteSpace,
 };
 
 use crate::dimensions::{Dimensions, EdgeSizes};

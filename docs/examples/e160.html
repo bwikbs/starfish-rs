@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Epic 160: missing images and the text of SVG</title>
+<style>
+  body { margin: 16px; width: 640px }
+  .axis text { font: 10px sans-serif; fill: #555 }
+  .narrow { width: 150px }
+</style>
+<p>Not there: <img src="none.png"> <img src="none.png" alt="its text"> <img src="none.png" width="60" height="40">
+  <img src="none.png" alt=""> <img src="none.png" width="1" height="1"></p>
+<p class="narrow"><img src="none.png" alt="a longer text that goes on in a second line"></p>
+<svg width="640" height="220">
+  <defs><linearGradient id="g"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/></linearGradient></defs>
+  <text x="10" y="30" font-size="20">One <tspan fill="red">red</tspan> <tspan font-weight="bold">bold</tspan>
+    <tspan font-size="30" dy="5">big</tspan></text>
+  <text x="230" y="40" font-size="40" fill="url(#g)">Gradient</text>
+  <text x="420" y="40" font-size="40" fill="none" stroke="green">Stroke</text>
+  <g class="axis" transform="translate(20 70)">
+    <path d="M0 0H200" stroke="black"/>
+    <g transform="translate(50)"><path d="M0 0V6" stroke="black"/><text y="9" dy=".71em" text-anchor="middle">1,000</text></g>
+    <g transform="translate(150)"><path d="M0 0V6" stroke="black"/><text y="9" dy=".71em" text-anchor="middle">2,000</text></g>
+  </g>
+  <text x="330" y="80" text-anchor="middle"><tspan x="330">Two lines</tspan><tspan x="330" dy="1.2em">of centered text</tspan></text>
+  <text x="420 440 460" y="80 85 90">abcd</text> <text x="520" y="80" rotate="20">turned</text>
+  <text x="10" y="150">x<tspan baseline-shift="super" font-size="10">2</tspan> + H<tspan baseline-shift="sub" font-size="10">2</tspan>O</text>
+  <text x="130" y="150" textLength="180">stretched</text>
+  <g opacity=".4"><circle cx="400" cy="145" r="20"/><circle cx="420" cy="145" r="20" fill="red"/><text x="450" y="150">all of a group</text></g>
+</svg>
