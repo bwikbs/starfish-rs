@@ -128,6 +128,20 @@ impl Script {
         })
     }
 
+    /// starfish: a script of the current realm that is compiled already.
+    pub(crate) fn compiled(code: Gc<CodeBlock>, context: &Context) -> Self {
+        Self {
+            inner: Gc::new(Inner {
+                realm: context.realm().clone(),
+                phase: GcRefCell::new(ScriptPhase::Codeblock(code)),
+                source_text: SourceText::default(),
+                loaded_modules: GcRefCell::default(),
+                host_defined: HostDefined::default(),
+                path: None,
+            }),
+        }
+    }
+
     /// Compiles the codeblock of this script.
     ///
     /// This is a no-op if this has been called previously.

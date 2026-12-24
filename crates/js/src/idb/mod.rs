@@ -12,7 +12,7 @@ use std::path::PathBuf;
 
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
-use boa_engine::{js_string, Context, JsResult, JsString, JsValue, NativeFunction, Source};
+use boa_engine::{js_string, Context, JsResult, JsString, JsValue, NativeFunction};
 
 use boa_engine::builtins::typed_array::TypedArrayKind;
 
@@ -30,7 +30,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim.as_callable().ok_or_else(|| type_err("idb shim is not a function"))?;
     let native = ObjectInitializer::new(ctx)
         .function(NativeFunction::from_fn_ptr(origin), js_string!("origin"), 0)

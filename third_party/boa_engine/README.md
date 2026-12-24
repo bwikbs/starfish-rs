@@ -112,6 +112,7 @@ the same file:
 - `stack` has the form of V8, with `Error.stackTraceLimit` and the second argument of
   `captureStackTrace`; scripts compiled after `Context::set_host_sources(true)` are not in it
   (E168-M1). The most common `TypeError`s and `ReferenceError`s have V8's messages (E168-M2).
+- `Context::eval_shared` compiles a script of the host once for a thread (E169-M1).
 
 When Boa is updated: run that test without the patch, and drop this directory
 if it passes.

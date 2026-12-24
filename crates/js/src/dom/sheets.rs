@@ -4,7 +4,7 @@
 
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
-use boa_engine::{js_string, Context, JsResult, JsString, JsValue, NativeFunction, Source};
+use boa_engine::{js_string, Context, JsResult, JsString, JsValue, NativeFunction};
 use starfish_dom::{Document, NodeId, NodeKind};
 
 use super::NodeHandle;
@@ -13,7 +13,7 @@ const SHIM: &str = include_str!("sheets.js");
 
 pub(crate) fn install(ctx: &mut Context) {
     let run = |ctx: &mut Context| -> JsResult<()> {
-        let shim = ctx.eval(Source::from_bytes(SHIM))?;
+        let shim = ctx.eval_shared(SHIM)?;
         let shim = shim.as_callable().ok_or_else(|| super::type_err("sheets shim is not a function"))?;
         let native = ObjectInitializer::new(ctx)
             .function(NativeFunction::from_fn_ptr(list), js_string!("list"), 1)

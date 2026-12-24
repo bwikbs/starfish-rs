@@ -16,7 +16,7 @@ use std::cmp::Ordering;
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
-    js_string, Context, Finalize, JsObject, JsResult, JsString, JsValue, NativeFunction, Source,
+    js_string, Context, Finalize, JsObject, JsResult, JsString, JsValue, NativeFunction,
     Trace,
 };
 use starfish_dom::{DocSelection, Document, NodeId, Position};
@@ -41,7 +41,7 @@ pub(crate) struct SelectionState {
 
 /// Evaluate `selection.js` with the natives.
 pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| super::type_err("selection shim is not a function"))?;

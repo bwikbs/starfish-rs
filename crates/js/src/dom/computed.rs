@@ -6,7 +6,7 @@
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
 use boa_engine::object::builtins::JsArray;
-use boa_engine::{js_string, Context, JsResult, JsString, JsValue, Source};
+use boa_engine::{js_string, Context, JsResult, JsString, JsValue};
 use starfish_style::serialize::{self, Used};
 use starfish_style::{ComputedStyle, Display, Float, Position, PseudoElement};
 
@@ -25,7 +25,7 @@ const SHIM: &str = include_str!("computed.js");
 /// Define `getComputedStyle` (after `cssom::install`: it needs `CSSStyleDeclaration`).
 pub(crate) fn install(ctx: &mut Context) {
     let run = |ctx: &mut Context| -> JsResult<()> {
-        let shim = ctx.eval(Source::from_bytes(SHIM))?;
+        let shim = ctx.eval_shared(SHIM)?;
         let shim = shim.as_callable().ok_or_else(|| super::type_err("computed shim is not a function"))?;
         let names: Vec<JsValue> = serialize::PROPERTIES.iter().map(|p| JsString::from(p.0).into()).collect();
         let names = JsArray::from_iter(names, ctx);

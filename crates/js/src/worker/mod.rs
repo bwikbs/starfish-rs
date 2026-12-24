@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
-    Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction, Source, Trace,
+    Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction, Trace,
 };
 
 use crate::dom::interfaces::dom_err;
@@ -106,7 +106,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         init.function(NativeFunction::from_fn_ptr(f), JsString::from(name), len);
     }
     let native: JsValue = init.build().into();
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("worker shim is not a function"))?;

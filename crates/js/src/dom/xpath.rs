@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
-use boa_engine::{js_string, Context, JsObject, JsResult, JsValue, NativeFunction, Source};
+use boa_engine::{js_string, Context, JsObject, JsResult, JsValue, NativeFunction};
 use starfish_dom::{Document, NodeId, NodeKind};
 
 use super::members::str_val;
@@ -996,7 +996,7 @@ fn run(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
 
 /// Evaluate `xpath.js`. Runs after `interfaces::install`.
 pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(include_str!("xpath.js")))?;
+    let shim = ctx.eval_shared(include_str!("xpath.js"))?;
     let shim: JsObject = shim.as_callable().ok_or_else(|| super::type_err("not a function"))?;
     let native = ObjectInitializer::new(ctx)
         .function(NativeFunction::from_fn_ptr(prefixes), js_string!("prefixes"), 1)

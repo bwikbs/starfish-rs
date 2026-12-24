@@ -1,12 +1,14 @@
 //! The ECMAScript context.
 
 use std::any::Any;
-use std::{cell::Cell, path::Path, rc::Rc};
+use std::{cell::{Cell, RefCell}, mem::ManuallyDrop, path::Path, rc::Rc};
 
 use boa_ast::StatementList;
+use boa_gc::Gc;
 use boa_interner::Interner;
 use boa_parser::source::ReadChar;
 pub use hooks::{DefaultHooks, HostHooks};
+use rustc_hash::FxHashMap;
 #[cfg(feature = "intl")]
 pub use icu::IcuError;
 use intrinsics::Intrinsics;
@@ -207,6 +209,34 @@ impl Context {
     #[allow(clippy::unit_arg, dropping_copy_types)]
     pub fn eval<R: ReadChar>(&mut self, src: Source<'_, R>) -> JsResult<JsValue> {
         Script::parse(src, None, self)?.evaluate(self)
+    }
+
+    /// starfish: [`Self::eval`] for a script of the host that each realm runs. While
+    /// [`Self::set_host_sources`] is on, which is before any script of a page, it is compiled
+    /// once for a thread. It must have no declarations and no tagged templates (those are
+    /// known by a number of this context).
+    pub fn eval_shared(&mut self, code: &'static str) -> JsResult<JsValue> {
+        thread_local! {
+            // Never dropped: the collector of the thread may be gone before.
+            static COMPILED: ManuallyDrop<RefCell<FxHashMap<(*const u8, usize), Gc<CodeBlock>>>> =
+                ManuallyDrop::default();
+        }
+        // (Names are looked up in the scope of the realm: that must be a new one.)
+        if !self.host_sources {
+            return self.eval(Source::from_bytes(code));
+        }
+        let key = (code.as_ptr(), code.len());
+        let compiled = COMPILED.with(|all| all.borrow().get(&key).cloned());
+        let compiled = match compiled {
+            Some(compiled) => compiled,
+            None => {
+                let script = Script::parse(Source::from_bytes(code), None, self)?;
+                let compiled = script.codeblock(self)?;
+                COMPILED.with(|all| all.borrow_mut().insert(key, compiled.clone()));
+                compiled
+            }
+        };
+        Script::compiled(compiled.fresh(), self).evaluate(self)
     }
 
     /// Applies optimizations to the [`StatementList`] inplace.

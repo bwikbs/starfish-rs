@@ -11,7 +11,7 @@ use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
     js_string, Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction,
-    Source, Trace,
+    Trace,
 };
 use starfish_dom::{NodeId, TextSelection};
 
@@ -62,7 +62,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim.as_callable().ok_or_else(|| type_err("clipboard shim is not a function"))?;
     let native = ObjectInitializer::new(ctx)
         .function(NativeFunction::from_fn_ptr(sel), js_string!("sel"), 1)

@@ -45,7 +45,7 @@ use std::rc::Rc;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::realm::Realm;
 use boa_engine::{
-    Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction, Source, Trace,
+    Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction, Trace,
 };
 use starfish_dom::{Document, NodeId};
 use starfish_net::csp::{sandbox_policies, Asker, Csp};
@@ -1102,14 +1102,14 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
     }
     init.property(boa_engine::js_string!("private"), private, Default::default());
     let native: JsValue = init.build().into();
-    let clean = ctx.eval(Source::from_bytes(CLEAN))?;
+    let clean = ctx.eval_shared(CLEAN)?;
     if let Some(function) = clean.as_object() {
         let run = NativeFunction::from_fn_ptr(run_code).to_js_function(ctx.realm());
         if let Some(fs) = ctx.realm().host_defined().get::<FrameState>() {
             *fs.clean.borrow_mut() = Some((function, run.into()));
         }
     }
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| dom::type_err("frames shim is not a function"))?;

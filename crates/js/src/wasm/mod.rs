@@ -21,7 +21,7 @@ use boa_engine::object::{FunctionObjectBuilder, ObjectInitializer};
 use boa_engine::property::Attribute;
 use boa_engine::{
     js_string, Context, Finalize, JsBigInt, JsData, JsError, JsNativeError, JsObject, JsResult, JsString, JsValue,
-    NativeFunction, Source, Trace,
+    NativeFunction, Trace,
 };
 use wasmi::errors::{ErrorKind, HostError};
 use wasmi::{
@@ -165,7 +165,7 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
     let private = crate::dom::private(init.context())?;
     init.property(js_string!("private"), private, Attribute::all());
     let native: JsValue = init.build().into();
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim.as_callable().ok_or_else(|| type_err("wasm shim is not a function"))?;
     let made = shim.call(&JsValue::undefined(), &[native], ctx)?;
     let made = made.as_object().ok_or_else(|| type_err("not an object"))?;

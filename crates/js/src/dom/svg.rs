@@ -6,7 +6,7 @@
 
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
-use boa_engine::{js_string, Context, JsData, JsResult, JsValue, NativeFunction, Source};
+use boa_engine::{js_string, Context, JsData, JsResult, JsValue, NativeFunction};
 use boa_gc::{Finalize, Trace};
 
 use starfish_css::Rgba;
@@ -45,8 +45,8 @@ fn full(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
 }
 
 /// Evaluate a shim and call it with the natives.
-fn run(code: &str, ctx: &mut Context) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(code))?;
+fn run(code: &'static str, ctx: &mut Context) -> JsResult<()> {
+    let shim = ctx.eval_shared(code)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| super::type_err("svg shim is not a function"))?;

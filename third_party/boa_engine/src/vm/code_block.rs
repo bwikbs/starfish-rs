@@ -181,6 +181,18 @@ pub struct CodeBlock {
 
 /// ---- `CodeBlock` public API ----
 impl CodeBlock {
+    /// starfish: a copy, with those of its functions, that has not run yet: nothing is in
+    /// its inline caches. `self` must not have run.
+    pub(crate) fn fresh(&self) -> Gc<Self> {
+        let mut copy = self.clone();
+        for constant in &mut copy.constants {
+            if let Constant::Function(function) = constant {
+                *function = function.fresh();
+            }
+        }
+        Gc::new(copy)
+    }
+
     /// Creates a new `CodeBlock`.
     #[must_use]
     pub fn new(name: JsString, length: u32, strict: bool) -> Self {

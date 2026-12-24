@@ -27,7 +27,7 @@ use boa_engine::object::{FunctionObjectBuilder, ObjectInitializer};
 use boa_engine::property::Attribute;
 use boa_engine::{
     js_string, Context, Finalize, JsData, JsObject, JsResult, JsString, JsValue, NativeFunction,
-    Source, Trace,
+    Trace,
 };
 use serde_json::Value;
 use starfish_css::Stylesheet;
@@ -64,7 +64,7 @@ pub(crate) fn install(ctx: &mut Context) {
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
     ctx.realm().host_defined_mut().insert(Registry::default());
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("animation shim is not a function"))?;

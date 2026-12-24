@@ -3,7 +3,7 @@
 
 use boa_engine::object::ObjectInitializer;
 use boa_engine::property::Attribute;
-use boa_engine::{js_string, Context, JsResult, JsValue, NativeFunction, Source};
+use boa_engine::{js_string, Context, JsResult, JsValue, NativeFunction};
 
 use super::DomState;
 
@@ -17,7 +17,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim.as_callable().ok_or_else(|| super::type_err("window shim is not a function"))?;
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get() as u32);
     let native = ObjectInitializer::new(ctx)

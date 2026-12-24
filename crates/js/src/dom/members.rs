@@ -10,7 +10,7 @@
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::{FunctionObjectBuilder, ObjectInitializer};
 use boa_engine::property::{PropertyDescriptor, PropertyKey};
-use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue, Source};
+use boa_engine::{js_string, Context, JsObject, JsResult, JsString, JsValue};
 use starfish_dom::{Document, NodeId, NodeKind};
 
 use super::interfaces::{
@@ -894,7 +894,7 @@ fn attribute_check(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
 
 /// Evaluate `attrs.js`.
 pub(crate) fn install_attrs(ctx: &mut Context, document: &JsObject) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(include_str!("attrs.js")))?;
+    let shim = ctx.eval_shared(include_str!("attrs.js"))?;
     let shim = shim.as_callable().ok_or_else(|| super::type_err("not a function"))?;
     let natives: [(&str, NativeFn); 9] = [
         ("version", super::html::version),

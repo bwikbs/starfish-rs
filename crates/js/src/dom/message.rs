@@ -31,7 +31,7 @@ use boa_engine::job::JobCallback;
 use boa_engine::object::builtins::JsFunction;
 use boa_engine::object::ObjectInitializer;
 use boa_engine::{
-    js_string, Context, Finalize, JsData, JsObject, JsResult, JsValue, NativeFunction, Source,
+    js_string, Context, Finalize, JsData, JsObject, JsResult, JsValue, NativeFunction,
     Trace,
 };
 
@@ -108,7 +108,7 @@ pub(crate) fn install(ctx: &mut Context) {
 }
 
 fn try_install(ctx: &mut Context) -> JsResult<()> {
-    let shim = ctx.eval(Source::from_bytes(SHIM))?;
+    let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
         .as_callable()
         .ok_or_else(|| type_err("message shim is not a function"))?;
