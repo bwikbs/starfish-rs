@@ -35,7 +35,8 @@ pub(crate) struct Sent {
 
 #[derive(Default)]
 struct Queue {
-    messages: VecDeque<Sent>,
+    /// Each with its place among all that are sent.
+    messages: VecDeque<(u64, Sent)>,
     /// Its reader is gone: nothing more goes in.
     closed: bool,
     /// Wakes the worker that reads it, if one does.
@@ -56,7 +57,8 @@ impl Mailbox {
             drop(q); // `sent` may hold an end of this very queue
             return;
         }
-        q.messages.push_back(sent);
+        static PLACE: AtomicU64 = AtomicU64::new(0);
+        q.messages.push_back((PLACE.fetch_add(1, Ordering::Relaxed), sent));
         if let Some(bell) = q.bell.as_ref().filter(|_| q.messages.len() == 1) {
             let _ = bell.send(ToWorker::Wake);
         }
@@ -92,7 +94,7 @@ impl Drop for End {
         }
         // (No `TRASH` any more: the thread ends, and what is left with it.)
         let _ = TRASH.try_with(|t| {
-            t.borrow_mut().1.extend(left);
+            t.borrow_mut().1.extend(left.into_iter().map(|(_, sent)| sent));
             if std::mem::replace(&mut t.borrow_mut().0, true) {
                 return;
             }
@@ -159,20 +161,21 @@ pub(crate) fn install(ctx: &mut Context, arrive: JsObject) {
     ctx.realm().host_defined_mut().insert(Ports { arrive, open });
 }
 
-/// The messages that came for this realm, a task for each.
+/// The messages that came for this realm, a task for each, in the order they were sent.
 pub(crate) fn poll(ctx: &Context) -> Vec<Task> {
     let host = ctx.realm().host_defined();
     let Some(ports) = host.get::<Ports>() else { return Vec::new() };
-    let mut tasks: Vec<Task> = Vec::new();
+    let mut tasks: Vec<(u64, Task)> = Vec::new();
     ports.open.borrow_mut().retain(|(id, inbox)| {
         let Some(inbox) = inbox.upgrade() else { return false };
-        for _ in 0..inbox.lock().messages.len() {
+        for (place, _) in &inbox.lock().messages {
             let (id, inbox) = (*id, inbox.clone());
-            tasks.push(Box::new(move |ctx| arrive(ctx, id, &inbox)));
+            tasks.push((*place, Box::new(move |ctx| arrive(ctx, id, &inbox))));
         }
         true
     });
-    tasks
+    tasks.sort_by_key(|(place, _)| *place);
+    tasks.into_iter().map(|(_, task)| task).collect()
 }
 
 fn arrive(ctx: &mut Context, id: u32, inbox: &Mailbox) {
@@ -180,7 +183,7 @@ fn arrive(ctx: &mut Context, id: u32, inbox: &Mailbox) {
     let of = |p: &Ports| p.open.borrow().iter().any(|o| o.0 == id).then(|| p.arrive.clone());
     // Closed, or gone elsewhere, by an earlier task.
     let Some(arrive) = realm.host_defined().get::<Ports>().and_then(of) else { return };
-    let Some(sent) = inbox.lock().messages.pop_front() else { return };
+    let Some((_, sent)) = inbox.lock().messages.pop_front() else { return };
     let _ = arrive.call(&JsValue::undefined(), &[id.into(), arrived(sent)], ctx);
 }
 

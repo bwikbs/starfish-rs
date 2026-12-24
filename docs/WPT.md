@@ -40,6 +40,17 @@ with a build that has the feature, giving the kind:
 
 What still fails is in `docs/design/E106-M2.md` and `docs/design/E106-M3.md`.
 
+## Epic 162 — loads beside each other (2026-12-24, release, `--jobs 6`, three lists at a time)
+
+All 340 lists, with the last build: testharness 3,729 → 3,738 of 4,559, nothing lost. Reftests (8,533 of 8,967),
+testdriver (448 of 1,324) and crashtests (1,435 of 1,436) are as before. (In one run `css_css-flexbox` lost its
+last 12 tests, each after 5 to 10 ms: its server was gone. It passed 88 of 88 in the three runs after that.)
+
+| List | Testharness |
+|---|---|
+| `html_basic` | 492 → 500 / 566 |
+| `xhr_basic` | 126 → 127 / 141 |
+
 ## Epic 161 — ports, channels and clocks of workers (2026-12-24, release, `--jobs 6`, three lists at a time)
 
 All 340 lists, 4,559 testharness tests among them: 3,712 → 3,729, nothing lost. Reftests (8,533 of 8,967),

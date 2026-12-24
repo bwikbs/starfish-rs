@@ -741,8 +741,9 @@ fn strict_dynamic_trusts_what_scripts_make() {
         const d = document.createElement('div'); d.innerHTML = '<script>alert(1)</' + 'script>';\
         add(d.cloneNode(true)); add(mk('', { src: 'x.js' }).cloneNode());\
         add(mk(\"console.log('module')\", { type: 'module' }));";
-    let ran = ["made", "clone", "t", "t", "t", "f", "x", "module"];
-    assert_eq!(run(all, strict), ran);
+    let mut ran = run(all, strict);
+    ran[6..].sort(); // (E162-M2: `x.js` runs when it is there)
+    assert_eq!(ran, ["made", "clone", "t", "t", "t", "f", "module", "x"]);
     let nonces = "script-src 'self' 'nonce-n'";
     assert_eq!(run(all, nonces), ["x"]);
 }

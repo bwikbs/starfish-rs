@@ -8,9 +8,9 @@
 //! for what an element asks for.
 // shortcut: `range` is never safelisted; add it when a page needs it.
 
-use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::mpsc::{channel, Receiver};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -18,7 +18,8 @@ use url::Url;
 
 use crate::blob_store::of_file;
 use crate::csp::{integrity_matches, Csp};
-use crate::loader::{redirect_refused, Preflight, HOP};
+use crate::flight::Ticket;
+use crate::loader::{redirect_refused, CorsCache, Preflight, HOP};
 use crate::loader::{LoadError, NetRequest, NetResponse, Redirect, Resource, ResourceLoader};
 
 /// The document or worker that asks.
@@ -403,7 +404,7 @@ fn preflight(
 ) -> Result<(), LoadError> {
     let include = flow.credentials == Credentials::Include;
     let key = (flow.serialized(), include, flow.url.clone());
-    let kept = loader.cors_cache().map(|c| &c.preflights);
+    let kept = loader.cors_cache();
     let star = |v: &str| v == "*" && !include;
     let agrees = |p: &Preflight| {
         let named = |n: &String| {
@@ -414,8 +415,8 @@ fn preflight(
         let method = simple_method(&req.method) || methods.any(|m| star(m) || *m == req.method);
         method && names.iter().all(named)
     };
-    let known = |c: &RefCell<HashMap<_, Preflight>>| {
-        c.borrow().get(&key).is_some_and(|p| p.until > Instant::now() && agrees(p))
+    let known = |c: &CorsCache| {
+        c.preflights().get(&key).is_some_and(|p| p.until > Instant::now() && agrees(p))
     };
     if kept.is_some_and(known) {
         return Ok(());
@@ -458,7 +459,7 @@ fn preflight(
         return Err(refused("CORS preflight failed", &flow.url));
     }
     if let Some(kept) = kept {
-        kept.borrow_mut().insert(key, said);
+        kept.preflights().insert(key, said);
     }
     Ok(())
 }
@@ -548,7 +549,7 @@ fn run(
         });
         if let (Err(_), Some(cache)) = (&judged, loader.cors_cache()) {
             // What the server agreed to before does not hold any more.
-            cache.preflights.borrow_mut().retain(|(_, _, url), _| *url != flow.url);
+            cache.preflights().retain(|(_, _, url), _| *url != flow.url);
         }
         let res = judged?;
         if !matches!(res.status, 301..=303 | 307 | 308) {
@@ -726,11 +727,17 @@ pub fn load(loader: &dyn ResourceLoader, ask: &Load) -> Result<(Resource, bool),
     }
     let key = ask.key();
     let cache = loader.cors_cache();
-    let kept = cache.and_then(|c| c.answers.borrow().get(&key).cloned());
+    // E162-M1: or it is on its way.
+    let flight = (Some((key.0.clone(), key.1)), key.2.clone());
+    let landed = loader.flights().and_then(|f| f.land(&flight));
+    if let (Some(cache), Some(res)) = (cache, landed) {
+        cache.answers().insert(key.clone(), res);
+    }
+    let kept = cache.and_then(|c| c.answers().get(&key).cloned());
     let res = kept.unwrap_or_else(|| {
         let res = with_cors(loader, ask);
         if let Some(cache) = cache.filter(|_| !ask.was_blocked()) {
-            cache.answers.borrow_mut().insert(key, res.clone());
+            cache.answers().insert(key, res.clone());
         }
         res
     })?;
@@ -741,9 +748,107 @@ pub fn load(loader: &dyn ResourceLoader, ask: &Load) -> Result<(Resource, bool),
     whole(ask, res, true)
 }
 
+/// E162-M1: send the load `ask` on a thread; [`load`] has the answer then. `None`: it
+/// need not or cannot be waited for ([`load`] does it all).
+pub fn start(loader: &dyn ResourceLoader, ask: &Load) -> Option<Ticket> {
+    let (net, flights) = (loader.background()?, loader.flights()?);
+    if !matches!(ask.url.scheme(), "http" | "https") || !ask.may(ask.url, false) {
+        return None;
+    }
+    let key = ask.key();
+    let flight = (ask.cors().then(|| (key.0.clone(), key.1)), key.2.clone());
+    if let Some(ticket) = flights.ticket(&flight) {
+        return Some(ticket).filter(|t| !t.is_done());
+    }
+    let known = match ask.cors() {
+        true => loader.cors_cache()?.answers().contains_key(&key),
+        false => loader.has(ask.url),
+    };
+    if known {
+        return None;
+    }
+    let cors = loader.cors_cache().cloned().unwrap_or_default();
+    let (client, csp, url) = (ask.client.clone(), ask.csp.clone(), ask.url.clone());
+    let own = |s: Option<&str>| s.map(str::to_string);
+    let (nonce, crossorigin) = (own(ask.nonce), own(ask.crossorigin));
+    let (directive, parser) = (ask.directive.to_string(), ask.parser);
+    let (sender, answer) = channel();
+    let (work, ticket) = Ticket::new();
+    let job = move |net: &crate::RouterLoader| {
+        let ask = Load {
+            nonce: nonce.as_deref(),
+            crossorigin: crossorigin.as_deref(),
+            parser,
+            ..Load::plain(&client, &csp, &directive, &url)
+        };
+        let refused = AtomicBool::new(false);
+        let res = match ask.cors() {
+            true => with_cors(&Sharing(net, cors), &ask),
+            false => net.fetch_if(&url, &|to| {
+                let ok = ask.may(to, true);
+                refused.fetch_or(!ok, Relaxed);
+                ok
+            }),
+        };
+        // What was refused is about who asked: nobody else gets that answer.
+        if !refused.load(Relaxed) && !ask.was_blocked() {
+            let _ = sender.send(res);
+        }
+        drop((sender, work)); // in this order
+    };
+    net.spawn(ask.url.host_str().unwrap_or_default(), Box::new(job));
+    flights.add(flight, ticket.clone(), answer);
+    Some(ticket)
+}
+
+/// E162-M1: [`fetch`] on a thread: what gives the answer. `Err`: here it cannot, or need
+/// not. `may` as there.
+#[allow(clippy::type_complexity)]
+pub fn fetch_later(
+    loader: &dyn ResourceLoader,
+    client: &Client,
+    req: FetchRequest,
+    mut may: impl FnMut(&Url, bool) -> bool + Send + 'static,
+) -> Result<Receiver<Result<FetchResponse, LoadError>>, Box<FetchRequest>> {
+    let http = matches!(req.url.scheme(), "http" | "https");
+    let Some(net) = loader.background().filter(|_| http) else {
+        return Err(Box::new(req));
+    };
+    let cors = loader.cors_cache().cloned().unwrap_or_default();
+    let (client, host) = (client.clone(), req.url.host_str().unwrap_or_default().to_string());
+    let (sender, answer) = channel();
+    let job = move |net: &crate::RouterLoader| {
+        let _ = sender.send(fetch(&Sharing(net, cors), &client, req, &mut may));
+    };
+    net.spawn(&host, Box::new(job));
+    Ok(answer)
+}
+
+/// E162-M1: the loader of a thread, with what the page's knows of CORS.
+struct Sharing<'a>(&'a crate::RouterLoader, CorsCache);
+
+impl ResourceLoader for Sharing<'_> {
+    fn fetch(&self, url: &Url) -> Result<Resource, LoadError> {
+        self.0.fetch(url)
+    }
+    fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
+        self.0.request(req)
+    }
+    fn cors_cache(&self) -> Option<&CorsCache> {
+        Some(&self.1)
+    }
+}
+
 /// E145-M7: load `asks` ahead, several at once, each as [`load`] will ask for it:
 /// what needs CORS too, by the same rules. A caching loader keeps the answers.
+/// (E162-M1: it does not wait for them if they can go on their own.)
 pub fn prefetch(loader: &dyn ResourceLoader, asks: &[Load]) {
+    if loader.background().is_some() && loader.flights().is_some() {
+        for ask in asks {
+            start(loader, ask);
+        }
+        return;
+    }
     let asks = asks.iter().filter(|a| a.may(a.url, false));
     let (cors, plain): (Vec<&Load>, Vec<&Load>) = asks.partition(|a| a.cors());
     // A redirect every element that asks for the URL may follow.
@@ -763,7 +868,7 @@ pub fn prefetch(loader: &dyn ResourceLoader, asks: &[Load]) {
     let mut seen = HashSet::new();
     for ask in cors {
         let key = ask.key();
-        if !cache.answers.borrow().contains_key(&key) && seen.insert(key.clone()) {
+        if !cache.answers().contains_key(&key) && seen.insert(key.clone()) {
             jobs.push((key, ask));
         }
     }
@@ -775,7 +880,7 @@ pub fn prefetch(loader: &dyn ResourceLoader, asks: &[Load]) {
             got.lock().unwrap_or_else(PoisonError::into_inner).push((key.clone(), res));
         }
     });
-    cache.answers.borrow_mut().extend(got.into_inner().unwrap_or_else(PoisonError::into_inner));
+    cache.answers().extend(got.into_inner().unwrap_or_else(PoisonError::into_inner));
 }
 
 /// E152-M3: the files at `urls` as fonts of a document (CSS Fonts 4 §4.8.2): always asked
@@ -853,6 +958,7 @@ mod e145_tests {
     type Answer = (u16, Vec<(&'static str, &'static str)>);
 
     /// Answers by URL, and keeps `METHOD url header=value…` of each request.
+    use std::cell::RefCell;
     struct Net(Vec<(&'static str, Answer)>, RefCell<Vec<String>>);
 
     impl ResourceLoader for Net {

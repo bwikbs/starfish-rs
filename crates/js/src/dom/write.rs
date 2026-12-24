@@ -115,9 +115,15 @@ pub(crate) fn open(this: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsRe
     Ok(this.clone())
 }
 
-// shortcut: listeners and timers of the old document stay; drop them when a
-// page written anew is found to hear its past.
 fn begin(ctx: &mut Context, h: &NodeHandle) {
+    let mut nodes = std::collections::HashSet::new();
+    let mut stack = vec![h.id];
+    while let Some(n) = stack.pop() {
+        nodes.insert(n.index());
+        let doc = h.shared.borrow();
+        stack.extend(doc.children(n).into_iter().chain(doc.shadow_root(n)));
+    }
+    super::event::forget(ctx, &nodes);
     with(ctx, |w| w.whole.replace(Some(Writer::new(None))));
     let removed = {
         let mut doc = h.shared.borrow_mut();
@@ -300,7 +306,7 @@ pub(crate) fn close(this: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsR
 /// `document.readyState`.
 pub(crate) fn ready_state(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let own = own_document(this, ctx).is_ok();
-    let state = if own { script::ready(ctx) } else { "complete" };
+    let state = if own { script::ready_state(ctx) } else { "complete" };
     Ok(boa_engine::JsString::from(state).into())
 }
 

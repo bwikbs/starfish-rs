@@ -1,9 +1,9 @@
 //! E98-M5: `XMLHttpRequest` (XHR Standard), built by `xhr.js` on the Fetch
 //! internals of `fetch.js` (body extraction, header checks, the CORS-checked
 //! network fetch) and the natives of `fetch.rs`. It replaces the E8-M2
-//! native class: `send()` loads synchronously; an async request reports
-//! `readystatechange` (2 / 3 / 4), `progress`, `load` and `loadend` in a
-//! later task, a sync one before `send()` returns.
+//! native class: an async request reports `readystatechange` (2 / 3 / 4),
+//! `progress`, `load` and `loadend` in a task when its answer is there
+//! (E162-M2), a sync one before `send()` returns.
 
 use boa_engine::{Context, JsResult, JsValue, Source};
 

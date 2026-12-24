@@ -247,8 +247,10 @@
     }
   }
   // `async` is on for a script made by `createElement` until it is set.
-  // shortcut: such a script answers `false`; it loads the same either way.
-  accessor(g.HTMLScriptElement.prototype, 'async', ...kinds.bool('async'));
+  const [marked, mark] = kinds.bool('async');
+  accessor(g.HTMLScriptElement.prototype, 'async',
+    function () { return marked.call(this) || native.isAsync(this); },
+    function (v) { native.isAsync(this, true); mark.call(this, v); }); // E162-M2
   // E147-M3
   define(g.HTMLScriptElement, 'supports', {
     value: function supports(type) {

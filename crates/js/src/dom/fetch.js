@@ -549,9 +549,11 @@
   // Returns { type, status, statusText, headers, body, url, redirected }.
   // E145-M1: the rules are in `starfish_net::fetch`; this shapes objects, and the
   // guards of `Headers` and `Request` are for their API.
-  function netFetch(r) {
+  // E162-M2: or a function: `done` gets it in a task (`null`: a network error), unless
+  // that is called.
+  function netFetch(r, done) {
     return native.request(r.method, r.url, r.headers, r.body, r.mode, r.credentials,
-      r.redirect, r.referrer, r.referrerPolicy || docPolicy, r.integrity || '', !!r.streamed);
+      r.redirect, r.referrer, r.referrerPolicy || docPolicy, r.integrity || '', !!r.streamed, done);
   }
 
   // --- AbortSignal statics (DOM §3.2) ---
@@ -846,9 +848,7 @@
   tag(Response, 'Response');
 
   // --- fetch (Fetch §5.6) ---
-  // shortcut: the load runs synchronously when `fetch` is called (the
-  // promise still settles in a microtask); an abort after that only fails
-  // the body reads.
+  // shortcut: an abort does not stop a request on its way, but nobody waits for it.
   function fetch(input, init) {
     return new Promise((ok) => {
       const req = new Request(input, init);
@@ -864,11 +864,22 @@
   }
   // `streamed`: the body was a stream: it asks first and goes once (Fetch §5.4, §4.4).
   function send(s, body, streamed) {
+    let ok, no;
     const res = netFetch({
       method: s.method, url: stripFragment(s.url), headers: hs(s.headers).list, body,
       mode: s.mode, credentials: s.credentials, redirect: s.redirect, referrer: s.referrer,
       referrerPolicy: s.referrerPolicy, integrity: s.integrity, streamed,
+    }, (res) => (res ? ok(response(s, res)) : no(new TypeError('Failed to fetch'))));
+    if (typeof res !== 'function') return response(s, res);
+    return new Promise((y, n) => {
+      [ok, no] = [y, n];
+      s.signal.addEventListener('abort', () => {
+        res();
+        no(s.signal.reason);
+      });
     });
+  }
+  function response(s, res) {
     const st = baseState();
     Object.assign(st, {
       type: res.type, url: res.url, redirected: res.redirected, status: res.status,

@@ -170,8 +170,8 @@ fn a_loading_document_is_written_after_the_script() {
 fn a_loaded_document_is_replaced() {
     let (doc, log) = logged(
         "<p>old</p><script>onload = () => {\
-         onload = () => console.log(document.readyState, document.title, n);\
-         document.open(); document.write('<!DOCTYPE html><title>new</title><script>n = 1;</scr');\
+         document.open(); onload = () => console.log(document.readyState, document.title, n);\
+         document.write('<!DOCTYPE html><title>new</title><script>n = 1;</scr');\
          document.write('ipt><p id=p>x'); console.log(document.readyState, p.textContent);\
          document.write('y'); document.close(); };</script>",
     );

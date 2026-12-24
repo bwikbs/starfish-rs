@@ -128,3 +128,12 @@ fn a_channel_reaches_workers() {
     assert_eq!(lines(js), ["got hi http://page.test"]);
     assert_eq!(lines_at("file:///x/index.html", js), ["got hi null"]);
 }
+
+/// Two channels of a page hear the messages of a worker in the order they were sent.
+#[test]
+fn channels_hear_in_order() {
+    let js = "const got = []; for (const i of [0, 1]) new BroadcastChannel('o').onmessage = (e) => got.push(e.data);\
+         worker(`const c = new BroadcastChannel('o'); for (const m of [1, 2, 3]) c.postMessage(m); postMessage('')`)\
+         .onmessage = () => setTimeout(() => L(got.join('')), 50);";
+    assert_eq!(lines(js), ["112233"]);
+}

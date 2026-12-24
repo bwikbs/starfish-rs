@@ -1,6 +1,6 @@
 // E98-M5: `XMLHttpRequest` (XHR Standard) on the Fetch internals that
-// `fetch.js` returns (`F`) and the natives of `fetch.rs`. The request runs
-// synchronously in `send()`; an async request reports it in a later task
+// `fetch.js` returns (`F`) and the natives of `fetch.rs`. An async request
+// reports its answer in a later task
 // (readystatechange 2 / 3 / 4, progress, load, loadend), a sync one at once.
 (function (native, F) {
   'use strict';
@@ -95,6 +95,7 @@
       const s = xs(this);
       if (s.sync && s.state === OPENED) throw domErr('InvalidAccessError', 'timeout cannot be set for a synchronous request');
       s.timeout = Number(v) >>> 0;
+      if (s.expire) s.expire();
     }
     get withCredentials() { return xs(this).credentials; }
     set withCredentials(v) {
@@ -121,6 +122,7 @@
       void user;
       void password;
       s.gen++;
+      if (s.drop) s.drop();
       Object.assign(s, {
         method: F.normalizeMethod(m), url: u, sync, headers: [], send: false, res: null,
         cache: undefined, uploadDone: false,
@@ -174,17 +176,22 @@
       let res = null;
       let error = null;
       const start = Date.now();
+      // E162-M2: the answer comes later, or the timeout does.
+      let clock;
+      const later = (answer, why) => {
+        if (s.gen !== gen || !s.send) return;
+        s.drop();
+        arrive(answer, why || (answer ? null : 'error'));
+      };
       try {
         res = F.netFetch({
           method: s.method, url: F.stripFragment(s.url), headers, body: extracted ? extracted.buf : null,
           mode: 'cors', credentials: s.credentials ? 'include' : 'same-origin', redirect: 'follow',
           referrer: 'client', referrerPolicy: '',
-        });
+        }, s.sync ? undefined : (answer) => later(answer));
       } catch (e) {
         error = 'error';
       }
-      // shortcut: the timeout is checked after the (blocking) load, not
-      // while it runs; fine for a test server, revisit with async loads.
       if (!error && s.timeout > 0 && Date.now() - start > s.timeout) error = 'timeout';
       if (s.sync) {
         if (error) {
@@ -197,7 +204,7 @@
         done(this, s);
         return;
       }
-      g.setTimeout(() => {
+      const arrive = (res, error) => {
         if (s.gen !== gen) return;
         if (error) {
           requestError(this, s, error);
@@ -223,11 +230,26 @@
         }
         if (s.gen !== gen) return;
         done(this, s);
-      }, 0);
+      };
+      if (typeof res !== 'function') {
+        g.setTimeout(() => arrive(res, error), 0);
+        return;
+      }
+      s.drop = () => {
+        s.drop = s.expire = null;
+        g.clearTimeout(clock);
+        res();
+      };
+      s.expire = () => {
+        g.clearTimeout(clock);
+        if (s.timeout) clock = g.setTimeout(() => later(null, 'timeout'), Math.max(0, start + s.timeout - Date.now()));
+      };
+      s.expire();
     }
     abort() {
       const s = xs(this);
       s.gen++;
+      if (s.drop) s.drop();
       if ((s.state === OPENED && s.send) || s.state === HEADERS_RECEIVED || s.state === LOADING) {
         requestError(this, s, 'abort');
       }

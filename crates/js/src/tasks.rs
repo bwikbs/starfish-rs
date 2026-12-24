@@ -39,6 +39,9 @@ pub trait TaskSource {
 pub const IDLE_MS: u64 = 4_000;
 /// Render stops waiting for external tasks after this long in total.
 pub const TOTAL_MS: u64 = 10_000;
+/// E162-M3: the same for what the `load` event waits for: scripts, images, frames.
+pub(crate) const LOAD_IDLE_MS: u64 = 10_000;
+pub(crate) const LOAD_TOTAL_MS: u64 = 30_000;
 
 /// The registered sources (realm host-defined; holds no GC pointers).
 #[derive(Default, Trace, Finalize, JsData)]
@@ -63,11 +66,16 @@ pub(crate) fn poll_all(ctx: &Context) -> (Vec<Task>, bool) {
     let realm = ctx.realm().clone();
     let host = realm.host_defined();
     let mut tasks = crate::dom::port::poll(ctx); // E161-M1
+    let mut live = false;
+    for (ready, waits) in [crate::dom::script::poll(ctx), crate::dom::resource::poll(ctx)] {
+        tasks.extend(ready); // E162-M2
+        live |= waits;
+    }
     let Some(s) = host.get::<Sources>() else {
-        return (tasks, false);
+        return (tasks, live);
     };
     let mut sources = s.0.borrow_mut();
     tasks.extend(sources.iter_mut().flat_map(|s| s.poll()));
     sources.retain(|s| s.is_live());
-    (tasks, !sources.is_empty())
+    (tasks, live || !sources.is_empty())
 }

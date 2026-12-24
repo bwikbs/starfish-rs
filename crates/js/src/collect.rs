@@ -19,6 +19,8 @@ pub(crate) enum What {
     /// `<link rel=modulepreload>`.
     Preload,
     Module,
+    /// E162-M2: an external `async` script, on its way still.
+    Async,
     /// The parser is at the end.
     End,
 }
@@ -67,14 +69,30 @@ pub(crate) fn collect_scripts(
     loader: &dyn ResourceLoader,
 ) -> (Vec<ScriptSource>, Vec<String>) {
     let base = &document_base(doc, base); // E91-M5
-    // shortcut: `async` scripts run in document order, after the parser: the
-    // loader is synchronous, so no script can overtake another.
+    // shortcut: `async` scripts run after the parser (E162-M2: when they are there).
     let [mut out, mut later, mut deferred] = [(); 3].map(|()| Vec::new());
     // E102-M5: a script CSP blocks is skipped with a message.
     // shortcut: parser-inserted scripts fire no `securitypolicyviolation`
     // (the script context does not exist yet); queue them if a page needs it.
     let csp = Csp::of(doc.csp());
     let mut load_errors = Vec::new();
+    // E162-M2: they load at once.
+    let mut going = std::collections::HashSet::new();
+    let mut stack = vec![doc.root()];
+    while let Some(id) = stack.pop() {
+        stack.extend(doc.children(id).into_iter().rev());
+        let src = script_src(doc, id).filter(|_| kind(doc, id) == Kind::Classic);
+        let url = src.filter(|s| !s.trim().is_empty()).and_then(|s| base.join(s.trim()).ok());
+        let Some(url) = url else { continue };
+        let ask = Load {
+            nonce: doc.get_attribute(id, "nonce"),
+            crossorigin: doc.get_attribute(id, "crossorigin"),
+            ..Load::plain(client, &csp, "script-src", &url)
+        };
+        if starfish_net::fetch::start(loader, &ask).is_some() {
+            going.insert(id);
+        }
+    }
     let mut stack = vec![doc.root()];
     // DFS; children pushed reversed so we pop them in document order.
     while let Some(id) = stack.pop() {
@@ -101,6 +119,7 @@ pub(crate) fn collect_scripts(
         }
         if kind(doc, id) == Kind::Classic {
             match script_src(doc, id) {
+                Some(_) if has("async") && going.contains(&id) => later.push(step(What::Async)),
                 // External: a <script src> ignores its inline text (HTML spec).
                 Some(src) => {
                     // E98-M2: `<script charset>`, else the document's encoding.

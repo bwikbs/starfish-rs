@@ -49,7 +49,7 @@ use boa_engine::{
 };
 use starfish_dom::{Document, NodeId};
 use starfish_net::csp::{sandbox_policies, Asker, Csp};
-use starfish_net::{LoadError, Url};
+use starfish_net::{LoadError, Ticket, Url};
 
 use crate::dom::{self, DomState, NodeHandle};
 use crate::tasks::{self, Task};
@@ -71,6 +71,7 @@ const MAX_LOADS: u32 = 1000;
 const MAX_AGAIN: u32 = 20;
 
 /// What a queued load fetches.
+#[derive(Clone)]
 enum Load {
     /// What the element's `srcdoc` / `src` attributes say.
     Attrs,
@@ -102,6 +103,13 @@ struct Child {
     initial: bool,
     #[unsafe_ignore_trace]
     pending: Option<Load>,
+    /// E162-M3: what `pending` waits for.
+    #[unsafe_ignore_trace]
+    ticket: Option<Ticket>,
+    /// E162-M3: the frame shows its document, but its `load` event is still to come;
+    /// see [`again`] for what it loaded, and whether the document is a new one.
+    #[unsafe_ignore_trace]
+    loading: Option<(u64, bool)>,
 }
 
 /// Realm host-defined state next to [`DomState`]: where the realm sits in
@@ -503,11 +511,14 @@ fn sync(realm: &Realm) {
                     realm: None,
                     initial: false,
                     pending: Some(Load::Attrs),
+                    ticket: None,
+                    loading: None,
                 },
             };
             if child.key != key {
                 child.key = key;
                 child.pending = Some(Load::Attrs);
+                child.ticket = None;
             }
             child.name = attr("name").unwrap_or_default();
             children.push(child);
@@ -530,6 +541,7 @@ pub(crate) fn inserted(ctx: &Context, added: &[NodeId]) {
             if up.any(|n| added.contains(&n)) {
                 (child.realm, child.initial) = (None, false);
                 child.pending = Some(Load::Attrs);
+                child.ticket = None;
             }
         }
     });
@@ -752,7 +764,7 @@ fn src_set(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValu
     let handle = args.first().and_then(JsValue::as_object);
     if let Some(h) = handle.and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.clone())) {
         sync(&realm);
-        with_child(&realm, h.id, |c| c.pending = Some(Load::Attrs));
+        with_child(&realm, h.id, |c| (c.pending, c.ticket) = (Some(Load::Attrs), None));
     }
     Ok(JsValue::undefined())
 }
@@ -1188,8 +1200,9 @@ pub(crate) fn own(ctx: &mut Context, node: NodeHandle) -> JsResult<NodeHandle> {
 
 // --- loading ---
 
-/// The next queued load at or below `root`: (parent realm, element, load).
-fn next_pending(root: &Realm) -> Option<(Realm, NodeId, Load)> {
+/// The next queued load at or below `root`: (parent realm, element, load, whether it was
+/// not sent yet).
+fn next_pending(root: &Realm) -> Option<(Realm, NodeId, Load, bool)> {
     let top = top_of(root);
     if host(&top, |fs, _| fs.loads.get() >= MAX_LOADS).unwrap_or(true) {
         return None;
@@ -1202,14 +1215,15 @@ fn next_pending(root: &Realm) -> Option<(Realm, NodeId, Load)> {
         let found = host(&realm, |fs, _| {
             let mut children = fs.children.borrow_mut();
             realms.extend(children.iter().filter_map(|c| c.realm.clone()));
-            let mut pending = children.iter_mut().filter(|c| c.pending.is_some());
-            pending
-                .next()
-                .and_then(|c| Some((c.element, c.pending.take()?)))
+            let come = |c: &Child| c.ticket.as_ref().is_none_or(Ticket::is_done);
+            let mut pending = children.iter_mut().filter(|c| c.pending.is_some() && come(c));
+            let next = pending.next()?;
+            let first = next.ticket.take().is_none();
+            Some((next.element, next.pending.take()?, first))
         });
-        if let Some((element, load)) = found.flatten() {
+        if let Some((element, load, first)) = found.flatten() {
             host(&top, |fs, _| fs.loads.set(fs.loads.get() + 1));
-            return Some((realm, element, load));
+            return Some((realm, element, load, first));
         }
         i += 1;
     }
@@ -1220,21 +1234,106 @@ fn next_pending(root: &Realm) -> Option<(Realm, NodeId, Load)> {
 /// task (microtask checkpoint after it). Called by the event loop after
 /// each task, and by a document's load sequence before its `load` event
 /// (which waits for its frames).
-pub(crate) fn run_loads(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
+/// E162-M3: those that are there: whether any was.
+pub(crate) fn run_loads(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> bool {
     let root = ctx.realm().clone();
-    while let Some((parent, element, load)) = next_pending(&root) {
+    let mut any = false;
+    loop {
+        let (parent, element, load) = match next_pending(&root) {
+            Some((parent, element, load, first)) => (parent, element, Some((load, first))),
+            None => match next_loaded(&root) {
+                Some((parent, element)) => (parent, element, None),
+                None => return any,
+            },
+        };
+        any = true;
         let old = enter(ctx, parent.clone());
-        load_frame(ctx, &parent, element, load, errors);
+        match load {
+            Some((load, first)) => load_frame(ctx, &parent, element, load, first, errors),
+            None => finish(ctx, &parent, element, errors),
+        }
         crate::run_microtasks(ctx, errors);
         leave(ctx, old);
     }
 }
 
+/// E162-M3: does the `load` event of the document of `realm` wait for something: a
+/// script or an image on its way, or a frame?
+pub(crate) fn loading(realm: &Realm) -> bool {
+    let frame = |c: &Child| c.pending.is_some() && c.ticket.is_some() || c.loading.is_some();
+    host(realm, |fs, ds| {
+        dom::script::loads(ds) || dom::resource::loads(ds) || fs.children.borrow().iter().any(frame)
+    }) == Some(true)
+}
+
+/// E162-M3: a frame at or below `root` whose `load` event can come now.
+fn next_loaded(root: &Realm) -> Option<(Realm, NodeId)> {
+    let mut realms = vec![root.clone()];
+    while let Some(realm) = realms.pop() {
+        let found = host(&realm, |fs, _| {
+            let children = fs.children.borrow();
+            realms.extend(children.iter().filter_map(|c| c.realm.clone()));
+            let over = |c: &&Child| c.loading.is_some() && !c.realm.as_ref().is_some_and(loading);
+            children.iter().find(over).map(|c| c.element)
+        });
+        if let Some(element) = found.flatten() {
+            return Some((realm, element));
+        }
+    }
+    None
+}
+
+/// E162-M3: the frame of `element` shows what it was to show: its `load` event comes, at
+/// once or when nothing is left it waits for.
+fn complete(
+    ctx: &mut Context,
+    parent: &Realm,
+    element: NodeId,
+    loading: (u64, bool),
+    errors: &mut Vec<ScriptError>,
+) {
+    sync(parent);
+    let realm = with_child(parent, element, |c| {
+        c.loading = Some(loading);
+        c.realm.clone()
+    });
+    if !realm.flatten().is_some_and(|r| self::loading(&r)) {
+        finish(ctx, parent, element, errors);
+    }
+}
+
+/// The `load` events of the document in the frame of `element` and at that (the current
+/// realm is `parent`'s).
+fn finish(ctx: &mut Context, parent: &Realm, element: NodeId, errors: &mut Vec<ScriptError>) {
+    let child = with_child(parent, element, |c| (c.loading.take(), c.realm.clone()));
+    let Some((Some((what, new)), realm)) = child else {
+        return;
+    };
+    if let Some(realm) = realm.filter(|_| new) {
+        let old = enter(ctx, realm);
+        crate::after_load(ctx, errors);
+        leave(ctx, old);
+    }
+    // A script of the frame may have removed its own element.
+    sync(parent);
+    again(parent, element, what);
+    if with_child(parent, element, |_| ()).is_some() {
+        dom::script::fire(ctx, element, "load");
+    }
+}
+
 /// What the event loop runs for the frames around each of its tasks: the
 /// queued loads, then the tasks in the frames' own queues.
-pub(crate) fn run_tasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
-    run_loads(ctx, errors);
+/// (Whether a load ran.)
+pub(crate) fn run_tasks(ctx: &mut Context, errors: &mut Vec<ScriptError>) -> bool {
+    let ran = run_loads(ctx, errors);
     drain_timers(ctx, errors);
+    ran
+}
+
+/// E162-M3: how many loads ran since then, at most [`MAX_LOADS`].
+pub(crate) fn loads(ctx: &Context) -> u32 {
+    host(ctx.realm(), |fs, _| fs.loads.get()).unwrap_or(0)
 }
 
 /// A fresh budget of frame loads for the next host event.
@@ -1256,15 +1355,15 @@ fn refused() -> Loaded {
 }
 
 /// Fetch and parse the frame document at `url` (the current realm is the
-/// parent's).
+/// parent's). E162-M3: `Err`: it is on its way (asked for only with `first`).
 fn fetch(
     ctx: &mut Context,
     parent: &Realm,
     url: Url,
-    post: Option<(String, Vec<u8>)>,
+    (post, first): (Option<(String, Vec<u8>)>, bool),
     parse: fn(&str) -> Document,
     errors: &mut Vec<ScriptError>,
-) -> Loaded {
+) -> Result<Loaded, Ticket> {
     // The embedding documents, nearest first.
     let mut ancestors = Vec::new();
     let mut up = Some(parent.clone());
@@ -1280,14 +1379,21 @@ fn fetch(
     let same_document = |a: &Url| bare(a) == bare(&url);
     // Too deep, or a document inside itself: not navigated (`about:blank`).
     if ancestors.len() as u32 > MAX_DEPTH || ancestors.iter().any(same_document) {
-        return (starfish_html::parse(""), blank_url(), None);
+        return Ok((starfish_html::parse(""), blank_url(), None));
     }
     let Some((loader, _)) = dom::loader_and_base(ctx) else {
-        return refused();
+        return Ok(refused());
     };
     // E145-M2: `frame-src`, also of a redirect; the `<iframe>` loads all the same.
     let (me, csp) = (client(ctx), dom::csp::policies(ctx));
     let ask = starfish_net::fetch::Load::plain(&me, &csp, "frame-src", &url);
+    // shortcut: the answer to a form is waited for; send it on a thread when a page is
+    // held up by one.
+    if post.is_none() && first {
+        if let Some(ticket) = starfish_net::fetch::start(loader, &ask) {
+            return Err(ticket);
+        }
+    }
     let res = match &post {
         _ if !ask.may(&url, false) => Err(LoadError::Network("not allowed".into())),
         Some((content_type, body)) => {
@@ -1303,12 +1409,12 @@ fn fetch(
         Err(e) => {
             let message = format!("failed to load frame {url}: {e}");
             errors.push(ScriptError { message, src: None });
-            return refused();
+            return Ok(refused());
         }
     };
     let url = res.final_url.clone().unwrap_or(url);
     if starfish_net::framing::refuses_framing(&res.headers, &url, &ancestors) {
-        return refused();
+        return Ok(refused());
     }
     // E143-M6: an image is a document with the image in it.
     let image = res.content_type.as_deref().is_some_and(|t| t.starts_with("image/"));
@@ -1319,7 +1425,7 @@ fn fetch(
             doc.set_attribute(img, "src", url.as_str());
         }
         let origin = origin_of(&url);
-        return (doc, url, Some(origin));
+        return Ok((doc, url, Some(origin)));
     }
     let (text, encoding) = starfish_net::decode_html(&res.bytes, res.content_type.as_deref());
     // XML documents by extension, as `Page::load_with` chooses.
@@ -1337,27 +1443,27 @@ fn fetch(
     }
     // E145-M7: a blob is of the document that made it, `data:` of nobody.
     if url.scheme() == "blob" && me.same_origin(&url) {
-        return (doc, url, None);
+        return Ok((doc, url, None));
     }
     if url.scheme() == "data" {
         doc.set_own_url(url.to_string());
     }
     let origin = origin_of(&url);
-    (doc, url, Some(origin))
+    Ok((doc, url, Some(origin)))
 }
 
 /// Load the frame of `element` (the current realm is `parent`'s): choose
 /// the document, give it a new realm, run its scripts and its load
 /// sequence, then fire `load` at the element.
 // shortcut: every load is a task, also the first `about:blank` one (HTML
-// fires that `load` during the insertion), and loads run one after another
-// in document order, each to its `load` event; make the initial one
-// synchronous when a page counts `load` events.
+// fires that `load` during the insertion); make the initial one synchronous
+// when a page counts `load` events.
 fn load_frame(
     ctx: &mut Context,
     parent: &Realm,
     element: NodeId,
     load: Load,
+    first: bool,
     errors: &mut Vec<ScriptError>,
 ) {
     let Some(((src, srcdoc), initial)) =
@@ -1367,6 +1473,7 @@ fn load_frame(
     };
     let base = host(parent, |_, ds| ds.document_base());
     let what = what(&load, &(src.clone(), srcdoc.clone()));
+    let later = load.clone();
     let (url, post, asker) = match load {
         Load::Url(url, post, asker) => (Some(url), post, asker.map(|a| *a)),
         Load::Attrs => (None, None, asker(parent)),
@@ -1395,7 +1502,15 @@ fn load_frame(
         _ => starfish_html::parse,
     };
     let loaded = match (url, srcdoc) {
-        (Some(url), _) => Some(fetch(ctx, parent, url, post, parse, errors)),
+        (Some(url), _) => match fetch(ctx, parent, url, (post, first), parse, errors) {
+            Ok(loaded) => Some(loaded),
+            Err(ticket) => {
+                with_child(parent, element, |c| {
+                    (c.pending, c.ticket) = (Some(later), Some(ticket));
+                });
+                return;
+            }
+        },
         (None, Some(srcdoc)) => {
             let url = Url::parse("about:srcdoc").expect("a valid URL");
             Some((parse(&srcdoc), url, None))
@@ -1404,17 +1519,13 @@ fn load_frame(
         (None, None) if initial => None,
         (None, None) => Some((starfish_html::parse(""), blank_url(), None)),
     };
+    let new = loaded.is_some();
     if let Some(loaded) = loaded {
         if !show(ctx, parent, element, loaded, errors) {
             return;
         }
     }
-    // A script of the frame may have removed its own element.
-    sync(parent);
-    again(parent, element, what);
-    if with_child(parent, element, |_| ()).is_some() {
-        dom::script::fire(ctx, element, "load");
-    }
+    complete(ctx, parent, element, (what, new), errors);
 }
 
 /// What `again` takes for all documents without an address: a frame that makes
@@ -1494,6 +1605,7 @@ fn run_url(
     // `src="javascript:''"` asks for the empty document that is there already; what
     // a script did to its window since stays (HTML "reuse the window").
     let markup = markup.filter(|html| !(first && html.is_empty()));
+    let new = markup.is_some();
     if let Some(html) = &markup {
         let shown = host(&realm, |_, ds| ds.current_url.borrow().clone());
         let url = shown.unwrap_or_else(blank_url);
@@ -1505,15 +1617,15 @@ fn run_url(
             return;
         }
     }
+    if first || new {
+        return complete(ctx, parent, element, (NO_ADDRESS, new), errors);
+    }
     sync(parent);
     again(parent, element, NO_ADDRESS); // E143-M11
-    if (first || markup.is_some()) && with_child(parent, element, |_| ()).is_some() {
-        dom::script::fire(ctx, element, "load");
-    }
 }
 
 /// Give the frame of `element` a new realm with the document `loaded` and run
-/// its scripts and its load sequence. `false`: no realm could be made.
+/// its scripts, up to its `load` event. `false`: no realm could be made.
 fn show(
     ctx: &mut Context,
     parent: &Realm,
@@ -1530,6 +1642,7 @@ fn show(
         with_child(parent, element, |c| {
             c.realm = Some(realm.clone());
             c.initial = false;
+            c.loading = None;
         });
         let old = enter(ctx, realm);
         if let (Ok(shared), Some((loader, _))) =
@@ -1543,7 +1656,7 @@ fn show(
             let failed = failed.into_iter();
             errors.extend(failed.map(|message| ScriptError { message, src: None }));
             crate::run_collected(ctx, scripts, errors);
-            crate::load_events(ctx, &shared, errors);
+            crate::before_load(ctx, &shared, errors);
         }
         leave(ctx, old);
     }
@@ -1584,6 +1697,7 @@ pub(crate) fn navigate(ctx: &Context, request: HostRequest) -> Option<HostReques
     with_child(&parent, element, |c| {
         c.initial = false;
         c.pending = Some(load);
+        c.ticket = None;
     });
     None
 }
@@ -1624,6 +1738,7 @@ fn go(ctx: &Context, target: Target, url: Url, post: Option<(String, Vec<u8>)>) 
             with_child(&parent, element, |c| {
                 c.initial = false;
                 c.pending = Some(Load::Url(url, post, asker.map(Box::new)));
+                c.ticket = None;
             });
         }
         None => {
@@ -1736,6 +1851,7 @@ pub(crate) fn navigate_to(
     with_child(&parent, *element, |c| {
         c.initial = false;
         c.pending = Some(Load::Url(url, post, asker.map(Box::new)));
+        c.ticket = None;
     });
 }
 
@@ -1772,7 +1888,9 @@ fn drain_timers(ctx: &mut Context, errors: &mut Vec<ScriptError>) {
 /// its realm.
 pub(crate) fn poll_tasks(ctx: &mut Context) -> (Vec<Task>, bool) {
     let (mut ready, mut live) = tasks::poll_all(ctx);
+    live |= loading(ctx.realm()); // E162-M3
     in_frames(ctx, |ctx| {
+        live |= loading(ctx.realm());
         let (tasks, frame_live) = tasks::poll_all(ctx);
         live |= frame_live;
         for task in tasks {

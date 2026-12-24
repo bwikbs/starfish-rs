@@ -21,7 +21,7 @@ use boa_engine::{
 use starfish_dom::NodeId;
 use starfish_net::csp::Csp;
 use starfish_net::fetch::Load;
-use starfish_net::{Resource, Url};
+use starfish_net::{Resource, ResourceLoader, Ticket, Url};
 
 use super::{wrap_node, DomState, NodeHandle};
 
@@ -144,9 +144,40 @@ pub(crate) fn load(
     (directive, url): (&str, &Url),
     tell: bool,
 ) -> Result<(Resource, bool), Refused> {
-    let Some((loader, _)) = super::loader_and_base(ctx) else {
+    let ask = |loader: &dyn ResourceLoader, ask: &Load| {
+        (starfish_net::fetch::load(loader, ask), ask.was_blocked())
+    };
+    let Some((res, blocked)) = asking(ctx, el, asks, (directive, url), ask) else {
         return Err(Refused::Other("no loader".into()));
     };
+    if blocked && tell {
+        violation(ctx, el, directive, url.as_str());
+    }
+    match res {
+        Err(_) if blocked => Err(Refused::Policy),
+        res => res.map_err(|e| Refused::Other(e.to_string())),
+    }
+}
+
+/// E162-M2: send what [`load`] will ask for, on a thread. `None`: it need not be waited
+/// for.
+pub(crate) fn start(
+    ctx: &mut Context,
+    el: Option<NodeId>,
+    asks: &Asks,
+    what: (&str, &Url),
+) -> Option<Ticket> {
+    asking(ctx, el, asks, what, starfish_net::fetch::start)?
+}
+
+fn asking<R>(
+    ctx: &mut Context,
+    el: Option<NodeId>,
+    asks: &Asks,
+    (directive, url): (&str, &Url),
+    f: impl FnOnce(&dyn ResourceLoader, &Load) -> R,
+) -> Option<R> {
+    let (loader, _) = super::loader_and_base(ctx)?;
     let (client, csp) = (crate::frames::client(ctx), policies(ctx));
     let [nonce, crossorigin, integrity] = asks;
     let ask = Load {
@@ -156,14 +187,7 @@ pub(crate) fn load(
         parser: el.is_none_or(|el| !super::script::by_script(ctx, el)), // E147-M7
         ..Load::plain(&client, &csp, directive, url)
     };
-    let res = starfish_net::fetch::load(loader, &ask);
-    if ask.was_blocked() && tell {
-        violation(ctx, el, directive, url.as_str());
-    }
-    match res {
-        Err(_) if ask.was_blocked() => Err(Refused::Policy),
-        res => res.map_err(|e| Refused::Other(e.to_string())),
-    }
+    Some(f(loader, &ask))
 }
 
 /// May inline code run: element `el`'s `text` (a `<script>`), or with `text`
