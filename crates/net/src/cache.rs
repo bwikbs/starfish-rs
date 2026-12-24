@@ -88,6 +88,8 @@ impl<L: ResourceLoader> ResourceLoader for CachingLoader<L> {
         self.kept(url, may, |may| self.inner.fetch_if(url, may))
     }
 
+    // shortcut: a page and a file from one URL share the answer, also a page with an error
+    // status; put the kind in the key when a site asks for one URL both ways.
     fn document(&self, url: &Url, may: &dyn Fn(&Url) -> bool) -> Result<Resource, LoadError> {
         self.kept(url, may, |may| self.inner.document(url, may))
     }

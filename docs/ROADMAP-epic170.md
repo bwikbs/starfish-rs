@@ -27,6 +27,7 @@ Forty public sites were opened here and in Chrome, and the errors that only we h
 - `readyState` right after `close()` is `loading` here; in Chrome it is `complete` when nothing is awaited.
 - `open()` … `close()` without a script: `load` comes always here. In Chrome it does not in some cases.
 - A script written into the `<head>` after a node that began the `<body>` stays in the head.
+- A frame and an image or script of one page with the same URL share the answer that came first.
 - `indexedDB` is off by default (theverge, spotify ask for it).
 - wired: `Cannot read properties of null (reading 'tagName')` in evaluated code of a tag manager; techcrunch: Turnstile.
 - `Intl.DateTimeFormat`: `dayPeriod` alone gives AM or PM; numeric dates with `era` in Korean and German.
