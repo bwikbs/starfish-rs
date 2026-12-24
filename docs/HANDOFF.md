@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: #56. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–165 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: #57. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–166 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -289,6 +289,8 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 165(#56): WebAssembly(`js/src/wasm/`, 인터프리터 `wasmi`, 사용자 결정 2026-12-24). 모듈이 스크립트를 부르면 멈췄다가
       재개합니다(`call_resumable`). `memory.buffer`는 모듈의 메모리를 그대로 봅니다. 모듈을 돌리는 코드를 새로 더하면 그 뒤에
       반드시 `settle`을 불러야 합니다(`unsafe`의 전제). 예외·GC·스레드는 `wasmi`에 없습니다.
+    - 166(#57): 다른 출처의 창을 가리키는 프록시를 같은 출처의 영역들이 나눠 씁니다(`parent.parent === top`). 만든 영역은
+      이미 없을 수 있으므로 누가 부르는지는 `entered`로 봅니다. bbc.com이 가끔 끝나지 않던 원인입니다.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.
