@@ -19,6 +19,7 @@ bitflags! {
         const STRICT   = 1 << 2;
         const ESCAPES  = 1 << 3;
         const ACCESSED = 1 << 4;
+        const BY_EVAL  = 1 << 5; // starfish: see `Scope::set_added_by_eval`
     }
 }
 
@@ -256,7 +257,8 @@ impl Scope {
         self.inner.bindings.borrow().list.len() as u32
     }
 
-    /// Returns the number of bindings in this scope that are not local.
+    /// Returns the number of bindings in this scope that are not local, without those that an
+    /// `eval` added.
     #[must_use]
     #[allow(clippy::cast_possible_truncation)]
     pub fn num_bindings_non_local(&self) -> u32 {
@@ -265,8 +267,16 @@ impl Scope {
             .borrow()
             .list
             .iter()
-            .filter(|binding| binding.escapes())
+            .filter(|binding| binding.escapes() && !binding.flags.contains(BindingFlags::BY_EVAL))
             .count() as u32
+    }
+
+    /// starfish: an `eval` in a call of the function of this scope has added all bindings
+    /// from `first` on. Other calls, which have the same scope, do not have them.
+    pub fn set_added_by_eval(&self, first: u32) {
+        for binding in self.inner.bindings.borrow_mut().list.iter_mut().skip(first as usize) {
+            binding.flags.insert(BindingFlags::BY_EVAL);
+        }
     }
 
     /// Adjust the binding indices to exclude local bindings.

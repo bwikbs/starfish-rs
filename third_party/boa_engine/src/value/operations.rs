@@ -3,6 +3,7 @@ use crate::{
     builtins::{
         Number,
         number::{f64_to_int32, f64_to_uint32},
+        string::String as StringBuiltin,
     },
     error::JsNativeError,
     js_string,
@@ -26,7 +27,7 @@ impl JsValue {
             // String concat
             (JsVariant::String(x), JsVariant::String(y)) => {
                 // starfish: `append`, as `s += y` in a loop copied `s` each time.
-                Self::from(x.append(&[y.as_str()]))
+                Self::from(StringBuiltin::append(&x, &[y.as_str()])?)
             }
 
             // Slow path:
@@ -35,9 +36,13 @@ impl JsValue {
                 let y = other.to_primitive(context, PreferredType::Default)?;
                 match (x.variant(), y.variant()) {
                     (JsVariant::String(x), _) => {
-                        Self::from(x.append(&[y.to_string(context)?.as_str()]))
+                        Self::from(StringBuiltin::append(&x, &[y.to_string(context)?.as_str()])?)
                     }
-                    (_, JsVariant::String(y)) => Self::from(js_string!(&x.to_string(context)?, &y)),
+                    (_, JsVariant::String(y)) => {
+                        let x = x.to_string(context)?;
+                        StringBuiltin::check_length(x.len() + y.len())?;
+                        Self::from(js_string!(&x, &y))
+                    }
                     (_, _) => {
                         match (x.to_numeric(context)?, y.to_numeric(context)?) {
                             (Numeric::Number(x), Numeric::Number(y)) => Self::new(x + y),

@@ -306,6 +306,7 @@ impl Eval {
                 .clone_from(&annex_b_function_names);
         }
 
+        let fixed_bindings = variable_scope.num_bindings();
         let bindings = body
             .analyze_scope_eval(
                 strict,
@@ -315,6 +316,11 @@ impl Eval {
                 compiler.interner(),
             )
             .map_err(|e| JsNativeError::syntax().with_message(e))?;
+
+        // starfish: the scope is that of all calls of the function.
+        if !strict && !variable_scope.is_global() {
+            variable_scope.set_added_by_eval(fixed_bindings);
+        }
 
         compiler.eval_declaration_instantiation(&body, strict, &variable_scope, bindings);
 

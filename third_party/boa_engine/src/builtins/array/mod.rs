@@ -1031,12 +1031,16 @@ impl Array {
         };
 
         // 5. Let R be the empty String.
-        let mut r = Vec::with_capacity(len as usize + len.saturating_sub(1) as usize);
+        let mut r = Vec::with_capacity(len.saturating_mul(2).min(1 << 16) as usize);
+        let mut length = 0;
         // 6. Let k be 0.
         // 7. Repeat, while k < len,
         for k in 0..len {
             // a. If k > 0, set R to the string-concatenation of R and sep.
-            if k > 0 {
+            // starfish: no longer than a string may be, and `len` may be 2^53 - 1.
+            if k > 0 && !separator.is_empty() {
+                length += separator.len();
+                super::string::String::check_length(length)?;
                 r.push(separator.clone());
             }
             // b. Let element be ? Get(O, ! ToString(𝔽(k))).
@@ -1048,7 +1052,11 @@ impl Array {
                 element.to_string(context)?
             };
             // d. Set R to the string-concatenation of R and next.
-            r.push(next.clone());
+            if !next.is_empty() {
+                length += next.len();
+                super::string::String::check_length(length)?;
+                r.push(next);
+            }
             // e. Set k to k + 1.
         }
         // 8. Return R.
@@ -2236,7 +2244,7 @@ impl Array {
         };
 
         // 4. Let R be the empty String.
-        let mut r = Vec::with_capacity(len as usize + len.saturating_sub(1) as usize);
+        let mut r = Vec::with_capacity(len.saturating_mul(2).min(1 << 16) as usize);
 
         // 5. Let k be 0.
         // 6. Repeat, while k < len,
@@ -2244,6 +2252,7 @@ impl Array {
             // a. If k > 0, then
             if k > 0 {
                 // i. Set R to the string-concatenation of R and separator.
+                super::string::String::check_length(r.len() + separator.len())?;
                 r.extend(separator.iter());
             }
 
@@ -2262,6 +2271,7 @@ impl Array {
                     .to_string(context)?;
 
                 // ii. Set R to the string-concatenation of R and S.
+                super::string::String::check_length(r.len() + s.len())?;
                 r.extend(s.iter());
             }
             //     d. Increase k by 1.
