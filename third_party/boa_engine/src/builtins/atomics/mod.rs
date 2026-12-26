@@ -103,6 +103,7 @@ macro_rules! atomic_op {
             //    cause the buffer to become detached.
             let ta = ta.borrow();
             let ta = ta.data();
+            let buf_len = revalidate_atomic_access(ta, access)?;
             let mut buffer = ta.viewed_array_buffer().as_buffer_mut();
             let Some(mut data) = buffer.bytes_with_len(buf_len) else {
                 return Err(JsNativeError::typ()
@@ -195,6 +196,7 @@ impl Atomics {
         // 2. Perform ? RevalidateAtomicAccess(typedArray, indexedPosition).
         let ta = ta.borrow();
         let ta = ta.data();
+        let buf_len = revalidate_atomic_access(ta, access)?;
         let buffer = ta.viewed_array_buffer().as_buffer();
         let Some(data) = buffer.bytes_with_len(buf_len) else {
             return Err(JsNativeError::typ()
@@ -243,6 +245,7 @@ impl Atomics {
         // 4. Perform ? RevalidateAtomicAccess(typedArray, indexedPosition).
         let ta = ta.borrow();
         let ta = ta.data();
+        let buf_len = revalidate_atomic_access(ta, access)?;
         let mut buffer = ta.viewed_array_buffer().as_buffer_mut();
         let Some(mut buffer) = buffer.bytes_with_len(buf_len) else {
             return Err(JsNativeError::typ()
@@ -291,6 +294,7 @@ impl Atomics {
         // 6. Perform ? RevalidateAtomicAccess(typedArray, indexedPosition).
         let ta = ta.borrow();
         let ta = ta.data();
+        let buf_len = revalidate_atomic_access(ta, access)?;
         let mut buffer = ta.viewed_array_buffer().as_buffer_mut();
         let Some(mut buffer) = buffer.bytes_with_len(buf_len) else {
             return Err(JsNativeError::typ()
@@ -703,6 +707,36 @@ fn validate_atomic_access(
         byte_offset: offset,
         kind,
     })
+}
+
+/// [`RevalidateAtomicAccess ( typedArray, byteIndexInBuffer )`][spec]
+///
+/// starfish: what ran since [`validate_atomic_access`] may have shrunk or detached the
+/// buffer. Returns the length that the buffer has now.
+///
+/// [spec]: https://tc39.es/ecma262/#sec-revalidateatomicaccess
+fn revalidate_atomic_access(array: &TypedArray, access: AtomicAccess) -> JsResult<usize> {
+    // 1. Let taRecord be MakeTypedArrayWithBufferWitnessRecord(typedArray, unordered).
+    let buffer = array.viewed_array_buffer().as_buffer();
+    let len = buffer.bytes(Ordering::Relaxed).map(|bytes| bytes.len());
+
+    // 2. NOTE: Bounds checking is not a synchronizing operation when typedArray's backing buffer is a growable SharedArrayBuffer.
+    // 3. If IsTypedArrayOutOfBounds(taRecord) is true, throw a TypeError exception.
+    let Some(len) = len.filter(|len| !array.is_out_of_bounds(*len)) else {
+        return Err(JsNativeError::typ()
+            .with_message("cannot execute atomic operation in detached or shrunk buffer")
+            .into());
+    };
+
+    // 4. Assert: byteIndexInBuffer ≥ typedArray.[[ByteOffset]].
+    // 5. If byteIndexInBuffer ≥ taRecord.[[CachedBufferByteLength]], throw a RangeError exception.
+    // All bytes of the element have to be there, not only the first.
+    if access.byte_offset + access.kind.element_size() as usize > len {
+        return Err(JsNativeError::range()
+            .with_message("index for typed array outside of bounds")
+            .into());
+    }
+    Ok(len)
 }
 
 #[cfg(test)]

@@ -18,7 +18,7 @@ use crate::{
     object::{JsObject, internal_methods::get_prototype_from_constructor},
     property::{Attribute, PropertyDescriptor},
     realm::Realm,
-    string::{CodePoint, StaticJsStrings},
+    string::{CodePoint, CommonJsStringBuilder, StaticJsStrings},
     symbol::JsSymbol,
     value::IntegerOrInfinity,
 };
@@ -229,8 +229,25 @@ impl String {
     /// The range of allowed values can be described like this: `[0, +∞)`.
     ///
     /// The resulting string can also not be larger than the maximum string size,
-    /// which can differ in JavaScript engines. In Boa it is `2^32 - 1`
-    pub(crate) const MAX_STRING_LENGTH: usize = u32::MAX as usize;
+    /// which can differ in JavaScript engines. starfish: that of V8. It was `2^32 - 1`, and
+    /// only `repeat` and the paddings looked at it: `for (;;) s += s` took all memory.
+    pub(crate) const MAX_STRING_LENGTH: usize = (1 << 29) - 24;
+
+    /// starfish: an error, as in V8, if a string would be too long.
+    pub(crate) fn check_length(length: usize) -> JsResult<()> {
+        if length > Self::MAX_STRING_LENGTH {
+            return Err(JsNativeError::range()
+                .with_message("Invalid string length")
+                .into());
+        }
+        Ok(())
+    }
+
+    /// starfish: `string` with `more` behind it, unless that is too long.
+    pub(crate) fn append(string: &JsString, more: &[JsStr<'_>]) -> JsResult<JsString> {
+        Self::check_length(string.len() + more.iter().map(JsStr::len).sum::<usize>())?;
+        Ok(string.append(more))
+    }
 
     /// Abstract function `StringCreate( value, prototype )`.
     ///
@@ -660,7 +677,7 @@ impl String {
         for arg in args {
             // a. Let nextString be ? ToString(next).
             // b. Set R to the string-concatenation of R and nextString.
-            string = string.append(&[arg.to_string(context)?.as_str()]); // starfish
+            string = Self::append(&string, &[arg.to_string(context)?.as_str()])?; // starfish
         }
 
         // 5. Return R.
@@ -718,27 +735,20 @@ impl String {
             return Ok(js_string!().into());
         }
 
-        if u64::try_from(n)
-            .ok()
-            .and_then(|n| n.checked_mul(len as u64))
-            .is_none_or(|total_len| total_len > (Self::MAX_STRING_LENGTH as u64))
-        {
-            return Err(JsNativeError::range()
-                .with_message(
-                    "repeat count must be a positive finite number \
-                        that doesn't overflow the maximum string length (2^32 - 1)",
-                )
-                .into());
-        }
+        Self::check_length(usize::try_from(n).unwrap_or(usize::MAX).saturating_mul(len))?;
 
         let n = n as usize;
 
         // Charge each repetition against the VM loop-iteration limit.
-        let mut result = Vec::with_capacity(n);
         for _ in 0..n {
             crate::vm::opcode::IncrementLoopIteration::operation((), context)?;
-            result.push(string.as_str());
         }
+
+        // starfish: from blocks, as a list of every copy takes more than the string.
+        let per_block = (4096 / len).clamp(1, n);
+        let block = JsString::concat_array(&vec![string.as_str(); per_block]);
+        let mut result = vec![block.as_str(); n / per_block];
+        result.extend(vec![string.as_str(); n % per_block]);
 
         // 6. Return the String value that is made from n copies of S appended together.
         Ok(JsString::concat_array(&result).into())
@@ -1097,6 +1107,8 @@ impl String {
             }
         };
 
+        Self::check_length(string.len() - search_length + replacement.len())?;
+
         // 13. Return the string-concatenation of preserved, replacement, and the substring of string from position + searchLength.
         Ok(js_string!(
             &preserved,
@@ -1244,6 +1256,7 @@ impl String {
             };
 
             // d. Set result to the string-concatenation of result, preserved, and replacement.
+            Self::check_length(result.len() + preserved.len() + replacement.len())?;
             result.extend(preserved.iter());
             result.extend(replacement.iter());
 
@@ -1254,6 +1267,7 @@ impl String {
         // 15. If endOfLastMatch < the length of string, then
         if end_of_last_match < string.len() {
             // a. Set result to the string-concatenation of result and the substring of string from endOfLastMatch.
+            Self::check_length(result.len() + string.len() - end_of_last_match)?;
             result.extend(string.get_expect(end_of_last_match..).iter());
         }
 
@@ -1558,14 +1572,7 @@ impl String {
         let fill_len = int_max_length - string_length;
 
         // Check if the resulting string would exceed the maximum string length
-        if int_max_length > (Self::MAX_STRING_LENGTH as u64) {
-            return Err(JsNativeError::range()
-                .with_message(format!(
-                    "cannot create a string longer than the maximum allowed length ({})",
-                    Self::MAX_STRING_LENGTH
-                ))
-                .into());
-        }
+        Self::check_length(int_max_length as usize)?;
 
         let filler_len = filler.len() as u64;
 
@@ -2677,7 +2684,7 @@ pub(crate) fn get_substitution(
     //     from replacement to result while performing replacements as specified in Table 58.
     //     These $ replacements are done left-to-right, and, once such a replacement is performed,
     //     the new replacement text is not subject to further replacements.
-    let mut result = vec![];
+    let mut result = Substituted::default();
     let mut chars = replacement.code_points().peekable();
 
     while let Some(first) = chars.next() {
@@ -2692,24 +2699,24 @@ pub(crate) fn get_substitution(
                 // $$
                 Some(CodePoint::Unicode('$')) => {
                     // $
-                    result.push('$' as u16);
+                    result.text.push('$' as u16);
                 }
                 // $&
                 Some(CodePoint::Unicode('&')) => {
                     // matched
-                    result.extend(matched.iter());
+                    result.push_str(matched.as_str())?;
                 }
                 // $`
                 Some(CodePoint::Unicode('`')) => {
                     // The replacement is the substring of str from 0 to position.
-                    result.extend(str.get_expect(..position).iter());
+                    result.push(str.get_expect(..position))?;
                 }
                 // $'
                 Some(CodePoint::Unicode('\'')) => {
                     // If tailPos ≥ stringLength, the replacement is the empty String.
                     // Otherwise the replacement is the substring of str from tailPos.
                     if tail_pos < str_length {
-                        result.extend(str.get_expect(tail_pos..).iter());
+                        result.push(str.get_expect(tail_pos..))?;
                     }
                 }
                 // $nn
@@ -2757,13 +2764,13 @@ pub(crate) fn get_substitution(
                         if let Some(capture) = captures.get(index - 1)
                             && let Some(s) = capture.as_string()
                         {
-                            result.extend(s.iter());
+                            result.push(s)?;
                         }
 
                     // viii. Else,
                     } else {
                         // 1. Let refReplacement be ref.
-                        result.extend_from_slice(&['$' as u16, second as u16]);
+                        result.text.extend_from_slice(&['$' as u16, second as u16]);
                     }
                 }
                 // $<
@@ -2771,7 +2778,7 @@ pub(crate) fn get_substitution(
                     // 1. If namedCaptures is undefined, the replacement text is the String "$<".
                     // 2. Else,
                     if named_captures.is_undefined() {
-                        result.extend_from_slice(utf16!("$<"));
+                        result.text.extend_from_slice(utf16!("$<"));
                     } else {
                         // a. Assert: Type(namedCaptures) is Object.
                         let named_captures = named_captures
@@ -2795,8 +2802,8 @@ pub(crate) fn get_substitution(
                         // c. If none is found, the replacement text is the String "$<".
                         #[allow(clippy::if_not_else)]
                         if !found {
-                            result.extend_from_slice(utf16!("$<"));
-                            result.extend_from_slice(&group_name);
+                            result.text.extend_from_slice(utf16!("$<"));
+                            result.text.extend_from_slice(&group_name);
                         // d. Else,
                         } else {
                             // i. Let groupName be the enclosed substring.
@@ -2807,24 +2814,83 @@ pub(crate) fn get_substitution(
                             // iii. If capture is undefined, replace the text through > with the empty String.
                             // iv. Otherwise, replace the text through > with ? ToString(capture).
                             if !capture.is_undefined() {
-                                result.extend(capture.to_string(context)?.iter());
+                                result.push(capture.to_string(context)?)?;
                             }
                         }
                     }
                 }
                 // $?, ? is none of the above
                 _ => {
-                    result.push('$' as u16);
+                    result.text.push('$' as u16);
                     if let Some(second) = second {
-                        result.extend_from_slice(second.encode_utf16(&mut buf));
+                        result.text.extend_from_slice(second.encode_utf16(&mut buf));
                     }
                 }
             }
         } else {
-            result.extend_from_slice(first.encode_utf16(&mut buf));
+            result.text.extend_from_slice(first.encode_utf16(&mut buf));
         }
     }
 
     // 11. Return result.
-    Ok(js_string!(&result[..]))
+    result.finish()
+}
+
+/// starfish: the result of [`get_substitution`] while it is made. A match that stands in it
+/// often is not copied before it is known that all of it is not too long.
+#[derive(Default)]
+struct Substituted<'a> {
+    parts: CommonJsStringBuilder<'a>,
+    length: usize,
+    /// What comes behind `parts`.
+    text: Vec<u16>,
+}
+
+impl<'a> Substituted<'a> {
+    /// Up to this many code units are copied.
+    const SHORT: usize = 64;
+
+    fn push_str(&mut self, part: JsStr<'a>) -> JsResult<()> {
+        if !self.copies(part)? {
+            self.parts.push(part);
+        }
+        Ok(())
+    }
+
+    fn push(&mut self, part: JsString) -> JsResult<()> {
+        if !self.copies(part.as_str())? {
+            self.parts.push(part);
+        }
+        Ok(())
+    }
+
+    /// Copies a short part; for another one, makes ready for it.
+    fn copies(&mut self, part: JsStr<'_>) -> JsResult<bool> {
+        String::check_length(self.length + self.text.len() + part.len())?;
+        let short = part.len() <= Self::SHORT;
+        if short {
+            self.text.extend(part.iter());
+        } else {
+            self.end_text();
+            self.length += part.len();
+        }
+        Ok(short)
+    }
+
+    fn end_text(&mut self) {
+        if !self.text.is_empty() {
+            self.length += self.text.len();
+            self.parts.push(js_string!(&self.text[..]));
+            self.text.clear();
+        }
+    }
+
+    fn finish(mut self) -> JsResult<JsString> {
+        if self.parts.is_empty() {
+            return Ok(js_string!(&self.text[..]));
+        }
+        self.end_text();
+        String::check_length(self.length)?;
+        Ok(self.parts.build())
+    }
 }

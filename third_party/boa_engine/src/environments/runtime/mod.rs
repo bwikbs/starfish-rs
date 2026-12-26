@@ -518,7 +518,9 @@ impl Context {
         {
             let mut scope = function_env.compile().outer();
             while let Some(current_scope) = scope {
-                if let Some(binding) = current_scope.get_binding(locator.name()) {
+                if let Some(binding) = current_scope.get_binding(locator.name())
+                    && !self.is_deleted_binding(&binding)
+                {
                     locator.set_scope(binding.scope());
                     locator.set_binding_index(binding.binding_index());
                     return Ok(());
@@ -565,7 +567,8 @@ impl Context {
                 Environment::Declarative(env) => {
                     if env.poisoned() {
                         if let Some(env) = env.kind().as_function()
-                            && env.compile().get_binding(locator.name()).is_some()
+                            && let Some(b) = env.compile().get_binding(locator.name())
+                            && !env.is_deleted_binding(b.binding_index())
                         {
                             break;
                         }

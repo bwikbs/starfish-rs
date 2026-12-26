@@ -1218,6 +1218,7 @@ impl BuiltinTypedArray {
         for k in 0..len {
             // a. If k > 0, set R to the string-concatenation of R and sep.
             if k > 0 {
+                crate::builtins::string::String::check_length(r.len() + sep.len())?;
                 r.extend(sep.iter());
             }
 

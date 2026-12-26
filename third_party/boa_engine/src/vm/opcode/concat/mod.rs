@@ -26,7 +26,8 @@ impl ConcatToString {
         let from = strings.iter().position(|s| !s.is_empty()).unwrap_or(0);
         let s = match strings[from..].split_first() {
             Some((first, rest)) => {
-                first.append(&rest.iter().map(JsString::as_str).collect::<Vec<_>>())
+                let rest: Vec<_> = rest.iter().map(JsString::as_str).collect();
+                crate::builtins::string::String::append(first, &rest)?
             }
             None => JsString::default(),
         };

@@ -15,6 +15,12 @@ impl ByteCompiler<'_> {
 
     fn continue_jump_record_actions(&self, node: Continue) -> Vec<JumpRecordAction> {
         let mut actions = Vec::default();
+        // starfish: the loop that is meant: `a: b: for (…)` has two labels, and only the inner
+        // one is known to the loop itself. To go on at the statement of `a` began the loop anew.
+        let target = node.label().and_then(|label| {
+            let labelled = self.jump_info.iter().rposition(|info| info.label() == Some(label))?;
+            (labelled..self.jump_info.len()).find(|i| self.jump_info[*i].is_loop())
+        });
         for (i, info) in self.jump_info.iter().enumerate().rev() {
             let count = self.jump_info_open_environment_count(i);
             actions.push(JumpRecordAction::PopEnvironments { count });
@@ -30,8 +36,8 @@ impl ByteCompiler<'_> {
                 actions.push(JumpRecordAction::Transfer { index: i as u32 });
             }
 
-            if let Some(label) = node.label() {
-                if info.label() == Some(label) {
+            if node.label().is_some() {
+                if target == Some(i) {
                     actions.push(JumpRecordAction::Transfer { index: i as u32 });
                     break;
                 }
