@@ -1146,7 +1146,7 @@ impl Json {
         };
 
         // 5. Let partial be a new empty List.
-        let mut partial = Vec::with_capacity(len as usize);
+        let mut partial = Vec::with_capacity(len.min(1 << 16) as usize); // starfish: `len` may be 2^53 - 1
 
         // 7. Let index be 0.
         let mut index = 0;

@@ -861,3 +861,105 @@ fn environments_are_a_chain() {
         out.join()";
     assert_eq!(eval(code), "11,5,true,undefined,6,false,20,13:true:undefined,0:2:2");
 }
+
+/// E174-M1: `Atomics` looks at the buffer again after the arguments ran; it panicked.
+#[test]
+fn atomics_on_a_buffer_that_shrinks() {
+    let code = r"
+        const out = [];
+        for (const [f, ...rest] of [['load'], ['store', 1], ['add', 1], ['compareExchange', 1, 2]]) {
+          const rab = new ArrayBuffer(16, { maxByteLength: 16 });
+          const go = (from, bytes) => {
+            rab.resize(16); const view = new Int32Array(rab, ...from);
+            try { Atomics[f](view, { valueOf() { rab.resize(bytes); return 1; } }, ...rest); return 'ok'; } catch (e) { return e.name; }
+          };
+          out.push([go([], 7), go([8, 2], 15), go([], 8)].join(':'));
+        }
+        out.join()";
+    let one = "RangeError:TypeError:ok";
+    assert_eq!(eval(code), [one; 4].join(","));
+}
+
+/// E174-M2: `continue` with the outer one of two labels of a loop began the loop anew, for ever.
+#[test]
+fn continue_with_any_label_of_a_loop() {
+    let code = r"
+        const out = []; let n = 0, closed = 0;
+        a: b: for (var i = 0; i < 3; i++) { c: for (;;) { n++; if (i == 0) continue a; if (i == 1) continue b; break a; } }
+        out.push(n, i); n = 0;
+        const endless = { [Symbol.iterator]: () => ({ next: () => ({ done: false }), return() { closed++; return {}; } }) };
+        a: b: for (let i = 0; i < 3; i++) { const f = () => i; for (const _ of endless) { try { n++; continue a; } finally { n += 10; } } }
+        out.push(n, closed); n = 0;
+        a: b: do { if (++n < 5) continue a; } while (n < 5);
+        a: b: while (n < 9) { n++; continue a; }
+        a: b: for (const _ in { p: 1, q: 2 }) { n++; continue a; }
+        a: b: for (const _ of [1, 2]) { n++; continue a; }
+        out.push(n);
+        out.join()";
+    assert_eq!(eval(code), "3,2,33,3,13");
+}
+
+/// E174-M3: the names of `using` in a function or an `eval` had no place, which panicked.
+/// They are constants. (Nothing is disposed of yet.)
+#[test]
+fn using_declares_its_names() {
+    let code = r"
+        const name = (f) => { try { return f(); } catch (e) { return e.name; } };
+        [name(() => { using x = null; return x; }), name(() => { using x = null; x = 1; }),
+         name(() => { const f = () => x; f(); using x = null; }), name(() => eval('{ using y = null; y }')),
+         name(() => { { using z = null; return (() => z)(); } })].join()";
+    assert_eq!(eval(code), ",TypeError,ReferenceError,,");
+}
+
+/// E174-M4: `next` of an array iterator from the getter of the `length` it reads.
+#[test]
+fn an_array_iterator_that_is_called_while_it_runs() {
+    let code = r"
+        let it, nested; const list = { get length() { nested ??= (nested = 0, it.next().value); return 2; } };
+        it = Array.prototype.keys.call(list);
+        [it.next().value, nested, it.next().value, it.next().done].join()";
+    assert_eq!(eval(code), "0,0,1,true");
+}
+
+/// E174-M5: a variable that `eval` adds is there in that call of the function only.
+#[test]
+fn variables_of_eval_belong_to_one_call() {
+    let code = r"
+        var b = 1; const out = [];
+        function f(s) { eval(s); return { get: () => b, set: (v) => { b = v; }, type: () => typeof c, del: () => delete b }; }
+        const g = [f(''), f('var b = 2'), f('var c = 5, b = 7; function d() { return b; }'), f('')];
+        out.push(...g.map((x) => x.get()), ...g.map((x) => x.type()));
+        g[0].set(10); g[1].set(20); out.push(...g.map((x) => x.get()));
+        out.push(g[1].del(), g[1].get(), g[2].get());
+        function o(s) { eval(s); return (t) => { eval(t); return () => v; }; } var v = 'g';
+        out.push(o('var v = 1')('var v = 2')(), o('')('')(), o('var v = 3')('')(), o('')('var v = 4')());
+        out.join()";
+    let want = "1,2,7,1,undefined,undefined,number,undefined,10,20,7,10,true,10,7,2,g,3,4";
+    assert_eq!(eval(code), want);
+}
+
+/// E174-M6: a string that gets too long is an error, as in V8; it took all memory.
+#[test]
+fn strings_have_an_end() {
+    let code = r"
+        const name = (f) => { try { return f().length; } catch (e) { return e.name + ' ' + e.message; } };
+        const half = 'x'.repeat(2 ** 28), part = 'x'.repeat(1 << 20), page = 'y'.repeat(1 << 12);
+        const all = [() => half + half, () => `${half}${half}`, () => half.concat(half), () => half.repeat(2), () => 'x'.padEnd(2 ** 30),
+          () => part.replace(/(.+)/, '$1'.repeat(1 << 10)), () => part.replace(part, '$&'.repeat(1 << 10)), () => part.replaceAll('x', page),
+          () => Array(1 << 10).join(part), () => Array(2 ** 32 - 1).join(page), () => Array.prototype.join.call({ length: 2 ** 53 - 1 }, part)];
+        [new Set(all.map(name)).size, name(all[0]), half.length, 'abc'.repeat(5000).length, 'ab'.repeat(3),
+         'a-b'.replace(/(\w)-(\w)/, '$2$1$$$&$`|$3'), (page + '한').replace(/(y+)(.)/, '<$2$1$1>$&') === '<한' + page + page + '>' + page + '한'].join()";
+    let want = "1,RangeError Invalid string length,268435456,15000,ababab,ba$a-b|$3,true";
+    assert_eq!(eval(code), want);
+}
+
+/// E174-M6: the length that an object claims to have is not made ready for at once.
+#[test]
+fn a_huge_length_is_not_allocated() {
+    let code = r"
+        let n = 0;
+        const list = new Proxy([], { get(t, k) { if (k === 'length') return 2 ** 53 - 1; if (k !== 'toJSON' && ++n > 5) throw 'end'; } });
+        const name = (f) => { try { return f(); } catch (e) { return e; } };
+        [name(() => JSON.stringify(list)), n].join()";
+    assert_eq!(eval(code), "end,6");
+}

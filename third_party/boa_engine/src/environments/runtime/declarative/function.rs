@@ -6,6 +6,8 @@ use thin_vec::ThinVec;
 use crate::{JsNativeError, JsObject, JsResult, JsValue, builtins::function::OrdinaryFunction};
 
 /// starfish: whether `delete` works on a binding: only on one that `eval` has added.
+/// `Deleted` is also one that `eval` added to another call of the function: all calls
+/// share the `Scope`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Deletable {
     No,
@@ -79,11 +81,15 @@ impl FunctionEnvironment {
 
         let mut deletable = self.deletable.borrow_mut();
         deletable.resize(bindings_len, Deletable::No);
-        deletable.resize(compile_bindings_len, Deletable::Yes);
+        // The declarations of the `eval` that adds them make them there (`DefEvalVar`).
+        deletable.resize(compile_bindings_len, Deletable::Deleted);
     }
 
     pub(crate) fn is_deleted_binding(&self, index: u32) -> bool {
-        self.deletable.borrow().get(index as usize) == Some(&Deletable::Deleted)
+        match self.deletable.borrow().get(index as usize) {
+            Some(state) => *state == Deletable::Deleted,
+            None => index as usize >= self.bindings.borrow().len(),
+        }
     }
 
     #[track_caller]

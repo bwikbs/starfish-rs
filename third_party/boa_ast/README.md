@@ -16,6 +16,9 @@ without its tests, used through `[patch.crates-io]` in the workspace's
   engine. What a page nests too deep is an error for it and does not end the process.
 - The scopes of parameters with default values and of what a `class` evaluates in a
   static field are found (`scope_analyzer.rs`). Test: the same file.
+- The names of `using` and `await using` have a place in the scope of a function, an `eval` and
+  a script; `eval` tells the bindings it adds to a scope from the others
+  (`Scope::set_added_by_eval`; E174). Test: the same file.
 - Speed only: the bindings of a scope are found by name in a map when there are more
   than 16 (`Bindings`); each use of a name was compared with all of them, and a
   bundle has thousands in one function. Test: the same file.

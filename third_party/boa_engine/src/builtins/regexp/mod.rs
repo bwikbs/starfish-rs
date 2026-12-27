@@ -1801,6 +1801,7 @@ impl RegExp {
         // 13. Let accumulatedResult be the empty String.
         // starfish: by segments, or ASCII text came out as UTF-16.
         let mut accumulated_result = CommonJsStringBuilder::new();
+        let mut accumulated_length = 0;
 
         // 14. Let nextSourcePosition be 0.
         let mut next_source_position = 0;
@@ -1906,6 +1907,8 @@ impl RegExp {
                 //    In such cases, the corresponding substitution is ignored.
 
                 // ii. Set accumulatedResult to the string-concatenation of accumulatedResult, the substring of S from nextSourcePosition to position, and replacement.
+                accumulated_length += position - next_source_position + replacement.len();
+                string::String::check_length(accumulated_length)?; // starfish
                 accumulated_result.push(s.as_str().get_expect(next_source_position..position));
                 accumulated_result.push(replacement);
 
@@ -1920,6 +1923,7 @@ impl RegExp {
         }
 
         // 17. Return the string-concatenation of accumulatedResult and the substring of S from nextSourcePosition.
+        string::String::check_length(accumulated_length + length_s - next_source_position)?;
         accumulated_result.push(s.as_str().get_expect(next_source_position..));
         Ok(accumulated_result.build().into())
     }
