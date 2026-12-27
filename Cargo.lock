@@ -120,7 +120,6 @@ name = "boa_engine"
 version = "0.22.0"
 dependencies = [
  "aligned-vec",
- "arrayvec",
  "async-channel",
  "bitflags 2.13.2",
  "boa_ast",

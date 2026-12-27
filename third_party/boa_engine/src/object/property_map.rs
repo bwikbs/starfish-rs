@@ -744,6 +744,18 @@ impl PropertyMap {
         false
     }
 
+    /// starfish: adds a property that is not there: writable, enumerable and configurable.
+    pub(crate) fn add(&mut self, property_key: PropertyKey, value: JsValue) {
+        let attributes = SlotAttributes::WRITABLE
+            | SlotAttributes::ENUMERABLE
+            | SlotAttributes::CONFIGURABLE;
+        self.shape = self.shape.insert_property_transition(TransitionKey {
+            property_key,
+            attributes,
+        });
+        self.storage.push(value);
+    }
+
     /// Remove the property with the given key from the [`PropertyMap`].
     pub fn remove(&mut self, key: &PropertyKey) -> bool {
         if let PropertyKey::Index(index) = key {

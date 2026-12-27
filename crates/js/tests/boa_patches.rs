@@ -818,3 +818,46 @@ fn realms_are_collected() {
     boa_gc::force_collect();
     assert_eq!(GONE.load(Ordering::Relaxed), 5);
 }
+
+/// E173-M2: a set that adds a property remembers the prototypes that had nothing to say.
+#[test]
+fn a_set_that_adds_a_property_looks_at_the_prototypes() {
+    let code = r"
+        const out = [], put = (o, v) => { 'use strict'; try { o.k = v; return 'k' in o ? o.k : 'none' } catch (e) { return e.name } };
+        const own = (o) => Object.hasOwn(o, 'k'), warm = (f) => { for (let i = 0; i < 9; i++) put(f(), i); };
+        class A {} class B extends A {}
+        const b = () => new B();
+        warm(b); out.push(put(b(), 1));
+        let seen; Object.defineProperty(A.prototype, 'k', { set(v) { seen = v }, configurable: true });
+        out.push(put(b(), 2), seen, own(b())); delete A.prototype.k;
+        warm(b); Object.defineProperty(Object.prototype, 'k', { value: 0, configurable: true });
+        out.push(put(b(), 3)); delete Object.prototype.k;
+        warm(b); Object.setPrototypeOf(B.prototype, { set k(v) { seen = -v } });
+        out.push(put(b(), 4), seen); Object.setPrototypeOf(B.prototype, A.prototype);
+        warm(b); out.push(put(Object.freeze(b()), 5), put(Object.preventExtensions(b()), 6));
+        warm(() => ({})); out.push(put({}, 7), put(new Proxy({}, { set: (t, k, v) => { t[k] = v * 2; return true } }), 8));
+        out.push(put(Object.create({ get k() { return 'got' } }), 9), put(5, 1), Object.keys(Object.assign(b(), { k: 1 })).join());
+        warm(() => Object.create(null)); out.push(put(Object.create(null), 10));
+        const d = Object.create(new Proxy({}, { set: () => true })); out.push(put(d, 1), own(d));
+        const same = { a: 1, a: 2, get b() { return 1 }, b: 3, 0: 'x', c: 4 }; out.push(JSON.stringify(same));
+        out.join()";
+    let want = "1,,2,false,TypeError,,-4,TypeError,TypeError,7,16,TypeError,TypeError,k,10,none,false,{\"0\":\"x\",\"a\":2,\"b\":3,\"c\":4}";
+    assert_eq!(eval(code), want);
+}
+
+/// E173-M1: the environments of `with`, `eval` and closures in one chain.
+#[test]
+fn environments_are_a_chain() {
+    let code = r"
+        const out = [];
+        (function (o) {
+          let a = 1;
+          with (o) { let c = 3; with ({ d: 4 }) { out.push([1].map((e) => a + b + c + d + e)[0]); b = 20; } }
+          eval('var v = 5; var w = 6'); out.push(v, delete v, typeof v, w, delete a, o.b);
+          eval('var v = 7'); out.push((() => { eval('var u = v + w'); return [u, delete u, typeof u].join(':') })());
+          const fs = []; for (let i = 0; i < 3; i++) fs.push(() => i++);
+          fs[1](); out.push(fs.map((f) => f()).join(':'));
+        })({ b: 2 });
+        out.join()";
+    assert_eq!(eval(code), "11,5,true,undefined,6,false,20,13:true:undefined,0:2:2");
+}

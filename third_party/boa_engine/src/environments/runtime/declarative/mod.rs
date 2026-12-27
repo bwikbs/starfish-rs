@@ -8,8 +8,8 @@ pub(crate) use global::GlobalEnvironment;
 pub(crate) use lexical::LexicalEnvironment;
 pub(crate) use module::ModuleEnvironment;
 
-use crate::{JsResult, JsValue};
-use boa_gc::{Finalize, Trace};
+use crate::{JsObject, JsResult, JsValue};
+use boa_gc::{Finalize, Gc, Trace};
 use std::cell::Cell;
 
 /// A declarative environment holds binding values at runtime.
@@ -39,6 +39,8 @@ pub(crate) struct DeclarativeEnvironment {
     #[unsafe_ignore_trace]
     poisoned: Cell<bool>,
     with: bool,
+    /// starfish: the environment this one was pushed on.
+    parent: Option<Gc<Self>>,
 }
 
 impl DeclarativeEnvironment {
@@ -48,16 +50,28 @@ impl DeclarativeEnvironment {
             kind: DeclarativeEnvironmentKind::Global(GlobalEnvironment::new()),
             poisoned: Cell::new(false),
             with: false,
+            parent: None,
         }
     }
 
     /// Creates a new `DeclarativeEnvironment` from its kind and compile environment.
-    pub(crate) fn new(kind: DeclarativeEnvironmentKind, poisoned: bool, with: bool) -> Self {
+    pub(crate) fn new(
+        kind: DeclarativeEnvironmentKind,
+        poisoned: bool,
+        with: bool,
+        parent: Option<Gc<Self>>,
+    ) -> Self {
         Self {
             kind,
             poisoned: Cell::new(poisoned),
             with,
+            parent,
         }
+    }
+
+    /// The environment this one was pushed on.
+    pub(super) const fn parent(&self) -> Option<&Gc<Self>> {
+        self.parent.as_ref()
     }
 
     /// Returns a reference to the kind of the environment.
@@ -163,6 +177,8 @@ pub(crate) enum DeclarativeEnvironmentKind {
     Function(FunctionEnvironment),
     /// Stores module bindings, which include references to bindings on other environments.
     Module(ModuleEnvironment),
+    /// starfish: the object of a `with`: not declarative, see `runtime::Environment`.
+    Object(JsObject),
 }
 
 impl DeclarativeEnvironmentKind {
@@ -205,6 +221,7 @@ impl DeclarativeEnvironmentKind {
             Self::Global(inner) => inner.get(index),
             Self::Function(inner) => inner.get(index),
             Self::Module(inner) => inner.get(index),
+            Self::Object(_) => None,
         }
     }
 
@@ -220,6 +237,7 @@ impl DeclarativeEnvironmentKind {
             Self::Global(inner) => inner.set(index, value),
             Self::Function(inner) => inner.set(index, value),
             Self::Module(inner) => inner.set(index, value),
+            Self::Object(_) => {}
         }
     }
 
@@ -227,7 +245,7 @@ impl DeclarativeEnvironmentKind {
     pub(crate) fn delete_binding(&self, index: u32) -> bool {
         match self {
             Self::Function(inner) => inner.delete_binding(index),
-            Self::Lexical(_) | Self::Global(_) | Self::Module(_) => false,
+            Self::Lexical(_) | Self::Global(_) | Self::Module(_) | Self::Object(_) => false,
         }
     }
 
@@ -235,7 +253,7 @@ impl DeclarativeEnvironmentKind {
     pub(crate) fn is_deleted_binding(&self, index: u32) -> bool {
         match self {
             Self::Function(inner) => inner.is_deleted_binding(index),
-            Self::Lexical(_) | Self::Global(_) | Self::Module(_) => false,
+            Self::Lexical(_) | Self::Global(_) | Self::Module(_) | Self::Object(_) => false,
         }
     }
 
@@ -256,7 +274,7 @@ impl DeclarativeEnvironmentKind {
     /// [spec]: https://tc39.es/ecma262/#sec-function-environment-records-getthisbinding
     pub(crate) fn get_this_binding(&self) -> JsResult<Option<JsValue>> {
         match self {
-            Self::Lexical(_) | Self::Global(_) => Ok(None),
+            Self::Lexical(_) | Self::Global(_) | Self::Object(_) => Ok(None),
             Self::Function(f) => f.get_this_binding(),
             Self::Module(_) => Ok(Some(JsValue::undefined())),
         }
@@ -272,7 +290,7 @@ impl DeclarativeEnvironmentKind {
     /// [spec]: https://tc39.es/ecma262/#sec-function-environment-records-hasthisbinding
     pub(crate) fn has_this_binding(&self) -> bool {
         match self {
-            Self::Lexical(_) => false,
+            Self::Lexical(_) | Self::Object(_) => false,
             Self::Function(f) => f.has_this_binding(),
             Self::Global(_) | Self::Module(_) => true,
         }

@@ -26,8 +26,14 @@ impl DefineOwnPropertyByName {
             .code_block()
             .constant_string(index.into());
         let object = object.to_object(context)?;
+        let name = name.into();
+        // starfish: nearly always the case, in an object literal.
+        if object.can_add(&name) {
+            object.borrow_mut().properties_mut().add(name, value);
+            return Ok(());
+        }
         object.__define_own_property__(
-            &name.into(),
+            &name,
             PropertyDescriptor::builder()
                 .value(value.clone())
                 .writable(true)

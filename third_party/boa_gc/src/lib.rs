@@ -65,10 +65,10 @@ impl Default for GcConfig {
     fn default() -> Self {
         Self {
             // Start at 1MB, the nursary size for V8 is ~1-8MB and SM can be up to 16MB
-            // starfish: 4 MB, and twice what is left after a collection (upstream 1 MB and
+            // starfish: 4 MB, and 2.5 times what is left after a collection (upstream 1 MB and
             // 1.4 times): a page with many objects spent a third of its time in here.
             threshold: 4 * 1_048_576,
-            used_space_percentage: 50,
+            used_space_percentage: 40,
         }
     }
 }
@@ -239,11 +239,15 @@ impl Collector {
         if !unreachables.strong.is_empty() || !unreachables.weak.is_empty() {
             // Finalize all the unreachable nodes.
             // SAFETY: All passed pointers are valid, since we won't deallocate until `Self::sweep`.
-            unsafe { Self::finalize(unreachables) };
+            unsafe { Self::finalize(&unreachables) };
 
-            // Reuse the tracer's already allocated capacity.
-            let _final_unreachables =
-                Self::mark_heap(&mut tracer, &gc.strongs, &gc.weaks, &gc.weak_maps);
+            // starfish: only what was dead can have been brought back; the rest is marked.
+            let _final_unreachables = Self::mark_heap(
+                &mut tracer,
+                &unreachables.strong,
+                &unreachables.weak,
+                &gc.weak_maps,
+            );
         }
 
         // SAFETY: The head of our linked list is always valid per the invariants of our GC.
@@ -421,18 +425,18 @@ impl Collector {
     /// # Safety
     ///
     /// Passing a `strong` or a `weak` vec with invalid pointers will result in Undefined Behaviour.
-    unsafe fn finalize(unreachables: Unreachables) {
-        for node in unreachables.strong {
+    unsafe fn finalize(unreachables: &Unreachables) {
+        for node in &unreachables.strong {
             // SAFETY: The caller must ensure all pointers inside `unreachables.strong` are valid.
             let node_ref = unsafe { node.as_ref() };
             let run_finalizer_fn = node_ref.run_finalizer_fn();
 
             // SAFETY: The function pointer is appropriate for this node type because we extract it from it's VTable.
             unsafe {
-                run_finalizer_fn(node);
+                run_finalizer_fn(*node);
             }
         }
-        for node in unreachables.weak {
+        for node in &unreachables.weak {
             // SAFETY: The caller must ensure all pointers inside `unreachables.weak` are valid.
             let node = unsafe { node.as_ref() };
             node.finalize_and_clear();

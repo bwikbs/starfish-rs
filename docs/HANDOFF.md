@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: #63. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–172 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: #64. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–173 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -136,7 +136,8 @@ cargo test --workspace                       # 전체 테스트 (2,500개 안팎
 cargo build                                  # ⚠ cargo test는 target/debug/starfish를 다시 빌드하지 않는다
 ./target/debug/starfish render <파일|URL> -o out.png [--width 800]
 timeout 5 ./target/debug/starfish open <페이지>; echo $?   # 창 모드 스모크 테스트: 124면 정상
-cargo build --release
+cargo build --release                        # LTO 때문에 4분 안팎. 작업 중에는 아래 두 변수로 1분
+# export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16   (`off`는 더 느린 코드가 됩니다)
 ./target/release/starfish bench <페이지> --frames 20        # load / first render / render / interact (ms)
 ```
 
@@ -302,6 +303,9 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 171(#62): 무거운 사이트의 속도입니다. 선택자 색인은 가장 드문 클래스로 묶습니다(`rule_index.rs`). CSSOM은 규칙별 조각
       (`starfish_dom::SheetText`)만 갱신하고, 시트 텍스트는 Rust(`sheet_scan.rs`)가 읽습니다. `sheets.js`에 글자 단위 반복문을 두지 마세요.
     - 172(#63): `Intl` 40개 언어. `crates/js/src/intl/*.json`은 직접 고치지 말고 `tools/intl/locales.py`로 만듭니다(설치된 Chrome에 묻습니다).
+    - 173(#64): JS 엔진 속도입니다. 셰이프에는 재사용하지 않는 번호(`ShapeId`)가 있고 인라인 캐시는 번호만 적습니다. 속성을 추가하는
+      쓰기는 프로토타입 셰이프의 `version`을 확인하는 빠른 길(`InlineCache::add`)로 갑니다. 셰이프를 제자리에서 바꾸는 코드를 새로
+      넣으면 `version`도 바꿔야 합니다. 엔진을 고치면 test262로 이전 결과와 비교하세요(`docs/ROADMAP-epic173.md`).
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

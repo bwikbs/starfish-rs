@@ -30,12 +30,8 @@ impl SetClassPrototype {
         };
 
         // 9.Let proto be OrdinaryObjectCreate(protoParent).
-        let proto = JsObject::from_proto_and_data_with_shared_shape(
-            context.root_shape(),
-            prototype,
-            OrdinaryObject,
-        )
-        .upcast();
+        // starfish: with a shape of its own, and so has the class.
+        let proto = JsObject::from_proto_and_data(prototype, OrdinaryObject);
         let class = context.vm.get_register(class.into()).clone();
 
         {
@@ -51,6 +47,7 @@ impl SetClassPrototype {
                     context,
                 )
                 .expect("cannot fail per spec");
+            class_object.own_shape(0);
             class_object
                 .downcast_mut::<OrdinaryFunction>()
                 .expect("class must be function object")

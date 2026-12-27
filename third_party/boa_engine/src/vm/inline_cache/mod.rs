@@ -1,14 +1,16 @@
-use arrayvec::ArrayVec;
 use itertools::Itertools;
-use std::{cell::Cell, fmt};
+use std::{
+    cell::{Cell, RefCell},
+    fmt,
+};
 
-use boa_gc::GcRefCell;
 use boa_macros::{Finalize, Trace};
+use thin_vec::ThinVec;
 
 use crate::{
-    JsObject, JsString,
+    JsObject, JsString, JsValue,
     object::shape::{
-        Shape, WeakShape,
+        Shape, ShapeId,
         slot::{Slot, SlotAttributes},
     },
     property::PropertyKey,
@@ -20,14 +22,12 @@ mod tests;
 pub(crate) const PIC_CAPACITY: usize = 4;
 
 /// A cached shape-to-slot mapping for a polymorphic inline cache.
-#[derive(Clone, Debug, Trace, Finalize)]
+#[derive(Clone, Debug)]
 pub(crate) struct CacheEntry {
-    /// A weak reference is kept to the shape to avoid the shape preventing deallocation.
-    pub(crate) shape: WeakShape,
+    pub(crate) shape: ShapeId,
     /// starfish: the shape of the prototype, if the property is one of it: `slot` is only
     /// right as long as it has that one.
-    pub(crate) prototype: Option<WeakShape>,
-    #[unsafe_ignore_trace]
+    pub(crate) prototype: Option<ShapeId>,
     pub(crate) slot: Slot,
 }
 
@@ -38,7 +38,13 @@ pub(crate) struct InlineCache {
     pub(crate) name: JsString,
 
     /// Multiple cached shape-to-slot entries.
-    pub(crate) entries: GcRefCell<ArrayVec<CacheEntry, PIC_CAPACITY>>,
+    #[unsafe_ignore_trace]
+    pub(crate) entries: RefCell<ThinVec<CacheEntry>>,
+
+    /// starfish: shapes that get this property here by a set, with the versions of the shapes
+    /// of their prototypes, none of which has it.
+    #[unsafe_ignore_trace]
+    pub(crate) additions: RefCell<ThinVec<(ShapeId, ThinVec<ShapeId>)>>,
 
     /// Whether this access site has seen too many shapes and should no longer be cached.
     #[unsafe_ignore_trace]
@@ -54,7 +60,7 @@ impl fmt::Display for InlineCache {
         }
 
         let entries = self.entries.borrow();
-        let entries = entries.iter().map(|e| e.shape.to_addr_usize()).format(", ");
+        let entries = entries.iter().map(|e| e.shape.0).format(", ");
 
         write!(f, "({entries:#x}))")
     }
@@ -64,7 +70,8 @@ impl InlineCache {
     pub(crate) fn new(name: JsString) -> Self {
         Self {
             name,
-            entries: GcRefCell::new(ArrayVec::new()),
+            entries: RefCell::default(),
+            additions: RefCell::default(),
             megamorphic: Cell::new(false),
         }
     }
@@ -95,62 +102,76 @@ impl InlineCache {
         }
 
         let entry = CacheEntry {
-            shape: (&shape).into(),
-            prototype: prototype.as_ref().map(Into::into),
+            shape: shape.id(),
+            prototype: prototype.as_ref().map(Shape::id),
             slot,
         };
         let mut entries = self.entries.borrow_mut();
 
         // Add a new entry if there's space.
-        if entries.try_push(entry).is_err() {
+        if entries.len() < PIC_CAPACITY {
+            entries.push(entry);
+        } else {
             // Polymorphic cache is full, transition to megamorphic.
             self.megamorphic.set(true);
             entries.clear();
         }
     }
 
-    /// Returns the cached `(Shape, Slot)` if a matching shape exists in the inline cache.
-    ///
-    /// Opportunistically cleans up stale weak shape references during lookup.
-    pub(crate) fn get(&self, shape: &Shape) -> Option<(Shape, Slot)> {
-        if self.megamorphic.get() {
+    /// Returns the cached `Slot` if a matching shape exists in the inline cache.
+    pub(crate) fn get(&self, shape: &Shape) -> Option<Slot> {
+        let mut entries = self.entries.borrow_mut();
+        let id = shape.id();
+        let i = entries.iter().position(|entry| entry.shape == id)?;
+        // starfish: another shape of the prototype, another place there.
+        if !self.is_current(shape, &entries[i]) {
+            entries.swap_remove(i);
             return None;
         }
+        Some(entries[i].slot)
+    }
 
-        let mut entries = self.entries.borrow_mut();
-        let mut i = 0;
-        let mut result = None;
-        let shape_addr = shape.to_addr_usize();
-
-        while i < entries.len() {
-            if let Some(upgraded) = entries[i].shape.upgrade() {
-                if upgraded.to_addr_usize() == shape_addr {
-                    // starfish: another shape of the prototype, another place there.
-                    if !self.is_current(&upgraded, &entries[i]) {
-                        entries.swap_remove(i);
-                        break;
-                    }
-                    result = Some((upgraded, entries[i].slot));
-                    break;
-                }
-                i += 1;
-            } else {
-                // Opportunistically clean up stale weak shapes.
-                entries.swap_remove(i);
+    /// starfish: sets a property that `object` does not have yet, if nothing on its prototypes
+    /// has a say in it: the steps of `[[Set]]` go through all of them. `false`: not done.
+    pub(crate) fn add(&self, object: &JsObject, value: &JsValue) -> bool {
+        let key = PropertyKey::from(self.name.clone());
+        let mut additions = self.additions.borrow_mut();
+        let shape = object.borrow().shape().clone();
+        if let Some(i) = additions.iter().position(|(id, _)| *id == shape.version()) {
+            let mut next = shape.prototype();
+            let same = additions[i].1.iter().all(|version| {
+                next.take().is_some_and(|prototype| {
+                    let object = prototype.borrow();
+                    next = object.prototype();
+                    object.shape().version() == *version
+                })
+            });
+            if !same {
+                additions.swap_remove(i);
+            } else if object.takes_properties() {
+                object.borrow_mut().properties_mut().add(key, value.clone());
+                return true;
             }
         }
-
-        result
+        if !object.can_add(&key) {
+            return false;
+        }
+        let Some(versions) = object.prototypes_without(&key) else {
+            return false;
+        };
+        if shape.is_shared() && additions.len() < PIC_CAPACITY {
+            additions.push((shape.version(), versions));
+        }
+        object.borrow_mut().properties_mut().add(key, value.clone());
+        true
     }
 
     /// starfish: is a property found on the prototype of `shape` still where it was?
     fn is_current(&self, shape: &Shape, entry: &CacheEntry) -> bool {
-        let Some(cached) = &entry.prototype else {
+        let Some(cached) = entry.prototype else {
             return !entry.slot.attributes.contains(SlotAttributes::PROTOTYPE);
         };
-        shape.prototype().is_some_and(|prototype| {
-            prototype.borrow().shape().to_addr_usize() == cached.to_addr_usize()
-        })
+        shape.prototype().is_some_and(|prototype| prototype.borrow().shape().id() == cached)
             // A unique shape stays the same when a property is added, which may be this one.
             && (shape.is_shared()
                 || shape.lookup(&PropertyKey::from(self.name.clone())).is_none())

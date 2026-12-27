@@ -10,19 +10,31 @@ pub use root_shape::RootShape;
 pub use shared_shape::SharedShape;
 pub(crate) use unique_shape::UniqueShape;
 
-use std::fmt::Debug;
+use std::{cell::Cell, fmt::Debug};
 
 use boa_gc::{Finalize, Trace};
 
 use crate::{JsValue, property::PropertyKey};
 
 use self::{
-    shared_shape::{TransitionKey, WeakSharedShape},
+    shared_shape::TransitionKey,
     slot::Slot,
-    unique_shape::WeakUniqueShape,
 };
 
 use super::JsPrototype;
+
+/// starfish: a number no other shape of the thread has or had. An inline cache keeps it, and
+/// no weak reference, which the collector had to go through.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ShapeId(pub(crate) u64);
+
+impl Default for ShapeId {
+    fn default() -> Self {
+        thread_local!(static LAST: Cell<u64> = const { Cell::new(0) });
+        LAST.set(LAST.get() + 1);
+        Self(LAST.get())
+    }
+}
 
 /// Action to be performed after a property attribute change
 //
@@ -219,6 +231,33 @@ impl Shape {
         }
     }
 
+    /// starfish: a unique one like this shared one, if that has `least` properties.
+    pub(super) fn to_own(&self, least: u32) -> Option<Self> {
+        match &self.inner {
+            Inner::Shared(shape) if shape.property_count() >= least => {
+                Some(shape.to_unique().into())
+            }
+            _ => None,
+        }
+    }
+
+    /// starfish: the number of the shape.
+    pub(crate) fn id(&self) -> ShapeId {
+        match &self.inner {
+            Inner::Shared(shape) => shape.id(),
+            Inner::Unique(shape) => shape.id(),
+        }
+    }
+
+    /// starfish: as [`Self::id`], but another one also when a property is added to a unique
+    /// shape: as long as it is the same, the names, their attributes and the prototype are.
+    pub(crate) fn version(&self) -> ShapeId {
+        match &self.inner {
+            Inner::Shared(shape) => shape.id(),
+            Inner::Unique(shape) => shape.version(),
+        }
+    }
+
     /// Return location in memory of the [`Shape`].
     #[inline]
     #[must_use]
@@ -242,45 +281,6 @@ impl From<SharedShape> for Shape {
     fn from(shape: SharedShape) -> Self {
         Self {
             inner: Inner::Shared(shape),
-        }
-    }
-}
-
-/// Represents a weak reaference to an object's [`Shape`].
-#[derive(Debug, Trace, Finalize, Clone, PartialEq)]
-pub(crate) enum WeakShape {
-    Unique(WeakUniqueShape),
-    Shared(WeakSharedShape),
-}
-
-impl WeakShape {
-    /// Return location in memory of the [`Shape`].
-    ///
-    /// Returns `0` if the shape has been freed.
-    #[inline]
-    #[must_use]
-    pub(crate) fn to_addr_usize(&self) -> usize {
-        self.upgrade().as_ref().map_or(0, Shape::to_addr_usize)
-    }
-
-    /// Return location in memory of the [`Shape`].
-    ///
-    /// Returns `0` if the shape has been freed.
-    #[inline]
-    #[must_use]
-    pub(crate) fn upgrade(&self) -> Option<Shape> {
-        match self {
-            WeakShape::Shared(shape) => Some(shape.upgrade()?.into()),
-            WeakShape::Unique(shape) => Some(shape.upgrade()?.into()),
-        }
-    }
-}
-
-impl From<&Shape> for WeakShape {
-    fn from(value: &Shape) -> Self {
-        match &value.inner {
-            Inner::Shared(shape) => WeakShape::Shared(shape.into()),
-            Inner::Unique(shape) => WeakShape::Unique(shape.into()),
         }
     }
 }
