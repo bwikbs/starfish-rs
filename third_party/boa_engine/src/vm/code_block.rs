@@ -824,6 +824,31 @@ impl CodeBlock {
             | Instruction::Await { src } => {
                 format!("src:{src}")
             }
+            Instruction::AddDisposableResource {
+                stack,
+                value,
+                is_async,
+            } => {
+                format!("stack:{stack}, value:{value}, is_async:{is_async}")
+            }
+            Instruction::DisposeResources {
+                stack,
+                has_error,
+                error,
+                value,
+                pending,
+            } => {
+                format!(
+                    "stack:{stack}, has_error:{has_error}, error:{error}, value:{value}, pending:{pending}"
+                )
+            }
+            Instruction::SuppressError {
+                has_error,
+                error,
+                value,
+            } => {
+                format!("has_error:{has_error}, error:{error}, value:{value}")
+            }
             Instruction::IteratorPush { iterator, next }
             | Instruction::IteratorPop { iterator, next } => {
                 format!("iterator:{iterator}, next:{next}")
@@ -836,6 +861,7 @@ impl CodeBlock {
             | Instruction::IteratorResult { dst }
             | Instruction::IteratorToArray { dst }
             | Instruction::IteratorStackEmpty { dst }
+            | Instruction::CreateDisposeCapability { dst }
             | Instruction::StoreEmptyObject { dst } => {
                 format!("dst:{dst}")
             }
@@ -925,10 +951,6 @@ impl CodeBlock {
             | Instruction::Reserved30
             | Instruction::Reserved31
             | Instruction::Reserved32
-            | Instruction::Reserved33
-            | Instruction::Reserved34
-            | Instruction::Reserved35
-            | Instruction::Reserved36
             | Instruction::Reserved37
             | Instruction::Reserved38
             | Instruction::Reserved39

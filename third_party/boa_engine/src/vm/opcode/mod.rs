@@ -33,6 +33,7 @@ mod control_flow;
 mod copy;
 mod define;
 mod delete;
+mod dispose;
 mod environment;
 mod function;
 mod generator;
@@ -71,6 +72,8 @@ pub(crate) use copy::*;
 pub(crate) use define::*;
 #[doc(inline)]
 pub(crate) use delete::*;
+#[doc(inline)]
+pub(crate) use dispose::*;
 #[doc(inline)]
 pub(crate) use environment::*;
 #[doc(inline)]
@@ -2217,14 +2220,34 @@ generate_opcodes! {
     Reserved31 => Reserved,
     /// Reserved [`Opcode`].
     Reserved32 => Reserved,
-    /// Reserved [`Opcode`].
-    Reserved33 => Reserved,
-    /// Reserved [`Opcode`].
-    Reserved34 => Reserved,
-    /// Reserved [`Opcode`].
-    Reserved35 => Reserved,
-    /// Reserved [`Opcode`].
-    Reserved36 => Reserved,
+    /// starfish: creates the list of what a block with `using` has to dispose of.
+    ///
+    /// - Registers:
+    ///   - Output: dst
+    CreateDisposeCapability { dst: RegisterOperand },
+
+    /// starfish: adds the value of a `using` or `await using` declaration to `stack`.
+    ///
+    /// - Operands:
+    ///   - is_async: `bool`
+    /// - Registers:
+    ///   - Input: stack, value
+    AddDisposableResource { stack: RegisterOperand, value: RegisterOperand, is_async: IndexOperand },
+
+    /// starfish: disposes of the resources of `stack`, up to the next `value` to await.
+    /// `pending`: there is one.
+    ///
+    /// - Registers:
+    ///   - Input: stack, has_error, error
+    ///   - Output: has_error, error, value, pending
+    DisposeResources { stack: RegisterOperand, has_error: RegisterOperand, error: RegisterOperand, value: RegisterOperand, pending: RegisterOperand },
+
+    /// starfish: puts `value`, thrown by a disposal, into `error`, together with what is there.
+    ///
+    /// - Registers:
+    ///   - Input: has_error, error, value
+    ///   - Output: has_error, error
+    SuppressError { has_error: RegisterOperand, error: RegisterOperand, value: RegisterOperand },
     /// Reserved [`Opcode`].
     Reserved37 => Reserved,
     /// Reserved [`Opcode`].

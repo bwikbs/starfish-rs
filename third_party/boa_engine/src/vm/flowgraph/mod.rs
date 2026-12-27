@@ -365,6 +365,10 @@ impl CodeBlock {
                 | Instruction::ImportCall { .. }
                 | Instruction::Exception { .. }
                 | Instruction::MaybeException { .. }
+                | Instruction::CreateDisposeCapability { .. }
+                | Instruction::AddDisposableResource { .. }
+                | Instruction::DisposeResources { .. }
+                | Instruction::SuppressError { .. }
                 | Instruction::CheckReturn
                 | Instruction::BindThisValue { .. }
                 | Instruction::CreateMappedArgumentsObject { .. }
@@ -407,10 +411,6 @@ impl CodeBlock {
                 | Instruction::Reserved30
                 | Instruction::Reserved31
                 | Instruction::Reserved32
-                | Instruction::Reserved33
-                | Instruction::Reserved34
-                | Instruction::Reserved35
-                | Instruction::Reserved36
                 | Instruction::Reserved37
                 | Instruction::Reserved38
                 | Instruction::Reserved39

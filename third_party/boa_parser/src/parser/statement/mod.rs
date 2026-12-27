@@ -458,7 +458,7 @@ impl StatementListItem {
             // starfish: `using x = y`; else it is a name (RxJS has a function `using`).
             kind if kind.is_using()
                 && cursor
-                    .peek_no_skip_line_term(1, interner)?
+                    .peek_on_line(1, interner)?
                     .is_some_and(|next| starts_binding_name(next.kind())) =>
             {
                 Declaration::new(self.allow_yield, self.allow_await)
@@ -475,9 +475,13 @@ impl StatementListItem {
             TokenKind::Keyword((Keyword::Await, false)) => {
                 // Check if this is `await using`
                 // Per spec, there must be [no LineTerminator here] between `await` and `using`
-                if let Some(next_tok) = cursor.peek_no_skip_line_term(1, interner)?
-                    && next_tok.kind() != &TokenKind::LineTerminator
-                    && next_tok.kind().is_using()
+                // starfish: and a name; else `using` is the name of what is awaited.
+                if cursor
+                    .peek_on_line(1, interner)?
+                    .is_some_and(|next| next.kind().is_using())
+                    && cursor
+                        .peek_on_line(2, interner)?
+                        .is_some_and(|next| starts_binding_name(next.kind()))
                 {
                     return Declaration::new(self.allow_yield, self.allow_await)
                         .parse(cursor, interner)
@@ -1088,4 +1092,22 @@ where
                 .map(Self::Output::StatementListItem),
         }
     }
+}
+
+/// starfish: `using` may not be right in a script, in the code of an `eval` or in a `case`.
+pub(in crate::parser) fn no_using(
+    list: &ast::StatementList,
+    position: Position,
+) -> ParseResult<()> {
+    for item in list.statements() {
+        if let ast::StatementListItem::Declaration(declaration) = item
+            && let ast::Declaration::Lexical(
+                ast::declaration::LexicalDeclaration::Using(_)
+                | ast::declaration::LexicalDeclaration::AwaitUsing(_),
+            ) = declaration.as_ref()
+        {
+            return Err(Error::general("`using` must be in a block", position));
+        }
+    }
+    Ok(())
 }

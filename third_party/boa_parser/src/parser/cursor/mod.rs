@@ -162,6 +162,25 @@ where
         self.buffered_lexer.peek(skip_n, false, interner)
     }
 
+    /// starfish: peeks the token `skip_n` after the next one, `None` if a line ends between
+    /// them. The next one may be at the start of a line.
+    pub(super) fn peek_on_line(
+        &mut self,
+        skip_n: usize,
+        interner: &mut Interner,
+    ) -> ParseResult<Option<&Token>> {
+        let is_end = |token: Option<&Token>| {
+            token.is_some_and(|token| token.kind() == &TokenKind::LineTerminator)
+        };
+        let next = usize::from(is_end(self.peek_no_skip_line_term(0, interner)?));
+        for n in 1..=skip_n {
+            if is_end(self.peek_no_skip_line_term(next + n, interner)?) {
+                return Ok(None);
+            }
+        }
+        self.peek_no_skip_line_term(next + skip_n, interner)
+    }
+
     /// Gets the current strict mode for the cursor.
     pub(super) const fn strict(&self) -> bool {
         self.buffered_lexer.strict()

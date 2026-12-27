@@ -963,3 +963,85 @@ fn a_huge_length_is_not_allocated() {
         [name(() => JSON.stringify(list)), n].join()";
     assert_eq!(eval(code), "end,6");
 }
+
+/// E175-M1: `using` disposes of what it names, from the last to the first, however the block ends.
+#[test]
+fn using_disposes_at_the_end_of_the_block() {
+    let code = r"
+        const log = [], r = (n, f) => ({ n, [Symbol.dispose]() { log.push(n); f?.(); } }), fail = (m) => { throw m; };
+        const name = (f) => { try { return f(); } catch (e) { return e; } };
+        { using a = r('a'), b = null, c = r('c'); log.push('body'); }
+        log.push(name(() => { using a = r(1); return log.length; }));
+        for (using f = r('f'), n = { i: 0, [Symbol.dispose]() {} }; n.i < 2; n.i++) log.push(n.i);
+        outer: for (const x of [1, 2]) for (using y of [r('y' + x), r('no')]) { if (x == 1) continue outer; break outer; }
+        function* g() { using a = r('g'); yield 1; yield 2; }
+        for (const v of g()) { log.push('v' + v); break; }
+        const it = g(); it.next(); log.push(it.return(7).value);
+        const e = name(() => { using a = r('p', () => fail('A')), b = r('q', () => fail('B')); throw 'body'; });
+        log.push(e instanceof SuppressedError, e.error, e.suppressed.error, e.suppressed.suppressed);
+        log.push(name(() => { using a = r('s', () => fail('only')); return 1; }));
+        log.push(name(() => { using a = r('t'), b = {}; }).name, name(() => { using a = 1; }).name);
+        class S { static { using a = r('static'); log.push('in'); } }
+        log.push(eval('4; { using a = null; }'));
+        log.join()";
+    let want = "body,c,a,1,3,0,1,f,y1,y2,v1,g,g,7,q,p,true,A,B,body,s,only,t,TypeError,TypeError,in,static,4";
+    assert_eq!(eval(code), want);
+}
+
+/// E175-M1: `using` is a name where it declares nothing, at the start of a line too.
+#[test]
+fn using_as_a_name() {
+    let code = "
+        var using = (x) => x + 1, of = [[4]], out = [];
+        using(1);
+        out.push(using(1));
+        for (using of of [0]) out.push(using);
+        using
+        out.push(typeof using);
+        const bad = (s) => { try { Function(s); return s; } catch (e) { return e.name[0]; } };
+        const evil = (s) => { try { eval(s); return s; } catch (e) { return e.name[0]; } };
+        out.push(bad('switch (1) { case 1: using x = null; }'), bad('for (using x in {}) ;'), bad('using x;'),
+                 bad('for (using x;;) ;'), evil('using x = null'));
+        out.join()";
+    assert_eq!(eval(code), "2,4,number,S,S,S,S,S");
+}
+
+/// Runs `code` and its jobs, then `then`.
+fn eval_later(code: &str, then: &str) -> String {
+    let mut ctx = Context::default();
+    ctx.eval(Source::from_bytes(code)).unwrap();
+    ctx.run_jobs().unwrap();
+    let out = ctx.eval(Source::from_bytes(then)).unwrap();
+    out.as_string().unwrap().to_std_string_escaped()
+}
+
+/// E175-M2: `await using` waits for each disposal, and once if there was nothing to wait for.
+#[test]
+fn await_using_waits() {
+    let code = r"
+        const log = [], r = (n, bad) => ({ async [Symbol.asyncDispose]() { log.push(n); await 0; log.push(n + '!'); if (bad) throw n; } });
+        const s = (n) => ({ [Symbol.dispose]() { log.push(n); return new Promise(() => {}); } });
+        (async () => {
+            { await using a = r('a'), b = s('b'), c = r('c'); log.push('body'); }
+            { Promise.resolve().then(() => log.push('tick')); await using n = null; log.push('null'); } log.push('after');
+            for (await using x of [r('x1'), r('x2')]) { if (log.includes('x1')) break; }
+            async function* g() { await using a = r('g'); yield 1; }
+            for await (const v of g()) break;
+            const st = new AsyncDisposableStack(); st.use(r('u', 1)); st.adopt('v', async (v) => { log.push(v); throw 'w'; }); st.defer(() => log.push('d'));
+            const m = st.move(); log.push(st.disposed, m.disposed);
+            await m.disposeAsync().catch((e) => log.push(e.error, e.suppressed));
+            return await (async () => { await using a = r('z', 1); throw 'y'; })().catch((e) => e.error + e.suppressed);
+        })().then((v) => log.push(v), (e) => log.push('failed ' + e));";
+    let want = "body,c,c!,b,a,a!,null,tick,after,x1,x1!,x2,x2!,g,g!,true,false,d,v,u,u!,u,w,z,z!,zy";
+    assert_eq!(eval_later(code, "log.join()"), want);
+}
+
+/// E175-M3: what Chrome has and an option of Boa kept out.
+#[test]
+fn from_async_and_transfer() {
+    let code = r"
+        const log = []; const b = new ArrayBuffer(8), c = b.transfer(4);
+        log.push(b.detached, b.byteLength, c.byteLength, typeof Promise.allKeyed);
+        Array.fromAsync((async function* () { yield 1; yield 2; })(), (x) => x * 2).then((v) => log.push(...v));";
+    assert_eq!(eval_later(code, "log.join()"), "true,0,4,undefined,2,4");
+}

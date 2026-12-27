@@ -9,13 +9,13 @@
 
 use crate::{
     Error,
-    lexer::{Error as LexError, TokenKind},
+    lexer::{Error as LexError, Token, TokenKind},
     parser::{
         AllowAwait, AllowReturn, AllowYield, Cursor, OrAbrupt, ParseResult, TokenParser,
         expression::{AssignmentExpression, Expression},
         statement::{
             Statement,
-            declaration::{LexicalDeclaration, allowed_token_after_let},
+            declaration::{LexicalDeclaration, allowed_token_after_let, starts_binding_name},
             variable::VariableDeclarationList,
         },
     },
@@ -131,6 +131,38 @@ where
                     .parse(cursor, interner)?
                     .into(),
             ),
+            // starfish: `for (using x …`, but `using` is a name in `for (using of …`.
+            kind if kind.is_using()
+                && match cursor.peek_on_line(1, interner)?.map(Token::kind) {
+                    Some(TokenKind::Keyword((Keyword::Of, _))) => {
+                        cursor.peek(2, interner)?.is_some_and(|next| {
+                            next.kind() == &TokenKind::Punctuator(Punctuator::Assign)
+                        })
+                    }
+                    next => next.is_some_and(starts_binding_name),
+                } =>
+            {
+                Some(
+                    LexicalDeclaration::new(false, self.allow_yield, self.allow_await, true)
+                        .parse(cursor, interner)?
+                        .into(),
+                )
+            }
+            TokenKind::Keyword((Keyword::Await, false))
+                if self.allow_await.0
+                    && cursor
+                        .peek_on_line(1, interner)?
+                        .is_some_and(|next| next.kind().is_using())
+                    && cursor
+                        .peek_on_line(2, interner)?
+                        .is_some_and(|next| starts_binding_name(next.kind())) =>
+            {
+                Some(
+                    LexicalDeclaration::new(false, self.allow_yield, self.allow_await, true)
+                        .parse(cursor, interner)?
+                        .into(),
+                )
+            }
             TokenKind::Keyword((Keyword::Async, false)) if !r#await => {
                 if matches!(
                     cursor.peek(1, interner).or_abrupt()?.kind(),
@@ -190,6 +222,20 @@ where
                 }
 
                 let in_loop = kw == &Keyword::In;
+                let using = match &init {
+                    ForLoopInitializer::Lexical(init) => match init.declaration() {
+                        ast::declaration::LexicalDeclaration::Using(_) => Some(false),
+                        ast::declaration::LexicalDeclaration::AwaitUsing(_) => Some(true),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                if in_loop && using.is_some() {
+                    return Err(Error::general(
+                        "`using` is not allowed in the head of a for-in loop",
+                        position,
+                    ));
+                }
                 let init = initializer_to_iterable_loop_initializer(
                     init,
                     position,
@@ -252,19 +298,21 @@ where
                 return Ok(if in_loop {
                     ForInLoop::new(init, expr, body).into()
                 } else {
-                    ForOfLoop::new(init, expr, body, r#await).into()
+                    ForOfLoop::new(init, expr, body, r#await)
+                        .with_using(using)
+                        .into()
                 });
             }
             (init, _) => init,
         };
 
         if let Some(ForLoopInitializer::Lexical(initializer)) = &init
-            && let ast::declaration::LexicalDeclaration::Const(list) = initializer.declaration()
+            && initializer.declaration().is_const()
         {
-            for decl in list.as_ref() {
+            for decl in initializer.declaration().variable_list().as_ref() {
                 if decl.init().is_none() {
                     return Err(Error::general(
-                        "Expected initializer for const declaration",
+                        "Expected initializer for const or using declaration",
                         position,
                     ));
                 }
@@ -387,13 +435,14 @@ fn initializer_to_iterable_loop_initializer(
                     )));
                     }
                     Ok(match initializer.declaration() {
-                        ast::declaration::LexicalDeclaration::Const(_) => {
-                            IterableLoopInitializer::Const(decl.binding().clone())
+                        ast::declaration::LexicalDeclaration::Let(_) => {
+                            IterableLoopInitializer::Let(decl.binding().clone())
                         }
-                        ast::declaration::LexicalDeclaration::Let(_)
+                        // starfish: see `ForOfLoop::using`.
+                        ast::declaration::LexicalDeclaration::Const(_)
                         | ast::declaration::LexicalDeclaration::Using(_)
                         | ast::declaration::LexicalDeclaration::AwaitUsing(_) => {
-                            IterableLoopInitializer::Let(decl.binding().clone())
+                            IterableLoopInitializer::Const(decl.binding().clone())
                         }
                     })
                 }

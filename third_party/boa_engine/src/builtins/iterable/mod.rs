@@ -2,7 +2,7 @@
 
 use crate::{
     Context, JsResult, JsValue,
-    builtins::{BuiltInBuilder, IntrinsicObject},
+    builtins::{BuiltInBuilder, IntrinsicObject, disposable::dispose_async_iterator},
     context::intrinsics::Intrinsics,
     error::JsNativeError,
     js_string,
@@ -193,6 +193,7 @@ impl IntrinsicObject for AsyncIterator {
     fn init(realm: &Realm) {
         BuiltInBuilder::with_intrinsic::<Self>(realm)
             .static_method(|v, _, _| Ok(v.clone()), JsSymbol::async_iterator(), 0)
+            .static_method(dispose_async_iterator, JsSymbol::async_dispose(), 0) // starfish
             .build();
     }
 
