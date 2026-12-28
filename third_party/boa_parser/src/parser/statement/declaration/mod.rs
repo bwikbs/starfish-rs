@@ -81,8 +81,7 @@ where
             TokenKind::Keyword((Keyword::Await, false)) => {
                 // Check if this is `await using`
                 // Per spec, there must be [no LineTerminator here] between `await` and `using`
-                if let Some(next_tok) = cursor.peek_no_skip_line_term(1, interner)?
-                    && next_tok.kind() != &TokenKind::LineTerminator
+                if let Some(next_tok) = cursor.peek_on_line(1, interner)?
                     && next_tok.kind().is_using()
                 {
                     return LexicalDeclaration::new(

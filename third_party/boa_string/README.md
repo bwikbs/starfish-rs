@@ -11,6 +11,7 @@ without its tests, used through `[patch.crates-io]` in the workspace's
 - `JsStr::index_of` starts where it is told to: it went over all that is before, so a
   loop of `indexOf`, `split` and `replaceAll` took a time that is quadratic.
 - A slice of a slice holds the string itself, not a chain of slices.
+- The names of `SuppressedError`, `DisposableStack` and `AsyncDisposableStack` (E175).
 - `JsString::from(&[u16])` keeps ASCII text as Latin1.
 
 Tests: `crates/js/tests/boa_patches.rs`.

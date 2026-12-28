@@ -28,6 +28,7 @@ pub struct ForOfLoop {
     pub(crate) iterable: Expression,
     pub(crate) body: Box<Statement>,
     r#await: bool,
+    using: Option<bool>,
     pub(crate) iterable_contains_direct_eval: bool,
     pub(crate) contains_direct_eval: bool,
 
@@ -58,9 +59,26 @@ impl ForOfLoop {
             iterable_contains_direct_eval,
             contains_direct_eval,
             r#await,
+            using: None,
             iterable_scope: None,
             scope: None,
         }
+    }
+
+    /// starfish: sets what [`Self::using`] returns.
+    #[inline]
+    #[must_use]
+    pub const fn with_using(mut self, using: Option<bool>) -> Self {
+        self.using = using;
+        self
+    }
+
+    /// starfish: is the name declared with `using`? `Some(true)`: with `await using`. The
+    /// initializer is [`IterableLoopInitializer::Const`] then.
+    #[inline]
+    #[must_use]
+    pub const fn using(&self) -> Option<bool> {
+        self.using
     }
 
     /// Gets the initializer of the for...of loop.

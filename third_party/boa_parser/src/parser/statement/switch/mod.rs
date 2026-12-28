@@ -3,7 +3,7 @@ use crate::{
     lexer::TokenKind,
     parser::{
         AllowAwait, AllowReturn, AllowYield, Cursor, OrAbrupt, ParseResult, TokenParser,
-        expression::Expression, statement::StatementList,
+        expression::Expression, statement::{StatementList, no_using},
     },
     source::ReadChar,
 };
@@ -148,6 +148,7 @@ where
 
         loop {
             let token = cursor.next(interner).or_abrupt()?;
+            let token_start = token.span().start();
             match token.kind() {
                 TokenKind::Keyword((Keyword::Case | Keyword::Default, true)) => {
                     return Err(Error::general(
@@ -171,6 +172,7 @@ where
                         false,
                     )
                     .parse(cursor, interner)?;
+                    no_using(&statement_list, token_start)?;
 
                     cases.push(statement::Case::new(cond, statement_list));
                 }
@@ -195,6 +197,7 @@ where
                         false,
                     )
                     .parse(cursor, interner)?;
+                    no_using(&statement_list, token_start)?;
 
                     cases.push(statement::Case::default(statement_list));
 

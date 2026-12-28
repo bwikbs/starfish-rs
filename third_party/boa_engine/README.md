@@ -126,6 +126,13 @@ the same file:
   a variable of `eval` that other calls of the function took for theirs
   (`FunctionEnvironment::is_deleted_binding`); strings longer than those of V8, and lists as long
   as an object says it is (`String::check_length`).
+- `using` and `await using` dispose of their values, with `DisposableStack`,
+  `AsyncDisposableStack`, `SuppressedError`, `Iterator.prototype[Symbol.dispose]` and
+  `[Symbol.asyncDispose]` of asynchronous iterators (`builtins/disposable.rs`,
+  `bytecompiler/disposal.rs`, `vm/opcode/dispose.rs`; E175). Upstream only binds the names.
+- No longer behind the feature `experimental`, as browsers have them (E175): `Array.fromAsync`,
+  `ArrayBuffer.prototype.transfer`, `transferToFixedLength` and `detached`,
+  `Iterator.prototype.includes`, `Atomics.pause`.
 
 When Boa is updated: run that test without the patch, and drop this directory
 if it passes.

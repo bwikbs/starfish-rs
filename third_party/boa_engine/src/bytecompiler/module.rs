@@ -1,4 +1,4 @@
-use super::{ByteCompiler, Literal, ToJsString};
+use super::{ByteCompiler, Literal, ToJsString, disposal::usings};
 use crate::vm::opcode::BindingOpcode;
 use boa_ast::{ModuleItem, ModuleItemList, declaration::ExportDeclaration};
 use boa_interner::Sym;
@@ -7,8 +7,16 @@ impl ByteCompiler<'_> {
     /// Compiles a [`ModuleItemList`].
     #[inline]
     pub fn compile_module_item_list(&mut self, list: &ModuleItemList) {
+        let items = list.items().iter().filter_map(|item| match item {
+            ModuleItem::StatementListItem(item) => Some(item),
+            _ => None,
+        });
+        let disposal = usings(items).map(|is_async| self.push_disposal(is_async, false));
         for node in list.items() {
             self.compile_module_item(node);
+        }
+        if let Some(disposal) = disposal {
+            self.pop_disposal(disposal);
         }
     }
 

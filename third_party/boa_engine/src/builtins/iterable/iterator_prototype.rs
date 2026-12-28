@@ -4,6 +4,7 @@ use crate::{
         IntrinsicObject,
         array::Array,
         builder::BuiltInBuilder,
+        disposable::dispose_iterator,
         iterable::{
             IteratorRecord, get_iterator_direct, if_abrupt_close_iterator,
             iterator_helper::{self, IteratorHelper},
@@ -41,6 +42,7 @@ impl IntrinsicObject for Iterator {
             .build();
         let builder = BuiltInBuilder::with_intrinsic::<Self>(realm)
             .static_method(|v, _, _| Ok(v.clone()), JsSymbol::iterator(), 0)
+            .static_method(dispose_iterator, JsSymbol::dispose(), 0) // starfish
             .static_method(Self::map, js_string!("map"), 1)
             .static_method(Self::filter, js_string!("filter"), 1)
             .static_method(Self::take, js_string!("take"), 1)
@@ -65,7 +67,6 @@ impl IntrinsicObject for Iterator {
                 Attribute::CONFIGURABLE,
             );
 
-        #[cfg(feature = "experimental")]
         let builder = builder.static_method(Self::includes, js_string!("includes"), 1);
 
         builder.build();
@@ -445,7 +446,6 @@ impl Iterator {
     // ==================== Prototype Methods — Eager (Consuming) ====================
 
     /// `Iterator.prototype.includes ( searchElement [, skippedElements ] )`
-    #[cfg(feature = "experimental")] // Stage 2.7 iterator-includes proposal
     fn includes(this: &JsValue, args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
         // 1. Let O be the this value.
         // 2. If O is not an Object, throw a TypeError exception.

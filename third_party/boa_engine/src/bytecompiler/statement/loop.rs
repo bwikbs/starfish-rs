@@ -10,7 +10,7 @@ use boa_ast::{
 use boa_interner::Sym;
 
 use crate::{
-    bytecompiler::{Access, BindingAccessOpcode, ByteCompiler, ToJsString},
+    bytecompiler::{Access, BindingAccessOpcode, ByteCompiler, ToJsString, disposal::using},
     vm::opcode::BindingOpcode,
 };
 
@@ -24,6 +24,7 @@ impl ByteCompiler<'_> {
         let mut let_binding_indices = None;
         let mut outer_scope_local = None;
         let mut outer_scope = None;
+        let mut disposal = None; // starfish
 
         if let Some(init) = for_loop.init() {
             match init {
@@ -62,6 +63,8 @@ impl ByteCompiler<'_> {
                         }
                         let_binding_indices = Some((indices, scope_index));
                     }
+                    disposal = using(decl.declaration())
+                        .map(|is_async| self.push_disposal(is_async, use_expr));
                     self.compile_lexical_decl(decl.declaration());
                 }
             }
@@ -145,6 +148,10 @@ impl ByteCompiler<'_> {
 
         if let Some(hoisted) = hoisted {
             self.register_allocator.dealloc(hoisted.register);
+        }
+
+        if let Some(disposal) = disposal {
+            self.pop_disposal(disposal);
         }
 
         if let Some(outer_scope_local) = outer_scope_local {
@@ -309,6 +316,7 @@ impl ByteCompiler<'_> {
         self.register_allocator.dealloc(done_reg);
 
         let outer_scope = self.push_declarative_scope(for_of_loop.scope());
+        let mut disposal = None; // starfish
 
         // For let/const with a local identifier binding, emit iterator_value
         // directly into the binding's persistent register to avoid a Move.
@@ -323,11 +331,20 @@ impl ByteCompiler<'_> {
             self.local_binding_registers.insert(ident, reg.index());
             self.bytecode.emit_iterator_value(reg.variable());
 
-            self.push_handler()
+            let handler_index = self.push_handler();
+            if let Some(is_async) = for_of_loop.using() {
+                disposal = Some(self.push_disposal(is_async, use_expr));
+                self.add_disposable(&reg, is_async);
+            }
+            handler_index
         } else {
             let value = self.register_allocator.alloc();
             self.bytecode.emit_iterator_value(value.variable());
             let handler_index = self.push_handler();
+            if let Some(is_async) = for_of_loop.using() {
+                disposal = Some(self.push_disposal(is_async, use_expr));
+                self.add_disposable(&value, is_async);
+            }
             match for_of_loop.initializer() {
                 IterableLoopInitializer::Identifier(ident) => {
                     let ident = ident.to_js_string(self.interner());
@@ -390,6 +407,9 @@ impl ByteCompiler<'_> {
         };
 
         self.compile_stmt(for_of_loop.body(), use_expr, true);
+        if let Some(disposal) = disposal {
+            self.pop_disposal(disposal);
+        }
 
         {
             let exit = self.jump();

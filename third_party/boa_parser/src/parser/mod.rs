@@ -388,6 +388,8 @@ where
         )
         .parse(cursor, interner)?;
 
+        statement::no_using(&body, Position::new(1, 1))?;
+
         if !self.direct_eval {
             // It is a Syntax Error if StatementList Contains super unless the source text containing super is eval
             // code that is being processed by a direct eval.

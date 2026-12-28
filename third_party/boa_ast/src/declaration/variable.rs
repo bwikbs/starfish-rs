@@ -126,10 +126,11 @@ impl LexicalDeclaration {
         }
     }
 
-    /// Returns `true` if the declaration is a `const` declaration.
+    /// Returns `true` if the names of the declaration cannot be assigned to.
     #[must_use]
     pub const fn is_const(&self) -> bool {
-        matches!(self, Self::Const(_))
+        // starfish: nor those of `using`.
+        !matches!(self, Self::Let(_))
     }
 }
 
