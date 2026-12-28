@@ -133,6 +133,11 @@ the same file:
 - No longer behind the feature `experimental`, as browsers have them (E175): `Array.fromAsync`,
   `ArrayBuffer.prototype.transfer`, `transferToFixedLength` and `detached`,
   `Iterator.prototype.includes`, `Atomics.pause`.
+- `Uint8Array.fromBase64`, `fromHex`, `prototype.setFromBase64`, `setFromHex`, `toBase64` and
+  `toHex` (`builtins/typed_array/base64.rs`); `Iterator.zip` and `zipKeyed`
+  (`builtins/iterable/iterator_helper/zip.rs`); `Iterator.prototype.join`; a `RangeError` for a
+  limit over 2^53 - 1 in `take`, `drop` and `includes`; an iterator helper that never ran has ended
+  before `return()` closes what is under it (E176). Upstream does not have them.
 
 When Boa is updated: run that test without the patch, and drop this directory
 if it passes.

@@ -55,6 +55,7 @@ mod filter;
 mod flat_map;
 mod map;
 mod take;
+mod zip;
 
 pub(crate) use concat::{Concat, IterableRecord};
 pub(crate) use drop::Drop;
@@ -62,6 +63,7 @@ pub(crate) use filter::Filter;
 pub(crate) use flat_map::FlatMap;
 pub(crate) use map::Map;
 pub(crate) use take::Take;
+pub(crate) use zip::{Zip, ZipMode, close_all};
 
 /// The internal representation of an `Iterator Helper` object.
 ///
@@ -72,6 +74,8 @@ pub(crate) use take::Take;
 #[derive(Debug, Finalize, Trace, JsData)]
 pub(crate) struct IteratorHelper {
     pub(crate) coroutine: Option<NativeCoroutine>,
+    /// starfish: whether `next` was called.
+    started: bool,
 }
 
 impl IntrinsicObject for IteratorHelper {
@@ -133,6 +137,8 @@ impl IteratorHelper {
                     TypeError: "Iterator Helper is already executing"
                 )
             })?;
+
+        helper.borrow_mut().data_mut().started = true;
 
         // 3. Assert: state is either suspended-start or suspended-yield.
         // 4. Let genContext be generator.[[GeneratorContext]].
@@ -243,6 +249,11 @@ impl IteratorHelper {
         //     running execution context.
         //
         // ... Delegate status tracking to each transformer.
+        //
+        // starfish: step 2. It has ended before the iterators are closed, so they may call it.
+        if !helper.borrow().data().started {
+            helper.borrow_mut().data_mut().coroutine = Some(coroutine.clone());
+        }
         let result = match coroutine.call(CompletionRecord::Return(JsValue::undefined()), context) {
             // We technically would need to follow step 3.b here and return
             // the yielded value, but our transformers shouldn't keep executing
@@ -304,6 +315,7 @@ impl IteratorHelper {
                 .iterator_helper(),
             Self {
                 coroutine: Some(op),
+                started: false,
             },
         )
         .upcast()

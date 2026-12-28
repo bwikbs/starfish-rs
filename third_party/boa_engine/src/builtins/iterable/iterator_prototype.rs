@@ -18,6 +18,9 @@ use crate::{
     value::{IntegerOrInfinity, TryFromJs},
 };
 
+/// starfish: the highest integer that a number has without a gap.
+const MAX_SAFE: f64 = 9_007_199_254_740_991.0;
+
 /// `%IteratorPrototype%` object
 ///
 /// More information:
@@ -67,7 +70,9 @@ impl IntrinsicObject for Iterator {
                 Attribute::CONFIGURABLE,
             );
 
-        let builder = builder.static_method(Self::includes, js_string!("includes"), 1);
+        let builder = builder
+            .static_method(Self::includes, js_string!("includes"), 1)
+            .static_method(Self::join, js_string!("join"), 1); // starfish
 
         builder.build();
     }
@@ -304,10 +309,11 @@ impl Iterator {
         let num_limit = if_abrupt_close_iterator!(limit.to_number(context), iterated, context);
 
         // 6. If numLimit is NaN, throw a RangeError exception.
-        if num_limit.is_nan() {
+        // starfish: nor may it be more than 2^53 - 1.
+        if num_limit.is_nan() || (num_limit.is_finite() && num_limit > MAX_SAFE) {
             return iterated.close(
                 Err(js_error!(
-                    RangeError: "Iterator.prototype.take: limit cannot be NaN"
+                    RangeError: "Iterator.prototype.take: limit is not a safe integer"
                 )),
                 context,
             );
@@ -365,10 +371,11 @@ impl Iterator {
         let num_limit = if_abrupt_close_iterator!(limit.to_number(context), iterated, context);
 
         // 6. If numLimit is NaN, throw a RangeError exception.
-        if num_limit.is_nan() {
+        // starfish: nor may it be more than 2^53 - 1.
+        if num_limit.is_nan() || (num_limit.is_finite() && num_limit > MAX_SAFE) {
             return iterated.close(
                 Err(js_error!(
-                    RangeError: "Iterator.prototype.drop: limit cannot be NaN"
+                    RangeError: "Iterator.prototype.drop: limit is not a safe integer"
                 )),
                 context,
             );
@@ -469,7 +476,12 @@ impl Iterator {
             // Step 4.a
             None => 0,
             // Step 5.b
-            Some(Some(number)) if !number.is_nan() => {
+            // starfish: integral, and no more than 2^53 - 1.
+            Some(Some(number)) if number.is_finite() && number > MAX_SAFE => {
+                let error = js_error!(RangeError: "skippedElements is not a safe integer");
+                return iterated.close(Err(error), context);
+            }
+            Some(Some(number)) if number.is_infinite() || number.fract() == 0.0 => {
                 number.clamp(i64::MIN as f64, i64::MAX as f64) as i64
             }
             // Step 5.a
@@ -509,6 +521,38 @@ impl Iterator {
         }
         // Step 9.b. return false
         Ok(false.into())
+    }
+
+    /// starfish: `Iterator.prototype.join ( separator )`
+    fn join(this: &JsValue, args: &[JsValue], context: &mut Context) -> JsResult<JsValue> {
+        let obj = this
+            .as_object()
+            .ok_or_else(|| js_error!(TypeError: "Iterator.prototype.join called on non-object"))?;
+        let iterated = IteratorRecord::new(obj.clone(), JsValue::undefined());
+        let separator = args.get_or_undefined(0);
+        let separator = if separator.is_undefined() {
+            js_string!(",")
+        } else {
+            if_abrupt_close_iterator!(separator.to_string(context), iterated, context)
+        };
+        let mut iterated = get_iterator_direct(&obj, context)?;
+        let (mut parts, mut length, mut first) = (Vec::new(), 0, true);
+        while let Some(value) = iterated.step_value(context)? {
+            let value = if value.is_null_or_undefined() {
+                js_string!()
+            } else {
+                if_abrupt_close_iterator!(value.to_string(context), iterated, context)
+            };
+            let separator = (!first).then(|| separator.clone());
+            first = false;
+            for part in separator.into_iter().chain([value]).filter(|part| !part.is_empty()) {
+                length += part.len();
+                let fits = crate::builtins::string::String::check_length(length);
+                if_abrupt_close_iterator!(fits, iterated, context);
+                parts.push(part);
+            }
+        }
+        Ok(js_string!(&parts[..]).into())
     }
 
     /// `Iterator.prototype.reduce ( reducer [ , initialValue ] )`

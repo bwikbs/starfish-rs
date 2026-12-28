@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 175. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–175 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 176. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–176 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -315,6 +315,10 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
       씁니다. `peek_no_skip_line_term`은 문장 앞의 줄바꿈도 한 칸으로 셉니다. Boa의 `experimental`은 켜지 않습니다(Chrome에 없는
       `Promise.allKeyed`가 따라옵니다). Chrome에 있는 것은 하나씩 꺼냅니다.
       WPT 목록은 세 갈래로 함께 돌리지 마세요(동시 18개). 2026-12-28에 이 PC의 메모리가 바닥나 데스크톱 세션이 끝났습니다.
+    - 176: `Uint8Array`의 base64·hex(`typed_array/base64.rs`), `Iterator.zip`·`zipKeyed`(`iterator_helper/zip.rs`),
+      `Iterator.prototype.join`입니다. 이터레이터 여럿을 닫는 일은 `close_all` 하나가 뒤에서 앞으로 합니다.
+      WPT 보고서에서 한 목록의 결과가 통째로 `error`이면(5 ms 안팎) 그 목록을 이전 바이너리와 함께 다시 돌려 보세요.
+      페이지를 읽기 전에 실패한 것입니다(#66의 `xhr_basic`, 원인은 모릅니다).
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

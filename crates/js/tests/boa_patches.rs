@@ -1045,3 +1045,46 @@ fn from_async_and_transfer() {
         Array.fromAsync((async function* () { yield 1; yield 2; })(), (x) => x * 2).then((v) => log.push(...v));";
     assert_eq!(eval_later(code, "log.join()"), "true,0,4,undefined,2,4");
 }
+
+/// E176-M1: the wanted text is what Chrome 159 gives.
+#[test]
+fn base64_and_hex_of_bytes() {
+    let code = r"
+        const out = [], bad = (f) => { try { f(); return 'ok'; } catch (e) { return e.name; } };
+        const U = Uint8Array, bytes = U.of(251, 255, 254, 1);
+        out.push(bytes.toBase64(), bytes.toBase64({ alphabet: 'base64url', omitPadding: true }), bytes.toHex());
+        out.push(U.fromBase64(' +//+ AQ= =\n'), U.fromBase64('-__-AQ', { alphabet: 'base64url' }), U.fromHex('fbFF'));
+        const strict = { lastChunkHandling: 'strict' }, stop = { lastChunkHandling: 'stop-before-partial' };
+        out.push(bad(() => U.fromBase64('AR==', strict)), bad(() => U.fromBase64('AQ', strict)), U.fromBase64('AAAAAQ', stop).length);
+        out.push(bad(() => U.fromBase64('A')), bad(() => U.fromBase64('AQ=')), bad(() => U.fromHex('abc')), bad(() => U.fromBase64(1)));
+        const whole = new U(8), part = whole.subarray(2, 5), r = part.setFromBase64('AQIDBAUG');
+        out.push(r.read + '/' + r.written, whole.toHex(), bad(() => part.setFromHex('0909zz')), whole.toHex());
+        out.push(bad(() => U.prototype.toHex.call(new Int8Array(1))), typeof Int8Array.fromHex);
+        const gone = new U(4); gone.buffer.transfer(); out.push(bad(() => gone.toHex()), bad(() => gone.setFromHex('00')));
+        out.join(' ')";
+    let want = "+//+AQ== -__-AQ fbfffe01 251,255,254,1 251,255,254,1 251,255 SyntaxError SyntaxError 3 \
+        SyntaxError SyntaxError SyntaxError TypeError 4/3 0000010203000000 SyntaxError 0000090903000000 \
+        TypeError undefined TypeError TypeError";
+    assert_eq!(eval(code), want);
+}
+
+/// E176-M2: which iterators are closed, and in what order, is in the text too. As in Chrome 159.
+#[test]
+fn iterators_side_by_side() {
+    let code = r#"
+        const out = [], log = [], bad = (f) => { try { return f(); } catch (e) { return e.name ?? e; } };
+        const it = (name, n, i = 0) => ({ [Symbol.iterator]() { return this; }, return() { log.push(name); return {}; },
+            next() { return i < n ? { value: name + i++, done: false } : { value: undefined, done: true }; } });
+        const all = (i) => [...i].map((x) => x.join('')).join('|'), zip = (options, ...n) => bad(() => all(Iterator.zip(n.map((n, i) => it('abc'[i], n)), options)));
+        out.push(zip(undefined, 3, 1, 3), log.splice(0).join(''));
+        out.push(zip({ mode: 'longest', padding: ['-'] }, 1, 2, 0), log.splice(0).join(''));
+        out.push(zip({ mode: 'strict' }, 2, 2), zip({ mode: 'strict' }, 1, 2, 2), log.splice(0).join(''));
+        out.push(bad(() => Iterator.zip([], { mode: 'x' })));
+        out.push(JSON.stringify([...Iterator.zipKeyed({ a: [1, 2], b: [3], c: undefined }, { mode: 'longest', padding: { b: 0 } })]));
+        const early = Iterator.zip([it('a', 1), it('b', 1)]); early.return(); out.push(log.splice(0).join(''), early.next().done);
+        out.push(bad(() => it.call.call(Iterator.prototype.take, it('t', 1), 2 ** 53)), log.splice(0).join(''));
+        out.join(' ')"#;
+    let want = r#"a0b0c0 ca a0b0|-b1  a0b0|a1b1 TypeError cb TypeError [{"a":1,"b":3},{"a":2,"b":0}] ba true RangeError t"#;
+    assert_eq!(eval(code), want);
+    assert_eq!(eval("[1, null, 'x'].values().join('-') + [].values().join()"), "1--x");
+}

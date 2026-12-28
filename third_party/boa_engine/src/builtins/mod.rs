@@ -51,7 +51,8 @@ pub mod escape;
 pub mod intl;
 
 // TODO: remove `cfg` when `Temporal` gets to stage 4.
-#[cfg(any(feature = "intl", feature = "temporal"))]
+// starfish: `Iterator.zip` and `Uint8Array.fromBase64` have options, too.
+#[cfg_attr(not(any(feature = "intl", feature = "temporal")), allow(dead_code))]
 pub(crate) mod options;
 
 #[cfg(feature = "temporal")]
