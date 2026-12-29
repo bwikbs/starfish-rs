@@ -7,7 +7,8 @@
 //! turns what arrived into tasks. The loop (`lib.rs`, `run_external`) polls
 //! every registered source:
 //!
-//! - render / load (`run_to_quiescence`, `settle`): while a source is live,
+//! - render / load (`run_to_quiescence`, `settle`): while a source is live
+//!   (E187-M2: of workers, while one of them has something to do),
 //!   timers run when due by real time (so a give-up timer doesn't beat the
 //!   socket), until no source is live, or no task came for [`IDLE_MS`], or
 //!   [`TOTAL_MS`] passed; then the rest of the timers in virtual time;
@@ -30,6 +31,10 @@ pub trait TaskSource {
     /// Whether more tasks may still come (an open socket, a running worker).
     /// A source that is not live and has nothing to poll is dropped.
     fn is_live(&self) -> bool;
+    /// E187-M2: it is a worker: what comes from it is over when all of them rest.
+    fn is_worker(&self) -> bool {
+        false
+    }
 }
 
 /// Render waits at most this long for a live source's next task.
@@ -59,12 +64,14 @@ pub fn register(ctx: &mut Context, source: Box<dyn TaskSource>) {
     }
 }
 
-/// Poll every source once: the tasks, and whether any source is still live.
+/// Poll every source once: the tasks, and whether more may come by itself.
 /// Sources that are not live are dropped after this poll. No borrow is held
 /// while the caller runs the tasks, so a task may register new sources.
 pub(crate) fn poll_all(ctx: &Context) -> (Vec<Task>, bool) {
     let realm = ctx.realm().clone();
     let host = realm.host_defined();
+    // (Before the look at what came: what they said last is there then.)
+    let rest = crate::dom::port::busy().rests(); // E187-M2
     let mut tasks = crate::dom::port::poll(ctx); // E161-M1
     let mut live = false;
     for (ready, waits) in [crate::dom::script::poll(ctx), crate::dom::resource::poll(ctx)] {
@@ -77,5 +84,5 @@ pub(crate) fn poll_all(ctx: &Context) -> (Vec<Task>, bool) {
     let mut sources = s.0.borrow_mut();
     tasks.extend(sources.iter_mut().flat_map(|s| s.poll()));
     sources.retain(|s| s.is_live());
-    (tasks, live || !sources.is_empty())
+    (tasks, live || sources.iter().any(|s| !(rest && s.is_worker())))
 }

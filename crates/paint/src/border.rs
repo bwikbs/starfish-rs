@@ -262,33 +262,62 @@ fn blend(pixmap: &mut Pixmap, mask: &Mask, rect: &Rect, sides: &[Side; 4], color
         [c.r as f32 * a, c.g as f32 * a, c.b as f32 * a, c.a as f32]
     };
     let of = colors.map(premul);
-    let (w, stride) = (mask.width() as usize, pixmap.width() as usize);
-    let pixels = pixmap.pixels_mut();
-    for (i, &cover) in mask.data().iter().enumerate().filter(|(_, c)| **c > 0) {
-        let (x, y) = ((i % w) as i32 + at.0, (i / w) as i32 + at.1);
-        let color = if one.is_some() {
-            of[0]
-        } else {
-            let (fx, fy) = (x as f32, y as f32);
+    let stride = pixmap.width() as usize;
+    let mut fill = |color: [f32; 4], covers: &[u8], from: usize| {
+        if color[3] == 0.0 {
+            return;
+        }
+        let whole = color.map(|c| c.round() as u8);
+        let whole = PremultipliedColorU8::from_rgba(whole[0], whole[1], whole[2], whole[3]).filter(|_| color[3] == 255.0);
+        for (p, &cover) in pixmap.pixels_mut()[from..].iter_mut().zip(covers).filter(|(_, c)| **c > 0) {
+            if let Some(c) = whole.filter(|_| cover == 255) {
+                *p = c;
+                continue;
+            }
+            let cover = cover as f32 / 255.0;
+            let under = 1.0 - color[3] / 255.0 * cover;
+            let mix = |c: f32, p: u8| (c * cover + p as f32 * under).round().min(255.0) as u8;
+            let a = mix(color[3], p.alpha());
+            let [r, g, b] = [mix(color[0], p.red()), mix(color[1], p.green()), mix(color[2], p.blue())].map(|v| v.min(a));
+            *p = PremultipliedColorU8::from_rgba(r, g, b, a).unwrap_or(*p);
+        }
+    };
+    let w = mask.width() as usize;
+    for (row, covers) in mask.data().chunks_exact(w.max(1)).enumerate() {
+        let start = (row as i32 + at.1) as usize * stride + at.0 as usize;
+        if one.is_some() {
+            fill(of[0], covers, start);
+            continue;
+        }
+        let place = |x: usize| ((x as i32 + at.0) as f32, (row as i32 + at.1) as f32);
+        let all = |x: usize, first: usize| {
+            let (fx, fy) = place(x);
+            [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)].iter().all(|d| side(fx + d.0, fy + d.1) == first)
+        };
+        let mut x = 0;
+        while let Some(skip) = covers[x..].iter().position(|c| *c > 0) {
+            x += skip;
+            let (fx, fy) = place(x);
             let first = side(fx, fy);
-            if [(1.0, 0.0), (0.0, 1.0), (1.0, 1.0)].iter().all(|d| side(fx + d.0, fy + d.1) == first) {
-                of[first]
+            if all(x, first) {
+                // E187-M1: the part of a side is convex, so it goes on up to one end.
+                let (mut last, mut end) = (x, w);
+                while end - last > 1 {
+                    let middle = (last + end) / 2;
+                    if all(middle, first) { last = middle } else { end = middle }
+                }
+                fill(of[first], &covers[x..end], start + x);
+                x = end;
             } else {
                 let mut sum = [0.0; 4];
                 for k in 0..16 {
                     let c = of[side(fx + (k % 4) as f32 / 4.0 + 0.125, fy + (k / 4) as f32 / 4.0 + 0.125)];
                     (0..4).for_each(|i| sum[i] += c[i] / 16.0);
                 }
-                sum
+                fill(sum, &covers[x..x + 1], start + x);
+                x += 1;
             }
-        };
-        let cover = cover as f32 / 255.0;
-        let p = &mut pixels[y as usize * stride + x as usize];
-        let under = 1.0 - color[3] / 255.0 * cover;
-        let mix = |c: f32, p: u8| (c * cover + p as f32 * under).round().min(255.0) as u8;
-        let a = mix(color[3], p.alpha());
-        let [r, g, b] = [mix(color[0], p.red()), mix(color[1], p.green()), mix(color[2], p.blue())].map(|v| v.min(a));
-        *p = PremultipliedColorU8::from_rgba(r, g, b, a).unwrap_or(*p);
+        }
     }
 }
 
@@ -323,6 +352,34 @@ fn shade(c: Rgba, look: Look, top_left: bool) -> Rgba {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// E187-M1: each pixel that is of one side only has the colour of that side.
+    #[test]
+    fn sides_meet_on_the_diagonals() {
+        let color = |r, g, a| Rgba { r, g, b: 9, a };
+        let side = |width, color| Side { width, color, style: BorderStyle::Solid };
+        let colors = [color(200, 0, 255), color(0, 200, 0), color(90, 90, 255), color(0, 90, 128)];
+        let sides = [side(30.0, colors[0]), side(10.0, colors[1]), side(20.0, colors[2]), side(40.0, colors[3])];
+        let rect = Rect { x: 0.0, y: 0.0, width: 100.0, height: 80.0 };
+        let mut to = Pixmap::new(100, 80).unwrap();
+        draw(&mut to, &rect, &Radii::default(), &sides, [0, 0, 100, 80]);
+        for (i, p) in to.pixels().iter().enumerate() {
+            let (x, y) = ((i % 100) as f32, (i / 100) as f32);
+            let nearest = |x: f32, y: f32| {
+                let far = [y / 30.0, (100.0 - x) / 10.0, (80.0 - y) / 20.0, x / 40.0];
+                (1..4).fold(0, |best, i| if far[i] < far[best] { i } else { best })
+            };
+            let n = nearest(x, y);
+            if (1..4).any(|c| nearest(x + (c % 2) as f32, y + (c / 2) as f32) != n) {
+                continue; // between two
+            }
+            let hole = (40.0..90.0).contains(&x) && (30.0..60.0).contains(&y);
+            let c = if hole { color(0, 0, 0) } else { colors[n] };
+            let c = tiny_skia::ColorU8::from_rgba(c.r, c.g, c.b, c.a).premultiply();
+            let near = |a: u8, b: u8| a.abs_diff(b) <= 1;
+            assert!(near(p.red(), c.red()) && near(p.green(), c.green()) && p.alpha() == c.alpha(), "{x} {y}: {p:?} {c:?}");
+        }
+    }
 
     #[test]
     fn dashes_fit() {

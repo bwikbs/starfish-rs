@@ -50,7 +50,7 @@ pub(super) struct Job {
     pub module: Option<Credentials>,
     pub rx: Receiver<ToWorker>,
     /// E161-M1: what wakes it, and the page it works for.
-    pub bell: Sender<ToWorker>,
+    pub bell: port::Bell,
     pub page: u64,
     pub tx: Sender<FromWorker>,
     /// `terminate()` on the page side.
@@ -74,9 +74,34 @@ struct Scope {
     hooks: boa_gc::GcRefCell<Option<JsObject>>,
 }
 
+/// E187-M2: what a worker has to do, as its page counts it (`port::Busy`).
+pub(super) struct Running {
+    busy: port::Busy,
+    owed: usize,
+}
+
+impl Running {
+    /// It starts.
+    pub fn new(busy: port::Busy) -> Running {
+        busy.add(1);
+        Running { busy, owed: 1 }
+    }
+
+    /// It does nothing more until a message comes.
+    fn rest(&mut self) {
+        self.busy.done(std::mem::take(&mut self.owed));
+    }
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        self.rest();
+    }
+}
+
 /// The worker thread's body. Never panics on script errors; returns when the
 /// worker closes, is terminated, or the page drops its side.
-pub(super) fn run(job: Job) {
+pub(super) fn run(job: Job, mut running: Running) {
     let Job {
         url,
         csp,
@@ -178,11 +203,13 @@ pub(super) fn run(job: Job) {
                 Err(RecvTimeoutError::Disconnected) => break,
             }
         } else {
+            running.rest();
             match rx.recv() {
                 Ok(m) => Some(m),
                 Err(_) => break,
             }
         };
+        running.owed += next.is_some() as usize;
         dom::timer::reset_budget(ctx);
         match next {
             Some(ToWorker::Message(sent)) => {
