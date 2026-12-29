@@ -238,7 +238,6 @@ pub(crate) fn may_run(realm: &Realm, asker: Option<&Asker>) -> bool {
 }
 
 /// E143-M10: the realm of the page whose document is `doc`.
-#[cfg(feature = "canvas")]
 pub(crate) fn realm_with(ctx: &Context, doc: &Rc<RefCell<Document>>) -> Option<Realm> {
     let has = |r: &Realm| host(r, |_, ds| Rc::ptr_eq(&ds.doc, doc)) == Some(true);
     let own = Some(ctx.realm().clone()).filter(has);

@@ -32,6 +32,8 @@ pub(crate) fn install(ctx: &mut Context) {
         let native = ObjectInitializer::new(ctx)
             .function(super::on_arg(value), js_string!("value"), 3)
             .function(super::on_arg(pseudo), js_string!("pseudo"), 1)
+            .function(super::on_arg(element), js_string!("element"), 1)
+            .function(super::on_arg(shown), js_string!("shown"), 1)
             .property(js_string!("names"), names, Attribute::all())
             .build();
         shim.call(&JsValue::undefined(), &[native.into()], ctx).map(drop)
@@ -68,6 +70,28 @@ fn pseudo(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
     Ok(pseudo_of(&arg.map(|a| a.to_std_string_escaped()).unwrap_or_default()).is_ok().into())
 }
 
+/// `element(value)`: whether `value` is an element, of whatever document.
+fn element(_t: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+    let el = args.first().and_then(|a| NodeHandle::from_this(a).ok());
+    Ok(el.is_some_and(|el| el.shared.borrow().tag_name(el.id).is_some()).into())
+}
+
+/// `shown(el)`: whether `el` has a style.
+fn shown(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let el = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    Ok(page_of(&el, ctx).is_some().into())
+}
+
+/// E182: the realm whose page shows `el`: this one's, or a frame's. `None` when `el` is
+/// outside the flat tree of its document, or that is no page's (Chrome).
+// shortcut: also in an `<iframe>` that is not rendered, where Chrome has no style; ask the
+// frame's element when a page is seen to look at that.
+fn page_of(el: &NodeHandle, ctx: &Context) -> Option<boa_engine::realm::Realm> {
+    let realm = crate::frames::realm_with(ctx, &el.shared)?;
+    let doc = el.shared.borrow();
+    std::iter::successors(Some(el.id), |&n| doc.flat_parent(n)).any(|n| n == doc.root()).then_some(realm)
+}
+
 /// `value(el, pseudo, name)`: the value of property `name`, `undefined` for a
 /// name that is not a property.
 fn value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
@@ -76,8 +100,19 @@ fn value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     let pseudo = pseudo_of(&pseudo.map(|a| a.to_std_string_escaped()).unwrap_or_default()).unwrap_or(None);
     let name = args.get(2).cloned().unwrap_or_default().to_string(ctx)?.to_std_string_escaped();
     let name = if name.starts_with("--") { name } else { name.to_ascii_lowercase() };
+    let Some(realm) = page_of(&el, ctx) else {
+        let known = serialize::value(&ComputedStyle::initial(), None, &name).is_some();
+        return Ok(if known { js_string!().into() } else { JsValue::undefined() });
+    };
+    let old = ctx.enter_realm(realm);
+    let found = value_in_page(&el, pseudo, &name, ctx);
+    ctx.enter_realm(old);
+    found
+}
+
+fn value_in_page(el: &NodeHandle, pseudo: Option<PseudoElement>, name: &str, ctx: &mut Context) -> JsResult<JsValue> {
     super::animation::flush(ctx); // E139-M1
-    let Some((style, auto_min)) = style_of(&el, pseudo.clone(), ctx) else {
+    let Some((style, auto_min)) = style_of(el, pseudo.clone(), ctx) else {
         return Ok(JsValue::undefined());
     };
     // Only the sizes need a layout.
@@ -89,9 +124,9 @@ fn value(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     let svg = || {
         let host = ctx.realm().host_defined();
         let state = host.get::<DomState>()?;
-        super::svg::paint_property(state, el.id, &name, style.color) // E117-M3
+        super::svg::paint_property(state, el.id, name, style.color) // E117-M3
     };
-    let Some(v) = svg().or_else(|| serialize::value(&style, used.as_ref(), &name)) else {
+    let Some(v) = svg().or_else(|| serialize::value(&style, used.as_ref(), name)) else {
         return Ok(JsValue::undefined());
     };
     // The engine keeps `appearance` as none, textfield (E116-M3) or not: a
