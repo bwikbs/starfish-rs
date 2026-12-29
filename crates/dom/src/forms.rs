@@ -22,6 +22,10 @@ pub struct ControlState {
     /// (the user edited it or a script set `.value`). `None`: the default —
     /// the `value` attribute, a `<textarea>`'s text.
     pub value: Option<String>,
+    /// E196-M1: it was the user who changed `value` last.
+    pub typed: bool,
+    /// E196-M1: `setCustomValidity()` gave it a message.
+    pub error: bool,
     /// checkbox / radio: the checkedness once its dirty checkedness flag is
     /// set. `None`: the `checked` attribute.
     pub checked: Option<bool>,
@@ -172,6 +176,30 @@ impl Document {
             None => value.to_string(),
         };
         self.set_control_value(id, &value);
+        self.update_control_state(id, |s| s.typed = false);
+    }
+
+    /// E196-M1: the user typed `value`.
+    pub fn type_value(&mut self, id: NodeId, value: &str) {
+        self.set_control_value(id, value);
+        self.update_control_state(id, |s| s.typed = true);
+    }
+
+    /// E196-M1: what `.value` reads: [`Document::control_value`], which the user sees, without
+    /// what they typed that is no value of the type.
+    pub fn api_value(&self, id: NodeId) -> String {
+        let value = match self.tag_name(id) {
+            Some("select") => return self.select_value(id),
+            _ => self.control_value(id),
+        };
+        match self.input_kind(id) {
+            Some("number") if value.ends_with('.') => {
+                let whole = &value[..value.len() - 1];
+                crate::sanitize::sanitize(self, id, "number", whole).into_owned()
+            }
+            Some(kind @ ("number" | "email" | "url")) => crate::sanitize::sanitize(self, id, kind, &value).into_owned(),
+            _ => value,
+        }
     }
 
     /// Set the value of `<input>` / `<textarea>` `id` and its dirty value flag
@@ -289,6 +317,7 @@ impl Document {
         }
         self.update_control_state(id, |s| {
             s.value = None;
+            s.typed = false;
             s.checked = None;
             s.selected = None;
             s.dirty_selected = false;
@@ -317,6 +346,7 @@ pub(crate) fn cloned_state(src: &Document, from: NodeId) -> Option<ControlState>
     let s = src.control_state(from)?;
     let state = ControlState {
         value: s.value.clone(),
+        typed: s.typed,
         checked: s.checked,
         ..Default::default()
     };

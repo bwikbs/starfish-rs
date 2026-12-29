@@ -1174,7 +1174,7 @@ fn number_signs(value: &str, start: usize, end: usize, typed: &str) -> String {
 
 /// Store `value` where [`text_value`] reads it: the dirty value (E114-M1).
 fn set_text_value(doc: &mut Document, n: NodeId, value: &str) {
-    doc.set_control_value(n, value);
+    doc.type_value(n, value);
 }
 
 /// [`Page::form_request`] on the document.

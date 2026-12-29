@@ -13,6 +13,7 @@ mod image_map; // E178-M2
 mod pointer; // E177-M1
 pub use pointer::{Fires, Pointer, PointerType, TouchPoint};
 mod sanitize; // E114-M1
+pub use sanitize::input_number;
 mod select; // E114-M1
 mod sheet_text; // E171-M1
 pub use sheet_text::SheetText;

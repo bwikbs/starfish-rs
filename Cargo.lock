@@ -2407,6 +2407,7 @@ dependencies = [
 name = "starfish-style"
 version = "0.0.0"
 dependencies = [
+ "regress",
  "starfish-css",
  "starfish-dom",
  "starfish-html",
