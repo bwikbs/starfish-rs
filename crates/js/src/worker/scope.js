@@ -30,7 +30,7 @@
     'NodeIterator', 'TreeWalker', 'Range', 'DOMParser',
     'XMLSerializer', 'CSS', 'Image', 'Option', 'Audio', 'UIEvent', 'MouseEvent',
     'KeyboardEvent', 'FocusEvent', 'InputEvent', 'CompositionEvent', 'WheelEvent',
-    'PointerEvent', 'DragEvent', 'HashChangeEvent', 'PopStateEvent', 'PageTransitionEvent',
+    'PointerEvent', 'Touch', 'TouchList', 'TouchEvent', 'DragEvent', 'HashChangeEvent', 'PopStateEvent', 'PageTransitionEvent',
     'getSelection', 'Selection', 'CanvasRenderingContext2D',
     // E149-M6: a worker's thread rasterizes nothing.
     'OffscreenCanvas', 'OffscreenCanvasRenderingContext2D', 'ImageBitmap',

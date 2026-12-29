@@ -332,6 +332,42 @@
   eventIface('PointerEvent', MouseEvent, [['pointerId', 0], ['width', 1], ['height', 1],
     ['pressure', 0], ['tangentialPressure', 0], ['tiltX', 0], ['tiltY', 0], ['twist', 0],
     ['pointerType', ''], ['isPrimary', false]]);
+  // E177-M3: Touch Events. The classes are there without a touch screen, too (as Chrome).
+  const touchFields = [['screenX', 0], ['screenY', 0], ['clientX', 0], ['clientY', 0], ['pageX', 0], ['pageY', 0],
+    ['radiusX', 0], ['radiusY', 0], ['rotationAngle', 0], ['force', 0]];
+  const Touch = iface('Touch', null, (nt, a) => {
+    const init = a[0];
+    if (init === null || typeof init !== 'object') throw new TypeError("Failed to construct 'Touch': 1 argument required, an object");
+    if (init.identifier === undefined) throw new TypeError("Failed to construct 'Touch': Required member is undefined: identifier");
+    if (!(init.target instanceof EventTarget)) throw new TypeError("Failed to construct 'Touch': member target is not of type EventTarget");
+    const o = Object.create(nt.prototype);
+    hide(o, '__sf_identifier', init.identifier | 0);
+    hide(o, '__sf_target', init.target);
+    for (const [k, d] of touchFields) hide(o, '__sf_' + k, init[k] === undefined ? d : Number(init[k]));
+    return o;
+  }, 1);
+  getters(Touch.prototype, ['identifier', 'target', ...touchFields.map((f) => f[0])], (o, k) => o['__sf_' + k]);
+  const TouchList = iface('TouchList', null);
+  getters(TouchList.prototype, ['length'], (o) => o.__sf_length);
+  methods(TouchList.prototype, { item(index) { return this[index >>> 0] || null; } });
+  defineProperty(TouchList.prototype, Symbol.iterator, { value: Array.prototype[Symbol.iterator], writable: true, configurable: true });
+  const touchList = (from) => {
+    if (from instanceof TouchList) return from;
+    const o = Object.create(TouchList.prototype);
+    let n = 0;
+    for (const t of from || []) {
+      if (!(t instanceof Touch)) throw new TypeError("Failed to construct 'TouchEvent': an entry is not of type Touch");
+      defineProperty(o, n++, { value: t, enumerable: true, configurable: true });
+    }
+    hide(o, '__sf_length', n);
+    return o;
+  };
+  const touchLists = ['touches', 'targetTouches', 'changedTouches'];
+  const TouchEvent = eventIface('TouchEvent', UIEvent, [...touchLists.map((k) => [k, null]), ...mods]);
+  getters(TouchEvent.prototype, touchLists, (o, k) => {
+    const list = o['__sf_' + k];
+    return list instanceof TouchList ? list : (o['__sf_' + k] = touchList(list));
+  });
   eventIface('DragEvent', MouseEvent, [['dataTransfer', null]]);
   eventIface('ErrorEvent', Event, [['message', ''], ['filename', ''], ['lineno', 0], ['colno', 0], ['error', null]]);
   eventIface('SecurityPolicyViolationEvent', Event, [['documentURI', ''], ['referrer', ''], ['blockedURI', ''], ['effectiveDirective', ''], ['violatedDirective', ''], ['originalPolicy', ''], ['sourceFile', ''], ['sample', ''], ['disposition', 'enforce'], ['statusCode', 0], ['lineNumber', 0], ['columnNumber', 0]]); // E102-M5

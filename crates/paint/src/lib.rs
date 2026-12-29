@@ -62,6 +62,8 @@ pub use font::{FontDb, FontMeasurer, GlyphBitmap};
 pub use image_store::{DecodedImage, ImageStore};
 pub use select::SelectOption; // E101-M5
 pub use shape::ShapedGlyph;
+pub use starfish_dom::{Fires, Pointer, PointerType, TouchPoint}; // E177
+pub use starfish_style::TouchAction;
 pub use starfish_dom::{DocSelection, Document, Interaction, NodeId, NodeKind, Position};
 pub use starfish_dom::MemoryReport; // E104-M1
 pub use incremental::{assert_incremental_eq, Mutation}; // E103-M1
@@ -1759,32 +1761,153 @@ impl<'a> Page<'a> {
         changed
     }
 
-    /// E157-M7: the pointer went from `left` to `entered`: `mouseleave` and `mouseenter`
-    /// at all it left and entered with that. Returns whether the document changed.
+    /// E157-M7: the pointer went from an element to another, each with its `chain`:
+    /// `mouseleave` and `mouseenter` at all it left and entered with that. Returns whether
+    /// the document changed. E177-M1: what left the document since hears of nothing, and
+    /// what it was in is not entered again.
     pub fn pointer_moved(
         &mut self,
-        left: Option<NodeId>,
-        entered: Option<NodeId>,
+        left: &[NodeId],
+        entered: &[NodeId],
         client: (f32, f32),
         scroll_y: f32,
     ) -> bool {
         let mut changed = false;
-        for (node, other, out) in [(left, entered, true), (entered, left, false)] {
-            let Some(node) = node else { continue };
-            self.relate(Some(node), other);
-            changed |= self.dispatch_mouse(node, if out { "mouseout" } else { "mouseover" }, client, scroll_y).1;
-            let common = other.and_then(|o| self.common(node, o));
-            let up = std::iter::successors(Some(node), |&n| self.up(n));
-            let mut chain: Vec<NodeId> = up.take_while(|&n| Some(n) != common).collect();
+        for (of, others, out) in [(left, entered, true), (entered, left, false)] {
+            let there = |page: &Self, of: &[NodeId]| of.first().copied().filter(|&n| page.is_connected(n));
+            let (node, other) = (there(self, of), there(self, others));
+            if let Some(node) = node {
+                self.relate(Some(node), other);
+                changed |= self.dispatch_mouse(node, if out { "mouseout" } else { "mouseover" }, client, scroll_y).1;
+            }
+            let mut chain: Vec<NodeId> = of.iter().copied().filter(|n| !others.contains(n)).collect();
             if !out {
                 chain.reverse();
             }
             for n in chain {
+                if !self.is_connected(n) {
+                    continue;
+                }
                 changed |= self.dispatch_mouse(n, if out { "mouseleave" } else { "mouseenter" }, client, scroll_y).1;
             }
         }
         self.relate(None, None);
         changed
+    }
+
+    /// E177-M1: `node` and what it is in, in its own document, from the inside out.
+    pub fn chain(&self, node: NodeId) -> Vec<NodeId> {
+        std::iter::successors(Some(node), |&n| self.up(n)).collect()
+    }
+
+    /// E177-M1: the events from now on are those of `pointer`
+    /// (`ScriptSession::set_pointer`).
+    pub fn set_pointer(&mut self, pointer: Pointer, pointer_only: bool) {
+        if let Some(session) = &mut self.session {
+            session.set_pointer(pointer, pointer_only);
+        }
+    }
+
+    /// E177-M1: `node` as its document names it, and the way to its frame.
+    fn place_of(&self, node: NodeId) -> (Vec<NodeId>, NodeId) {
+        frames::realm(self, node, Default::default()).map_or((Vec::new(), node), |(path, n, _)| (path, n))
+    }
+
+    /// E177-M1: the element that captured the pointer in the document `node` is in.
+    /// `settle`: an event of the pointer comes next, so captures begin and end now.
+    // shortcut: none in a frame in a frame, nor in one with a script context of its own;
+    // look there when a page drags in one.
+    pub fn captor(&mut self, node: NodeId, settle: bool) -> Option<NodeId> {
+        let (path, _) = self.place_of(node);
+        let mut found = None;
+        self.dispatch(|s| {
+            let (captor, out) = s.captor(&path, settle);
+            found = captor;
+            out
+        });
+        match path[..] {
+            [] => found.filter(|_| frames::node_of(self, node).is_none()),
+            [frame] => found.map(|n| self.handles.borrow_mut().id(frame, n)),
+            _ => None,
+        }
+    }
+
+    /// E177-M1: the pointer is no more: a finger that was on `node` left the screen.
+    pub fn drop_pointer(&mut self, node: NodeId) {
+        let (path, _) = self.place_of(node);
+        if let Some(session) = &mut self.session {
+            session.drop_pointer(&path);
+        }
+    }
+
+    /// E177-M2: what a finger on `node` may do: what all elements up to the one that
+    /// scrolls allow (Pointer Events §8.1).
+    pub fn touch_action(&self, node: NodeId) -> TouchAction {
+        if let Some(found) = frames::peek(self, node, |p, n| Some(p.touch_action(n))) {
+            return found.unwrap_or(TouchAction::AUTO);
+        }
+        let frame = self.frame.borrow();
+        let Some(styled) = frame.as_ref().map(|f| &f.styled) else { return TouchAction::AUTO };
+        use starfish_style::Display;
+        let no_box = |d: Display| {
+            let part = matches!(d, Display::Inline | Display::TableRow | Display::TableColumn | Display::TableColumnGroup);
+            part || d.is_row_group() || d == Display::Contents
+        };
+        let mut allowed = TouchAction::AUTO;
+        for n in std::iter::successors(Some(node), |&n| self.doc.composed_parent(n)) {
+            let Some(style) = styled.get(n) else { continue };
+            // Not on inline text and parts of tables.
+            let replaced = matches!(
+                self.doc.tag_name(n),
+                Some("img" | "svg" | "canvas" | "video" | "iframe" | "object" | "embed" | "input" | "button" | "select" | "textarea")
+            );
+            if replaced || !no_box(style.display) {
+                allowed = allowed.and(style.touch_action);
+            }
+            if style.overflow.scrolls() && !replaced {
+                break;
+            }
+        }
+        allowed
+    }
+
+    /// E177-M3: the touch event `ty` at `target`, with the `touches` in the page's
+    /// coordinates. Returns like [`Page::dispatch_mouse`].
+    pub fn dispatch_touch(
+        &mut self,
+        target: NodeId,
+        ty: &str,
+        touches: &[TouchPoint],
+        scroll_y: f32,
+        cancelable: bool,
+    ) -> (bool, bool) {
+        let framed = frames::realm(self, target, Default::default());
+        if framed.is_none() {
+            if let Some((frame, _)) = frames::node_of(self, target) {
+                // Those in the same frame, as it sees them.
+                let inner = |t: &TouchPoint| {
+                    let (_, node) = frames::node_of(self, t.target).filter(|n| n.0 == frame)?;
+                    let (client, y) = frames::local(self, t.target, t.client, scroll_y);
+                    Some(TouchPoint { target: node, client, page: (client.0, client.1 + y), ..*t })
+                };
+                let touches: Vec<TouchPoint> = touches.iter().filter_map(inner).collect();
+                let forward = |p: &mut Page<'a>, n| {
+                    let y = touches.first().map_or(0.0, |t| t.page.1 - t.client.1);
+                    p.dispatch_touch(n, ty, &touches, y, cancelable)
+                };
+                return frames::with(self, target, forward).unwrap_or_default();
+            }
+        }
+        let (path, node) = framed.map_or((Vec::new(), target), |(path, n, _)| (path, n));
+        // Only the fingers on the same document are listed.
+        let here = |t: &TouchPoint| match frames::realm(self, t.target, (t.client, scroll_y)) {
+            Some((of, target, (client, y))) => {
+                (of == path).then_some(TouchPoint { target, client, page: (client.0, client.1 + y), ..*t })
+            }
+            None => path.is_empty().then_some(*t),
+        };
+        let touches: Vec<TouchPoint> = touches.iter().filter_map(here).collect();
+        self.dispatch(|s| s.dispatch_touch_event_in_frame(&path, node, ty, &touches, !cancelable))
     }
 
     /// What has the focus as the scripts see it: the shell hears of what they do later.
@@ -2563,7 +2686,19 @@ impl<'a> Page<'a> {
         client: (f32, f32),
         scroll_y: f32,
     ) -> (bool, bool) {
-        self.dispatch_pointing(node, event_type, client, scroll_y, None)
+        self.dispatch_pointing(node, event_type, 0, client, scroll_y, None)
+    }
+
+    /// E177-M4: [`Page::dispatch_mouse`] of another button (`MouseEvent.button`).
+    pub fn dispatch_button(
+        &mut self,
+        node: NodeId,
+        event_type: &str,
+        button: i16,
+        client: (f32, f32),
+        scroll_y: f32,
+    ) -> (bool, bool) {
+        self.dispatch_pointing(node, event_type, button, client, scroll_y, None)
     }
 
     /// E108-M5: whether `node` (a frame's too) is in its document; a frame's
@@ -2578,13 +2713,14 @@ impl<'a> Page<'a> {
 
     /// E108-M5: a `wheel` event at `node`, the wheel turned by `delta` px.
     pub fn dispatch_wheel(&mut self, node: NodeId, client: (f32, f32), scroll_y: f32, delta: (f32, f32)) -> (bool, bool) {
-        self.dispatch_pointing(node, "wheel", client, scroll_y, Some(delta))
+        self.dispatch_pointing(node, "wheel", 0, client, scroll_y, Some(delta))
     }
 
     fn dispatch_pointing(
         &mut self,
         node: NodeId,
         event_type: &str,
+        button: i16,
         client: (f32, f32),
         scroll_y: f32,
         wheel: Option<(f32, f32)>,
@@ -2595,7 +2731,7 @@ impl<'a> Page<'a> {
         let framed = frames::realm(self, node, (client, scroll_y));
         if framed.is_none() {
             let (client, scroll_y) = frames::local(self, node, client, scroll_y);
-            let forward = |p: &mut Page<'a>, n| p.dispatch_pointing(n, event_type, client, scroll_y, wheel);
+            let forward = |p: &mut Page<'a>, n| p.dispatch_pointing(n, event_type, button, client, scroll_y, wheel);
             if let Some(out) = frames::with(self, node, forward) {
                 return out;
             }
@@ -2603,17 +2739,15 @@ impl<'a> Page<'a> {
         let (path, node, (client, scroll_y)) =
             framed.unwrap_or((Vec::new(), node, (client, scroll_y)));
         let (x, y) = (client.0 as f64, client.1 as f64);
-        // shortcut: only the primary button exists; `buttons` is its state.
-        let buttons = matches!(event_type, "mousedown") as u16;
         let detail = match event_type {
-            "click" | "mousedown" | "mouseup" => 1,
+            "click" | "mousedown" | "mouseup" | "auxclick" => 1,
             "dblclick" => 2,
             _ => 0,
         };
         let at = ((x, y), (x, y + scroll_y as f64));
         self.dispatch(|s| match wheel {
             Some((dx, dy)) => s.dispatch_wheel_event_in_frame(&path, node, at, (dx as f64, dy as f64)),
-            None => s.dispatch_mouse_event_in_frame(&path, node, event_type, at, 0, buttons, detail),
+            None => s.dispatch_mouse_event_in_frame(&path, node, event_type, at, button, 0, detail),
         })
     }
 
@@ -2643,6 +2777,14 @@ impl<'a> Page<'a> {
             self.dispatch(|s| s.dispatch_event_init(node, "scroll", init));
         }
         moved
+    }
+
+    /// E177-M2: the user is done scrolling `node`.
+    pub fn scroll_ended(&mut self, node: NodeId) {
+        if frames::with(self, node, |p, n| p.scroll_ended(n)).is_none() {
+            let init = starfish_js::EventInit { no_bubble: true, ..Default::default() };
+            self.dispatch(|s| s.dispatch_event_init(node, "scrollend", init));
+        }
     }
 
     /// Drain what the page's scripts asked the shell to do (navigate, reload,

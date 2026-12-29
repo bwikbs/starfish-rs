@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use serde_json::{json, Value as Json};
-use starfish::{ColorScheme, ConsoleLevel, Event, Key, Pixmap, Setup, WebView};
+use starfish::{ColorScheme, ConsoleLevel, Event, Key, Pixmap, Setup, TouchPhase, WebView};
 
 use crate::browser::{failed, number, text, Answer, Browser, Peer, Session};
 
@@ -21,6 +21,8 @@ pub(crate) struct Tab {
     // can see and break what a client puts in one; give it a realm of its own
     // when a page does.
     pub worlds: Vec<String>,
+    /// E177-M5: the fingers on the screen: id, x, y.
+    pub fingers: Vec<(u32, f32, f32)>,
     /// `Page.addScriptToEvaluateOnNewDocument`: (identifier, source).
     preludes: Vec<(String, String)>,
     /// `Runtime.addBinding`: (name, world).
@@ -32,7 +34,7 @@ pub(crate) struct Tab {
 impl Tab {
     pub fn new(id: String, view: WebView, context: Option<String>) -> Tab {
         let (worlds, preludes, bindings, pending) = Default::default();
-        Tab { id, view, context, document: 1, worlds, preludes, bindings, pending }
+        Tab { id, view, context, document: 1, worlds, preludes, bindings, pending, fingers: Vec::new() }
     }
 
     pub fn title(&self) -> &str {
@@ -430,12 +432,13 @@ impl Tab {
             }
             "Page.getLayoutMetrics" => Ok(self.metrics()),
             "Page.captureScreenshot" => self.screenshot(params),
-            "Input.dispatchMouseEvent" | "Input.dispatchKeyEvent" | "Input.insertText" => {
+            "Input.dispatchMouseEvent" | "Input.dispatchKeyEvent" | "Input.insertText" | "Input.dispatchTouchEvent" => {
                 // First what scripts asked for since the last frame: the focus.
                 self.view.advance(Duration::ZERO);
                 match method {
                     "Input.dispatchMouseEvent" => self.mouse(params),
                     "Input.dispatchKeyEvent" => self.key(params),
+                    "Input.dispatchTouchEvent" => self.touch(params), // E177-M5
                     _ => text(params, "text").map(|text| {
                         self.view.type_text(text);
                         json!({})
@@ -444,9 +447,12 @@ impl Tab {
             }
             "Emulation.setDeviceMetricsOverride" => self.set_metrics(params),
             "Emulation.setEmulatedMedia" => self.set_media(params),
-            // A page always has the focus, and there is no touch input to turn off.
+            // A page always has the focus.
             "Emulation.setFocusEmulationEnabled" => Ok(json!({})),
-            "Emulation.setTouchEmulationEnabled" if params["enabled"] == false => Ok(json!({})),
+            "Emulation.setTouchEmulationEnabled" => {
+                self.view.set_touch_screen(params["enabled"] == true); // E177-M5
+                Ok(json!({}))
+            }
             _ => return None,
         };
         Some(result)
@@ -511,7 +517,39 @@ impl Tab {
             "mouseWheel" => self.view.wheel(number(params, "deltaY")? as f32),
             "mousePressed" if button == "left" => self.view.mouse_button(true),
             "mouseReleased" if button == "left" => self.view.mouse_button(false),
+            what @ ("mousePressed" | "mouseReleased") if matches!(button, "right" | "middle") => {
+                self.view.other_button(if button == "right" { 2 } else { 1 }, what == "mousePressed");
+            }
             other => return failed(format!("{other} with button '{button}' is not supported")),
+        }
+        Ok(json!({}))
+    }
+
+    /// E177-M5: `touchPoints` are the fingers on the screen after the event; the others
+    /// are up.
+    fn touch(&mut self, params: &Json) -> Answer {
+        self.hold_modifiers(params);
+        let kind = text(params, "type")?;
+        if !matches!(kind, "touchStart" | "touchMove" | "touchEnd" | "touchCancel") {
+            return failed(format!("unknown touch event type '{kind}'"));
+        }
+        let mut now = Vec::new();
+        for (i, p) in params["touchPoints"].as_array().into_iter().flatten().enumerate() {
+            let id = p["id"].as_f64().map_or(i as u32, |id| id as u32);
+            now.push((id, number(p, "x")? as f32, number(p, "y")? as f32));
+        }
+        let gone = if kind == "touchCancel" { TouchPhase::Cancel } else { TouchPhase::Up };
+        for (id, x, y) in std::mem::replace(&mut self.fingers, now.clone()) {
+            match now.iter().position(|p| p.0 == id) {
+                Some(i) => {
+                    let (_, x, y) = now.remove(i);
+                    self.view.touch(id, TouchPhase::Move, x, y);
+                }
+                None => self.view.touch(id, gone, x, y),
+            }
+        }
+        for (id, x, y) in now {
+            self.view.touch(id, TouchPhase::Down, x, y);
         }
         Ok(json!({}))
     }

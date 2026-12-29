@@ -27,7 +27,7 @@ mod select; // E101-M2
 pub mod shell;
 mod webview;
 
-pub use shell::{Input, Key, Output};
+pub use shell::{Input, Key, Output, Touch, TouchPhase};
 pub use starfish_net::{LoadError, RouterLoader};
 #[cfg(feature = "js")] // E105-M2
 pub use starfish_paint::{Argument, EvalOptions, Evaluated, Json, Property, RemoteValue, Setup};

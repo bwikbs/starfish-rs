@@ -28,6 +28,9 @@ const GLOBAL: &[&str] = &[
     "volumechange", "waiting", "webkitanimationend", "webkitanimationiteration", "webkitanimationstart",
     "webkittransitionend", "wheel",
 ];
+/// E177-M3: as `GLOBAL`, with a touch screen only: pages look for `ontouchstart` to
+/// find out if there is one (as Chrome).
+const TOUCH: &[&str] = &["touchcancel", "touchend", "touchmove", "touchstart"];
 /// On the window; `<body>` has them for it.
 const WINDOW: &[&str] = &[
     "afterprint", "beforeprint", "beforeunload", "hashchange", "languagechange", "message", "messageerror",
@@ -54,7 +57,8 @@ pub(crate) struct Slot {
 /// `[global, window, document]`: the names, for `html.js`.
 pub(crate) fn names(ctx: &mut Context) -> JsObject {
     let mut all = Vec::new();
-    for list in [GLOBAL, WINDOW, DOCUMENT] {
+    let touch = if super::view::touch_screen(ctx) { TOUCH } else { &[] };
+    for list in [&[GLOBAL, touch].concat(), WINDOW, DOCUMENT] {
         let list = list.iter().map(|n| JsString::from(*n).into()).collect::<Vec<JsValue>>();
         all.push(JsArray::from_iter(list, ctx).into());
     }
@@ -81,7 +85,7 @@ fn attribute(key: u32, node: Option<&NodeHandle>, ty: &str, ctx: &Context) -> Op
         Some(h) => {
             let doc = h.shared.borrow();
             let body = matches!(doc.tag_name(h.id), Some("body" | "frameset")) && of_window(ty);
-            of(&doc, h.id).filter(|_| !body && (GLOBAL.contains(&ty) || WINDOW.contains(&ty)))
+            of(&doc, h.id).filter(|_| !body && (GLOBAL.contains(&ty) || TOUCH.contains(&ty) || WINDOW.contains(&ty)))
         }
         None if key == WINDOW_KEY && of_window(ty) => {
             let doc = state.doc.borrow();

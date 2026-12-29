@@ -201,6 +201,21 @@ fn a_client_drives_a_page() {
     let told = c.event("Runtime.bindingCalled");
     assert_eq!((&told["name"], &told["payload"]), (&json!("tell"), &json!("Hi 한글")));
 
+    // E177-M5: fingers and the right button.
+    c.call("Emulation.setTouchEmulationEnabled", json!({ "enabled": true, "maxTouchPoints": 5 }));
+    let log = "window.saw = []; for (const t of ['touchstart', 'touchend', 'contextmenu']) \
+               addEventListener(t, (e) => saw.push(t, e.touches ? e.touches.length : e.button)); matchMedia('(pointer: coarse)').matches";
+    let coarse = c.call("Runtime.evaluate", json!({ "expression": log }));
+    assert_eq!(coarse["result"]["value"], true);
+    let at = json!([{ "x": 1, "y": 1 }]);
+    c.call("Input.dispatchTouchEvent", json!({ "type": "touchStart", "touchPoints": at }));
+    c.call("Input.dispatchTouchEvent", json!({ "type": "touchEnd", "touchPoints": [] }));
+    for kind in ["mousePressed", "mouseReleased"] {
+        c.call("Input.dispatchMouseEvent", json!({ "type": kind, "x": 1, "y": 1, "button": "right" }));
+    }
+    let saw = c.call("Runtime.evaluate", json!({ "expression": "saw.join()" }));
+    assert_eq!(saw["result"]["value"], "touchstart,1,touchend,0,contextmenu,2");
+
     // Scrolling and pixels.
     c.call("DOM.scrollIntoViewIfNeeded", json!({ "nodeId": div }));
     let quad = c.call("DOM.getContentQuads", json!({ "nodeId": div }))["quads"][0].take();

@@ -280,7 +280,7 @@
   };
   values(navigator, {
     appCodeName: 'Mozilla', appName: 'Netscape', appVersion: navigator.userAgent.replace(/^Mozilla\//, ''), product: 'Gecko', productSub: '20030107',
-    vendor: '', vendorSub: '', onLine: true, hardwareConcurrency: native.cores, maxTouchPoints: 0, doNotTrack: null, webdriver: false,
+    vendor: '', vendorSub: '', onLine: true, hardwareConcurrency: native.cores, maxTouchPoints: native.touchPoints, doNotTrack: null, webdriver: false,
     pdfViewerEnabled: false, plugins: none('PluginArray', { refresh() {} }), mimeTypes: none('MimeTypeArray'),
     userActivation: Object.freeze({ hasBeenActive: false, isActive: false }),
   });

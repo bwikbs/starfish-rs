@@ -101,6 +101,13 @@ pub fn run<D: Doc>(
             mouse: window.get_mouse_pos(MouseMode::Discard),
             mouse_clamped: window.get_mouse_pos(MouseMode::Clamp),
             left_down: window.get_mouse_down(MouseButton::Left),
+            // E177-M4
+            other_buttons: u16::from(window.get_mouse_down(MouseButton::Right)) * 2
+                + u16::from(window.get_mouse_down(MouseButton::Middle)) * 4,
+            // shortcut: minifb knows no touch screen and no pen; fill these from a
+            // platform layer that does.
+            pen: false,
+            touches: Vec::new(),
             wheel_y: window.get_scroll_wheel().map_or(0.0, |(_, dy)| dy),
             keys: KEYS
                 .iter()

@@ -22,6 +22,14 @@ extern "C" {
 typedef struct starfish_view starfish_view;
 
 typedef enum {
+  STARFISH_TOUCH_DOWN = 0,
+  STARFISH_TOUCH_MOVE = 1,
+  STARFISH_TOUCH_UP = 2,
+  /* The platform took the finger for itself. */
+  STARFISH_TOUCH_CANCEL = 3,
+} starfish_touch;
+
+typedef enum {
     STARFISH_KEY_TAB,
     STARFISH_KEY_ENTER,
     STARFISH_KEY_BACKSPACE,
@@ -76,6 +84,12 @@ void starfish_view_resize(starfish_view *view, uint32_t width, uint32_t height);
 void starfish_view_mouse_move(starfish_view *view, float x, float y);
 void starfish_view_mouse_leave(starfish_view *view);
 void starfish_view_mouse_button(starfish_view *view, bool down);
+/* Another button: 2 is the right one, 1 the middle one. */
+void starfish_view_other_button(starfish_view *view, uint8_t button, bool down);
+/* Whether there is a touch screen, for the documents loaded from now on. */
+void starfish_view_set_touch_screen(starfish_view *view, bool touch_screen);
+/* A finger; id tells them apart while they are down. */
+void starfish_view_touch(starfish_view *view, uint32_t id, starfish_touch phase, float x, float y);
 void starfish_view_wheel(starfish_view *view, float dy);
 /* Hold or let go of these keys for the input that follows. */
 void starfish_view_modifiers(starfish_view *view, bool alt, bool ctrl, bool shift);

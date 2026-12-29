@@ -20,10 +20,12 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = ctx.eval_shared(SHIM)?;
     let shim = shim.as_callable().ok_or_else(|| super::type_err("window shim is not a function"))?;
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get() as u32);
+    let touch_points = if super::view::touch_screen(ctx) { 10 } else { 0 }; // E177-M3
     let native = ObjectInitializer::new(ctx)
         .function(NativeFunction::from_fn_ptr(super::report::report_error), js_string!("report"), 1)
         .function(NativeFunction::from_fn_ptr(event), js_string!("event"), 0)
         .property(js_string!("cores"), cores, Attribute::all())
+        .property(js_string!("touchPoints"), touch_points, Attribute::all())
         .build();
     shim.call(&JsValue::undefined(), &[native.into()], ctx).map(drop)
 }

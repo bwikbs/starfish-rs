@@ -73,6 +73,8 @@ pub use computed::{
     WritingMode, CURSOR_KEYWORDS, USER_SELECT_KEYWORDS, // E107-M5
 };
 pub use computed::RestyleDamage; // E103-M1
+mod touch_action; // E177-M2
+pub use touch_action::TouchAction;
 pub use svg::SvgValue; // E137-M1
 pub use space::sin_cos; // E148-M5
 pub use space::{from_2d, matrix4, mul4, perspective4, to_2d, translate4}; // E148-M1

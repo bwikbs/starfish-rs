@@ -9,6 +9,8 @@ pub use canvas::CanvasPixels;
 pub mod editing; // E101-M4
 mod forms; // E114-M1
 mod memory; // E104-M2
+mod pointer; // E177-M1
+pub use pointer::{Fires, Pointer, PointerType, TouchPoint};
 mod sanitize; // E114-M1
 mod select; // E114-M1
 mod sheet_text; // E171-M1

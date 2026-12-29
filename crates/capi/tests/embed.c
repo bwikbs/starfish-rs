@@ -62,6 +62,14 @@ int main(void) {
         CHECK(is(starfish_view_evaluate(view, "throw 1", &failed), "1") && failed);
         starfish_string_free(starfish_view_evaluate(view, "console.log('hi')", NULL));
         CHECK(starfish_view_next_event(view, &text) == STARFISH_EVENT_CONSOLE && is(text, "hi"));
+        starfish_view_set_touch_screen(view, true);
+        starfish_string_free(starfish_view_evaluate(
+            view, "saw = ''; for (const t of ['touchstart', 'touchend', 'click', 'auxclick']) addEventListener(t, (e) => saw += t + ' ')", NULL));
+        starfish_view_touch(view, 1, STARFISH_TOUCH_DOWN, 5, 60);
+        starfish_view_touch(view, 1, STARFISH_TOUCH_UP, 5, 60);
+        starfish_view_other_button(view, 2, true);
+        starfish_view_other_button(view, 2, false);
+        CHECK(is(starfish_view_evaluate(view, "saw", NULL), "\"touchstart touchend click auxclick \""));
     } else {
         CHECK(is(starfish_view_evaluate(view, "1", &failed), "built without scripting") && failed);
     }
