@@ -748,6 +748,7 @@ pub struct Shell<D, L> {
     was_other: u16,
     /// E177-M2: the fingers on the screen.
     contacts: Vec<touch::Contact>,
+    fling: Option<touch::Fling>, // E183
     size: (usize, usize),
     /// The device that the frame's mouse events are of, and the last `pointerId`.
     pointer: Pointer,
@@ -824,6 +825,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             other_press: [None; 2],
             was_other: 0,
             contacts: Vec::new(),
+            fling: None,
             size: (0, 0),
             pointer: Pointer::default(),
             last_pointer: 1,
@@ -930,6 +932,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     pub fn scroll_to(&mut self, y: f32) {
         self.scroll = y;
         (self.jump, self.restore) = (None, None);
+        self.stop_fling();
     }
 
     /// Seconds since the document was loaded.
@@ -1003,6 +1006,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.wheel_target = None;
             self.last_over = Vec::new();
             self.contacts = Vec::new(); // E177-M2
+            self.fling = None;
             self.sliding = None;
             (self.dragging, self.dropped) = (None, None);
             self.other_press = [None; 2];
@@ -1155,7 +1159,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         self.size = input.size;
         // E177-M2: a tap is a press and a release of the mouse there.
         let mut title = None;
-        let taps = match input.touches.is_empty() && self.contacts.is_empty() {
+        let taps = match input.touches.is_empty() && self.contacts.is_empty() && self.fling.is_none() {
             true => Vec::new(),
             false => self.touch_input(input),
         };
@@ -1739,6 +1743,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 // E105-M3b: clamped below, once the page is painted.
                 HostRequest::Scroll(y) => {
                     self.restore = None; // E180-M1
+                    self.stop_fling();
                     self.scroll = y;
                     continue;
                 }
