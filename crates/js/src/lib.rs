@@ -801,8 +801,9 @@ impl ScriptSession {
 
     /// E190-M3: whether the frame at `path` listens for `pointerrawupdate` at `target`.
     fn hears_raw(&mut self, path: &[NodeId], target: NodeId) -> bool {
+        let Some(ctx) = self.ctx.as_mut() else { return false };
         let mut hears = false;
-        self.in_frame(path, &mut EventOutcome::default(), |ctx| {
+        frames::within(ctx, path, |ctx| {
             hears = dom::event::heard(target, "pointerrawupdate", ctx) && dom::handler::secure(&ctx.global_object(), ctx);
         });
         hears && self.pointer.fires != Fires::Mouse
