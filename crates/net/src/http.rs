@@ -19,7 +19,7 @@ use crate::loader::{LoadError, NetRequest, NetResponse, Redirect, Resource, Reso
 use crate::watch::{self, Sent, Verdict, Watch};
 
 /// User-Agent advertised on every request.
-const USER_AGENT: &str = concat!("starfish-rs/", env!("CARGO_PKG_VERSION"));
+pub const USER_AGENT: &str = concat!("starfish-rs/", env!("CARGO_PKG_VERSION"));
 
 /// Redirect chain cap (handles `http→https`/canonical-host without looping).
 const MAX_REDIRECTS: u32 = 10;
@@ -434,7 +434,7 @@ impl HttpLoader {
     }
 
     /// The jar, locked (a panic while it was held leaves it usable).
-    fn jar(&self) -> MutexGuard<'_, CookieStore> {
+    pub(crate) fn jar(&self) -> MutexGuard<'_, CookieStore> {
         self.jar.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -484,7 +484,7 @@ fn header_list(headers: &ureq::http::HeaderMap) -> Vec<(String, String)> {
 
 /// E102-M5: may `url` set a Secure cookie (https, or a loopback host, as
 /// `cookie_store` sends them)?
-fn secure_origin(url: &Url) -> bool {
+pub(crate) fn secure_origin(url: &Url) -> bool {
     url.scheme() == "https"
         || match url.host() {
             Some(url::Host::Domain(d)) => d == "localhost",

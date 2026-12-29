@@ -827,7 +827,7 @@ mod tests {
         assert_eq!((pixel(&view.screenshot(), 5, 5), view.title()), ([0, 0, 255], Some("set")));
 
         view.take_events();
-        view.set_setup(Setup { bindings: vec!["host".into()], preludes: vec!["host('early')".into()] });
+        view.set_setup(Setup { bindings: vec!["host".into()], preludes: vec!["host('early')".into()], ..Setup::default() });
         view.load_html("<script>host(1); console.warn('w', 2); throw new Error('x')</script>", None);
         let events = view.take_events();
         let (message, warn) = (|t: &str| Event::Message("host".into(), t.into()), ConsoleLevel::Warn);

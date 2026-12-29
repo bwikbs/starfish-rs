@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 use starfish::Settings;
 
 mod browser;
+mod cookies;
 mod dom;
 mod page;
 mod runtime;

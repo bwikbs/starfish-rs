@@ -30,6 +30,8 @@ struct Listener {
     network: bool,
     /// `Fetch.enable`: (glob, resource type) of what is paused.
     patterns: Vec<(String, Option<String>)>,
+    /// E186-M2: what its tab's requests have: of `setUserAgentOverride`, and the others.
+    own: [Vec<(String, String)>; 2],
 }
 
 impl Listener {
@@ -105,13 +107,26 @@ impl Traffic {
         let mut s = self.state();
         if !s.listeners.iter().any(|l| l.is(connection, session)) {
             let (session, tab) = (session.map(String::from), tab.into());
-            s.listeners.push(Listener { connection, session, tab, out, network: false, patterns: Vec::new() });
+            s.listeners.push(Listener { connection, session, tab, out, network: false, patterns: Vec::new(), own: Default::default() });
         }
         change(s.listeners.iter_mut().find(|l| l.is(connection, session)).expect("there now"));
     }
 
     pub fn network(&self, connection: u64, session: Option<&str>, tab: &str, out: Outgoing, on: bool) {
         self.listen(connection, session, tab, out, |l| l.network = on);
+    }
+
+    /// E186-M2
+    pub fn own_headers(
+        &self,
+        connection: u64,
+        session: Option<&str>,
+        tab: &str,
+        out: Outgoing,
+        agent: bool,
+        headers: Vec<(String, String)>,
+    ) {
+        self.listen(connection, session, tab, out, |l| l.own[usize::from(!agent)] = headers);
     }
 
     /// `Fetch.enable`.
@@ -360,8 +375,15 @@ impl Watch for Watcher {
         let mut url = sent.url.clone();
         url.set_fragment(None);
         let mut headers: Vec<_> = sent.headers.to_vec();
+        // E186-M2: the last to be set is the one that is sent.
+        let own = s.listeners.iter().filter(|l| l.tab == self.tab).flat_map(|l| l.own.iter().flatten());
+        for own in own {
+            headers.retain(|(n, _)| !n.eq_ignore_ascii_case(&own.0));
+            headers.push(own.clone());
+        }
+        let sends = (headers != sent.headers).then(|| headers.clone());
         if !headers.iter().any(|(n, _)| n.eq_ignore_ascii_case("user-agent")) {
-            headers.push(("User-Agent".into(), starfish::USER_AGENT.into()));
+            headers.push(("User-Agent".into(), starfish::SENT_USER_AGENT.into()));
         }
         let mut request = json!({
             "url": url.as_str(), "method": sent.method, "headers": object(&headers),
@@ -391,7 +413,7 @@ impl Watch for Watcher {
         // shortcut: one session decides, the first that wants to; ask the others too when
         // two clients pause the requests of one page.
         let Some(l) = s.listeners.iter_mut().filter(of_tab).find(|l| l.pauses(url.as_str(), kind)) else {
-            return Verdict::Go(Changes::default());
+            return Verdict::Go(Changes { headers: sends, ..Changes::default() });
         };
         let (key, (go, wait)) = (format!("interception-{}", random_id()), channel());
         let (connection, session, tab) = (l.connection, l.session.clone(), self.tab.clone());
@@ -401,7 +423,10 @@ impl Watch for Watcher {
             "resourceType": kind, "networkId": id,
         }));
         drop(state);
-        wait.recv().unwrap_or(Verdict::Go(Changes::default()))
+        match wait.recv().unwrap_or(Verdict::Go(Changes::default())) {
+            Verdict::Go(new) => Verdict::Go(Changes { headers: new.headers.or(sends), ..new }),
+            other => other,
+        }
     }
 
     fn done(&self, id: u64, kind: &'static str, answer: Result<&NetResponse, &LoadError>) {
