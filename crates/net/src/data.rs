@@ -3,12 +3,13 @@
 //! Grammar handled: `data:[<mediatype>][;base64],<data>`. Everything before the
 //! first comma is the *header* (media type + optional params + an optional
 //! trailing `;base64`); everything after is the *payload*. A base64 payload is
-//! whitespace-stripped then `STANDARD`-decoded; a plain-text payload is
+//! percent-decoded, whitespace-stripped, then decoded forgivingly; a plain-text payload is
 //! percent-decoded to its bytes (`+` stays a literal plus — `data:` is RFC 2397,
 //! not form-encoding). Stateless, never panics — every malformed input is a
 //! `LoadError::BadDataUrl`.
 
-use base64::engine::general_purpose::STANDARD;
+use base64::engine::general_purpose::{GeneralPurpose, GeneralPurposeConfig};
+use base64::engine::DecodePaddingMode;
 use base64::Engine as _;
 use url::Url;
 
@@ -17,6 +18,13 @@ use crate::loader::{LoadError, Resource, ResourceLoader};
 /// Hard cap on decoded `data:` payload size (anti-OOM, mirrors the HTTP body
 /// cap). A base64 image inline can be large but not unbounded.
 const MAX_DATA_BYTES: usize = 10 * 1024 * 1024; // 10 MiB
+
+const FORGIVING: GeneralPurpose = GeneralPurpose::new(
+    &base64::alphabet::STANDARD,
+    GeneralPurposeConfig::new()
+        .with_decode_padding_mode(DecodePaddingMode::RequireNone)
+        .with_decode_allow_trailing_bits(true),
+);
 
 /// Decodes `data:` URLs (RFC 2397) into in-memory bytes.
 #[derive(Clone)]
@@ -42,13 +50,15 @@ impl ResourceLoader for DataLoader {
 
         // Decode payload → bytes.
         let bytes = if is_base64 {
-            // STANDARD rejects whitespace; data: base64 commonly wraps with
-            // newlines, so strip ascii whitespace before decoding.
-            let cleaned: String = payload
-                .chars()
-                .filter(|c| !c.is_ascii_whitespace())
-                .collect();
-            STANDARD
+            // E198-M3: the Infra Standard's "forgiving-base64 decode", of what is
+            // percent-decoded: no spaces, the padding may be left out.
+            let mut cleaned = percent_decode_bytes(payload);
+            cleaned.retain(|b| !b.is_ascii_whitespace());
+            if cleaned.len().is_multiple_of(4) {
+                let padding = cleaned.iter().rev().take(2).take_while(|&&b| b == b'=').count();
+                cleaned.truncate(cleaned.len() - padding);
+            }
+            FORGIVING
                 .decode(&cleaned)
                 .map_err(|_| LoadError::BadDataUrl(url.clone()))?
         } else {
@@ -119,6 +129,17 @@ fn hex_val(b: u8) -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use base64::engine::general_purpose::STANDARD;
+
+    #[test]
+    fn base64_is_forgiving() {
+        for good in ["YQ", "YQ==", "YR", "Y%51%3D%3D", " Y%0CQ%20=="] {
+            assert_eq!(fetch(&format!("data:;base64,{good}")).unwrap().bytes, b"a", "{good}");
+        }
+        for bad in ["Y", "YQ=", "YQ===", "Y=Q", "YWJj=", "Y%0BQ"] {
+            assert!(fetch(&format!("data:;base64,{bad}")).is_err(), "{bad}");
+        }
+    }
 
     fn fetch(s: &str) -> Result<Resource, LoadError> {
         DataLoader.fetch(&Url::parse(s).unwrap())

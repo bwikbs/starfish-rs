@@ -386,12 +386,17 @@ pub(crate) fn element_ns(state: &DomState, doc: &Document, id: NodeId) -> String
 
 /// E157-M3: the type of the XML document that node `id` is in, if it is in one.
 pub(crate) fn xml_type(state: &DomState, doc: &Document, id: NodeId) -> Option<String> {
+    // E198-M2: a page or frame that came as XML.
+    let page = Some(doc.content_type()).filter(|t| starfish_net::is_xml(t));
     let docs = state.xml_docs.borrow();
-    if docs.is_empty() {
+    if docs.is_empty() && page.is_none() {
         return None;
     }
-    let top = std::iter::successors(Some(id), |&n| doc.parent(n)).last()?;
-    docs.get(&top.index()).map(|d| d.0.clone())
+    let owner = state.document_of(doc, id);
+    match docs.get(&owner.index()) {
+        Some(d) => Some(d.0.clone()),
+        None => page.filter(|_| owner == doc.root()).map(str::to_string),
+    }
 }
 
 /// `(prefix, localName)` of a qualified name created through `createElementNS`
@@ -408,6 +413,7 @@ fn interface_name(state: &DomState, doc: &Document, id: NodeId) -> &'static str 
     match doc.kind(id) {
         NodeKind::Document => state.xml_docs.borrow().get(&id.index()).map_or("HTMLDocument", |d| d.1),
         NodeKind::Doctype(_) => "DocumentType",
+        NodeKind::Text(_) if state.cdata.borrow().contains(&id.index()) => "CDATASection", // E198-M5
         NodeKind::Text(_) => "Text",
         NodeKind::Comment(_) => "Comment",
         NodeKind::ProcessingInstruction(..) => "ProcessingInstruction", // E110-M1

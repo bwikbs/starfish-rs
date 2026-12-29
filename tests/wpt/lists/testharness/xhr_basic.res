@@ -19,13 +19,13 @@ http://web-platform.test:8000/xhr/getresponseheader-case-insensitive.htm
 http://web-platform.test:8000/xhr/abort-event-listeners.any.html
 http://web-platform.test:8000/xhr/abort-event-listeners.any.worker.html
 http://web-platform.test:8000/xhr/response-data-arraybuffer.htm
-# [auto-fail] http://web-platform.test:8000/xhr/send-redirect.htm
+http://web-platform.test:8000/xhr/send-redirect.htm
 http://web-platform.test:8000/xhr/send-response-upload-event-progress.htm
 http://web-platform.test:8000/xhr/responsetype.any.html
 http://web-platform.test:8000/xhr/responsetype.any.worker.html
 http://web-platform.test:8000/xhr/responseType-document-in-worker.html
 http://web-platform.test:8000/xhr/xmlhttprequest-sync-block-defer-scripts.html
-# [auto-fail] http://web-platform.test:8000/xhr/access-control-preflight-request-header-sorted.htm
+http://web-platform.test:8000/xhr/access-control-preflight-request-header-sorted.htm
 http://web-platform.test:8000/xhr/overridemimetype-open-state-force-utf-8.htm
 http://web-platform.test:8000/xhr/response-json.htm
 http://web-platform.test:8000/xhr/open-url-about-blank-window.htm
@@ -39,12 +39,12 @@ http://web-platform.test:8000/xhr/abort-upload-event-loadend.any.html
 http://web-platform.test:8000/xhr/abort-upload-event-loadend.any.worker.html
 http://web-platform.test:8000/xhr/getresponseheader-cookies-and-more.htm
 # [auto-fail] http://web-platform.test:8000/xhr/xmlhttprequest-timeout-aborted.html
-# [auto-fail] http://web-platform.test:8000/xhr/access-control-preflight-request-header-lowercase.htm
+http://web-platform.test:8000/xhr/access-control-preflight-request-header-lowercase.htm
 http://web-platform.test:8000/xhr/access-control-basic-allow.any.html
 http://web-platform.test:8000/xhr/access-control-basic-allow.any.worker.html
 http://web-platform.test:8000/xhr/send-accept-language.htm
 http://web-platform.test:8000/xhr/xmlhttprequest-eventtarget.htm
-# [auto-fail] http://web-platform.test:8000/xhr/access-control-basic-post-with-non-cors-safelisted-content-type.htm
+http://web-platform.test:8000/xhr/access-control-basic-post-with-non-cors-safelisted-content-type.htm
 http://web-platform.test:8000/xhr/responseText-status.html
 http://web-platform.test:8000/xhr/send-data-es-object.any.html
 http://web-platform.test:8000/xhr/send-data-es-object.any.worker.html
@@ -57,8 +57,8 @@ http://web-platform.test:8000/xhr/send-data-string-invalid-unicode.any.worker.ht
 http://web-platform.test:8000/xhr/send-usp.any.html
 http://web-platform.test:8000/xhr/send-usp.any.worker.html
 # wpt serve --inject-script returns HTTP 500 when form.py omits Content-Type.
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/xhr/send-data-formdata.any.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/xhr/send-data-formdata.any.worker.html
+http://web-platform.test:8000/xhr/send-data-formdata.any.html
+http://web-platform.test:8000/xhr/send-data-formdata.any.worker.html
 http://web-platform.test:8000/xhr/access-control-preflight-request-invalid-status-301.htm
 # [auto-fail] http://web-platform.test:8000/xhr/access-control-preflight-credential-async.htm
 http://web-platform.test:8000/xhr/xmlhttprequest-timeout-abortedonmain.html
@@ -66,7 +66,7 @@ http://web-platform.test:8000/xhr/xmlhttprequest-basic.htm
 http://web-platform.test:8000/xhr/access-control-basic-allow-access-control-origin-header-data-url.htm
 http://web-platform.test:8000/xhr/send-accept.htm
 http://web-platform.test:8000/xhr/send-no-response-event-loadend.htm
-# [auto-fail] http://web-platform.test:8000/xhr/open-url-fragment.htm
+http://web-platform.test:8000/xhr/open-url-fragment.htm
 http://web-platform.test:8000/xhr/xmlhttprequest-timeout-synconmain.html
 http://web-platform.test:8000/xhr/send-response-upload-event-loadstart.htm
 http://web-platform.test:8000/xhr/access-control-preflight-request-invalid-status-501.htm
@@ -75,14 +75,14 @@ http://web-platform.test:8000/xhr/getresponseheader-server-date.htm
 http://web-platform.test:8000/xhr/getallresponseheaders-status.htm
 http://web-platform.test:8000/xhr/open-url-base-inserted.htm
 http://web-platform.test:8000/xhr/response-data-gzip.htm
-# [auto-fail] http://web-platform.test:8000/xhr/access-control-preflight-request-headers-origin.htm
+http://web-platform.test:8000/xhr/access-control-preflight-request-headers-origin.htm
 http://web-platform.test:8000/xhr/access-control-basic-get-fail-non-simple.htm
 http://web-platform.test:8000/xhr/open-method-bogus.htm
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/xhr/setrequestheader-bogus-value.htm
-# [auto-fail] http://web-platform.test:8000/xhr/access-control-preflight-request-must-not-contain-cookie.htm
+http://web-platform.test:8000/xhr/setrequestheader-bogus-value.htm
+http://web-platform.test:8000/xhr/access-control-preflight-request-must-not-contain-cookie.htm
 http://web-platform.test:8000/xhr/setrequestheader-after-send.htm
 http://web-platform.test:8000/xhr/access-control-response-with-body-sync.htm
-# [auto-fail] http://web-platform.test:8000/xhr/event-error.sub.any.html
+http://web-platform.test:8000/xhr/event-error.sub.any.html
 http://web-platform.test:8000/xhr/response-invalid-responsetype.htm
 http://web-platform.test:8000/xhr/response-data-deflate.htm
 http://web-platform.test:8000/xhr/xmlhttprequest-timeout-reused.html
@@ -110,7 +110,7 @@ http://web-platform.test:8000/xhr/abort-after-receive.any.worker.html
 http://web-platform.test:8000/xhr/event-readystate-sync-open.any.html
 http://web-platform.test:8000/xhr/event-readystate-sync-open.any.worker.html
 http://web-platform.test:8000/xhr/access-control-basic-denied.htm
-# [auto-fail] http://web-platform.test:8000/xhr/open-after-abort.htm
+http://web-platform.test:8000/xhr/open-after-abort.htm
 http://web-platform.test:8000/xhr/open-method-insecure.htm
 http://web-platform.test:8000/xhr/overridemimetype-open-state-force-xml.htm
 http://web-platform.test:8000/xhr/send-response-upload-event-loadend.htm
@@ -122,7 +122,7 @@ http://web-platform.test:8000/xhr/abort-event-loadend.any.html
 http://web-platform.test:8000/xhr/abort-event-loadend.any.worker.html
 http://web-platform.test:8000/xhr/xmlhttprequest-sync-not-hang-scriptloader.html
 http://web-platform.test:8000/xhr/overridemimetype-headers-received-state-force-shiftjis.htm
-# [auto-fail] http://web-platform.test:8000/xhr/access-control-basic-post-success-no-content-type.htm
+http://web-platform.test:8000/xhr/access-control-basic-post-success-no-content-type.htm
 http://web-platform.test:8000/xhr/getresponseheader-special-characters.htm
 http://web-platform.test:8000/xhr/timeout-sync.htm
 http://web-platform.test:8000/xhr/send-redirect-to-non-cors.htm
@@ -134,8 +134,8 @@ http://web-platform.test:8000/xhr/overridemimetype-unsent-state-force-shiftjis.a
 http://web-platform.test:8000/xhr/access-control-preflight-request-invalid-status-400.htm
 http://web-platform.test:8000/xhr/open-url-multi-window.htm
 http://web-platform.test:8000/xhr/send-sync-blocks-async.htm
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/xhr/send-sync-no-response-event-order.htm
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/xhr/send-sync-response-event-order.htm
+http://web-platform.test:8000/xhr/send-sync-no-response-event-order.htm
+http://web-platform.test:8000/xhr/send-sync-response-event-order.htm
 http://web-platform.test:8000/xhr/formdata/append-formelement.html
 http://web-platform.test:8000/xhr/formdata/constructor-formelement.html
 http://web-platform.test:8000/xhr/formdata/constructor-submitter-coordinate.html

@@ -368,8 +368,7 @@ fn from_snapshot<'a>(page: &Page<'a>, snap: &starfish_js::FrameSnapshot) -> Page
 /// document when it has none, may not be loaded or fails to load. Returns
 /// it with its origin.
 // shortcut: `loading=lazy` (loads at once), `referrerpolicy` and `allow`
-// are ignored; `javascript:` URLs give an empty document; a `text/plain`
-// (or other non-HTML, non-image) response is parsed as HTML; a `#fragment`
+// are ignored; `javascript:` URLs give an empty document; a `#fragment`
 // does not scroll the frame; do them when a page or list needs it.
 fn load<'a>(
     page: &Page<'a>,

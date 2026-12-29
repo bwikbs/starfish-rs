@@ -11,6 +11,33 @@ pub use starfish_dom::{Document, NodeId};
 pub use tree_builder::{parse, parse_in_mode, parse_without_scripts};
 pub use xml::{parse_xml, try_parse_xml};
 
+/// E198-M2: the document of a response of type `ty` (a MIME type without parameters):
+/// markup, or text that is shown as it is (HTML §7.5.4), so that nothing in it runs.
+/// `html` parses HTML.
+pub fn parse_as(ty: &str, text: &str, html: impl FnOnce(&str) -> Document) -> Document {
+    let xml = ty.ends_with("+xml") || matches!(ty, "text/xml" | "application/xml");
+    let plain = ty.starts_with("text/") && ty != "text/html"
+        || matches!(ty, "application/json" | "application/javascript");
+    let mut doc = match (xml, plain) {
+        (true, _) => parse_xml(text),
+        (_, true) => {
+            let mut doc = html("<!DOCTYPE html><pre></pre>");
+            let mut at = Some(doc.root());
+            while let Some(n) = at.filter(|&n| doc.tag_name(n) != Some("pre")) {
+                at = doc.last_child(n);
+            }
+            if let Some(pre) = at {
+                let text = doc.create_text(text);
+                doc.append_child(pre, text);
+            }
+            doc
+        }
+        _ => html(text),
+    };
+    doc.set_content_type(ty.to_string());
+    doc
+}
+
 #[cfg(test)]
 mod tests {
     use super::parse;
@@ -997,5 +1024,18 @@ mod e91_tests {
             parse_in_mode("<p>", None, DocumentMode::Quirks, true).mode(),
             DocumentMode::Quirks
         );
+    }
+}
+
+#[cfg(test)]
+mod e198_tests {
+    #[test]
+    fn text_is_no_markup() {
+        let doc = super::parse_as("text/plain", "<script>x</script>&amp;", super::parse);
+        let html = doc.outer_html(doc.root());
+        assert!(html.contains("<pre>&lt;script&gt;x&lt;/script&gt;&amp;amp;</pre>"), "{html}");
+        assert_eq!(doc.content_type(), "text/plain");
+        let doc = super::parse_as("application/xml", "<a><b/></a>", super::parse);
+        assert_eq!(doc.outer_html(doc.root()), "<a><b></b></a>");
     }
 }

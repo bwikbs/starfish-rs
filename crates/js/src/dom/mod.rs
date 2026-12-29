@@ -79,6 +79,7 @@ pub(crate) mod write; // E105-M3b
 #[cfg(feature = "websocket")] // E104-M5
 pub(crate) mod websocket; // E102-M2
 pub(crate) mod xhr;
+mod xml; // E198-M4
 mod xpath; // E157-M2
 
 pub(crate) type SharedDoc = Rc<RefCell<Document>>;
@@ -310,6 +311,15 @@ pub(crate) struct DomState {
     /// interface.
     #[unsafe_ignore_trace]
     pub xml_docs: RefCell<HashMap<u32, (String, &'static str)>>,
+    /// E198-M1: the document scripts made that a tree outside of one belongs to, by the top
+    /// of the tree; else it is the page's. `None` until there is such a document.
+    #[unsafe_ignore_trace]
+    pub owners: RefCell<Option<HashMap<u32, NodeId>>>,
+    /// E198-M5: the text nodes that are CDATA sections, by `NodeId.index()`.
+    // shortcut: those `createCDATASection` made; what a parser reads is plain text. Have
+    // the parser tell them when a page asks.
+    #[unsafe_ignore_trace]
+    pub cdata: RefCell<std::collections::HashSet<u32>>,
     /// `(element index, qualified name) → namespace` of attributes set by
     /// `setAttributeNS` with a non-null namespace.
     #[unsafe_ignore_trace]
@@ -500,6 +510,39 @@ impl Class for NodeHandle {
     }
 }
 
+/// E198-M1: `id`, the top of a tree, belongs to the document `owner` from now on.
+pub(crate) fn set_owner(ctx: &Context, id: NodeId, owner: NodeId) {
+    if let Some(state) = ctx.realm().host_defined().get::<DomState>() {
+        if let Some(owners) = &mut *state.owners.borrow_mut() {
+            owners.insert(id.index(), owner);
+        }
+    }
+}
+
+/// E198-M5: whether the text node `id` is a CDATA section.
+pub(crate) fn is_cdata(ctx: &Context, id: NodeId) -> bool {
+    let host = ctx.realm().host_defined();
+    host.get::<DomState>().is_some_and(|s| s.cdata.borrow().contains(&id.index()))
+}
+
+impl DomState {
+    /// E198-M1: the DOM's "node document" of `id` in `doc`, this realm's.
+    pub(crate) fn document_of(&self, doc: &Document, id: NodeId) -> NodeId {
+        let top = std::iter::successors(Some(id), |&n| doc.parent(n)).last().unwrap_or(id);
+        if matches!(doc.kind(top), starfish_dom::NodeKind::Document) {
+            return top;
+        }
+        let owner = self.owners.borrow().as_ref().and_then(|o| o.get(&top.index()).copied());
+        owner.unwrap_or(doc.root())
+    }
+}
+
+/// E198-M1: [`DomState::document_of`].
+pub(crate) fn node_document(ctx: &Context, doc: &Document, id: NodeId) -> NodeId {
+    let host = ctx.realm().host_defined();
+    host.get::<DomState>().map_or(doc.root(), |s| s.document_of(doc, id))
+}
+
 /// Look up (or mint + cache) the wrapper for `id`. Identity holds: the same
 /// `NodeId` always returns the same `JsObject`. Never panics.
 pub(crate) fn wrap_node(id: NodeId, ctx: &mut Context) -> JsResult<JsObject> {
@@ -641,6 +684,8 @@ pub(crate) fn install(
         ifaces: boa_gc::GcRefCell::new(HashMap::new()), // E107-M4
         element_ns: RefCell::new(HashMap::new()),
         xml_docs: RefCell::new(HashMap::new()),
+        owners: RefCell::new(None),
+        cdata: Default::default(),
         attr_ns: RefCell::new(HashMap::new()),
         next_target_key: std::cell::Cell::new(0x8000_0000),
         focus_value: RefCell::new(None), // E114-M4
@@ -760,8 +805,13 @@ pub(crate) fn accessor(
     set: Option<NativeFn>,
 ) {
     let realm = class.context().realm().clone();
-    let getter = on_this(get).to_js_function(&realm);
-    let setter = set.map(|s| on_this(s).to_js_function(&realm));
+    // E198-M1: named as Web IDL has it.
+    let made = |f, kind, len| {
+        let f = boa_engine::object::FunctionObjectBuilder::new(&realm, on_this(f));
+        f.name(js_string!(format!("{kind} {name}"))).length(len).build()
+    };
+    let getter = made(get, "get", 0);
+    let setter = set.map(|s| made(s, "set", 1));
     class.accessor(
         js_string!(name),
         Some(getter),

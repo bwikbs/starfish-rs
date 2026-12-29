@@ -9,7 +9,7 @@ use boa_engine::object::ObjectInitializer;
 use boa_engine::{js_string, Context, JsNativeError, JsResult, JsString, JsValue};
 use starfish_dom::{Document, NodeId, NodeKind, ShadowMode};
 
-use super::select::{matches_selector, selectors_or_throw};
+use super::select::{matches_selector, selector_arg, selectors_or_throw};
 use super::{accessor, method, wrap_node, wrap_opt, NodeHandle, SharedDoc};
 
 pub(crate) fn init(class: &mut ClassBuilder<'_>) {
@@ -607,11 +607,7 @@ fn is_ancestor_or_self(doc: &Document, maybe_ancestor: NodeId, node: NodeId) -> 
 fn element_tag_name(ctx: &Context, h: &NodeHandle) -> Option<String> {
     let name = h.shared.borrow().tag_name(h.id)?.to_string();
     let (ns, _, _) = super::members::element_names(ctx, h);
-    let xml = || {
-        let host = ctx.realm().host_defined();
-        host.get::<super::DomState>().is_some_and(|s| super::interfaces::xml_type(s, &h.shared.borrow(), h.id).is_some())
-    };
-    Some(if ns == super::interfaces::XHTML_NS && !xml() {
+    Some(if ns == super::interfaces::XHTML_NS && !in_xml(ctx, h) {
         name.to_ascii_uppercase()
     } else {
         name
@@ -628,6 +624,7 @@ fn get_node_name(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<
         NodeKind::Document => "#document".to_string(),
         NodeKind::Doctype(d) => d.name.clone(),
         NodeKind::Element(e) => e.name.to_ascii_uppercase(),
+        NodeKind::Text(_) if super::is_cdata(ctx, h.id) => "#cdata-section".to_string(),
         NodeKind::Text(_) => "#text".to_string(),
         NodeKind::Comment(_) => "#comment".to_string(),
         NodeKind::ProcessingInstruction(t, _) => t.clone(), // E110-M1
@@ -672,11 +669,12 @@ fn get_node_value(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResul
     })
 }
 
-fn get_node_type(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+fn get_node_type(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let doc = h.shared.borrow();
     let n = match doc.kind(h.id) {
         NodeKind::Element(_) => 1,
+        NodeKind::Text(_) if super::is_cdata(ctx, h.id) => 4,
         NodeKind::Text(_) => 3,
         NodeKind::Comment(_) => 8,
         NodeKind::ProcessingInstruction(..) => 7, // E110-M1
@@ -1361,9 +1359,11 @@ fn get_assigned_slot(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRes
 
 fn remove_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let child = crate::frames::own(ctx, arg_node(args, 0)?)?; // E99-M3
-    let removed = h.shared.borrow_mut().remove_child(h.id, child.id);
-    if removed.is_err() {
+    let child = arg_node(args, 0)?;
+    // E198-M1: one of another frame's document is not a child either.
+    let removed = std::rc::Rc::ptr_eq(&h.shared, &child.shared)
+        && h.shared.borrow_mut().remove_child(h.id, child.id).is_ok();
+    if !removed {
         // E107-M4
         return Err(super::interfaces::dom_err(
             ctx,
@@ -1411,15 +1411,20 @@ fn replace_child(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
     let new = arg_node(args, 0)?;
     let old = crate::frames::own(ctx, arg_node(args, 1)?)?; // E99-M3
     hierarchy_check(ctx, &h.shared.borrow(), h.id, new.id, Some(old.id), true)?; // E107-M4
-    if new.id == old.id {
-        return Ok(args[1].clone());
+    // E198-M1: a child of this that takes the place of another leaves its own first.
+    if h.shared.borrow().parent(new.id) == Some(h.id) {
+        let next = h.shared.borrow().next_sibling(new.id);
+        h.shared.borrow_mut().detach(new.id);
+        super::observer::record_childlist(ctx, h.id, Vec::new(), vec![new.id]);
+        if new.id == old.id {
+            let _ = h.shared.borrow_mut().insert_before(h.id, new.id, next);
+            record_inserted(ctx, h.id, vec![new.id], Vec::new());
+            return Ok(args[1].clone());
+        }
     }
     let added = {
         let mut doc = h.shared.borrow_mut();
-        let next = match doc.next_sibling(old.id) {
-            Some(n) if n == new.id => doc.next_sibling(new.id),
-            n => n,
-        };
+        let next = doc.next_sibling(old.id);
         let _ = doc.remove_child(h.id, old.id);
         insert_flattening(&mut doc, h.id, new.id, next)
     };
@@ -1498,22 +1503,52 @@ fn parse_markup(html: &str, doc: &Document, context: &str) -> (Document, Vec<Nod
     (frag, roots)
 }
 
-fn get_inner_html(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+/// E198-M4: whether `h` is in a document of XML, whose `innerHTML` is XML too.
+fn in_xml(ctx: &Context, h: &NodeHandle) -> bool {
+    let host = ctx.realm().host_defined();
+    host.get::<super::DomState>().is_some_and(|s| super::interfaces::xml_type(s, &h.shared.borrow(), h.id).is_some())
+}
+
+/// E198-M4: [`parse_inner`], or as XML where that is what the document is.
+fn parse_markup_in(ctx: &mut Context, h: &NodeHandle, context: NodeId, markup: &str) -> JsResult<(Document, Vec<NodeId>)> {
+    if !in_xml(ctx, h) {
+        return Ok(parse_inner(markup, &h.shared.borrow(), context));
+    }
+    let context = NodeHandle { shared: h.shared.clone(), id: context };
+    super::xml::parse(ctx, &context, markup)
+        .map_err(|why| super::interfaces::dom_err(ctx, "SyntaxError", &format!("Not well-formed: {why}")))
+}
+
+fn get_inner_html(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
+    if in_xml(ctx, &h) {
+        return Ok(JsString::from(super::xml::serialize_children(ctx, &h)).into());
+    }
     let s = h.shared.borrow().inner_html(h.id);
     Ok(JsString::from(s).into())
 }
 
-fn get_outer_html(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+fn get_outer_html(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
+    if in_xml(ctx, &h) {
+        return Ok(JsString::from(super::xml::serialize(ctx, &h)).into());
+    }
     let s = h.shared.borrow().outer_html(h.id);
     Ok(JsString::from(s).into())
 }
 
+/// E198-M1: the markup of `innerHTML` and `outerHTML`: null is none.
+fn markup_arg(args: &[JsValue], ctx: &mut Context) -> JsResult<String> {
+    match args.first() {
+        Some(v) if v.is_null() => Ok(String::new()),
+        _ => arg_str(args, 0, ctx),
+    }
+}
+
 fn set_inner_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let html = arg_str(args, 0, ctx)?;
-    let (frag, roots) = parse_inner(&html, &h.shared.borrow(), h.id);
+    let html = markup_arg(args, ctx)?;
+    let (frag, roots) = parse_markup_in(ctx, &h, h.id, &html)?;
 
     let (target, removed, added) = {
         let mut doc = h.shared.borrow_mut();
@@ -1543,10 +1578,7 @@ fn set_inner_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
 /// E144-M3: `el.outerHTML = html` replaces the element with the parsed nodes.
 fn set_outer_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let html = match args.first() {
-        Some(v) if v.is_null() => String::new(),
-        _ => arg_str(args, 0, ctx)?,
-    };
+    let html = markup_arg(args, ctx)?;
     let Some(parent) = h.shared.borrow().parent(h.id) else {
         return Ok(JsValue::undefined());
     };
@@ -1554,7 +1586,7 @@ fn set_outer_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
         let message = "The element has no parent element.";
         return Err(super::interfaces::dom_err(ctx, "NoModificationAllowedError", message));
     }
-    let (frag, roots) = parse_inner(&html, &h.shared.borrow(), parent);
+    let (frag, roots) = parse_markup_in(ctx, &h, parent, &html)?;
     let added = {
         let mut doc = h.shared.borrow_mut();
         let next = doc.next_sibling(h.id);
@@ -1576,11 +1608,25 @@ fn insert_adjacent_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
     let h = NodeHandle::from_this(this)?;
     let pos = arg_str(args, 0, ctx)?.to_ascii_lowercase();
     let html = arg_str(args, 1, ctx)?;
-    let (frag, roots) = {
-        let doc = h.shared.borrow();
-        let outside = matches!(pos.as_str(), "beforebegin" | "afterend");
-        let context = doc.parent(h.id).filter(|_| outside).unwrap_or(h.id);
-        parse_fragment(&html, &doc, context)
+    // E198-M1: what cannot be done throws, before anything is parsed.
+    let refused = match pos.as_str() {
+        "afterbegin" | "beforeend" => None,
+        "beforebegin" | "afterend" => {
+            let doc = h.shared.borrow();
+            let parent = doc.parent(h.id);
+            let none = parent.is_none_or(|p| matches!(doc.kind(p), NodeKind::Document));
+            none.then_some(("NoModificationAllowedError", "The element has no parent element."))
+        }
+        _ => Some(("SyntaxError", "The position is not one of the four.")),
+    };
+    if let Some((name, message)) = refused {
+        return Err(super::interfaces::dom_err(ctx, name, message));
+    }
+    let outside = matches!(pos.as_str(), "beforebegin" | "afterend");
+    let context = h.shared.borrow().parent(h.id).filter(|_| outside).unwrap_or(h.id);
+    let (frag, roots) = match in_xml(ctx, &h) {
+        true => parse_markup_in(ctx, &h, context, &html)?,
+        false => parse_fragment(&html, &h.shared.borrow(), context),
     };
 
     // (target_parent, added ids) so we can record one childList mutation.
@@ -1607,7 +1653,7 @@ fn insert_adjacent_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
                 }
                 Some((h.id, added))
             }
-            "beforebegin" | "afterend" => {
+            _ => {
                 let Some(parent) = doc.parent(h.id) else {
                     return Ok(JsValue::undefined());
                 };
@@ -1622,11 +1668,6 @@ fn insert_adjacent_html(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> 
                     added.push(new);
                 }
                 Some((parent, added))
-            }
-            _ => {
-                return Err(JsNativeError::typ()
-                    .with_message("invalid insertAdjacentHTML position")
-                    .into());
             }
         }
     };
@@ -1649,6 +1690,8 @@ fn clone_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
         }
     };
     super::script::cloned(ctx, &h.shared, h.id, new_id); // E154-M1
+    let owner = super::node_document(ctx, &h.shared.borrow(), h.id);
+    super::set_owner(ctx, new_id, owner);
     super::custom_elements::react_cloned(ctx, new_id, Some(h.id)); // E144-M2
     Ok(wrap_node(new_id, ctx)?.into())
 }
@@ -1673,6 +1716,16 @@ fn replace_children(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
     let h = NodeHandle::from_this(this)?;
     let parsed = collect_args(args, ctx)?;
     check_args(ctx, &h, h.id, &parsed)?;
+    // E198-M1: one node or many: many go through a fragment, so they leave where they
+    // were, each with a record of its own, before anything here changes.
+    if parsed.len() > 1 {
+        for a in &parsed {
+            let Arg::Node(id) = *a else { continue };
+            let Some(from) = h.shared.borrow().parent(id) else { continue };
+            h.shared.borrow_mut().detach(id);
+            super::observer::record_childlist(ctx, from, Vec::new(), vec![id]);
+        }
+    }
     let (removed, added) = {
         let mut doc = h.shared.borrow_mut();
         let removed = doc.children(h.id);
@@ -1931,7 +1984,7 @@ fn replace_with(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
 
 fn matches(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let sel = arg_str(args, 0, ctx)?;
+    let sel = selector_arg(args, ctx)?;
     let sels = selectors_or_throw(&sel, ctx)?; // E96-M2
     let doc = h.shared.borrow();
     if doc.tag_name(h.id).is_none() {
@@ -1944,7 +1997,7 @@ fn matches(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
 
 fn closest(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let sel = arg_str(args, 0, ctx)?;
+    let sel = selector_arg(args, ctx)?;
     let sels = selectors_or_throw(&sel, ctx)?; // E96-M2
     let found = {
         let doc = h.shared.borrow();

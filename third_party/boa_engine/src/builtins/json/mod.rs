@@ -195,6 +195,29 @@ impl<'ast> boa_ast::visitor::Visitor<'ast> for JsonSourceVisitor<'_> {
     }
 }
 
+/// Starfish E198-M5: `json` with `\u0020` for each escape of a surrogate.
+fn without_surrogates(json: &str) -> Cow<'_, str> {
+    if !json.contains("\\ud") && !json.contains("\\uD") {
+        return json.into();
+    }
+    let (mut out, mut rest) = (String::with_capacity(json.len()), json);
+    while let Some(i) = rest.find('\\') {
+        out.push_str(&rest[..i]);
+        rest = &rest[i..];
+        let surrogate = rest.get(1..6).is_some_and(|e| {
+            let e = e.as_bytes();
+            e[0] == b'u' && e[1] | 0x20 == b'd' && matches!(e[2], b'8'..=b'9' | b'a'..=b'f' | b'A'..=b'F')
+                && e[3..].iter().all(u8::is_ascii_hexdigit)
+        });
+        let len = 1 + rest[1..].chars().next().map_or(0, char::len_utf8);
+        let len = if surrogate { 6 } else { len };
+        out.push_str(if surrogate { "\\u0020" } else { &rest[..len] });
+        rest = &rest[len..];
+    }
+    out.push_str(rest);
+    out.into()
+}
+
 /// JavaScript `JSON` global object.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) struct Json;
@@ -241,13 +264,22 @@ impl Json {
             .first()
             .cloned()
             .unwrap_or_default()
-            .to_string(context)?
-            .to_std_string()
-            .map_err(|e| JsNativeError::syntax().with_message(e.to_string()))?;
+            .to_string(context)?;
+        // Starfish E198-M5: a lone surrogate is a character of a string as any other: take
+        // it as its escape, and check the text with another escape in its place, as `serde_json`
+        // has no strings with them.
+        let mut text = String::new();
+        for c in json_string.code_points() {
+            match c {
+                CodePoint::Unicode(c) => text.push(c),
+                CodePoint::UnpairedSurrogate(s) => text.push_str(&format!("\\u{s:04x}")),
+            }
+        }
+        let json_string = text;
 
         // 2. Parse ! StringToCodePoints(jsonString) as a JSON text as specified in ECMA-404.
         //    Throw a SyntaxError exception if it is not a valid JSON text as defined in that specification.
-        if let Err(e) = serde_json::from_str::<serde_json::Value>(&json_string) {
+        if let Err(e) = serde_json::from_str::<serde_json::Value>(&without_surrogates(&json_string)) {
             return Err(JsNativeError::syntax().with_message(e.to_string()).into());
         }
 

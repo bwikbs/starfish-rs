@@ -87,7 +87,7 @@ pub(crate) fn install(
     // class can't carry). `install` registers the `Node` class + the cache.
     match crate::dom::install(ctx, shared, base, loader, sheets, viewport) {
         Ok(document) => {
-            let _ = document.set(js_string!("URL"), JsString::from(base.as_str()), false, ctx);
+            let _ = document.create_data_property(js_string!("URL"), JsString::from(base.as_str()), ctx);
             let _ =
                 ctx.register_global_property(js_string!("document"), document, Attribute::all());
         }

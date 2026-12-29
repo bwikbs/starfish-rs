@@ -38,7 +38,7 @@ pub fn percent_decode(s: &str) -> String {
 }
 pub use flight::{Flights, Ticket}; // E162-M1
 pub use form::submission; // E143-M3
-pub use encoding::{decode_html, decode_subresource};
+pub use encoding::{decode_html, decode_subresource, document_type, is_xml};
 pub use http::{is_wpt_host, HttpLoader, USER_AGENT};
 pub use jar::Cookie;
 pub use loader::{is_javascript, mime_essence}; // E147-M2

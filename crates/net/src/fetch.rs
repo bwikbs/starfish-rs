@@ -569,7 +569,7 @@ fn run(
             return Err(refused("a streamed body is not sent again", &flow.url));
         }
         let head = req.method == "HEAD";
-        if res.status == 303 && !head || res.status <= 302 && req.method == "POST" {
+        if res.status == 303 && !head && req.method != "GET" || res.status <= 302 && req.method == "POST" {
             req.method = "GET".into();
             (req.body, req.streamed) = (None, false);
             req.headers.retain(|(n, _)| !n.to_ascii_lowercase().starts_with("content-"));

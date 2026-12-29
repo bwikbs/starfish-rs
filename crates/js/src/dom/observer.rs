@@ -675,6 +675,14 @@ fn note_childlist(
     removed: Vec<NodeId>,
 ) {
     super::resource::inserted(ctx, &added); // E108-M1
+    // E198-M1: what is put in a tree, or leaves it, is of the document of that.
+    let owner = ctx.realm().host_defined().get::<DomState>().and_then(|s| {
+        s.owners.borrow().as_ref()?;
+        Some(super::node_document(ctx, &s.doc.borrow(), parent))
+    });
+    if let Some(owner) = owner {
+        added.iter().chain(&removed).for_each(|&n| super::set_owner(ctx, n, owner));
+    }
     // E108-M5: HTML's focus fixup: a focused element that left the document
     // takes the focus with it (no events).
     if !removed.is_empty() {

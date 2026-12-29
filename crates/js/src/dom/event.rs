@@ -134,9 +134,6 @@ pub(crate) fn add_event_listener(
 ) -> JsResult<JsValue> {
     let (key, node) = target_key(this, ctx)?;
     let ty = arg_str(args, 0, ctx)?;
-    let Some(cb) = args.get(1).and_then(JsValue::as_object) else {
-        return Ok(JsValue::undefined());
-    };
     let opts = args.get(2);
     let capture = capture_of(opts, ctx)?;
     // E108-M5: DOM's default passive value: scrolling input listened to on
@@ -165,6 +162,10 @@ pub(crate) fn add_event_listener(
         }
         signal = sig.as_object();
     }
+    // E198-M1: the options are read also when there is no listener.
+    let Some(cb) = args.get(1).and_then(JsValue::as_object) else {
+        return Ok(JsValue::undefined());
+    };
     if let Some(s) = &signal {
         if s.get(js_string!("aborted"), ctx)?.to_boolean() {
             return Ok(JsValue::undefined());

@@ -497,7 +497,7 @@
       default: {
         const e = type === null ? '' : essence(type);
         if (e === 'multipart/form-data') return parseMultipart(bytes, type);
-        if (e === 'application/x-www-form-urlencoded') return parseUrlencoded(native.decode(bytes));
+        if (e === 'application/x-www-form-urlencoded') return parseUrlencoded(native.decode(bytes, null, true));
         throw new TypeError('Body is not form data');
       }
     }
@@ -529,13 +529,13 @@
   // E98-M6: the document's referrer policy from `<meta name=referrer>` (HTML
   // §4.2.5.3; the last valid one wins), read once when this shim loads — after
   // parsing, so removing the meta later doesn't change it.
-  // shortcut: a meta inserted by a script and the `Referrer-Policy` response
-  // header are ignored; add them when a page needs them.
+  // E198-M2: before that, the one of the `Referrer-Policy` header.
+  // shortcut: a meta inserted by a script is ignored; add it when a page needs it.
   const POLICIES = ['no-referrer', 'no-referrer-when-downgrade', 'same-origin', 'origin',
     'strict-origin', 'origin-when-cross-origin', 'strict-origin-when-cross-origin', 'unsafe-url'];
   const LEGACY = { never: 'no-referrer', default: 'strict-origin-when-cross-origin',
     always: 'unsafe-url', 'origin-when-crossorigin': 'origin-when-cross-origin' };
-  let docPolicy = '';
+  let docPolicy = native.policy;
   for (const m of document.querySelectorAll('meta[name]')) {
     if (m.getAttribute('name').toLowerCase() !== 'referrer') continue;
     const v = (m.getAttribute('content') || '').trim().toLowerCase();
