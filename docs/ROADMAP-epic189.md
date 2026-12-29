@@ -10,7 +10,7 @@ character was deleted closed up.
 | **E189-M3** | Shift+Enter is a newline where newlines are kept; Enter in a `plaintext-only` host is `insertLineBreak`; Enter in a format goes on in it. | the same | ✅ |
 | **E189-M4** | `innerHTML` and `outerHTML` write a no-break space as `&nbsp;`. | `crates/dom/src/lib.rs` | ✅ |
 
-WPT `testdriver/editing`: 375 → 393 of 463 tests.
+WPT `testdriver/editing`: 375 → 395 of 463 tests.
 
 ## Not done
 

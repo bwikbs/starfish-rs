@@ -332,6 +332,20 @@ fn step(doc: &Document, host: NodeId, p: Position, forward: bool) -> Option<Posi
     })
 }
 
+/// E189-M2: where Delete at `p` deletes to. The `<br>` (or newline) that ends a
+/// line before a block shows nothing: with it go the edges of the block.
+fn step_forward(doc: &Document, host: NodeId, p: Position) -> Option<Position> {
+    let to = step(doc, host, p, true)?;
+    let i = (to.offset as usize).checked_sub(1);
+    let line_end = i.is_some_and(|i| match text(doc, to.node) {
+        Some(_) => units(doc, to.node)[i..] == [10],
+        None => doc.children(to.node).get(i).is_some_and(|&n| tag_is(doc, n, "br")),
+    });
+    let block = |p: Position| block_of(doc, host, p.node);
+    let next = step(doc, host, to, true).filter(|&n| line_end && block(to) == block(p) && block(n) != block(p));
+    Some(next.unwrap_or(to))
+}
+
 /// E109-M5: a white-space-only text node next to a block (source
 /// indentation between paragraphs): it shows nothing, so the caret skips it.
 fn between_blocks(doc: &Document, n: NodeId) -> bool {
@@ -975,7 +989,10 @@ pub fn white_space_of(doc: &Document, hint: Option<NodeId>, edit: Edit<'_>) -> O
         return None;
     }
     let host = target(doc, hint)?.0;
-    let (s, e) = target_range(doc, hint, edit.input_type().0)?;
+    let (s, mut e) = target_range(doc, hint, edit.input_type().0)?;
+    if edit == Edit::DeleteForward && target(doc, hint).is_some_and(|t| t.1 == t.2) {
+        e = step_forward(doc, host, s).unwrap_or(e);
+    }
     let (sb, eb) = (block_of(doc, host, s.node), block_of(doc, host, e.node));
     let of = |n: NodeId| if text(doc, n).is_some() { doc.parent(n) } else { Some(n) };
     let space = |c: Option<&u16>| c.is_some_and(|&c| c == NBSP || is_blank(c));
@@ -1022,7 +1039,7 @@ fn apply_noted(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>, ws: &Wh
             }
             None => return false,
         },
-        Edit::DeleteForward => match step(doc, host, start, true) {
+        Edit::DeleteForward => match step_forward(doc, host, start) {
             Some(mut after) => {
                 let u = units(doc, after.node);
                 if after.node == start.node && one_space(ws, u.get(start.offset as usize)) {
@@ -1364,6 +1381,12 @@ mod e101_tests {
         assert_eq!(run("<i>a</i>", (0, 1), "normal", &[back]), "|<br>");
         assert_eq!(run("<p>a b<br></p>", (0, 3), "normal", &[back]), "<p>a_|</p>");
         assert_eq!(run("\n", (0, 0), "pre", &[x]), "x|");
+        // Delete on an empty line, or at the end of one, before a block.
+        let del = Edit::DeleteForward;
+        assert_eq!(run("a\n\n<div>b</div>", (0, 2), "pre", &[del]), "a\n<div>|b</div>");
+        assert_eq!(run("a<br><div>b</div>", (0, 1), "normal", &[del]), "a|b");
+        assert_eq!(run("<p>a</p><p>b</p>", (0, 1), "normal", &[back, del]), "<p>|b</p>");
+        assert_eq!(run("a<br>b<div>c</div>", (1, 1), "normal", &[back, del]), "a<br><div>|c</div>");
         // Enter, in a format.
         let enter = Edit::InsertParagraph;
         assert_eq!(run("<p><b>a</b></p>", (0, 1), "normal", &[enter, x]), "<p><b>a</b></p><p><b>x|</b></p>");

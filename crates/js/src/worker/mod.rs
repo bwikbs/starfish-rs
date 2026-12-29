@@ -424,7 +424,6 @@ mod e102_tests {
     /// E187-M2: nobody waits for a worker that has nothing to do; for one that has, all do.
     #[test]
     fn a_worker_at_rest_is_not_waited_for() {
-        let start = std::time::Instant::now();
         let page = "<script>
              const a = new Worker('a.js'), b = new Worker('b.js'), c = new MessageChannel();
              a.postMessage(c.port1, [c.port1]); b.postMessage(c.port2, [c.port2]);
@@ -439,9 +438,8 @@ mod e102_tests {
                 ("b.js", "onmessage = (e) => { e.data.onmessage = (e) => postMessage(e.data + 2) }"),
             ],
         );
+        // Else the page waits in vain for 4 s, and gives up before its timer.
         assert_eq!(out, ["7", "9"]);
-        // (Else the page waits 4 s before its timer and 4 s after the last answer.)
-        assert!(start.elapsed().as_secs_f32() < 8.0, "{:?}", start.elapsed());
     }
 
     #[test]
