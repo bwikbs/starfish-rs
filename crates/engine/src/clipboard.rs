@@ -3,6 +3,7 @@
 //! (defined next to `navigator.clipboard` in `starfish_js`, so the page's
 //! scripts and the shell share one object).
 
+use std::cell::RefCell;
 use std::ffi::OsStr;
 use std::io::Write;
 use std::path::PathBuf;
@@ -23,6 +24,8 @@ use crate::shell::{Doc, Input, Key};
 pub struct SystemClipboard {
     copy: (PathBuf, &'static [&'static str]),
     paste: (PathBuf, &'static [&'static str]),
+    /// E191-M2: what was copied here last, text and HTML: the tools take one of them.
+    copied: RefCell<(String, String)>,
 }
 
 /// (copy program, its arguments, paste program, its arguments, the
@@ -40,7 +43,7 @@ impl SystemClipboard {
     fn find(path: &OsStr, has_display: impl Fn(&str) -> bool) -> Option<SystemClipboard> {
         let program = |name: &str| std::env::split_paths(path).map(|d| d.join(name)).find(|p| p.is_file());
         TOOLS.iter().filter(|t| has_display(t.4)).find_map(|&(copy, copy_args, paste, paste_args, _)| {
-            Some(SystemClipboard { copy: (program(copy)?, copy_args), paste: (program(paste)?, paste_args) })
+            Some(SystemClipboard { copy: (program(copy)?, copy_args), paste: (program(paste)?, paste_args), copied: Default::default() })
         })
     }
 }
@@ -68,6 +71,16 @@ impl Clipboard for SystemClipboard {
             }
             let _ = child.wait();
         }
+    }
+
+    fn html(&self, text: &str) -> String {
+        let copied = self.copied.borrow();
+        if copied.0 == text { copied.1.clone() } else { String::new() }
+    }
+
+    fn set_html(&self, text: &str, html: &str) {
+        self.set(text);
+        self.copied.replace((text.to_string(), html.to_string()));
     }
 }
 
@@ -111,6 +124,12 @@ pub fn shortcuts<D: Doc>(doc: &mut D, clipboard: &dyn Clipboard, focus: Option<N
     }
     let pressed = |k| input.keys.contains(&k);
     let mut mutated = false;
+    // E191-M1: a script may put the selection in an editing host without the focus, or in
+    // another one than has it.
+    let place = |doc: &D| {
+        let field = focus.filter(|&f| doc.text_control(f).is_some());
+        field.or_else(|| doc.selection().map(|s| s.focus.node).filter(|&n| doc.editing_host(n))).or(focus)
+    };
     if pressed(Key::A) && doc.select_all(focus) {
         mutated = true;
         if let Some(f) = focus.filter(|&f| doc.text_control(f).is_some()) {
@@ -121,11 +140,11 @@ pub fn shortcuts<D: Doc>(doc: &mut D, clipboard: &dyn Clipboard, focus: Option<N
         if !pressed(key) {
             continue;
         }
-        let (prevented, data, changed) = doc.clipboard_event(focus, ty, "");
+        let (prevented, data, changed) = doc.clipboard_event(focus, ty, ("", ""));
         mutated |= changed;
         if prevented {
-            if let Some(data) = data {
-                clipboard.set(&data);
+            if let Some((text, html)) = data {
+                clipboard.set_html(&text, &html);
             }
             continue;
         }
@@ -133,25 +152,18 @@ pub fn shortcuts<D: Doc>(doc: &mut D, clipboard: &dyn Clipboard, focus: Option<N
         if text.is_empty() {
             continue; // nothing selected: the clipboard keeps what it has
         }
-        clipboard.set(&text);
-        if let Some(f) = focus.filter(|&f| ty == "cut" && doc.delete_backward(f)) {
-            doc.event_with(f, "input", &[("inputType", "deleteByCut")]);
-            mutated = true;
+        clipboard.set_html(&text, &doc.copy_html(focus));
+        if let Some(f) = place(doc).filter(|_| ty == "cut") {
+            mutated |= doc.cut(f);
         }
     }
     if pressed(Key::V) {
         let text = clipboard.get();
-        let (prevented, _, changed) = doc.clipboard_event(focus, "paste", &text);
+        let html = clipboard.html(&text);
+        let (prevented, _, changed) = doc.clipboard_event(focus, "paste", (&text, &html));
         mutated |= changed;
-        // E108-M5: an editing host fires its own `input`.
-        // shortcut: there it says `insertText`, and no event has a
-        // `dataTransfer`; give `Edit` a paste when a page tells them apart.
-        let host = focus.is_some_and(|f| doc.editing_host(f));
-        if let Some(f) = focus.filter(|&f| !prevented && doc.insert_text(f, &text)) {
-            if !host {
-                doc.event_with(f, "input", &[("inputType", "insertFromPaste"), ("data", &text)]);
-            }
-            mutated = true;
+        if let Some(f) = place(doc).filter(|_| !prevented && !text.is_empty()) {
+            mutated |= doc.paste(f, &text, &html);
         }
     }
     mutated

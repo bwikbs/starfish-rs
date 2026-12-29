@@ -327,9 +327,18 @@ impl Doc for PageDoc {
         &mut self,
         node: Option<NodeId>,
         ty: &str,
-        text: &str,
-    ) -> (bool, Option<String>, bool) {
-        self.page.clipboard_event(node, ty, text)
+        data: (&str, &str),
+    ) -> (bool, Option<(String, String)>, bool) {
+        self.page.clipboard_event(node, ty, data)
+    }
+    fn copy_html(&self, focus: Option<NodeId>) -> String {
+        self.page.copy_html(focus)
+    }
+    fn cut(&mut self, node: NodeId) -> bool {
+        self.page.cut(node)
+    }
+    fn paste(&mut self, node: NodeId, text: &str, html: &str) -> bool {
+        self.page.paste(node, text, html)
     }
     // E101-M2: the document selection.
     fn position_at(&self, page: (f32, f32)) -> Option<starfish_paint::Position> {

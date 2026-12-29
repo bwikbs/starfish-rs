@@ -25,21 +25,36 @@ pub trait Clipboard {
     /// The clipboard's text ("" when it has none).
     fn get(&self) -> String;
     fn set(&self, text: &str);
+    /// E191-M2: the `text/html` that was set with `text`, which the clipboard has ("": none).
+    fn html(&self, _text: &str) -> String {
+        String::new()
+    }
+    fn set_html(&self, text: &str, _html: &str) {
+        self.set(text);
+    }
 }
 
 /// A clipboard that lives in this process only: what a page gets until the
 /// embedder hands it another ([`ScriptSession::set_clipboard`]), and what
 /// tests use.
 #[derive(Default)]
-pub struct MemoryClipboard(RefCell<String>);
+pub struct MemoryClipboard(RefCell<(String, String)>);
 
 impl Clipboard for MemoryClipboard {
     fn get(&self) -> String {
-        self.0.borrow().clone()
+        self.0.borrow().0.clone()
     }
 
     fn set(&self, text: &str) {
-        *self.0.borrow_mut() = text.to_string();
+        self.set_html(text, "");
+    }
+
+    fn html(&self, _text: &str) -> String {
+        self.0.borrow().1.clone()
+    }
+
+    fn set_html(&self, text: &str, html: &str) {
+        *self.0.borrow_mut() = (text.to_string(), html.to_string());
     }
 }
 
@@ -52,6 +67,7 @@ struct State {
     /// E179-M1: those around an event of a drag.
     open: JsObject,
     close: JsObject,
+    transfer: JsObject,
 }
 
 const SHIM: &str = include_str!("clipboard.js");
@@ -80,8 +96,9 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         f.ok_or_else(|| type_err("clipboard shim returned no functions"))
     };
     let (fire, open, close) = (function(js_string!("fire"))?, function(js_string!("open"))?, function(js_string!("close"))?);
+    let transfer = function(js_string!("transfer"))?;
     let clipboard: Rc<dyn Clipboard> = Rc::new(MemoryClipboard::default());
-    let state = State { clipboard: RefCell::new(clipboard), fire, open, close };
+    let state = State { clipboard: RefCell::new(clipboard), fire, open, close, transfer };
     ctx.realm().host_defined_mut().insert(state);
     Ok(())
 }
@@ -140,21 +157,29 @@ fn write(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     Ok(JsValue::undefined())
 }
 
-/// Call the shim's `fire(target, type, text)`: (default prevented, the
-/// `text/plain` data the listeners left).
-fn fire(target: NodeId, ty: &str, text: &str, ctx: &mut Context) -> JsResult<(bool, Option<String>)> {
+/// Call the shim's `fire(target, type, text, html)`: (default prevented, the
+/// `text/plain` and `text/html` data the listeners left).
+fn fire(target: NodeId, ty: &str, (text, html): (&str, &str), ctx: &mut Context) -> JsResult<(bool, Option<(String, String)>)> {
     let fire = ctx.realm().host_defined().get::<State>().map(|s| s.fire.clone());
     let Some(fire) = fire else {
         return Ok((false, None));
     };
     let node = wrap_node(target, ctx)?;
-    let args = [node.into(), JsString::from(ty).into(), JsString::from(text).into()];
+    let args = [node.into(), JsString::from(ty).into(), JsString::from(text).into(), JsString::from(html).into()];
     let out = fire.call(&JsValue::undefined(), &args, ctx)?;
     let out = out.as_object().ok_or_else(|| type_err("no result"))?;
     let prevented = out.get(0, ctx)?.to_boolean();
-    let left = out.get(1, ctx)?;
-    let left = left.as_string().map(|s| s.to_std_string_escaped());
-    Ok((prevented, left))
+    let left = [out.get(1, ctx)?, out.get(2, ctx)?].map(|v| v.as_string().map(|s| s.to_std_string_escaped()));
+    let any = left.iter().any(Option::is_some);
+    let [text, html] = left.map(Option::unwrap_or_default);
+    Ok((prevented, any.then_some((text, html))))
+}
+
+/// E191-M1: the `dataTransfer` of an `input` event with this text and HTML.
+pub(crate) fn transfer(text: &str, html: &str, ctx: &mut Context) -> JsResult<JsValue> {
+    let make = ctx.realm().host_defined().get::<State>().map(|s| s.transfer.clone());
+    let make = make.ok_or_else(|| type_err("no clipboard shim"))?;
+    make.call(&JsValue::undefined(), &[JsString::from(text).into(), JsString::from(html).into()], ctx)
 }
 
 /// E179-M1: what the user drags, between two events of that: copied out of the realm of
@@ -278,15 +303,15 @@ impl ScriptSession {
     /// Fire a trusted, bubbling, cancelable `copy` / `cut` / `paste` event
     /// (`ty`) at element `target`, like [`Self::dispatch_event`], with a
     /// `clipboardData` (`DataTransfer`) that holds `text` as `text/plain`
-    /// for `paste` and is empty otherwise. Also returns the `text/plain`
-    /// data in it after the listeners ran (`None`: none) — what a `copy` /
+    /// for `paste`, and the other as `text/html`, and is empty otherwise. Also returns the
+    /// data of both in it after the listeners ran (`None`: none) — what a `copy` /
     /// `cut` listener that called `preventDefault()` wants on the clipboard.
     pub fn dispatch_clipboard_event(
         &mut self,
         target: NodeId,
         ty: &str,
-        text: &str,
-    ) -> (EventOutcome, Option<String>) {
+        data: (&str, &str),
+    ) -> (EventOutcome, Option<(String, String)>) {
         let known = target.index() < self.shared.borrow().node_count();
         let Some(ctx) = self.ctx.as_mut().filter(|_| known) else {
             return (EventOutcome::default(), None);
@@ -296,7 +321,7 @@ impl ScriptSession {
             None => Vec::new(),
         };
         take(ctx); // drop throws left over from an earlier dispatch
-        let fired = fire(target, ty, text, ctx);
+        let fired = fire(target, ty, data, ctx);
         let mut errors: Vec<ScriptError> = take(ctx)
             .into_iter()
             .chain(fired.as_ref().err().map(|e| format!("{e}")))

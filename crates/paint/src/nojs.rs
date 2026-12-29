@@ -113,18 +113,33 @@ impl ScriptAnimations {
 pub trait Clipboard {
     fn get(&self) -> String;
     fn set(&self, text: &str);
+    /// E191-M2: the `text/html` that was set with `text`, which the clipboard has ("": none).
+    fn html(&self, _text: &str) -> String {
+        String::new()
+    }
+    fn set_html(&self, text: &str, _html: &str) {
+        self.set(text);
+    }
 }
 
 #[derive(Default)]
-pub struct MemoryClipboard(RefCell<String>);
+pub struct MemoryClipboard(RefCell<(String, String)>);
 
 impl Clipboard for MemoryClipboard {
     fn get(&self) -> String {
-        self.0.borrow().clone()
+        self.0.borrow().0.clone()
     }
 
     fn set(&self, text: &str) {
-        *self.0.borrow_mut() = text.to_string();
+        self.set_html(text, "");
+    }
+
+    fn html(&self, _text: &str) -> String {
+        self.0.borrow().1.clone()
+    }
+
+    fn set_html(&self, text: &str, html: &str) {
+        *self.0.borrow_mut() = (text.to_string(), html.to_string());
     }
 }
 
@@ -286,8 +301,8 @@ impl ScriptSession {
         &mut self,
         _target: NodeId,
         _ty: &str,
-        _text: &str,
-    ) -> (EventOutcome, Option<String>) {
+        _data: (&str, &str),
+    ) -> (EventOutcome, Option<(String, String)>) {
         match *self {}
     }
 

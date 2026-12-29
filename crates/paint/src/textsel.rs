@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 use crate::{frames, sel_at, text_value, CaretMove, Clipboard, DocSelection, NodeId, Page};
 use crate::{NodeKind, Position};
+use starfish_dom::editing::Edit;
 
 impl<'a> Page<'a> {
     /// Move the caret of the text control `node` like [`Page::move_caret`],
@@ -48,13 +49,13 @@ impl<'a> Page<'a> {
     /// selection's text.
     pub fn copy_text(&self, focus: Option<NodeId>) -> String {
         let Some(node) = focus else {
-            return self.selected_text();
+            return self.rendered_selection();
         };
         if let Some(text) = frames::peek(self, node, |p, n| p.copy_text(Some(n))) {
             return text;
         }
         let Some(value) = text_value(&self.doc, node) else {
-            return self.selected_text();
+            return self.rendered_selection();
         };
         if self.doc.get_attribute(node, "type").is_some_and(|t| t.eq_ignore_ascii_case("password")) {
             return String::new();
@@ -63,10 +64,61 @@ impl<'a> Page<'a> {
         value.chars().skip(start).take(end - start).collect()
     }
 
+    /// E191-M3: the selected text as it reads on the page.
+    fn rendered_selection(&self) -> String {
+        let frame = self.frame.borrow();
+        match frame.as_ref().filter(|f| f.version == self.doc.mutation_version()) {
+            Some(f) => starfish_layout::selected_text(&self.doc, &f.styled),
+            None => starfish_layout::selected_text(&self.doc, &starfish_style::style_tree(&self.doc, &self.author)),
+        }
+    }
+
+    /// E191-M2: the same as [`Page::copy_text`], as HTML; "" from a text control.
+    pub fn copy_html(&self, focus: Option<NodeId>) -> String {
+        let framed = focus.and_then(|n| frames::peek(self, n, |p, n| p.copy_html(Some(n))));
+        if let Some(html) = framed {
+            return html;
+        }
+        let control = focus.is_some_and(|n| matches!(self.doc.tag_name(n), Some("input" | "textarea")));
+        if control { String::new() } else { self.doc.selected_html() }
+    }
+
+    /// E191-M1: Ctrl+X: what is selected in the text control or editing host `node` goes,
+    /// between its events. Returns whether the document changed.
+    pub fn cut(&mut self, node: NodeId) -> bool {
+        if let Some(out) = frames::with(self, node, |p, n| p.cut(n)) {
+            return out;
+        }
+        self.take_out(node, "deleteByCut")
+    }
+
+    /// E191-M1: Ctrl+V: `text`, whose HTML is `html`, goes into `node`. Returns as `cut`.
+    // shortcut: an editing host gets the text without its formats, as with
+    // `plaintext-only`; put the HTML in, without what runs scripts, when pages need it.
+    pub fn paste(&mut self, node: NodeId, text: &str, html: &str) -> bool {
+        if let Some(out) = frames::with(self, node, |p, n| p.paste(n, text, html)) {
+            return out;
+        }
+        if self.host_of(node).is_some() {
+            let init = [("inputType", "insertFromPaste"), ("text/plain", text), ("text/html", html)];
+            return self.edit_host_as(node, Edit::InsertText(text), &init).unwrap_or(false);
+        }
+        if text_value(&self.doc, node).is_none() {
+            return false;
+        }
+        let init = [("inputType", "insertFromPaste"), ("data", text)];
+        let (prevented, changed) = self.dispatch_event_with(node, "beforeinput", &init);
+        if prevented || !self.insert_text(node, text) {
+            return changed;
+        }
+        self.dispatch_event_with(node, "input", &init);
+        true
+    }
+
     /// Fire a `copy` / `cut` / `paste` event (`ty`) at `node` — the body
-    /// when `None` — with a `clipboardData` holding `text` as `text/plain`
-    /// (the clipboard's text for `paste`; pass "" for `copy` / `cut`).
-    /// Returns (default prevented, the `text/plain` data a listener left in
+    /// when `None` — with a `clipboardData` holding `data`, the clipboard's
+    /// `text/plain` and `text/html`, for `paste` (pass "" for `copy` / `cut`).
+    /// Returns (default prevented, the data of both a listener left in
     /// `clipboardData` — `None` when it holds none —, the document changed).
     // shortcut: fired in the top document's script context only — at an
     // element of an `<iframe>` no event is fired (the default action still
@@ -75,19 +127,19 @@ impl<'a> Page<'a> {
         &mut self,
         node: Option<NodeId>,
         ty: &str,
-        text: &str,
-    ) -> (bool, Option<String>, bool) {
+        data: (&str, &str),
+    ) -> (bool, Option<(String, String)>, bool) {
         let target = node.filter(|&n| frames::node_of(self, n).is_none()).or(self.body());
         let (Some(target), None) = (target, node.and_then(|n| frames::node_of(self, n))) else {
             return (false, None, false);
         };
-        let mut data = None;
+        let mut left = None;
         let (prevented, changed) = self.dispatch(|s| {
-            let (out, left) = s.dispatch_clipboard_event(target, ty, text);
-            data = left;
+            let (out, data) = s.dispatch_clipboard_event(target, ty, data);
+            left = data;
             out
         });
-        (prevented, data, changed)
+        (prevented, left, changed)
     }
 
     /// The clipboard `navigator.clipboard` reads and writes (a live page
@@ -333,10 +385,10 @@ mod e101_tests {
              </script></body></html>",
         );
         let i = page.fragment_target("i").unwrap();
-        assert_eq!(page.clipboard_event(Some(i), "copy", ""), (false, None, true));
-        assert_eq!(page.clipboard_event(Some(i), "paste", "p q"), (false, Some("p q".into()), true));
+        assert_eq!(page.clipboard_event(Some(i), "copy", ("", "")), (false, None, true));
+        assert_eq!(page.clipboard_event(Some(i), "paste", ("p q", "")), (false, Some(("p q".into(), String::new())), true));
         // Nothing focused: at the body. The listener's data comes back.
-        assert_eq!(page.clipboard_event(None, "cut", ""), (true, Some("mine".into()), true));
+        assert_eq!(page.clipboard_event(None, "cut", ("", "")), (true, Some(("mine".into(), String::new())), true));
         let body = page.body().unwrap();
         assert_eq!(
             page.doc.get_attribute(body, "data-log"),

@@ -319,7 +319,13 @@
       const r = n.range();
       if (r) r.deleteContents();
     }
-    toString() { return n.text(); }
+    toString() {
+      // E191-M3: that of the text field with the focus (as Chrome).
+      const at = document.activeElement;
+      const field = at && (at.localName === 'textarea' || (at.localName === 'input' && at.type !== 'password'));
+      const text = field && typeof at.selectionStart === 'number' ? at.value.slice(at.selectionStart, at.selectionEnd) : '';
+      return text || n.text();
+    }
   }
   const getters = {
     anchorNode: (s) => (s ? s[0] : null),

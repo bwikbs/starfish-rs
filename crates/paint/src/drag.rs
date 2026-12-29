@@ -82,7 +82,7 @@ impl Page<'_> {
                 return false; // onto itself
             }
             let before = size(self);
-            changed |= self.take_out(source);
+            changed |= self.take_out(source, "deleteByDrag");
             if there.is_some_and(|r| r.2 < to.offset) {
                 to.offset -= before.saturating_sub(size(self)) as u32;
             }
@@ -95,8 +95,8 @@ impl Page<'_> {
             if self.is_connected(to.node) {
                 self.select(Some(DocSelection { anchor: to, focus: to }));
             }
-            // shortcut: no event has a `dataTransfer`, as with a paste.
-            changed |= self.edit_host_as(node, Edit::InsertText(&text), ("insertFromDrop", None)).unwrap_or(false);
+            let init = [("inputType", "insertFromDrop"), ("text/plain", text.as_str())];
+            changed |= self.edit_host_as(node, Edit::InsertText(&text), &init).unwrap_or(false);
             let caret = self.doc.selection().map(|s| s.focus);
             let len = text.encode_utf16().count() as u32;
             if let Some(focus) = caret.filter(|p| matches!(self.doc.kind(p.node), NodeKind::Text(_)) && p.offset >= len) {
@@ -123,13 +123,13 @@ impl Page<'_> {
         changed
     }
 
-    /// The selected text goes from `source`, as its scripts are told.
-    fn take_out(&mut self, source: NodeId) -> bool {
+    /// The selected text goes from `source`, as its scripts are told: the `inputType` is `ty`.
+    pub(crate) fn take_out(&mut self, source: NodeId, ty: &str) -> bool {
+        let init = [("inputType", ty)];
         if text_value(&self.doc, source).is_none() {
             let start = self.doc.selection().map_or(source, |s| s.anchor.node);
-            return self.edit_host_as(start, Edit::DeleteBackward, ("deleteByDrag", None)).unwrap_or(false);
+            return self.edit_host_as(start, Edit::DeleteBackward, &init).unwrap_or(false);
         }
-        let init = [("inputType", "deleteByDrag")];
         let (prevented, changed) = self.dispatch_event_with(source, "beforeinput", &init);
         if prevented || !self.delete_backward(source) {
             return changed;
