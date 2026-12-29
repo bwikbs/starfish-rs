@@ -1293,6 +1293,8 @@ pub struct Page<'a> {
     /// The focused form control in the last `render`: its content box, the
     /// space it is painted in and its style — for `place_caret` (E84-M2).
     caret_box: std::cell::RefCell<Option<(NodeId, Rect, Space, ComputedStyle)>>,
+    /// E181-M1: the element the user drags selected text of.
+    dragged: Option<NodeId>,
     /// E149-M5: whether the colour scheme of the root is dark, and that of the
     /// `<iframe>` this page is in.
     dark: (std::cell::Cell<bool>, std::cell::Cell<bool>),
@@ -1687,6 +1689,7 @@ impl<'a> Page<'a> {
             animations: Default::default(),
             scroll_max: Default::default(),
             caret_box: Default::default(),
+            dragged: None,
             dark: Default::default(),
             frame: Default::default(),
             stale: Default::default(), // E103-M1
@@ -2652,28 +2655,37 @@ impl<'a> Page<'a> {
         if let Some(out) = frames::with(self, node, |p, n| p.place_caret(n, (x, y + scroll))) {
             return out;
         }
-        let boxed = self.caret_box.borrow().clone().filter(|c| c.0 == node);
-        let (Some((_, cb, sp, style)), Some(value)) = (boxed, text_value(&self.doc, node)) else {
+        let Some((value, at, _)) = self.offset_at(node, page) else {
             return false;
         };
+        self.put_sel(node, &value, at, at)
+    }
+
+    /// The value of the focused text control `node`, the char offset in it nearest to the
+    /// page-space point, and whether that point is on selected text (E181-M1).
+    fn offset_at(&self, node: NodeId, page: (f32, f32)) -> Option<(String, usize, bool)> {
+        let (_, cb, sp, style) = self.caret_box.borrow().clone().filter(|c| c.0 == node)?;
+        let value = text_value(&self.doc, node)?;
         // Page space → the control's layout space.
         let (x, y) = sp.back(page).unwrap_or(page);
         let q = caret_font(&style);
         let width = |s: &str| self.fonts.advance_width(s, &q);
         let lines = caret_lines(&self.doc, node, &value, cb.width, &width);
-        let row = (((y - cb.y) / display::control_row_height(&style, &self.fonts)) as usize).min(lines.len() - 1);
+        let below = (y - cb.y) / display::control_row_height(&style, &self.fonts);
+        let row = (below as usize).min(lines.len() - 1);
         let left = cb.x
             + display::control_line_x(&self.doc, node, &style, cb.width, &lines[row].1, &width);
         let line = lines[row].1.chars().collect::<Vec<_>>();
         // shortcut: O(n²) — every prefix is measured from scratch; measure
         // incrementally when clicks in long values lag.
-        let dist = |col: usize| {
-            let before: String = line[..col].iter().collect();
-            (left + width(&before) - x).abs()
-        };
+        let edge = |col: usize| left + width(&line[..col].iter().collect::<String>());
+        let dist = |col: usize| (edge(col) - x).abs();
         let col = (0..=line.len()).map(|c| (dist(c), c)).min_by(|a, b| a.0.total_cmp(&b.0));
-        let new = lines[row].0 + col.map_or(0, |c| c.1);
-        self.put_sel(node, &value, new, new)
+        let first = lines[row].0;
+        let (start, end, _) = sel_at(&self.doc, node, &value);
+        let [from, to] = [start, end].map(|o| o.saturating_sub(first).min(line.len()));
+        let selected = from < to && below >= 0.0 && below < lines.len() as f32 && x >= edge(from) && x < edge(to);
+        Some((value, first + col.map_or(0, |c| c.1), selected))
     }
 
     /// Delete the character after the caret (the Delete key). Returns whether
