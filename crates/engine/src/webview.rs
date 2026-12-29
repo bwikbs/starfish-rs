@@ -1254,12 +1254,12 @@ mod touch_tests {
         press(&mut view, Key::C);
         view.evaluate("h.textContent = 'AB'; getSelection().collapse(h.firstChild, 1)").unwrap();
         press(&mut view, Key::V);
-        assert_eq!(shown(&mut view, "h.innerHTML"), "Ax one<br><br>twoB");
+        assert_eq!(shown(&mut view, "h.innerHTML"), "Ax <b>one</b><p>twoB</p>");
         view.evaluate("a.querySelectorAll('li').forEach((l) => l.append('')); getSelection().selectAllChildren(a.querySelector('ul'))").unwrap();
         press(&mut view, Key::C);
         view.evaluate("h.textContent = 'AB'; getSelection().collapse(h.firstChild, 1)").unwrap();
         press(&mut view, Key::V);
-        assert_eq!(shown(&mut view, "h.innerHTML"), "Athree<br>fourB");
+        assert_eq!(shown(&mut view, "h.innerHTML"), "A<ul><li>three</li><li>four</li></ul>B");
         // A field: the text is the event's `data`, and a listener may refuse any edit.
         view.evaluate("t.focus(); t.value = 'ab'; t.select(); said = []").unwrap();
         press(&mut view, Key::X);
@@ -1277,6 +1277,79 @@ mod touch_tests {
         view.key(Key::Backspace);
         assert_eq!(shown(&mut view, "t.value"), "abc");
         assert!(!said(&mut view).contains(" input|"));
+    }
+
+    /// E192-M4: an empty editing host that gets the focus has the caret, too.
+    #[test]
+    fn a_paste_goes_where_the_focus_went() {
+        let mut view = texts("<div contenteditable id=a><b>x</b></div><div contenteditable id=h></div>");
+        for tab in [false, true] {
+            view.evaluate("h.innerHTML = ''; a.focus(); getSelection().selectAllChildren(a)").unwrap();
+            for key in [Some(Key::C), None, Some(Key::V)] {
+                view.advance(Duration::from_millis(16));
+                match key {
+                    Some(key) => {
+                        view.modifiers(false, true, false);
+                        view.key(key);
+                        view.modifiers(false, false, false);
+                    }
+                    None if tab => view.key(Key::Tab),
+                    None => drop(view.evaluate("h.focus()").unwrap()),
+                }
+            }
+            assert_eq!(shown(&mut view, "a.innerHTML + h.innerHTML"), "<b>x</b><b>x</b>", "tab: {tab}");
+        }
+    }
+
+    /// E192: what `insertHTML` and a paste put where the caret (`|`) or the range (`[`, `]`) is.
+    #[test]
+    fn markup_is_inserted_at_the_caret() {
+        let mut view = texts(
+            "<div id=h contenteditable></div><script>window.ran = 0;\
+             function put(html) { h.innerHTML = html; h.focus();\
+               const w = document.createTreeWalker(h, 4), at = []; let n;\
+               while (n = w.nextNode()) for (let i; (i = n.data.search(/[[\\]|]/)) >= 0;) { n.deleteData(i, 1); at.push([n, i]) }\
+               const [a, b = a] = at; getSelection().setBaseAndExtent(...a, ...b) }</script>",
+        );
+        for (before, html, after) in [
+            ("a|b", "x<b>y</b>", "ax<b>y|</b>b"),
+            ("a[c]b", "<p>x</p>", "ax|b"),
+            ("<p>a|b</p>", "<p>x</p><p>y</p>", "<p>ax</p><p>y|b</p>"),
+            ("<p>a|b</p>", "<p>x</p>\n<ul><li>y</li></ul>\n", "<p>ax</p><ul><li>y|</li></ul><p>b</p>"),
+            ("<p>a|</p><p>b</p>", "<h2>x</h2><p>y</p>", "<p>ax</p><p>y|</p><p>b</p>"),
+            ("<p>|<br></p>", "<h2>x</h2>", "<h2>x|</h2>"),
+            ("<p><b>a|b</b></p>", "<p>x</p><p>y</p>", "<p><b>a</b>x</p><p>y|<b>b</b></p>"),
+            ("<ul><li>a|b</li></ul>", "<ul><li>x</li><li>y</li></ul>", "<ul><li>ax</li><li>y|b</li></ul>"),
+            ("<ul><li>|<br></li></ul>", "<ol><li>x</li><li>y</li></ol>", "<ul><li>x</li><li>y|</li></ul>"),
+            ("a|b", "x<p>y</p>z", "ax<p>y</p><div>z|b</div>"),
+            ("a|b", "<table><tr><td>x</td></tr></table>", "a<table><tbody><tr><td>x|</td></tr></tbody></table>b"),
+            ("a|", "<p>x</p><hr>", "ax<hr>|"),
+            ("a[c]b", "", "a|b"),
+        ] {
+            view.evaluate(&format!("put({before:?}); document.execCommand('insertHTML', false, {html:?}); getSelection().getRangeAt(0).insertNode(new Text('|'))")).unwrap();
+            assert_eq!(shown(&mut view, "h.innerHTML"), after, "{before} + {html}");
+        }
+        // No script in it runs, pasted or not, and a paste has no handlers either.
+        let bad = "<p>x<img src=data:, onerror=ran++><script>ran++</script></p><a href=javascript:ran++>y</a>";
+        view.evaluate("put('|'); document.execCommand('insertHTML', false, 'x<script>ran++<\\/script>')").unwrap();
+        view.evaluate(&format!("put('|'); addEventListener('copy', (e) => {{ e.preventDefault(); e.clipboardData.setData('text/plain', 'xy'); e.clipboardData.setData('text/html', {bad:?}) }})")).unwrap();
+        for key in [Key::C, Key::V] {
+            view.advance(Duration::from_millis(16));
+            view.modifiers(false, true, false);
+            view.key(key);
+            view.modifiers(false, false, false);
+        }
+        view.advance(Duration::from_millis(100));
+        assert_eq!(shown(&mut view, "h.innerHTML + ran"), "<p>x<img src=\"data:,\"></p><div><a>y</a></div>0");
+        // Where only text goes, only the text does.
+        view.evaluate("h.contentEditable = 'plaintext-only'; put('|')").unwrap();
+        view.advance(Duration::from_millis(16));
+        view.modifiers(false, true, false);
+        view.key(Key::V);
+        view.modifiers(false, false, false);
+        assert_eq!(shown(&mut view, "h.innerHTML"), "xy");
+        view.evaluate("put('a|b'); document.execCommand('insertHTML', false, '<p>x <b>y</b></p><p>z</p>')").unwrap();
+        assert_eq!(shown(&mut view, "h.innerHTML"), "ax y<br><br>zb");
     }
 
     #[test]

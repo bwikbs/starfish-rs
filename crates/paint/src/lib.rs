@@ -22,6 +22,7 @@ mod incremental; // E103-M1
 mod lru; // E104-M3
 mod native; // E159-M4
 mod order; // E108-M7
+mod pasted; // E192-M2
 mod scene; // E148-M2
 mod memory; // E104-M2
 mod paint_only; // E103-M5

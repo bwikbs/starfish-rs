@@ -136,7 +136,7 @@ pub(crate) fn enter_host(ctx: &mut Context, host: NodeId) {
         let selected = doc.selection().is_some_and(|sel| has(sel.focus.node));
         let down = |&n: &NodeId| doc.first_child(n).filter(|&c| !matches!(doc.tag_name(c), Some("br" | "img")));
         let first = std::iter::successors(Some(host), down).last()?;
-        (has(host) && !selected && node_length(&doc, host) > 0).then_some((first, 0))
+        (has(host) && !selected).then_some((first, 0))
     });
     if let Some(at) = start.flatten() {
         write(ctx, Some((at, at)));

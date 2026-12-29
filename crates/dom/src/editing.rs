@@ -15,7 +15,7 @@
 use crate::{DocSelection, Document, NodeId, NodeKind, Position};
 
 /// One edit at the selection of an editing host.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy)]
 pub enum Edit<'a> {
     InsertText(&'a str),
     /// Backspace: the selected range, else the character before the caret.
@@ -35,6 +35,8 @@ pub enum Edit<'a> {
     Unlink,
     /// E110-M3: an element in place of the range: `<hr>`, or `<img src>`.
     InsertElement(&'static str, &'a str),
+    /// E192-M1: copies of these nodes of another document in place of the range.
+    InsertNodes(&'a Document, &'a [NodeId]),
 }
 
 impl<'a> Edit<'a> {
@@ -56,8 +58,14 @@ impl<'a> Edit<'a> {
             Edit::Unlink => ("", None),
             Edit::InsertElement("hr", _) => ("insertHorizontalRule", None),
             Edit::InsertElement(..) => ("insertImage", None),
+            Edit::InsertNodes(..) => ("", None),
         }
     }
+}
+
+/// `host` takes text only.
+pub fn plain_text(doc: &Document, host: NodeId) -> bool {
+    doc.get_attribute(host, "contenteditable").is_some_and(|v| v.eq_ignore_ascii_case("plaintext-only"))
 }
 
 impl Document {
@@ -765,6 +773,138 @@ fn insert_text(doc: &mut Document, host: NodeId, p: Position, t: &str, ws: Optio
     put_text(doc, host, p, t, left, right)
 }
 
+/// Nothing shows in `n`, except for a `<br>` that keeps its line.
+fn is_blank_line(doc: &Document, n: NodeId) -> bool {
+    let shown = |n: &NodeId| is_leaf(doc, *n) && !units(doc, *n).iter().all(|&c| is_blank(c)) || is_atomic(doc, *n);
+    match preorder(doc, n, false).into_iter().filter(shown).collect::<Vec<_>>()[..] {
+        [] => true,
+        [one] => tag_is(doc, one, "br"),
+        _ => false,
+    }
+}
+
+/// A paragraph, a heading or an item with only one line's content in it.
+fn is_line(doc: &Document, n: NodeId) -> bool {
+    matches!(doc.tag_name(n), Some("p" | "div" | "li" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6"))
+        && !preorder(doc, n, true)[1..].iter().any(|&c| is_block(doc, c))
+}
+
+/// The caret at the end of what is in `n`.
+fn end_of(doc: &Document, n: NodeId) -> Position {
+    let blank = |n: NodeId| units(doc, n).iter().all(|&c| is_blank(c)) && text(doc, n).is_some();
+    let leaf = preorder(doc, n, false).into_iter().rfind(|&l| is_leaf(doc, l) && (l == n || !blank(l)));
+    let leaf = leaf.unwrap_or(n);
+    if text(doc, leaf).is_some() {
+        return pos(leaf, units(doc, leaf).len());
+    }
+    let keeps_line = leaf != n && tag_is(doc, leaf, "br") && doc.next_sibling(leaf).is_none();
+    pos(doc.parent(leaf).unwrap_or(leaf), index_of(doc, leaf) + !keeps_line as usize)
+}
+
+/// E192-M1: copies of `roots`, nodes of `src`, at `p`. Of several blocks the first goes on
+/// the caret's line and the rest of that line on the last. Returns the caret after them.
+// shortcut: a link may end up in a link and a `<td>` outside of a table; split what they
+// are in, as the `insertHTML` of the editing draft, when a page is hurt by it.
+fn insert_nodes(doc: &mut Document, host: NodeId, p: Position, src: &Document, roots: &[NodeId]) -> Position {
+    let mut nodes: Vec<NodeId> = roots.iter().map(|&n| doc.import_subtree(src, n)).collect();
+    let block = block_of(doc, host, p.node);
+    let holds_block = |doc: &Document, n: NodeId| preorder(doc, n, true).iter().any(|&c| is_block(doc, c));
+    if nodes.iter().any(|&n| holds_block(doc, n)) {
+        // The white space between blocks is none of the content; text next to them is a line.
+        nodes.retain(|&n| doc.tag_name(n).is_some() || text(doc, n).is_some_and(|t| !t.trim().is_empty()));
+        let mut run = None;
+        let mut lines = Vec::new();
+        for n in std::mem::take(&mut nodes) {
+            if holds_block(doc, n) || tag_is(doc, n, "hr") {
+                run = None;
+                lines.push(n);
+                continue;
+            }
+            let line = run.unwrap_or_else(|| {
+                let line = doc.create_element("div");
+                lines.push(line);
+                line
+            });
+            doc.append_child(line, n);
+            run = Some(line);
+        }
+        nodes = lines;
+        // The items of a list go into the list the caret is in.
+        if let ([list], true) = (&nodes[..], block != host && tag_is(doc, block, "li")) {
+            let items: Vec<NodeId> = doc.children(*list).into_iter().filter(|&c| doc.tag_name(c).is_some()).collect();
+            if matches!(doc.tag_name(*list), Some("ul" | "ol")) && !items.is_empty() && items.iter().all(|&c| tag_is(doc, c, "li")) {
+                nodes = items;
+            }
+        }
+        if let [one] = nodes[..] {
+            if is_line(doc, one) && !is_blank_line(doc, block) {
+                nodes = doc.children(one);
+            }
+        }
+    }
+    let (Some(&first), Some(&last)) = (nodes.first(), nodes.last()) else { return p };
+    let at = split_text(doc, p);
+    if !nodes.iter().any(|&n| holds_block(doc, n)) {
+        let next = doc.children(at.0).get(at.1).copied();
+        for &n in &nodes {
+            let _ = doc.insert_before(at.0, n, next);
+        }
+        if !tag_is(doc, last, "br") {
+            drop_line_end(doc, last);
+        }
+        return end_of(doc, last);
+    }
+    // No block may be in a paragraph or a heading, and no item in an item.
+    let tag = doc.tag_name(block).unwrap_or_default().to_string();
+    let splits = block != host && (tag == "p" || tag == "li" && tag_is(doc, first, "li") || matches!(tag.as_bytes(), [b'h', b'1'..=b'6']));
+    let stop = doc.parent(block).filter(|_| splits).unwrap_or(block);
+    let i = split_up_with(doc, at, stop, if splits { std::slice::from_ref(&tag) } else { &[] });
+    let kids = doc.children(stop);
+    for &n in &nodes {
+        let _ = doc.insert_before(stop, n, kids.get(i).copied());
+    }
+    let left = i.checked_sub(1).map(|i| kids[i]);
+    let joins = first != last && is_line(doc, first);
+    match left {
+        Some(l) if splits && is_blank_line(doc, l) => doc.detach(l),
+        Some(l) if joins && (splits || !is_block(doc, l)) => {
+            for c in doc.children(first) {
+                match splits {
+                    true => doc.append_child(l, c),
+                    false => drop(doc.insert_before(stop, c, Some(first))),
+                }
+            }
+            doc.detach(first);
+        }
+        _ => {}
+    }
+    let caret = end_of(doc, last);
+    // What was after the caret: the other half of the block, or the rest of the bare line.
+    let mut rest: Vec<NodeId> = Vec::new();
+    for &n in &kids[i..] {
+        if !splits && is_block(doc, n) {
+            break;
+        }
+        rest.push(n);
+        if splits || tag_is(doc, n, "br") {
+            break;
+        }
+    }
+    let blank = rest.iter().all(|&n| is_blank_line(doc, n));
+    for n in rest {
+        if blank {
+            doc.detach(n);
+        } else if is_line(doc, last) {
+            let moved = if splits { doc.children(n) } else { vec![n] };
+            moved.into_iter().for_each(|c| doc.append_child(last, c));
+            if splits {
+                doc.detach(n);
+            }
+        }
+    }
+    caret
+}
+
 /// The point `p` as (parent, child index), splitting a text node around it.
 fn split_text(doc: &mut Document, p: Position) -> (NodeId, usize) {
     let (Some(parent), true) = (doc.parent(p.node), text(doc, p.node).is_some()) else {
@@ -783,15 +923,15 @@ fn split_text(doc: &mut Document, p: Position) -> (NodeId, usize) {
 /// around it (an element is not split at its own edge). Returns the
 /// boundary's child index in `stop`.
 fn split_up(doc: &mut Document, at: (NodeId, usize), stop: NodeId) -> usize {
-    split_up_with(doc, at, stop, &[])
+    split_up_with(doc, at, stop, &[] as &[&str])
 }
 
 /// The same; the elements of a tag in `both` are split at their edge too.
-fn split_up_with(doc: &mut Document, (mut parent, mut i): (NodeId, usize), stop: NodeId, both: &[&str]) -> usize {
+fn split_up_with(doc: &mut Document, (mut parent, mut i): (NodeId, usize), stop: NodeId, both: &[impl AsRef<str>]) -> usize {
     while parent != stop {
         let Some(up) = doc.parent(parent) else { break };
         let (kids, at) = (doc.children(parent), index_of(doc, parent));
-        let split = i > 0 && i < kids.len() || doc.tag_name(parent).is_some_and(|t| both.contains(&t));
+        let split = i > 0 && i < kids.len() || doc.tag_name(parent).is_some_and(|t| both.iter().any(|b| b.as_ref() == t));
         if split {
             let right = doc.clone_node_shallow(parent);
             doc.remove_attribute(right, "id");
@@ -985,12 +1125,12 @@ pub fn target_range(doc: &Document, hint: Option<NodeId>, input_type: &str) -> O
 /// white space next to it (E189-M1).
 pub fn white_space_of(doc: &Document, hint: Option<NodeId>, edit: Edit<'_>) -> Option<[NodeId; 4]> {
     let line = matches!(edit, Edit::InsertLineBreak | Edit::InsertParagraph);
-    if !line && !matches!(edit, Edit::DeleteBackward | Edit::DeleteForward | Edit::InsertText(_)) {
+    if !line && !matches!(edit, Edit::DeleteBackward | Edit::DeleteForward | Edit::InsertText(_) | Edit::InsertNodes(..)) {
         return None;
     }
     let host = target(doc, hint)?.0;
     let (s, mut e) = target_range(doc, hint, edit.input_type().0)?;
-    if edit == Edit::DeleteForward && target(doc, hint).is_some_and(|t| t.1 == t.2) {
+    if matches!(edit, Edit::DeleteForward) && target(doc, hint).is_some_and(|t| t.1 == t.2) {
         e = step_forward(doc, host, s).unwrap_or(e);
     }
     let (sb, eb) = (block_of(doc, host, s.node), block_of(doc, host, e.node));
@@ -1034,6 +1174,10 @@ fn apply_noted(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>, ws: &Wh
             let i = if p.node == end.node { 2 } else { 3 };
             if t.is_empty() { p } else { insert_text(doc, host, p, t, ws.as_ref().map(|w| w[i].as_str())) }
         }
+        Edit::InsertNodes(src, roots) => {
+            let p = if start == end { start } else { delete_shown(doc, host, start, end, ws) };
+            if roots.is_empty() { p } else { insert_nodes(doc, host, p, src, roots) }
+        }
         Edit::DeleteBackward | Edit::DeleteForward if start != end => {
             delete_shown(doc, host, start, end, ws)
         }
@@ -1063,7 +1207,7 @@ fn apply_noted(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>, ws: &Wh
         },
         Edit::InsertLineBreak | Edit::InsertParagraph => {
             let p = delete_range(doc, host, start, end);
-            if edit == Edit::InsertLineBreak {
+            if matches!(edit, Edit::InsertLineBreak) {
                 if ws.as_ref().is_some_and(|w| keeps_newlines(&w[3])) {
                     // E189-M3: a newline is a line break there.
                     let p = insert_text(doc, host, p, "\n", None);
