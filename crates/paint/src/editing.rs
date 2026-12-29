@@ -39,12 +39,16 @@ impl<'a> Page<'a> {
         let mut init = vec![("inputType", ty)];
         init.extend(data.map(|d| ("data", d)));
         let (prevented, mut changed) = self.dispatch_event_with(host, "beforeinput", &init);
-        // E109-M5: a join keeps the joined line's `white-space` (computed
-        // before the edit, only when blocks join).
-        let ws = editing::joined_blocks(&self.doc, Some(node), edit).map(|nodes| {
-            let tree = starfish_style::style_tree(&self.doc, &self.author);
-            let of = |n| starfish_style::serialize::value(tree.computed(n), None, "white-space").unwrap_or_default();
-            nodes.map(of)
+        // E109-M5: what the edit has to know of `white-space`, from before it.
+        let ws = editing::white_space_of(&self.doc, Some(node), edit).map(|nodes| {
+            let of = |tree: &starfish_style::StyledTree| {
+                nodes.map(|n| starfish_style::serialize::value(tree.computed(n), None, "white-space").unwrap_or_default())
+            };
+            let frame = self.frame.borrow();
+            match frame.as_ref().filter(|f| f.version == self.doc.mutation_version()) {
+                Some(f) => of(&f.styled), // E189-M1: a style pass for each space typed is slow
+                None => of(&starfish_style::style_tree(&self.doc, &self.author)),
+            }
         });
         let apply = |doc: &mut starfish_dom::Document| {
             editing::apply_with(doc, Some(node), edit, &ws);
@@ -79,7 +83,9 @@ impl<'a> Page<'a> {
         if let Some(out) = frames::with(self, node, |p, n| p.insert_paragraph(n, line_break)) {
             return out;
         }
-        let edit = if line_break {
+        // E189-M3: there are no blocks to make in plain text.
+        let plain = |h| self.doc.get_attribute(h, "contenteditable").is_some_and(|v| v.eq_ignore_ascii_case("plaintext-only"));
+        let edit = if line_break || self.host_of(node).is_some_and(plain) {
             Edit::InsertLineBreak
         } else {
             Edit::InsertParagraph

@@ -175,7 +175,15 @@ fn exec_command(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
     let (Some(edit), Some(host)) = (edit_of(&name, &value), host) else {
         return Ok(false.into());
     };
-    let changed = editing::apply(&mut h.shared.borrow_mut(), hint, edit);
+    let nodes = editing::white_space_of(&h.shared.borrow(), hint, edit);
+    let ws = nodes.map(|nodes| {
+        nodes.map(|id| {
+            let el = NodeHandle { shared: h.shared.clone(), id };
+            let style = super::computed::style_of(&el, None, ctx).map(|s| s.0);
+            style.and_then(|s| starfish_style::serialize::value(&s, None, "white-space")).unwrap_or_default()
+        })
+    });
+    let changed = editing::apply_with(&mut h.shared.borrow_mut(), hint, edit, &ws);
     super::observer::record_edits(ctx); // E153-M9
     if changed {
         let (ty, data) = edit.input_type();

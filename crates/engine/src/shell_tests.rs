@@ -2021,7 +2021,7 @@ mod e101_m6_tests {
         click(&mut shell, (r.x + 1.0, r.y + 5.0));
         // Ctrl+A selects the host's contents, not the document's.
         ctrl(&mut shell, Key::A, "a");
-        assert_eq!(ctrl(&mut shell, Key::X, "x"), "[]");
+        assert_eq!(ctrl(&mut shell, Key::X, "x"), "[<br>]"); // E189-M2: its line stays
         assert_eq!(shell.clipboard.get(), "ab");
         ctrl(&mut shell, Key::V, "v");
         assert_eq!(ctrl(&mut shell, Key::V, "v"), "[abab]");
