@@ -1020,6 +1020,84 @@ mod touch_tests {
         assert!(all.ends_with("link http://x.test/ytrue20 dragend@a:link::text/uri-list,text/plain"), "{all}");
     }
 
+    /// Drags from one point to another, and gives what the page heard.
+    fn moved(view: &mut WebView, from: (f32, f32), to: (f32, f32)) -> String {
+        view.advance(Duration::from_secs(1)); // no double click
+        view.mouse_move(Some(from));
+        view.mouse_button(true);
+        view.mouse_move(Some(to));
+        view.mouse_button(false);
+        view.advance(Duration::from_millis(16));
+        said(view)
+    }
+
+    fn texts(html: &str) -> WebView {
+        let mut view = WebView::new(Settings { width: 300, height: 100, ..Default::default() });
+        view.load_html(&format!(
+            "<style>body, p {{ margin: 0 }} body > * {{ position: absolute; left: 0; font: 16px monospace; padding: 0; border: 0; height: 20px; width: 200px }}\
+             #b {{ top: 40px }}</style>{html}<script>let said = []; \
+             for (const y of ['dragstart', 'drop', 'beforeinput', 'input', 'dragend']) addEventListener(y, (e) => said.push(\
+             (e.target.id || e.target.nodeName) + ':' + y + ':' + (e.inputType ? e.inputType + ':' + e.data : e.dataTransfer.dropEffect + ':' + e.dataTransfer.getData('text'))))</script>"
+        ), None);
+        view
+    }
+
+    #[test]
+    fn selected_text_is_dragged_into_a_field() {
+        let mut view = texts("<p id=a>one two</p><input id=b value=xy>");
+        view.evaluate("getSelection().setBaseAndExtent(a.firstChild, 0, a.firstChild, 3)").unwrap();
+        assert_eq!(
+            moved(&mut view, (10.0, 10.0), (150.0, 50.0)),
+            "a:dragstart:none:one b:drop:copy:one b:beforeinput:insertFromDrop:one b:input:insertFromDrop:one a:dragend:copy:"
+        );
+        let state = "[b.value, b.selectionStart, b.selectionEnd, document.activeElement.id, a.textContent].join()";
+        assert_eq!(shown(&mut view, state), "xyone,2,5,b,one two");
+        // In the field it moves, but not onto itself.
+        assert_eq!(moved(&mut view, (30.0, 50.0), (35.0, 50.0)), "b:dragstart:none:one b:drop:move:one b:dragend:move:");
+        assert_eq!(
+            moved(&mut view, (30.0, 50.0), (1.0, 50.0)),
+            "b:dragstart:none:one b:drop:move:one b:beforeinput:deleteByDrag:null b:input:deleteByDrag:null \
+             b:beforeinput:insertFromDrop:one b:input:insertFromDrop:one b:dragend:move:"
+        );
+        assert_eq!(shown(&mut view, state), "onexy,0,3,b,one two");
+        // A press that is no drag puts the caret there.
+        assert_eq!(moved(&mut view, (10.0, 50.0), (10.0, 50.0)), "");
+        assert_eq!(shown(&mut view, "b.selectionStart + ',' + b.selectionEnd"), "1,1");
+        // The page may take the drop, or not have it.
+        view.evaluate("b.setSelectionRange(0, 3); b.ondrop = (e) => e.preventDefault()").unwrap();
+        moved(&mut view, (10.0, 50.0), (150.0, 50.0));
+        assert_eq!(shown(&mut view, "b.value"), "onexy");
+        view.evaluate("b.ondrop = null; b.readOnly = true").unwrap();
+        moved(&mut view, (10.0, 50.0), (150.0, 50.0));
+        assert_eq!(shown(&mut view, "b.value"), "onexy");
+    }
+
+    #[test]
+    fn edited_text_is_dragged_about() {
+        let mut view = texts("<div id=a contenteditable>one two</div><textarea id=b></textarea>");
+        view.evaluate("a.focus(); getSelection().setBaseAndExtent(a.firstChild, 0, a.firstChild, 4)").unwrap();
+        assert_eq!(
+            moved(&mut view, (10.0, 10.0), (150.0, 10.0)),
+            "a:dragstart:none:one  a:drop:move:one  a:beforeinput:deleteByDrag:null a:input:deleteByDrag:null \
+             a:beforeinput:insertFromDrop:null a:input:insertFromDrop:null a:dragend:move:"
+        );
+        assert_eq!(shown(&mut view, "a.textContent.replace(/\\xa0/g, ' ') + '|' + getSelection()").replace('\u{a0}', " "), "twoone |one ");
+        moved(&mut view, (40.0, 10.0), (50.0, 50.0));
+        assert_eq!(shown(&mut view, "a.textContent + '|' + b.value").replace('\u{a0}', " "), "two|one ");
+        // A press beside the text, or with Shift, selects anew.
+        view.evaluate("a.focus(); getSelection().selectAllChildren(a)").unwrap();
+        assert_eq!(moved(&mut view, (150.0, 10.0), (50.0, 50.0)), "");
+        // Nothing goes in or out of a frame.
+        let mut view = texts("<p id=a>one two</p><iframe id=b srcdoc='<body style=margin:0><input value=frame style=border:0>'></iframe>");
+        view.evaluate("getSelection().selectAllChildren(a)").unwrap();
+        assert_eq!(moved(&mut view, (10.0, 10.0), (20.0, 50.0)), "a:dragstart:none:one two a:dragend:none:");
+        assert_eq!(moved(&mut view, (10.0, 50.0), (20.0, 10.0)), "");
+        // A link gives its address.
+        let mut view = texts("<a id=a href='http://x.test/'>link</a><input id=b>");
+        moved(&mut view, (10.0, 10.0), (100.0, 50.0));
+        assert_eq!(shown(&mut view, "b.value"), "http://x.test/");
+    }
+
     #[test]
     fn a_slider_follows_the_mouse_and_the_keys() {
         let mut view = controls("<input type=range id=r step=10>");

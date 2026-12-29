@@ -45,9 +45,7 @@ impl Select {
         input: &Input,
     ) -> bool {
         let point = input.mouse.unwrap_or_default();
-        let near = (point.0 - self.at.0).abs() <= 4.0 && (point.1 - self.at.1).abs() <= 4.0;
-        let again = self.presses > 0 && self.since <= 0.5 && near;
-        self.presses = if again { self.presses % 3 + 1 } else { 1 };
+        self.presses = if !self.first(point) { self.presses % 3 + 1 } else { 1 };
         (self.since, self.at, self.anchor) = (0.0, point, None);
         if over.is_some_and(|n| doc.keeps_selection(n)) {
             return false;
@@ -72,6 +70,12 @@ impl Select {
             DocSelection { anchor, focus: at }
         });
         doc.select(Some(selection)) | changed
+    }
+
+    /// E181-M1: whether a press at `at` is one by itself, not the next of a double click.
+    pub fn first(&self, at: (f32, f32)) -> bool {
+        let near = (at.0 - self.at.0).abs() <= 4.0 && (at.1 - self.at.1).abs() <= 4.0;
+        self.presses == 0 || self.since > 0.5 || !near
     }
 
     /// E179-M2: the pointer drags something else, so no text gets selected.

@@ -400,6 +400,20 @@ pub(crate) fn position_at(page: &Page, at: (f32, f32)) -> Option<Position> {
     with_frags(page, |frags| point_at(frags, &page.fonts, at))
 }
 
+/// E181-M1: whether the point is on selected text.
+pub(crate) fn selected_at(page: &Page, at: (f32, f32)) -> bool {
+    let ranges = page.doc.selected_ranges();
+    let on = |f: &Frag| {
+        let Some((x, y)) = f.sp.back(at) else { return false };
+        let within = |&&(n, from, to): &&(NodeId, u32, u32)| {
+            let edge = |offset| f.rect.x + f.x_at(f.boundary(offset), &page.fonts);
+            n == f.node && x >= edge(from) && x < edge(to)
+        };
+        y >= f.rect.y && y < f.rect.y + f.rect.height && ranges.iter().any(|r| within(&r))
+    };
+    !ranges.is_empty() && with_frags(page, |frags| frags.iter().any(on).then_some(())).is_some()
+}
+
 pub(crate) fn position_rect(page: &Page, position: Position) -> Option<Rect> {
     with_frags(page, |frags| rect_of(frags, &page.fonts, &page.doc, position))
 }

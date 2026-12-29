@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 180. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–180 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 181. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–181 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -333,6 +333,9 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 180: 뒤로·앞으로·새로 고침이 보던 자리로 돌아갑니다(`Shell::restore`, 항목마다 `Entry::scroll`). 페이지가 아직 짧으면
       3초까지 길어지기를 기다리고, 그 사이 누가 스크롤하면 그만둡니다. `scrollRestoration = 'manual'`을 따르고,
       `pushState('#x')`는 이제 스크롤하지 않습니다(`HostRequest::PushState::jump`).
+    - 181: 선택한 글을 끌어 입력란·편집 영역에 놓습니다(`Page::drag_source`가 선택 위의 누름을 알아보고, `Page::drop_text`가
+      렌더 뒤·`dragend` 앞에 넣음). 고칠 수 있는 곳에서 끌면 옮기고(`deleteByDrag`), 아니면 복사합니다. 선택 위를 누르면
+      끌지 않고 뗄 때에야 선택이 풀립니다.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.
@@ -636,7 +639,7 @@ Wikipedia 사본은 `docs/ROADMAP-epic90.md` "Test pages"에 있습니다. 요�
   bidi/justify가 적용되지 않습니다.
 - **그 밖의 렌더링 결함:** 한중일 문자만 있는 양쪽 정렬 줄이 한 글자 정도 모자람; canvas 기울임체에 shear 없음;
   `pre-line`이 인라인 요소를 가로질러 공백을 잘라냄; `background` 위치의 오른쪽/아래 기준 길이 오프셋은 버림.
-- **기능 후보:** 관성 스크롤·두 손가락 확대, 선택한 글자 끌기와 입력 칸에 놓기, 프레임 요소에 대한 `getComputedStyle`, CDP의 네트워크 가로채기.
+- **기능 후보:** 관성 스크롤·두 손가락 확대, 프레임 요소에 대한 `getComputedStyle`, CDP의 네트워크 가로채기.
 
 ## 6. 이 PC에만 있는 것
 

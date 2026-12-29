@@ -1,7 +1,7 @@
 //! E179-M2: the user drags an element with the mouse (HTML §6.11.5). From `dragstart` to
 //! `dragend` the mouse is the drag's: the page gets no pointer or mouse events.
-// shortcut: within the page only, with no scrolling at the edges and no other cursor, and a
-// drop on a text field types nothing into it; add those when a page needs them.
+// shortcut: within the page only, with no scrolling at the edges, no other cursor, no image of
+// selected text and no caret where it would go; add those when a page needs them.
 
 use starfish_paint::NodeId;
 
@@ -16,6 +16,8 @@ pub(super) struct Drag {
     /// Where the press was, and how far from there the drag starts.
     start: (f32, f32),
     slop: f32,
+    /// E181-M1: what is dragged is selected text.
+    pub(super) text: bool,
     active: bool,
     /// Where the pointer is, and the element there.
     at: (f32, f32),
@@ -34,8 +36,8 @@ struct Image {
 }
 
 impl Drag {
-    pub(super) fn new((source, slop): (NodeId, f32), start: (f32, f32)) -> Drag {
-        Drag { source, start, slop, active: false, at: start, over: None, takes: false, still: 0.0, image: None }
+    pub(super) fn new((source, slop, text): (NodeId, f32, bool), start: (f32, f32)) -> Drag {
+        Drag { source, start, slop, text, active: false, at: start, over: None, takes: false, still: 0.0, image: None }
     }
 }
 
@@ -110,8 +112,28 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     /// The button is up, or (`drop` is false) the drag was given up.
     fn drag_ends(&mut self, d: Drag, drop: bool) {
         if let Some(n) = d.over.filter(|&n| self.doc.connected(n)) {
-            self.drag_event(&d, n, if drop && d.takes { "drop" } else { "dragleave" }, None);
+            let drop = drop && d.takes;
+            let (prevented, _) = self.drag_event(&d, n, if drop { "drop" } else { "dragleave" }, None);
+            if drop && !prevented && self.doc.connected(n) && self.doc.takes_text(n) {
+                // E181-M2: its caret is known once it is rendered with the focus.
+                let to = self.doc.focusable_ancestor(n);
+                self.pointer_focus(to);
+                self.dirty = true;
+                self.dropped = Some((d, n));
+                return;
+            }
         }
+        self.drag_over(d);
+    }
+
+    /// E181-M2: after the frame's render, the text goes where it was dropped.
+    pub(super) fn drop_text(&mut self) {
+        let Some((d, n)) = self.dropped.take() else { return };
+        self.dirty |= self.doc.drop_text(n, (d.at.0, d.at.1 + self.scroll));
+        self.drag_over(d);
+    }
+
+    fn drag_over(&mut self, d: Drag) {
         if self.doc.connected(d.source) {
             self.drag_event(&d, d.source, "dragend", None);
         }

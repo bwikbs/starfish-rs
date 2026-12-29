@@ -298,10 +298,17 @@
 
   // The `DataTransfer` for the event `type` at `target`. `was`: what `close` gave for the
   // `dragstart`, from the realm that was in; `effect`: what a drop would do now.
+  // E181-M1: for a `dragstart` that of selected text `was`.
   const open = (type, target, was, effect) => {
     const dt = new DataTransfer(), d = of(DATA, dt);
     if (type === 'dragstart') {
       d.allowed = 'uninitialized';
+      if (was !== null) {
+        // shortcut: no `text/html`; add it when a page is seen to read that.
+        put(d, 'string', 'text/plain', was);
+        [d.usual, d.plain] = [effect, true];
+        return dt;
+      }
       const link = target.localName === 'a', url = link ? target.href : target.localName === 'img' && target.src;
       if (url) put(d, 'string', 'text/uri-list', String(url));
       if (url && link) put(d, 'string', 'text/plain', String(url));
@@ -321,16 +328,17 @@
     return dt;
   };
   // The event is over. Gives the data after a `dragstart`, else what a drop would do.
-  const close = (type, target, dt, effect, prevented) => {
-    const d = of(DATA, dt), { items, allowed, plain } = d;
+  // `text`: the target is a text field, which takes text by itself (E181-M2).
+  const close = (type, target, dt, effect, prevented, text) => {
+    const d = of(DATA, dt), { items, allowed, plain } = d, found = items.find(same('text/plain'));
     [d.items, d.mode] = [[], 'off'];
     changed(d);
     if (type === 'dragstart') {
-      const usual = target.localName === 'a' && target.href ? 'link' : 'copy';
-      return { allowed, usual, plain: !!plain, items: items.map(({ kind, type, data }) => (
+      const usual = d.usual || (target.localName === 'a' && target.href ? 'link' : 'copy');
+      return { allowed, usual, plain: !!plain, text: found ? found.data : '', items: items.map(({ kind, type, data }) => (
         kind === 'file' ? { kind, type, data, name: data.name, lastModified: data.lastModified } : { kind, type, data })) };
     }
-    if (type === 'dragleave' || (type === 'dragover' && !prevented)) return 'none';
+    if (type === 'dragleave' || (type === 'dragover' && !prevented && !(text && found))) return 'none';
     if (type !== 'dragover' && !(type === 'drop' && prevented)) return effect;
     const fits = allowed === 'all' || allowed === 'uninitialized' || allowed.toLowerCase().includes(d.effect);
     return fits ? d.effect : 'none';

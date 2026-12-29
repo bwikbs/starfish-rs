@@ -439,8 +439,16 @@ pub trait Doc {
     /// E177-M2: the user is done scrolling `node`.
     fn scroll_ended(&mut self, _node: NodeId) {}
     /// E179-M2: `Page::drag_source`.
-    fn drag_source(&self, _node: NodeId) -> Option<(NodeId, f32)> {
+    fn drag_source(&mut self, _node: NodeId, _page: (f32, f32)) -> Option<(NodeId, f32, bool)> {
         None
+    }
+    /// E181-M2: `Page::takes_text`.
+    fn takes_text(&self, _node: NodeId) -> bool {
+        false
+    }
+    /// E181-M2: `Page::drop_text`.
+    fn drop_text(&mut self, _node: NodeId, _page: (f32, f32)) -> bool {
+        false
     }
     /// E179-M2: `Page::drag_event`.
     fn drag_event(&mut self, _node: NodeId, _ty: &str, _other: Option<NodeId>, _client: (f32, f32), _scroll_y: f32) -> (bool, bool, bool) {
@@ -752,6 +760,7 @@ pub struct Shell<D, L> {
     /// E178-M1: the slider the mouse drags, and its value before.
     sliding: Option<(NodeId, String)>,
     dragging: Option<drag::Drag>, // E179-M2
+    dropped: Option<(drag::Drag, NodeId)>, // E181-M2
     /// The element last clicked and the seconds since, for `dblclick`.
     last_click: Option<(NodeId, f32)>,
     /// Documents loaded by scripts since the last user input.
@@ -823,6 +832,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             tap_captor: None,
             sliding: None,
             dragging: None,
+            dropped: None,
             last_mouse: None,
             press: None,
             last_click: None,
@@ -994,7 +1004,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.last_over = Vec::new();
             self.contacts = Vec::new(); // E177-M2
             self.sliding = None;
-            self.dragging = None;
+            (self.dragging, self.dropped) = (None, None);
             self.other_press = [None; 2];
             self.press = None;
             self.last_click = None;
@@ -1274,12 +1284,14 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.slide(*n, client, false);
         }
         // E179-M2
+        let mut unselect = false;
         if input.left_down && !clicked {
             if let Some(at) = mouse {
                 self.drag_starts(at);
             }
         } else {
-            self.dragging = None;
+            let still = self.dragging.take().is_some_and(|d| d.text);
+            unselect = still && released; // E181-M1
         }
         self.last_mouse = mouse;
 
@@ -1294,7 +1306,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.state.active = over.map(|n| self.doc.activation_target(n).unwrap_or(n));
             self.press = over;
             // Before the page moves things around.
-            let source = over.and_then(|n| self.doc.drag_source(n)); // E179-M2
+            let at = (client.0, client.1 + self.scroll);
+            let source = over.and_then(|n| self.doc.drag_source(n, at)); // E179-M2
+            // E181-M1: not one to select more or less with.
+            let source = source.filter(|s| !s.2 || !input.shift && self.select.first(client));
             let (prevented, changed) = over.map_or((false, false), |n| {
                 self.doc.mouse(n, "mousedown", client, self.scroll)
             });
@@ -1307,10 +1322,13 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 let to = over.and_then(|n| self.doc.focusable_ancestor(n));
                 self.pointer_focus(to);
                 let text = |f: &NodeId| self.doc.text_control(*f).is_some();
-                place = self.state.focus.filter(text);
-                // E101-M2: the press starts a selection in the document's text.
-                let at = pointed.filter(|_| place.is_none());
-                mutated |= self.select.press(&mut self.doc, over, at, input);
+                // E181-M1: a press on selected text leaves it for a drag.
+                if !source.is_some_and(|s| s.2) {
+                    place = self.state.focus.filter(text);
+                    // E101-M2: the press starts a selection in the document's text.
+                    let at = pointed.filter(|_| place.is_none());
+                    mutated |= self.select.press(&mut self.doc, over, at, input);
+                }
                 if let Some(source) = source {
                     self.select.stay();
                     self.dragging = Some(drag::Drag::new(source, client));
@@ -1320,6 +1338,13 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                     self.slide(n, client, true);
                 }
             }
+        }
+        // E181-M1: there was no drag, so the release does what the press does elsewhere.
+        if unselect && mouse.is_some() {
+            place = self.state.focus.filter(|&f| self.doc.text_control(f).is_some());
+            let at = self.doc.position_at((client.0, client.1 + self.scroll)).filter(|_| place.is_none());
+            let at = over.map_or(at, |n| self.doc.caret_place(n, at));
+            mutated |= self.select.press(&mut self.doc, over, at, input);
         }
         mutated |= self.select.drag(&mut self.doc, pointed, input); // E101-M2
         let place = place.map(|n| (n, (client.0, client.1 + self.scroll)));
@@ -1876,6 +1901,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             (self.page, self.info) = self.doc.render(w as f32, self.elapsed, self.band.clone());
             self.composed = None;
         }
+        self.drop_text(); // E181-M2
         // After the render: the anchors come from the page just rendered.
         if let Some(y) = self
             .jump

@@ -163,15 +163,18 @@ pub(crate) struct Drag {
     data: Cloned,
     /// What a drop would do now (`dropEffect`).
     effect: String,
+    /// E181-M2: its `text/plain`.
+    text: String,
 }
 
 /// The `dataTransfer` of the event `ty` at `target` (`close` it after that).
-fn open(target: NodeId, ty: &str, drag: Option<&Drag>, ctx: &mut Context) -> JsResult<JsObject> {
+fn open(target: NodeId, ty: &str, drag: Option<&Drag>, (text, ours): (&str, bool), ctx: &mut Context) -> JsResult<JsObject> {
     let open = ctx.realm().host_defined().get::<State>().map(|s| s.open.clone());
     let open = open.ok_or_else(|| type_err("no clipboard shim"))?;
     let (data, effect) = match drag {
         Some(d) => (clone::read(&d.data, ctx)?, d.effect.as_str()),
-        None => (JsValue::null(), "none"),
+        None if text.is_empty() => (JsValue::null(), "none"),
+        None => (JsString::from(text).into(), if ours { "move" } else { "copy" }),
     };
     let args = [JsString::from(ty).into(), wrap_node(target, ctx)?.into(), data, JsString::from(effect).into()];
     let made = open.call(&JsValue::undefined(), &args, ctx)?;
@@ -180,16 +183,17 @@ fn open(target: NodeId, ty: &str, drag: Option<&Drag>, ctx: &mut Context) -> JsR
 
 /// The event is over, its default action `prevented`. Whether an image of what is dragged
 /// is wanted, after a `dragstart`.
-fn close(target: NodeId, ty: &str, dt: JsObject, prevented: bool, drag: &mut Option<Drag>, ctx: &mut Context) -> JsResult<bool> {
+fn close(target: NodeId, ty: &str, dt: JsObject, (prevented, field): (bool, bool), drag: &mut Option<Drag>, ctx: &mut Context) -> JsResult<bool> {
     let close = ctx.realm().host_defined().get::<State>().map(|s| s.close.clone());
     let close = close.ok_or_else(|| type_err("no clipboard shim"))?;
     let effect = drag.as_ref().map_or("none", |d| d.effect.as_str());
-    let args = [JsString::from(ty).into(), wrap_node(target, ctx)?.into(), dt.into(), JsString::from(effect).into(), prevented.into()];
+    let args = [JsString::from(ty).into(), wrap_node(target, ctx)?.into(), dt.into(), JsString::from(effect).into(), prevented.into(), field.into()];
     let left = close.call(&JsValue::undefined(), &args, ctx)?;
     match (left.as_object(), drag) {
         (Some(data), drag) => {
             let plain = data.get(js_string!("plain"), ctx)?.to_boolean();
-            *drag = Some(Drag { data: clone::write(&left, ctx)?, effect: "none".into() });
+            let text = data.get(js_string!("text"), ctx)?.to_string(ctx)?.to_std_string_escaped();
+            *drag = Some(Drag { data: clone::write(&left, ctx)?, effect: "none".into(), text });
             Ok(!plain)
         }
         (None, Some(drag)) => {
@@ -205,6 +209,9 @@ impl ScriptSession {
     /// `related` being the other element of a move from one to the other. Also returns
     /// whether a drop would be taken there now, or for `dragstart` whether the page leaves
     /// it to the shell to show what is dragged.
+    ///
+    /// E181: `text` is for a `dragstart` the selected text that is dragged ("": none is),
+    /// and whether it can be moved; else whether `target` takes text.
     pub fn dispatch_drag_event_in_frame(
         &mut self,
         path: &[NodeId],
@@ -212,6 +219,7 @@ impl ScriptSession {
         ty: &str,
         (client, page): ((f64, f64), (f64, f64)),
         related: Option<NodeId>,
+        text: (&str, bool),
     ) -> (EventOutcome, bool) {
         let mut out = EventOutcome::default();
         if ty == "dragstart" {
@@ -221,7 +229,7 @@ impl ScriptSession {
         }
         let mut dt = None;
         let drag = self.drag.take();
-        self.in_frame(path, &mut out, |ctx| dt = open(target, ty, drag.as_ref(), ctx).ok());
+        self.in_frame(path, &mut out, |ctx| dt = open(target, ty, drag.as_ref(), text, ctx).ok());
         self.drag = drag;
         let Some(dt) = dt else { return (out, false) };
         let down = f64::from(!matches!(ty, "drop" | "dragend"));
@@ -244,11 +252,16 @@ impl ScriptSession {
         self.related = None;
         let (mut drag, mut shown, prevented) = (self.drag.take(), false, out.default_prevented);
         self.in_frame(path, &mut out, |ctx| {
-            shown = close(target, ty, dt, prevented, &mut drag, ctx).unwrap_or(false);
+            shown = close(target, ty, dt, (prevented, text.1), &mut drag, ctx).unwrap_or(false);
         });
         let takes = drag.as_ref().is_some_and(|d| d.effect != "none");
         self.drag = drag.filter(|_| ty != "dragend");
         (out, if ty == "dragstart" { shown } else { takes })
+    }
+
+    /// E181-M2: the text of the drag, and whether a drop moves it.
+    pub fn dragged_text(&self) -> Option<(String, bool)> {
+        self.drag.as_ref().map(|d| (d.text.clone(), d.effect == "move"))
     }
 
     /// The clipboard `navigator.clipboard.readText()` / `writeText()` use

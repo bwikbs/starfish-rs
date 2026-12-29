@@ -269,7 +269,12 @@ impl ScriptSession {
         _ty: &str,
         _at: (Xy, Xy),
         _related: Option<NodeId>,
+        _text: (&str, bool),
     ) -> (EventOutcome, bool) {
+        match *self {}
+    }
+
+    pub fn dragged_text(&self) -> Option<(String, bool)> {
         match *self {}
     }
 

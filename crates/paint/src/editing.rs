@@ -30,8 +30,12 @@ impl<'a> Page<'a> {
     /// (cancelable), the edit, `input`. `None`: `node` is in no editing host;
     /// else whether the document changed.
     pub(crate) fn edit_host(&mut self, node: NodeId, edit: Edit<'_>) -> Option<bool> {
+        self.edit_host_as(node, edit, edit.input_type())
+    }
+
+    /// The same, the events having this `inputType` and `data`.
+    pub(crate) fn edit_host_as(&mut self, node: NodeId, edit: Edit<'_>, (ty, data): (&str, Option<&str>)) -> Option<bool> {
         let host = self.host_of(node)?;
-        let (ty, data) = edit.input_type();
         let mut init = vec![("inputType", ty)];
         init.extend(data.map(|d| ("data", d)));
         let (prevented, mut changed) = self.dispatch_event_with(host, "beforeinput", &init);
