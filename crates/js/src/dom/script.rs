@@ -134,6 +134,12 @@ pub(crate) fn scan(ctx: &mut Context) {
 pub(crate) fn cloned(ctx: &Context, from: &Rc<RefCell<Document>>, old: NodeId, new: NodeId) {
     let here = ctx.realm().host_defined().get::<DomState>().map(|s| s.doc.clone());
     let Some(to) = here else { return };
+    // E198-M5: a CDATA section stays one.
+    if Rc::ptr_eq(from, &to) && super::is_cdata(ctx, old) {
+        if let Some(s) = ctx.realm().host_defined().get::<DomState>() {
+            s.cdata.borrow_mut().insert(new.index());
+        }
+    }
     let mut fresh = Vec::new();
     let find = |s: &DomState| {
         let started = s.scripts.fresh.borrow();

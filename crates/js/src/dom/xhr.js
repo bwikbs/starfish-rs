@@ -9,6 +9,9 @@
   const EventTarget = g.EventTarget;
   const dispatch = EventTarget.prototype.dispatchEvent;
   const domErr = (name, msg) => new g.DOMException(msg || name, name);
+  const { URL } = g;
+  // E198-M3: a worker has no documents, and may block.
+  const inWorker = () => g.document === undefined;
   const UNSENT = 0;
   const OPENED = 1;
   const HEADERS_RECEIVED = 2;
@@ -115,12 +118,18 @@
       } catch (e) {
         throw domErr('SyntaxError', `Invalid URL: ${url}`);
       }
+      // E198-M3: what is given here goes over what the URL has.
+      const given = (v) => v !== undefined && v !== null;
+      if ((given(user) || given(password)) && /^https?:/.test(u)) {
+        const to = new URL(u);
+        if (given(user)) to.username = String(user);
+        if (given(password)) to.password = String(password);
+        u = to.href;
+      }
       const sync = arguments.length > 2 && !async;
-      if (sync && (s.timeout !== 0 || s.responseType !== '')) {
+      if (sync && !inWorker() && (s.timeout !== 0 || s.responseType !== '')) {
         throw domErr('InvalidAccessError', 'synchronous requests cannot have timeout or responseType');
       }
-      void user;
-      void password;
       s.gen++;
       if (s.drop) s.drop();
       Object.assign(s, {
@@ -133,6 +142,8 @@
       }
     }
     setRequestHeader(name, value) {
+      if (arguments.length < 2) throw new TypeError("Failed to execute 'setRequestHeader': 2 arguments required");
+      value = F.byteString(value);
       const s = xs(this);
       if (s.state !== OPENED || s.send) throw domErr('InvalidStateError');
       const n = F.byteString(name);
@@ -291,8 +302,9 @@
       const s = xs(this);
       const t = String(v);
       if (!['', 'arraybuffer', 'blob', 'document', 'json', 'text'].includes(t)) return;
+      if (t === 'document' && inWorker()) return;
       if (s.state === LOADING || s.state === DONE) throw domErr('InvalidStateError');
-      if (s.sync && s.state === OPENED) throw domErr('InvalidAccessError', 'responseType cannot be set for a synchronous request');
+      if (s.sync && s.state === OPENED && !inWorker()) throw domErr('InvalidAccessError', 'responseType cannot be set for a synchronous request');
       s.responseType = t;
     }
     get responseText() {

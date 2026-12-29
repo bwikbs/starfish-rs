@@ -1504,20 +1504,14 @@ impl<'a> Page<'a> {
         (ancestors, about_base, container): (&[Url], Option<&Url>, Option<(&Document, NodeId)>),
     ) -> Page<'a> {
         let loader: &dyn ResourceLoader = &*boxed;
-        // E107-M1: XML documents (`.xht`, `.xhtml`, `.xml`) go through the XML
-        // parser (E107-M3).
-        // shortcut: chosen by the URL's extension, not by Content-Type; pass
-        // the type through `Page::load` when a served XML page needs it.
-        let ext = url.path().rsplit('.').next().map(str::to_ascii_lowercase);
-        // E117-M4: and SVG documents (`.svg`).
-        let xml = ext.is_some_and(|e| ["xht", "xhtml", "xml", "svg"].contains(&e.as_str()));
-        let mut doc = if xml {
-            starfish_html::parse_xml(html)
-        } else if cfg!(feature = "js") {
-            starfish_html::parse(html)
-        } else {
-            starfish_html::parse_without_scripts(html) // E151-M13
-        };
+        // E198-M2: by the type the response said, else by the extension.
+        let said = headers.iter().find(|(n, _)| n.eq_ignore_ascii_case("content-type"));
+        let ty = starfish_net::document_type(said.map(|(_, v)| v.as_str()), url);
+        let mut doc = starfish_html::parse_as(&ty, html, match cfg!(feature = "js") {
+            true => starfish_html::parse,
+            false => starfish_html::parse_without_scripts, // E151-M13
+        });
+        doc.set_referrer_policy(starfish_net::fetch::header_policy(headers).unwrap_or_default());
         doc.set_encoding(encoding); // E98-M2
         if let Some((parent, el)) = container {
             doc.set_frame_margins(parent, el); // E130-M1

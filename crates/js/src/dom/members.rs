@@ -144,6 +144,7 @@ pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
         &[
             ("createComment", 1, create_comment),
             ("createProcessingInstruction", 2, create_processing_instruction),
+            ("createCDATASection", 1, create_cdata_section),
             ("createElementNS", 2, create_element_ns),
             ("getElementsByTagNameNS", 2, get_elements_by_tag_name_ns),
             ("importNode", 1, import_node),
@@ -977,6 +978,7 @@ fn create_comment(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
     let h = NodeHandle::from_this(this)?;
     let data = arg_str(args, 0, ctx)?;
     let id = h.shared.borrow_mut().create_comment(&data);
+    super::set_owner(ctx, id, h.id);
     Ok(wrap_node(id, ctx)?.into())
 }
 
@@ -990,6 +992,25 @@ fn create_processing_instruction(this: &JsValue, args: &[JsValue], ctx: &mut Con
         return Err(super::interfaces::dom_err(ctx, "InvalidCharacterError", "Not a valid processing instruction."));
     }
     let id = h.shared.borrow_mut().create_processing_instruction(&target, &data);
+    super::set_owner(ctx, id, h.id);
+    Ok(wrap_node(id, ctx)?.into())
+}
+
+/// E198-M5: `createCDATASection(data)`: in a document of XML only.
+fn create_cdata_section(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    need(args, 1, "createCDATASection")?;
+    let h = NodeHandle::from_this(this)?;
+    let data = arg_str(args, 0, ctx)?;
+    let xml = with_state(ctx, |s| super::interfaces::xml_type(s, &h.shared.borrow(), h.id).is_some());
+    if xml != Some(true) {
+        return Err(dom_err(ctx, "NotSupportedError", "This document is not of XML."));
+    }
+    if data.contains("]]>") {
+        return Err(dom_err(ctx, "InvalidCharacterError", "The data has the end of a CDATA section in it."));
+    }
+    let id = h.shared.borrow_mut().create_text(&data);
+    with_state(ctx, |s| s.cdata.borrow_mut().insert(id.index()));
+    super::set_owner(ctx, id, h.id);
     Ok(wrap_node(id, ctx)?.into())
 }
 
@@ -1029,6 +1050,7 @@ fn create_element_ns(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsR
     note_element_ns(ctx, id, &ns);
     super::script::created(ctx, &h.shared.borrow(), id);
     super::custom_elements::set_is(ctx, id, &is);
+    super::set_owner(ctx, id, h.id);
     Ok(wrap_node(id, ctx)?.into())
 }
 
@@ -1058,6 +1080,7 @@ fn import_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<
         }
         drop(doc);
         super::script::cloned(ctx, &node.shared, node.id, id); // E154-M1
+        super::set_owner(ctx, id, h.id); // E198-M1
         super::custom_elements::react_cloned(ctx, id, None); // E144-M2
         return Ok(wrap_node(id, ctx)?.into());
     }
@@ -1071,6 +1094,7 @@ fn import_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<
     };
     copy_ns(ctx, node.id, id);
     super::script::cloned(ctx, &node.shared, node.id, id); // E154-M1
+    super::set_owner(ctx, id, h.id); // E198-M1
     super::custom_elements::react_cloned(ctx, id, None); // E144-M2
     Ok(wrap_node(id, ctx)?.into())
 }
@@ -1088,7 +1112,7 @@ pub(crate) fn copy_ns(ctx: &Context, from: NodeId, to: NodeId) {
 /// `adoptNode(node)`: detach it (one arena serves every document but those
 /// of frames, whose nodes move over).
 fn adopt_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let _ = NodeHandle::from_this(this)?;
+    let h = NodeHandle::from_this(this)?;
     let document = this.as_object();
     let root = super::node::arg_node(args, 0)?;
     if !matches!(root.shared.borrow().kind(root.id), NodeKind::Document) {
@@ -1113,6 +1137,7 @@ fn adopt_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<J
     if let Some(p) = parent {
         super::observer::record_childlist(ctx, p, Vec::new(), vec![node.id]);
     }
+    super::set_owner(ctx, node.id, h.id); // E198-M1
     if let Some(document) = document {
         super::custom_elements::react_adopted(ctx, node.id, &document); // E144-M2
     }
@@ -1168,12 +1193,19 @@ fn equal(ctx: &Context, a: &NodeHandle, b: &NodeHandle) -> bool {
     let (ka, kb) = (kind(a), kind(b));
     let same = match (&ka, &kb) {
         (NodeKind::Element(_), NodeKind::Element(_)) => {
-            let mut x = attrs_with_ns(ctx, a);
-            let mut y = attrs_with_ns(ctx, b);
-            x.sort();
-            y.sort();
+            // E198-M1: by namespace, local name and value; the prefix does not count.
+            let attrs = |h| {
+                let all = attrs_with_ns(ctx, h).into_iter();
+                let mut all: Vec<_> = all
+                    .map(|(n, ns, v)| (split_qname(&n, !ns.is_empty()).1.to_string(), ns, v))
+                    .collect();
+                all.sort();
+                all
+            };
+            let (x, y) = (attrs(a), attrs(b));
             element_names(ctx, a) == element_names(ctx, b) && x == y
         }
+        (NodeKind::Text(_), NodeKind::Text(_)) if super::is_cdata(ctx, a.id) != super::is_cdata(ctx, b.id) => false,
         (NodeKind::Text(x), NodeKind::Text(y)) | (NodeKind::Comment(x), NodeKind::Comment(y)) => {
             x == y
         }
@@ -1206,6 +1238,7 @@ fn normalize(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
         while i < kids.len() {
             let k = kids[i];
             let text = match h.shared.borrow().kind(k) {
+                _ if super::is_cdata(ctx, k) => None, // E198-M5
                 NodeKind::Text(t) => Some(t.clone()),
                 _ => None,
             };
@@ -1225,6 +1258,7 @@ fn normalize(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
             let mut j = i + 1;
             while j < kids.len() {
                 let next = match h.shared.borrow().kind(kids[j]) {
+                    _ if super::is_cdata(ctx, kids[j]) => None,
                     NodeKind::Text(t) => Some(t.clone()),
                     _ => None,
                 };
@@ -1244,13 +1278,10 @@ fn normalize(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
                 );
             }
             if !removed.is_empty() {
-                {
-                    let mut doc = h.shared.borrow_mut();
-                    for &r in &removed {
-                        doc.detach(r);
-                    }
+                for r in removed {
+                    h.shared.borrow_mut().detach(r); // E198-M1: a record for each
+                    super::observer::record_childlist(ctx, n, Vec::new(), vec![r]);
                 }
-                super::observer::record_childlist(ctx, n, Vec::new(), removed);
             }
             i = j;
         }

@@ -144,6 +144,7 @@ pub(super) fn run(job: Job, mut running: Running) {
     let mut doc = Document::new();
     doc.set_csp(self_url, policies);
     doc.set_in_secure(secure);
+    doc.set_referrer_policy(starfish_net::fetch::header_policy(&res.headers).unwrap_or_default()); // E198-M2
     if url.scheme() == "blob" {
         crate::frames::KNOWN_ORIGIN.set(Some(origin));
     }

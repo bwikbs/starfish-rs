@@ -18,6 +18,14 @@ fn parse_selector_list(sel: &str) -> Option<Vec<Selector>> {
     }
 }
 
+/// E198-M3: the selector argument of `querySelector` and the like, which must be there.
+pub(crate) fn selector_arg(args: &[boa_engine::JsValue], ctx: &mut Context) -> JsResult<String> {
+    match args.is_empty() {
+        true => Err(super::type_err("1 argument required, but only 0 present.")),
+        false => super::node::arg_str(args, 0, ctx),
+    }
+}
+
 /// E96-M2: the selector list for `querySelector*` / `matches` / `closest`, or
 /// a `SyntaxError` when it does not parse or names a pseudo-class CSS does not
 /// define (`:first`, `:visible`, …), so jQuery falls back to its own engine

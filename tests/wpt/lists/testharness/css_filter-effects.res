@@ -30,7 +30,7 @@ http://web-platform.test:8000/css/filter-effects/css-filters-opacity-hit-testing
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/filter-effects/parsing/flood-color-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/filter-effects/parsing/flood-color-valid.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/filter-effects/parsing/flood-opacity-computed.svg
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/filter-effects/parsing/flood-opacity-invalid.svg
+http://web-platform.test:8000/css/filter-effects/parsing/flood-opacity-invalid.svg
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/filter-effects/parsing/flood-opacity-valid.svg
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/filter-effects/parsing/lighting-color-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/filter-effects/parsing/lighting-color-parsing-invalid.html

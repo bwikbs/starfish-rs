@@ -28,14 +28,25 @@ pub fn decode_html(bytes: &[u8], content_type: Option<&str>) -> (String, &'stati
 }
 
 /// An XML MIME type (`text/xml`, `application/xml`, `*/*+xml`).
-fn is_xml(content_type: &str) -> bool {
-    let essence = content_type
-        .split(';')
-        .next()
-        .unwrap_or("")
-        .trim()
-        .to_ascii_lowercase();
+pub fn is_xml(content_type: &str) -> bool {
+    let essence = crate::mime_essence(content_type);
     essence.ends_with("+xml") || essence == "text/xml" || essence == "application/xml"
+}
+
+/// E198-M2: the MIME type of the document at `url`: the one its response said, else by the
+/// extension.
+pub fn document_type(content_type: Option<&str>, url: &url::Url) -> String {
+    let said = content_type.map(crate::mime_essence).filter(|t| t.contains('/'));
+    said.unwrap_or_else(|| {
+        let ext = url.path().rsplit('.').next().unwrap_or_default().to_ascii_lowercase();
+        let known = match ext.as_str() {
+            "xht" | "xhtml" => "application/xhtml+xml",
+            "xml" => "application/xml",
+            "svg" => "image/svg+xml",
+            _ => "text/html",
+        };
+        known.to_string()
+    })
 }
 
 /// HTML §13.2.3.2 "get an XML encoding": `<?xml … encoding="label"` before

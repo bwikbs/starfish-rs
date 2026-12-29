@@ -3,7 +3,7 @@ http://web-platform.test:8000/custom-elements/CustomElementRegistry-constructor-
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/CustomElementRegistry-getName.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/CustomElementRegistry.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/Document-createElement-customized-builtins.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/custom-elements/Document-createElement-svg.svg
+http://web-platform.test:8000/custom-elements/Document-createElement-svg.svg
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/Document-createElement.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/Document-createElementNS-customized-builtins.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/Document-createElementNS-prefix-timing.html
@@ -59,7 +59,7 @@ http://web-platform.test:8000/custom-elements/parser/parser-custom-element-in-fo
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/parser/parser-fallsback-to-unknown-element.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/parser/parser-sets-attributes-and-children.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/parser/parser-uses-constructed-element.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/custom-elements/parser/parser-uses-create-an-element-for-a-token-svg.svg
+http://web-platform.test:8000/custom-elements/parser/parser-uses-create-an-element-for-a-token-svg.svg
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/parser/parser-uses-registry-of-owner-document.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/parser/serializing-html-fragments-customized-builtins.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/custom-elements/perform-microtask-checkpoint-before-construction-xml-parser.xhtml

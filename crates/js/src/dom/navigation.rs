@@ -273,7 +273,7 @@ fn set_current_url(ctx: &mut Context, url: &Url) {
     with_url_mut(ctx, |u| *u = url.clone());
     let document = ctx.global_object().get(js_string!("document"), ctx);
     if let Some(document) = document.ok().and_then(|d| d.as_object()) {
-        let _ = document.set(js_string!("URL"), JsString::from(url.as_str()), false, ctx);
+        let _ = document.create_data_property(js_string!("URL"), JsString::from(url.as_str()), ctx);
     }
 }
 

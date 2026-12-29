@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 197. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–197 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 198. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–198 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -374,6 +374,10 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 197: 페이지 가로 스크롤. 그림과 `PageInfo`의 상자가 `Shell::left`만큼 왼쪽으로 옮겨져 있습니다(가로는 창 좌표,
       세로는 페이지 좌표). 페이지 좌표가 필요하면 `Page::on_page`를 씁니다.
       휠은 포인터 아래 요소가 들어 있는 스크롤 상자만 움직입니다(`Page::within`).
+    - 198: DOM·XHR·fetch에 남은 표준 차이. 문서는 서버가 알려 준 MIME 종류대로 읽습니다(`starfish_net::document_type`,
+      `starfish_html::parse_as`): XML이면 XML 파서, `text/plain`이나 스크립트, CSS, JSON이면 글자 그대로. XML 문서의
+      `innerHTML`과 `XMLSerializer`는 `crates/js/src/dom/xml.rs`가 맡습니다. 스크립트가 만든 문서에 속한 노드는
+      `DomState::owners`로 압니다. 목록에서 `auto-fail`로 꺼 두었던 시험 중 통과하는 것을 다시 켰습니다.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

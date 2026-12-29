@@ -9,7 +9,7 @@ use boa_engine::{Context, JsResult, JsString, JsValue, NativeFunction};
 use starfish_dom::{Doctype, Document, DocumentMode, NodeId, NodeKind};
 
 use super::node::{arg_str, nodes_to_array, text_content};
-use super::select::{matches_selector, selectors_or_throw};
+use super::select::{matches_selector, selector_arg, selectors_or_throw};
 use super::{accessor, method, wrap_node, wrap_opt, NodeHandle};
 
 pub(crate) fn init(class: &mut ClassBuilder<'_>) {
@@ -63,25 +63,14 @@ fn get_default_view(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResu
 }
 
 /// E96-M2: `node.ownerDocument` — the `Document` at the top of the node's tree
-/// (null on a document); a detached node belongs to the main `document`.
-/// shortcut: a node created by a `createHTMLDocument` document and still
-/// detached reports the main document, track the creator if a page needs it.
+/// (null on a document); a detached node belongs to the main `document`,
+/// E198-M1: or to the created one whose it is (`DomState::owners`).
 fn get_owner_document(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let owner = {
         let doc = h.shared.borrow();
-        if matches!(doc.kind(h.id), NodeKind::Document) {
-            None
-        } else {
-            let mut top = h.id;
-            while let Some(p) = doc.parent(top) {
-                top = p;
-            }
-            Some(match doc.kind(top) {
-                NodeKind::Document => top,
-                _ => doc.root(),
-            })
-        }
+        let own = matches!(doc.kind(h.id), NodeKind::Document);
+        (!own).then(|| super::node_document(ctx, &doc, h.id))
     };
     wrap_opt(owner, ctx)
 }
@@ -111,6 +100,9 @@ fn get_implementation(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResu
 pub(crate) fn detached_document(src: &Document, ctx: &mut Context) -> JsResult<NodeId> {
     let shared = super::doc_state_shared(ctx)?;
     let id = shared.borrow_mut().import_subtree(src, src.root());
+    if let Some(s) = ctx.realm().host_defined().get::<super::DomState>() {
+        s.owners.borrow_mut().get_or_insert_default(); // E198-M1
+    }
     Ok(id)
 }
 
@@ -122,10 +114,13 @@ pub(crate) fn is_xml(ctx: &Context, id: NodeId, ty: String, interface: &'static 
 }
 
 /// `document.contentType`.
-// shortcut: a page of XHTML says `text/html`; have the loader tell it when a page asks.
 fn get_content_type(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    Ok(JsString::from(xml_type(&h, ctx).unwrap_or_else(|| "text/html".into())).into())
+    let doc = h.shared.borrow();
+    if h.id == doc.root() {
+        return Ok(js_str(doc.content_type())); // E198-M2
+    }
+    Ok(js_str(&xml_type(&h, ctx).unwrap_or_else(|| "text/html".into())))
 }
 
 fn xml_type(h: &NodeHandle, ctx: &Context) -> Option<String> {
@@ -139,13 +134,12 @@ fn create_html_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
         Some(v) if !v.is_undefined() => Some(v.to_string(ctx)?.to_std_string_escaped()),
         _ => None,
     };
-    let src = starfish_html::parse(if title.is_some() {
-        "<!DOCTYPE html><title></title>"
-    } else {
-        "<!DOCTYPE html>"
+    let src = starfish_html::parse(match title {
+        Some(_) => "<!DOCTYPE html><title></title>",
+        None => "<!DOCTYPE html>",
     });
     let id = detached_document(&src, ctx)?;
-    if let Some(title) = title.filter(|t| !t.is_empty()) {
+    if let Some(title) = title {
         let shared = super::doc_state_shared(ctx)?;
         let mut doc = shared.borrow_mut();
         let el = descendants(&doc, id)
@@ -162,7 +156,7 @@ fn create_html_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
 /// with the doctype and a root element when given.
 fn create_document(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let qname = match args.get(1) {
-        Some(v) if !v.is_null_or_undefined() => v.to_string(ctx)?.to_std_string_escaped(),
+        Some(v) if !v.is_null() => v.to_string(ctx)?.to_std_string_escaped(),
         _ => String::new(),
     };
     let ns = super::members::ns_arg(args, 0, ctx)?;
@@ -220,9 +214,10 @@ fn get_compat_mode(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResu
 /// E98-M2: `document.characterSet` (and its aliases `charset`,
 /// `inputEncoding`).
 fn get_character_set(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
-    Ok(js_str(
-        NodeHandle::from_this(this)?.shared.borrow().encoding(),
-    ))
+    let h = NodeHandle::from_this(this)?;
+    let doc = h.shared.borrow();
+    // E198-M1: a document a script made is of UTF-8.
+    Ok(js_str(if h.id == doc.root() { doc.encoding() } else { "UTF-8" }))
 }
 
 /// E91-M5: `document.doctype` — the doctype child of the document, else null.
@@ -314,7 +309,11 @@ fn get_active_element(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRe
 }
 
 /// E81-M2: `document.location` aliases the global `location`.
-fn get_location(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+fn get_location(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(this)?;
+    if h.id != h.shared.borrow().root() {
+        return Ok(JsValue::null()); // E198-M1: a document in no window
+    }
     ctx.global_object().get(boa_engine::js_string!("location"), ctx)
 }
 
@@ -383,13 +382,13 @@ fn get_element_by_id(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsR
 
 fn query_selector(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let sel = arg_str(args, 0, ctx)?;
+    let sel = selector_arg(args, ctx)?;
     wrap_opt(select(ctx, &h, &sel, false)?.pop(), ctx)
 }
 
 fn query_selector_all(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let sel = arg_str(args, 0, ctx)?;
+    let sel = selector_arg(args, ctx)?;
     let found = select(ctx, &h, &sel, true)?;
     super::live::fixed(&found, ctx) // E146-M8
 }
@@ -433,8 +432,11 @@ fn get_elements_by_class_name(
     let want: Vec<&str> = want.split_ascii_whitespace().collect();
     let ids: Vec<NodeId> = {
         let doc = h.shared.borrow();
+        let quirks = h.id == doc.root() && doc.mode() == DocumentMode::Quirks;
         let fits = |class: &str| {
-            want.iter().all(|w| class.split_ascii_whitespace().any(|c| c == *w))
+            // E198-M1: in quirks mode the case does not count.
+            let same = |c: &str, w: &str| if quirks { c.eq_ignore_ascii_case(w) } else { c == w };
+            want.iter().all(|w| class.split_ascii_whitespace().any(|c| same(c, w)))
         };
         descendants(&doc, h.id)
             .filter(|&n| !want.is_empty() && doc.get_attribute(n, "class").is_some_and(fits))
@@ -480,22 +482,23 @@ fn create_element(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResu
         ));
     }
     let is = is_option(args.get(1), ctx)?; // E144-M2
-    if super::custom_elements::active(ctx) && h.id == h.shared.borrow().root() {
+    let xml = xml_type(&h, ctx);
+    let ns = if xml.as_ref().is_some_and(|t| t != "application/xhtml+xml") { "" } else { super::interfaces::XHTML_NS };
+    if super::custom_elements::active(ctx) && h.id == h.shared.borrow().root() && !ns.is_empty() {
         let local = tag.to_ascii_lowercase();
         if let Some(el) = super::custom_elements::create_defined(&local, &is, ctx) {
             return Ok(el.into());
         }
     }
     // E157-M3: in a document of XML the case stays, and only XHTML's are of HTML.
-    let xml = xml_type(&h, ctx);
     let id = match xml {
         Some(_) => h.shared.borrow_mut().create_element_ns(&tag),
         None => h.shared.borrow_mut().create_element(&tag),
     };
-    let ns = if xml.is_some_and(|t| t != "application/xhtml+xml") { "" } else { super::interfaces::XHTML_NS };
     super::custom_elements::set_is(ctx, id, &is);
     super::members::note_element_ns(ctx, id, ns);
     super::script::created(ctx, &h.shared.borrow(), id); // E95-M6
+    super::set_owner(ctx, id, h.id);
     Ok(wrap_node(id, ctx)?.into())
 }
 
@@ -503,6 +506,7 @@ fn create_text_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
     let h = NodeHandle::from_this(this)?;
     let data = arg_str(args, 0, ctx)?;
     let id = h.shared.borrow_mut().create_text(&data);
+    super::set_owner(ctx, id, h.id);
     Ok(wrap_node(id, ctx)?.into())
 }
 
@@ -510,6 +514,7 @@ fn create_text_node(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRe
 fn create_document_fragment(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let id = h.shared.borrow_mut().create_document_fragment();
+    super::set_owner(ctx, id, h.id);
     Ok(wrap_node(id, ctx)?.into())
 }
 

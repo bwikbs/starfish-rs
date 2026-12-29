@@ -37,7 +37,7 @@ http://web-platform.test:8000/css/cssom/HTMLLinkElement-load-event-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/HTMLLinkElement-load-event.html
 http://web-platform.test:8000/css/cssom/HTMLStyleElement-load-event.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/MediaList.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/cssom/MediaList2.xhtml
+http://web-platform.test:8000/css/cssom/MediaList2.xhtml
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/MutationObserver-style.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/StyleSheetList-constructable-shadow-with-style-recalc.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom/StyleSheetList-constructable-shadow.html

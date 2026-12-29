@@ -1245,6 +1245,11 @@ pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) -> JsResult<()> 
     if Rc::ptr_eq(&target, &node.shared) {
         return Ok(()); // the common case: already this document's
     }
+    // E198-M1: a document goes nowhere (every caller but `adoptNode`, which asked, inserts).
+    if matches!(node.shared.borrow().kind(node.id), starfish_dom::NodeKind::Document) {
+        let message = "A document cannot be in another node.";
+        return Err(dom::interfaces::dom_err(ctx, "HierarchyRequestError", message));
+    }
     let is_from = |r: &Realm| host(r, |_, ds| Rc::ptr_eq(&ds.doc, &node.shared)) == Some(true);
     let Some(from) = subtree(&top_of(&here)).into_iter().find(is_from) else {
         return Err(dom::type_err("The document of the node is gone")); // E146-M1
@@ -1564,18 +1569,15 @@ fn fetch(
         if let Some(img) = img.and_then(|body| doc.first_child(body)) {
             doc.set_attribute(img, "src", url.as_str());
         }
+        doc.set_content_type(starfish_net::document_type(res.content_type.as_deref(), &url));
         let origin = origin_of(&url);
         return Ok((doc, url, Some(origin)));
     }
     let (text, encoding) = starfish_net::decode_html(&res.bytes, res.content_type.as_deref());
-    // XML documents by extension, as `Page::load_with` chooses.
-    let ext = url.path().rsplit('.').next().map(str::to_ascii_lowercase);
-    let xml = ext.is_some_and(|e| ["xht", "xhtml", "xml", "svg"].contains(&e.as_str()));
-    let mut doc = if xml {
-        starfish_html::parse_xml(&text)
-    } else {
-        parse(&text)
-    };
+    // E198-M2: as `Page::load_with` chooses.
+    let ty = starfish_net::document_type(res.content_type.as_deref(), &url);
+    let mut doc = starfish_html::parse_as(&ty, &text, parse);
+    doc.set_referrer_policy(starfish_net::fetch::header_policy(&res.headers).unwrap_or_default());
     doc.set_encoding(encoding);
     match url.scheme() {
         "blob" | "data" => inherit_csp(&mut doc, parent), // E145-M2: it came over no network

@@ -159,6 +159,7 @@
   }, 0);
   setPrototypeOf(DOMException.prototype, Error.prototype);
   getters(DOMException.prototype, ['name', 'message', 'code'], (o, k) => {
+    if (o === DOMException.prototype) throw new TypeError('Illegal invocation'); // E198-M3
     if (k === 'code') {
       const i = names.indexOf(o.__sf_name);
       return i > 0 ? i : 0;
@@ -261,7 +262,10 @@
       }
       return o;
     }, 1);
-    getters(C.prototype, fields.map((f) => f[0]), (o, k) => o['__sf_' + k]);
+    getters(C.prototype, fields.map((f) => f[0]), (o, k) => {
+      if (o === C.prototype) throw new TypeError('Illegal invocation'); // E198-M3
+      return o['__sf_' + k];
+    });
     if (extra) methods(C.prototype, extra);
     return C;
   }
@@ -558,6 +562,39 @@
       }
     }
     for (const names of Object.values(homes)) for (const k of names) delete P[k];
+  }
+
+  // E198-M1: `document.implementation`: one object for each document.
+  {
+    const D = Document.prototype, made = new WeakMap();
+    const { get } = Object.getOwnPropertyDescriptor(D, 'implementation');
+    const I = ifaces.DOMImplementation.prototype;
+    const all = Object.getOwnPropertyDescriptors(get.call(doc));
+    for (const k in all) defineProperty(I, k, { ...all[k], enumerable: true });
+    const { createDocumentType } = I, documents = new WeakMap();
+    methods(I, {
+      createDocumentType(name, publicId, systemId) {
+        return documents.get(this).adoptNode(createDocumentType(name, publicId, systemId));
+      },
+    });
+    getters(D, ['implementation'], (o) => {
+      if (!made.has(o)) {
+        const i = Object.create((get.call(o), I)); // which throws for what is no document
+        made.set(o, i);
+        documents.set(i, o);
+      }
+      return made.get(o);
+    });
+    // Those of a page and its frames have their own; one that a script made has none.
+    getters(D, ['URL'], () => 'about:blank');
+  }
+  // What `encoding.rs` made, as Web IDL has it.
+  for (const [n, names, statics] of [['TextEncoder', ['encode', 'encodeInto']], ['TextDecoder', ['decode']],
+    ['URL', ['toString', 'toJSON'], ['parse', 'canParse', 'createObjectURL', 'revokeObjectURL']]]) {
+    if (!g[n]) continue;
+    for (const k of names) if (k in g[n].prototype) defineProperty(g[n].prototype, k, { enumerable: true });
+    for (const k of statics || []) if (k in g[n]) defineProperty(g[n], k, { enumerable: true });
+    defineProperty(g, n, { enumerable: false });
   }
 
   return ifaces;

@@ -391,7 +391,7 @@ impl HttpLoader {
                 }
             }
             hops.push(target.clone());
-            if (status == 303 && method != "HEAD") || (status <= 302 && method == "POST") {
+            if (status == 303 && !matches!(method.as_str(), "GET" | "HEAD")) || (status <= 302 && method == "POST") {
                 method = "GET".to_string();
                 body = None;
                 headers.retain(|(n, _)| !n.to_ascii_lowercase().starts_with("content-"));

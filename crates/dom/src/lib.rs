@@ -481,6 +481,9 @@ pub struct Document {
     /// E98-M2: the encoding the document was decoded from (WHATWG name,
     /// `document.characterSet`).
     encoding: &'static str,
+    /// E198-M2: the MIME type it came as, and the referrer policy its response set.
+    content_type: String,
+    referrer_policy: String,
     /// E102-M5: the Content-Security-Policy the document enforces: the URL
     /// whose origin is `'self'` and the policies (header values, then
     /// `<meta http-equiv>` contents), as `starfish_net::csp::Csp::of` reads it.
@@ -605,6 +608,8 @@ impl Document {
             text_selections: std::collections::HashMap::new(), // E101-M3
             mode: DocumentMode::NoQuirks,
             encoding: "UTF-8",
+            content_type: "text/html".into(),
+            referrer_policy: String::new(),
             csp: None,
             own_url: None,
             in_secure: false,
@@ -749,6 +754,26 @@ impl Document {
     /// E98-M2: set by the loader from `starfish_net::decode_html`.
     pub fn set_encoding(&mut self, encoding: &'static str) {
         self.encoding = encoding;
+    }
+
+    /// E198-M2: see the `content_type` field.
+    pub fn content_type(&self) -> &str {
+        &self.content_type
+    }
+
+    /// E198-M2: set by the loader from `starfish_net::document_type`.
+    pub fn set_content_type(&mut self, ty: String) {
+        self.content_type = ty;
+    }
+
+    /// E198-M2: the `Referrer-Policy` of the response, or empty.
+    pub fn referrer_policy(&self) -> &str {
+        &self.referrer_policy
+    }
+
+    /// E198-M2: see [`Self::referrer_policy`].
+    pub fn set_referrer_policy(&mut self, policy: String) {
+        self.referrer_policy = policy;
     }
 
     /// E130-M1: see the `frame_margins` field.
@@ -902,6 +927,8 @@ impl Document {
             text_selections,
             mode,
             encoding,
+            content_type,
+            referrer_policy,
             csp,
             own_url,
             in_secure,
@@ -937,6 +964,8 @@ impl Document {
         (*interaction, *selection, *design_mode) = (src.interaction, src.selection, src.design_mode);
         set(text_selections, &src.text_selections);
         (*mode, *encoding) = (src.mode, src.encoding);
+        set(content_type, &src.content_type);
+        set(referrer_policy, &src.referrer_policy);
         set(csp, &src.csp);
         set(own_url, &src.own_url);
         *in_secure = src.in_secure;
@@ -2543,7 +2572,7 @@ fn escape_attr(s: &str, out: &mut String) {
 }
 
 /// HTML void elements: serialized as an open tag only (no children, no close tag).
-fn is_void(name: &str) -> bool {
+pub fn is_void(name: &str) -> bool {
     matches!(
         name,
         "area"

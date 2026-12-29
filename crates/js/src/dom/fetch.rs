@@ -59,6 +59,8 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
     }
     let private = super::private(init.context())?;
     init.property(js_string!("private"), private, Attribute::all());
+    let policy = super::doc_state_shared(init.context())?.borrow().referrer_policy().to_string();
+    init.property(js_string!("policy"), JsString::from(policy), Attribute::all()); // E198-M2
     let native: JsValue = init.build().into();
     let shim = ctx.eval_shared(SHIM)?;
     let shim = shim
@@ -305,7 +307,12 @@ fn decode(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
             label.to_string(ctx)?.to_std_string_escaped().as_bytes(),
         ),
     };
-    let (text, _, _) = enc.unwrap_or(encoding_rs::UTF_8).decode(&b);
+    let enc = enc.unwrap_or(encoding_rs::UTF_8);
+    // E198-M3: with a third argument a byte order mark is a character as any other.
+    let text = match arg(args, 2).to_boolean() {
+        true => enc.decode_without_bom_handling(&b).0,
+        false => enc.decode(&b).0,
+    };
     Ok(JsString::from(&*text).into())
 }
 

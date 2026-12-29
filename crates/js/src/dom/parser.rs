@@ -3,14 +3,14 @@
 //! - `new DOMParser().parseFromString(html, "text/html")` parses `html` into a
 //!   document of its own and imports it into the shown document's arena,
 //!   without a parent: it does not render.
-//! - `new XMLSerializer().serializeToString(node)` reuses the existing HTML
-//!   serializer (`Document::outer_html`) to produce the node's markup.
+//! - `new XMLSerializer().serializeToString(node)` gives the node as
+//!   XML (`xml.rs`, E198-M4).
 //!
 //! Both classes are constructible (`new`) but carry no native data — all the
 //! work lives in their single method.
 
 use boa_engine::class::{Class, ClassBuilder};
-use boa_engine::{Context, Finalize, JsData, JsNativeError, JsResult, JsValue, Trace};
+use boa_engine::{js_string, Context, Finalize, JsData, JsNativeError, JsResult, JsValue, Trace};
 
 use super::node::arg_str;
 use super::{method, wrap_node, NodeHandle};
@@ -63,7 +63,14 @@ fn parse_from_string(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> Js
         super::document::is_xml(ctx, id, ty, "Document");
     }
     super::resource::parsed(ctx, id); // E143-M1
-    Ok(wrap_node(id, ctx)?.into())
+    let made = wrap_node(id, ctx)?;
+    // E198-M1: it has the URL of the page.
+    let page = ctx.global_object().get(js_string!("document"), ctx)?;
+    if let Some(page) = page.as_object() {
+        let url = page.get(js_string!("URL"), ctx)?;
+        made.create_data_property(js_string!("URL"), url, ctx)?;
+    }
+    Ok(made.into())
 }
 
 // --- XMLSerializer -----------------------------------------------------------
@@ -86,14 +93,13 @@ impl Class for XmlSerializer {
     }
 }
 
-/// `serializer.serializeToString(node)` — reuse the HTML serializer
-/// (`Document::outer_html`) to produce the node's markup. Non-node arg throws.
-fn serialize_to_string(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
+/// `serializer.serializeToString(node)`: the node as XML. Non-node arg throws.
+fn serialize_to_string(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let node = args
         .first()
         .and_then(|v| v.as_object())
         .and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.clone()))
         .ok_or_else(|| JsNativeError::typ().with_message("serializeToString requires a node"))?;
-    let s = node.shared.borrow().outer_html(node.id);
+    let s = super::xml::serialize(ctx, &node);
     Ok(boa_engine::JsString::from(s).into())
 }
