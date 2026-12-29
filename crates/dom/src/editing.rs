@@ -339,9 +339,14 @@ fn between_blocks(doc: &Document, n: NodeId) -> bool {
         && [doc.prev_sibling(n), doc.next_sibling(n)].into_iter().flatten().any(|s| is_block(doc, s))
 }
 
-/// The computed `white-space` of the start's and the end's block of a join and
-/// of the element the end is in, as the embedder knows it (E109-M5, E188-M1).
-pub type JoinWhiteSpace = Option<[String; 3]>;
+/// The computed `white-space` of the start's and the end's block of a deletion
+/// and of the elements the end and the start are in, as the embedder knows it
+/// (E109-M5, E188-M1, E189-M1).
+pub type WhiteSpace = Option<[String; 4]>;
+
+fn collapses(ws: &str) -> bool {
+    matches!(ws, "normal" | "nowrap" | "pre-line")
+}
 
 fn keeps_newlines(ws: &str) -> bool {
     matches!(ws, "pre" | "pre-wrap" | "pre-line" | "break-spaces")
@@ -350,7 +355,182 @@ fn keeps_newlines(ws: &str) -> bool {
 /// Remove the content between two points (`s` before `e`) of `host`, joining
 /// the blocks they were in. Returns where the caret is left.
 fn delete_range(doc: &mut Document, host: NodeId, s: Position, e: Position) -> Position {
-    delete_joining(doc, host, s, e, &None)
+    let p = delete_joining(doc, host, s, e, &None);
+    let block = block_of(doc, host, p.node);
+    keep_open(doc, host, block);
+    p
+}
+
+const NBSP: u16 = 0xA0;
+
+/// A space that is one with those next to it, where white space collapses.
+fn is_blank(c: u16) -> bool {
+    matches!(c, 9 | 10 | 13 | 32)
+}
+
+/// E189-M1: the white space of a text node just before (or after) an offset:
+/// how many units it has, and how many spaces of it show.
+fn blanks(doc: &Document, host: NodeId, p: Position, ws: &str, before: bool) -> (usize, usize) {
+    let u = units(doc, p.node);
+    let (left, right) = u.split_at((p.offset as usize).min(u.len()));
+    let space = |c: &&u16| **c == NBSP || is_blank(**c) && !(ws == "pre-line" && **c == 10);
+    let (start, end) = line_edges(doc, host, p.node);
+    let run: Vec<u16> = match before {
+        true => left.iter().rev().take_while(space).copied().collect(),
+        false => right.iter().take_while(space).copied().collect(),
+    };
+    let raw = run.len();
+    // Those at the start or the end of a line show nothing.
+    let count = |run: &mut dyn Iterator<Item = &u16>, hidden: bool| {
+        run.fold((0, hidden), |(n, blank), &c| (n + (c == NBSP || !blank) as usize, is_blank(c))).0
+    };
+    let line = |rest: &[u16], c: Option<&u16>, edge: bool| rest.len() == raw && edge || c == Some(&10);
+    let shown = if before {
+        let c = left.len().checked_sub(raw + 1).map(|i| &left[i]);
+        count(&mut run.iter().rev(), line(left, c, start))
+    } else {
+        let n = count(&mut run.iter().rev(), line(right, right.get(raw), end));
+        let hidden = left.is_empty() && start && run.first().is_some_and(|&c| is_blank(c));
+        n.saturating_sub(hidden as usize)
+    };
+    (raw, shown)
+}
+
+/// Whether a collapsible space at the start, and at the end, of the text node
+/// `n` would not show: a line starts (ends) there, or a space is next to it.
+fn line_edges(doc: &Document, host: NodeId, n: NodeId) -> (bool, bool) {
+    let block = block_of(doc, host, n);
+    let order = preorder(doc, block, false);
+    let k = order.iter().position(|&o| o == n).unwrap_or(0);
+    let edge = |l: Option<&NodeId>, last: bool| {
+        l.is_none_or(|&l| {
+            let u = units(doc, l);
+            let c = if last { u.last() } else { u.first() };
+            tag_is(doc, l, "br") || block_of(doc, host, l) != block || c.is_some_and(|&c| is_blank(c))
+        })
+    };
+    let leaf = |n: &&NodeId| is_leaf(doc, **n);
+    (edge(order[..k].iter().rev().find(leaf), true), edge(order[k..].iter().skip(1).find(leaf), false))
+}
+
+/// E189-M1: put `t` at `p` in a text node, in place of the `raw` units of white
+/// space before and after it, of which `shown` spaces keep showing: as no-break
+/// spaces where a plain one would collapse. Returns the caret after `t`.
+fn put_text(doc: &mut Document, host: NodeId, p: Position, t: &str, (raw_l, shown_l): (usize, usize), (raw_r, shown_r): (usize, usize)) -> Position {
+    let (u, at) = (units(doc, p.node), p.offset as usize);
+    let (start, end) = line_edges(doc, host, p.node);
+    let (mut a, mut b) = (at - raw_l, at + raw_r);
+    let start = a == 0 && start || a > 0 && u[a - 1] == 10;
+    let end = b == u.len() && end || u.get(b) == Some(&10);
+    // What did not show and still does not stays as it is.
+    if shown_l == 0 && start {
+        a = at;
+    }
+    if shown_r == 0 && end {
+        b = at;
+    }
+    let mut new = vec![32; shown_l];
+    new.extend(t.encode_utf16());
+    let caret = a + new.len();
+    new.resize(new.len() + shown_r, 32);
+    let mut last = end; // whether the space before `i` has to be a no-break one
+    for i in (0..new.len()).rev() {
+        if new[i] == 32 {
+            last |= i == 0 && start;
+            if last {
+                new[i] = NBSP;
+            }
+            last = !last;
+        } else {
+            last = false;
+        }
+    }
+    if new != u[a..b] {
+        splice(doc, p.node, a, b, &String::from_utf16_lossy(&new));
+    }
+    pos(p.node, caret)
+}
+
+/// E189: [`delete_joining`], after which the spaces next to the caret still
+/// show, and its line is there when nothing is left on it.
+fn delete_shown(doc: &mut Document, host: NodeId, s: Position, e: Position, ws: &WhiteSpace) -> Position {
+    let ws_of = |i: usize| ws.as_ref().map(|w| w[i].as_str()).filter(|w| collapses(w));
+    let around = |doc: &Document, p: Position, i: usize| {
+        let ws = ws_of(i).filter(|_| text(doc, p.node).is_some())?;
+        Some(blanks(doc, host, p, ws, i == 3))
+    };
+    let (left, right) = (around(doc, s, 3), around(doc, e, 2));
+    let mut p = delete_joining(doc, host, s, e, ws);
+    let same = s.node == e.node;
+    if let Some(left) = left.filter(|_| inside(doc, s.node, host)) {
+        let q = put_text(doc, host, s, "", left, right.filter(|_| same).unwrap_or_default());
+        if units(doc, q.node).last() == Some(&NBSP) {
+            drop_line_end(doc, q.node);
+        }
+        p = if p.node == q.node { q } else { p };
+    }
+    if let Some(right) = right.filter(|_| !same && inside(doc, e.node, host)) {
+        put_text(doc, host, pos(e.node, 0), "", (0, 0), right);
+    }
+    let blank = ws.is_none() || ws_of(3).is_some();
+    open_line(doc, host, p, blank, ws.as_ref().is_some_and(|w| keeps_newlines(&w[3])))
+}
+
+/// E189-M2: a `<br>` at `p` when nothing shows on its line (`blank`: white space
+/// does not). An editing host with nothing at all in it has only that; an
+/// inline one stays without, as in browsers.
+fn open_line(doc: &mut Document, host: NodeId, p: Position, blank: bool, newlines: bool) -> Position {
+    let block = block_of(doc, host, p.node);
+    let order = preorder(doc, block, false);
+    let Some(k) = key(doc, &order, p) else { return p };
+    let shows = |u: &[u16]| u.iter().any(|&c| !(blank && is_blank(c)));
+    let own = units(doc, p.node);
+    let (left, right) = own.split_at((p.offset as usize).min(own.len()));
+    // Whether something shows from `p` to the end (the start) of the line.
+    let side = |own: &[u16], leaves: &mut dyn Iterator<Item = &NodeId>, forward: bool| {
+        let ends = |u: &[u16]| newlines && u.contains(&10);
+        if shows(own) || ends(own) {
+            let rest = own.rsplit(|&c| c == 10).next().unwrap_or(own);
+            return forward || !ends(own) || shows(rest);
+        }
+        for &n in leaves.filter(|&&n| is_leaf(doc, n)) {
+            let u = units(doc, n);
+            if block_of(doc, host, n) != block {
+                return false;
+            } else if tag_is(doc, n, "br") || ends(&u) {
+                return forward || u.last().is_some_and(|&c| c != 10);
+            } else if text(doc, n).is_none() || shows(&u) {
+                return true;
+            }
+        }
+        false
+    };
+    let in_text = text(doc, p.node).is_some();
+    if side(left, &mut order[..k].iter().rev(), false) || side(right, &mut order[k + in_text as usize..].iter(), true) {
+        return p;
+    }
+    if block == host && !is_block(doc, host) && !matches!(doc.tag_name(host), Some("body" | "html")) {
+        return p;
+    }
+    let br = doc.create_element("br");
+    let empty = !order[1..].iter().any(|&n| is_block(doc, n) || is_atomic(doc, n) || shows(&units(doc, n)));
+    if block == host && empty && !matches!(doc.tag_name(host), Some("html")) {
+        for c in doc.children(host) {
+            doc.detach(c);
+        }
+        doc.append_child(host, br);
+        return pos(host, 0);
+    }
+    let (parent, i) = match doc.parent(p.node).filter(|_| in_text) {
+        Some(parent) => (parent, index_of(doc, p.node)),
+        None => (p.node, p.offset as usize),
+    };
+    if in_text && own.is_empty() {
+        doc.detach(p.node);
+    }
+    let next = doc.children(parent).get(i + (in_text && !own.is_empty()) as usize).copied();
+    let _ = doc.insert_before(parent, br, next);
+    if in_text && !own.is_empty() { p } else { pos(parent, i) }
 }
 
 /// E188-M2: whether `p` is at the start of a line of the block `block`.
@@ -403,7 +583,7 @@ fn line_end(doc: &mut Document, block: NodeId, from: usize, newlines: bool) -> u
     k
 }
 
-fn delete_joining(doc: &mut Document, host: NodeId, s: Position, e: Position, ws: &JoinWhiteSpace) -> Position {
+fn delete_joining(doc: &mut Document, host: NodeId, s: Position, e: Position, ws: &WhiteSpace) -> Position {
     if s == e {
         return s;
     }
@@ -411,7 +591,6 @@ fn delete_joining(doc: &mut Document, host: NodeId, s: Position, e: Position, ws
     let (sb, eb) = (block_of(doc, host, s.node), block_of(doc, host, e.node));
     if s.node == e.node && s_text {
         splice(doc, s.node, s.offset as usize, e.offset as usize, "");
-        keep_open(doc, host, sb);
         return s;
     }
     let order = preorder(doc, host, true);
@@ -438,7 +617,6 @@ fn delete_joining(doc: &mut Document, host: NodeId, s: Position, e: Position, ws
         }
     }
     if sb == eb {
-        keep_open(doc, host, sb);
         return s;
     }
     let start = match first {
@@ -447,7 +625,6 @@ fn delete_joining(doc: &mut Document, host: NodeId, s: Position, e: Position, ws
     };
     if whole {
         drop_empty(doc, s.node, e.node);
-        keep_open(doc, host, eb);
         return if e_text { pos(e.node, 0) } else { pos(start.0, start.1) };
     }
     // A trailing `<br>` only kept the start's block open.
@@ -463,7 +640,7 @@ fn delete_joining(doc: &mut Document, host: NodeId, s: Position, e: Position, ws
     let mut line = doc.children(eb)[from..to].to_vec();
     // A `<pre>` paragraph's own white space is not kept (as browsers).
     let pre = tag_is(doc, sb, "pre") || tag_is(doc, eb, "pre");
-    if let Some([left, right, inline]) = ws.as_ref().filter(|_| !line.is_empty() && !pre) {
+    if let Some([left, right, inline, _]) = ws.as_ref().filter(|_| !line.is_empty() && !pre) {
         match line[..] {
             [one] if doc.tag_name(one).is_some() && !is_atomic(doc, one) => {
                 let own = doc.get_attribute(one, "style").unwrap_or("").to_string();
@@ -493,7 +670,6 @@ fn delete_joining(doc: &mut Document, host: NodeId, s: Position, e: Position, ws
     }
     // What the line leaves empty goes too.
     drop_empty(doc, eb, s.node);
-    keep_open(doc, host, sb);
     s
 }
 
@@ -517,12 +693,22 @@ fn keep_open(doc: &mut Document, host: NodeId, block: NodeId) {
             .any(|&n| is_leaf(doc, n))
     {
         let br = doc.create_element("br");
-        doc.append_child(block, br);
+        let into = std::iter::successors(Some(block), |&n| doc.last_child(n).filter(|&c| doc.tag_name(c).is_some())).last();
+        doc.append_child(into.unwrap_or(block), br);
+    }
+}
+
+/// Remove the `<br>` after `n` when it only ends the last line before a block's
+/// end or another block.
+fn drop_line_end(doc: &mut Document, n: NodeId) {
+    let next = doc.next_sibling(n).filter(|&b| tag_is(doc, b, "br"));
+    if let Some(br) = next.filter(|&b| doc.next_sibling(b).is_none_or(|n| is_block(doc, n))) {
+        doc.detach(br);
     }
 }
 
 /// Insert `t` at `p`. Returns the caret after it.
-fn insert_text(doc: &mut Document, p: Position, t: &str) -> Position {
+fn insert_text(doc: &mut Document, host: NodeId, p: Position, t: &str, ws: Option<&str>) -> Position {
     let (node, at) = if text(doc, p.node).is_some() {
         (p.node, p.offset as usize)
     } else {
@@ -544,13 +730,25 @@ fn insert_text(doc: &mut Document, p: Position, t: &str) -> Position {
             }
         }
     };
-    splice(doc, node, at, at, t);
-    // A block's trailing `<br>` only kept the (so far empty) line open.
-    let next = doc.next_sibling(node);
-    if let Some(br) = next.filter(|&b| tag_is(doc, b, "br") && doc.next_sibling(b).is_none()) {
-        doc.detach(br);
+    // A block's trailing `<br>` only kept the (so far empty) line open. It goes
+    // first: pages look at the last mutation for the text (E189-M2).
+    drop_line_end(doc, node);
+    // So does a newline that is all there is.
+    if at == 0 && ws.is_some_and(keeps_newlines) && units(doc, node) == [10] && line_edges(doc, host, node) == (true, true) {
+        splice(doc, node, 0, 1, "");
     }
-    pos(node, at + t.encode_utf16().count())
+    let p = pos(node, at);
+    let Some(ws) = ws.filter(|w| collapses(w)) else {
+        splice(doc, node, at, at, t);
+        return pos(node, at + t.encode_utf16().count());
+    };
+    let (left, mut right) = (blanks(doc, host, p, ws, true), blanks(doc, host, p, ws, false));
+    let u = units(doc, node);
+    let one = at > 0 && is_blank(u[at - 1]) && u.get(at).is_some_and(|&c| is_blank(c));
+    if one && (left.1 == 0 || t.chars().all(|c| c == ' ')) {
+        right.1 = right.1.saturating_sub(1); // the caret is in the middle of one space
+    }
+    put_text(doc, host, p, t, left, right)
 }
 
 /// The point `p` as (parent, child index), splitting a text node around it.
@@ -570,11 +768,17 @@ fn split_text(doc: &mut Document, p: Position) -> (NodeId, usize) {
 /// Split the ancestors of the boundary (`parent`, `i`) below `stop` in two
 /// around it (an element is not split at its own edge). Returns the
 /// boundary's child index in `stop`.
-fn split_up(doc: &mut Document, (mut parent, mut i): (NodeId, usize), stop: NodeId) -> usize {
+fn split_up(doc: &mut Document, at: (NodeId, usize), stop: NodeId) -> usize {
+    split_up_with(doc, at, stop, &[])
+}
+
+/// The same; the elements of a tag in `both` are split at their edge too.
+fn split_up_with(doc: &mut Document, (mut parent, mut i): (NodeId, usize), stop: NodeId, both: &[&str]) -> usize {
     while parent != stop {
         let Some(up) = doc.parent(parent) else { break };
         let (kids, at) = (doc.children(parent), index_of(doc, parent));
-        if i > 0 && i < kids.len() {
+        let split = i > 0 && i < kids.len() || doc.tag_name(parent).is_some_and(|t| both.contains(&t));
+        if split {
             let right = doc.clone_node_shallow(parent);
             doc.remove_attribute(right, "id");
             for &c in &kids[i..] {
@@ -582,7 +786,7 @@ fn split_up(doc: &mut Document, (mut parent, mut i): (NodeId, usize), stop: Node
             }
             let _ = doc.insert_before(up, right, doc.next_sibling(parent));
         }
-        (parent, i) = (up, at + (i > 0) as usize);
+        (parent, i) = (up, at + (split || i > 0) as usize);
     }
     i
 }
@@ -607,7 +811,8 @@ fn paragraph(doc: &mut Document, host: NodeId, p: Position) -> Position {
         return line_break(doc, p);
     }
     let at = split_text(doc, p);
-    let mut i = split_up(doc, at, block);
+    // E189-M3: a format goes on in the new paragraph.
+    let mut i = split_up_with(doc, at, block, &["b", "i", "u", "s", "strong", "em", "sub", "sup", "span", "font"]);
     if block == host {
         // A bare line of the host becomes a `<div>` first, as in Chrome.
         let kids = doc.children(host);
@@ -761,56 +966,82 @@ pub fn target_range(doc: &Document, hint: Option<NodeId>, input_type: &str) -> O
     })
 }
 
-/// E109-M5: what a deletion of `edit` would join (the start's block, the end's
-/// and the element the end is in), for the embedder to look up their
-/// `white-space` before [`apply_with`].
-pub fn joined_blocks(doc: &Document, hint: Option<NodeId>, edit: Edit<'_>) -> Option<[NodeId; 3]> {
-    let (Edit::DeleteBackward | Edit::DeleteForward | Edit::InsertText(_)) = edit else { return None };
+/// The nodes of [`WhiteSpace`] for `edit`, for the embedder to look them up
+/// before [`apply_with`]. `None`: the edit joins no blocks (E109-M5) and has no
+/// white space next to it (E189-M1).
+pub fn white_space_of(doc: &Document, hint: Option<NodeId>, edit: Edit<'_>) -> Option<[NodeId; 4]> {
+    let line = matches!(edit, Edit::InsertLineBreak | Edit::InsertParagraph);
+    if !line && !matches!(edit, Edit::DeleteBackward | Edit::DeleteForward | Edit::InsertText(_)) {
+        return None;
+    }
     let host = target(doc, hint)?.0;
     let (s, e) = target_range(doc, hint, edit.input_type().0)?;
     let (sb, eb) = (block_of(doc, host, s.node), block_of(doc, host, e.node));
-    let of = if text(doc, e.node).is_some() { doc.parent(e.node)? } else { e.node };
-    (sb != eb).then_some([sb, eb, of])
+    let of = |n: NodeId| if text(doc, n).is_some() { doc.parent(n) } else { Some(n) };
+    let space = |c: Option<&u16>| c.is_some_and(|&c| c == NBSP || is_blank(c));
+    let near = space(units(doc, s.node).get(..s.offset as usize).and_then(|u| u.last())) || space(units(doc, e.node).get(e.offset as usize));
+    let typed = matches!(edit, Edit::InsertText(t) if t.contains(' '));
+    (sb != eb || near || typed || line).then_some([sb, eb, of(e.node)?, of(s.node)?])
 }
 
-/// [`apply`], with the `white-space` of the blocks a deletion joins.
-pub fn apply_with(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>, ws: &JoinWhiteSpace) -> bool {
+/// [`apply`], with the `white-space` of [`white_space_of`].
+pub fn apply_with(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>, ws: &WhiteSpace) -> bool {
     doc.journaled(|doc| apply_noted(doc, hint, edit, ws)) // E153-M9
 }
 
-fn apply_noted(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>, ws: &JoinWhiteSpace) -> bool {
+/// E189-M1: whether the deleted unit is part of a run that shows as one space.
+fn one_space(ws: &WhiteSpace, c: Option<&u16>) -> bool {
+    ws.as_ref().is_some_and(|w| matches!(w[3].as_str(), "normal" | "nowrap")) && c.is_some_and(|&c| is_blank(c))
+}
+
+fn apply_noted(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>, ws: &WhiteSpace) -> bool {
     let Some((host, start, end)) = target(doc, hint) else {
         return false;
     };
-    let plain = doc
-        .get_attribute(host, "contenteditable")
-        .is_some_and(|v| v.eq_ignore_ascii_case("plaintext-only"));
     let caret = match edit {
         Edit::InsertText(t) if t.is_empty() && start == end => return false,
         Edit::InsertText(t) => {
-            let p = delete_joining(doc, host, start, end, ws);
-            insert_text(doc, p, t)
+            let p = if start == end { start } else { delete_shown(doc, host, start, end, ws) };
+            let i = if p.node == end.node { 2 } else { 3 };
+            if t.is_empty() { p } else { insert_text(doc, host, p, t, ws.as_ref().map(|w| w[i].as_str())) }
         }
         Edit::DeleteBackward | Edit::DeleteForward if start != end => {
-            delete_joining(doc, host, start, end, ws)
+            delete_shown(doc, host, start, end, ws)
         }
         Edit::DeleteBackward => match step(doc, host, start, false) {
             Some(mut before) => {
                 // E188-M2: as the `<br>` that ends a line before a block.
                 let newline = ws.as_ref().is_some_and(|w| keeps_newlines(&w[0])) && units(doc, before.node).get(..before.offset as usize).is_some_and(|u| u.ends_with(&[10]));
                 before.offset -= newline as u32;
-                delete_joining(doc, host, before, start, ws)
+                let u = units(doc, before.node);
+                if before.node == start.node && one_space(ws, u.get(before.offset as usize)) {
+                    let more = u[..before.offset as usize].iter().rev().take_while(|&&c| is_blank(c));
+                    before.offset -= more.count() as u32;
+                }
+                delete_shown(doc, host, before, start, ws)
             }
             None => return false,
         },
         Edit::DeleteForward => match step(doc, host, start, true) {
-            Some(after) => delete_joining(doc, host, start, after, ws),
+            Some(mut after) => {
+                let u = units(doc, after.node);
+                if after.node == start.node && one_space(ws, u.get(start.offset as usize)) {
+                    after.offset += u[after.offset as usize..].iter().take_while(|&&c| is_blank(c)).count() as u32;
+                }
+                delete_shown(doc, host, start, after, ws)
+            }
             None => return false,
         },
         Edit::InsertLineBreak | Edit::InsertParagraph => {
             let p = delete_range(doc, host, start, end);
-            if plain || edit == Edit::InsertLineBreak {
-                line_break(doc, p)
+            if edit == Edit::InsertLineBreak {
+                if ws.as_ref().is_some_and(|w| keeps_newlines(&w[3])) {
+                    // E189-M3: a newline is a line break there.
+                    let p = insert_text(doc, host, p, "\n", None);
+                    open_line(doc, host, p, false, true)
+                } else {
+                    line_break(doc, p)
+                }
             } else {
                 paragraph(doc, host, p)
             }
@@ -1090,7 +1321,7 @@ mod e101_tests {
 
     #[test]
     fn a_join_takes_the_first_line_and_keeps_its_white_space() {
-        let ws = Some(["normal", "pre", "pre"].map(String::from));
+        let ws = Some(["normal", "pre", "pre", "normal"].map(String::from));
         let (mut doc, h) = host("<div>ab</div>\n<div><b>cd\nef</b></div>");
         caret(&mut doc, 2, 0);
         assert!(apply_with(&mut doc, None, Edit::DeleteBackward, &ws));
@@ -1101,13 +1332,55 @@ mod e101_tests {
         assert_eq!(show(&doc, h), "<div>ab|cd</div><div>ef</div>");
     }
 
+    /// E189: what is typed shows, and what showed still does.
+    #[test]
+    fn spaces_next_to_the_caret_show() {
+        let run = |html: &str, (n, at): (usize, usize), ws: &str, edits: &[Edit]| {
+            let (mut doc, h) = host(html);
+            caret(&mut doc, n, at);
+            for &e in edits {
+                assert!(apply_with(&mut doc, None, e, &Some([ws; 4].map(String::from))));
+            }
+            show(&doc, h).replace('\u{a0}', "_").replace("&nbsp;", "_")
+        };
+        let (space, x, back) = (Edit::InsertText(" "), Edit::InsertText("x"), Edit::DeleteBackward);
+        assert_eq!(run("a", (0, 1), "normal", &[space]), "a_|");
+        assert_eq!(run("a", (0, 1), "normal", &[space, x]), "a x|");
+        assert_eq!(run("a", (0, 1), "normal", &[space, space, space]), "a_ _|");
+        assert_eq!(run("ab", (0, 1), "normal", &[space, space]), "a_ |b");
+        assert_eq!(run("ab", (0, 1), "normal", &[Edit::InsertText("c  d")]), "ac_ d|b");
+        assert_eq!(run("a", (0, 1), "pre", &[space, space]), "a  |");
+        assert_eq!(run("a b", (0, 3), "normal", &[back]), "a_|");
+        assert_eq!(run("a b<p>c</p>", (0, 3), "normal", &[back, x]), "a x|<p>c</p>");
+        // Source spaces that show as one, or not at all.
+        assert_eq!(run("a \n b", (0, 4), "normal", &[back]), "a|b");
+        assert_eq!(run("<p>\n a\n</p>", (0, 3), "normal", &[x]), "<p>\n ax|\n</p>");
+        // A line with nothing left on it stays; so does an inline element in a block.
+        assert_eq!(run("<p> a</p>", (0, 2), "normal", &[back]), "<p> |<br></p>");
+        assert_eq!(run("<p><b>a</b></p>", (0, 1), "normal", &[back]), "<p><b>|<br></b></p>");
+        assert_eq!(run("<p><b>a</b></p>", (0, 1), "normal", &[back, x]), "<p><b>x|</b></p>");
+        assert_eq!(run("a<p>b</p>", (0, 1), "normal", &[back]), "|<br><p>b</p>");
+        assert_eq!(run("a<br>b", (1, 1), "normal", &[back]), "a<br>|<br>");
+        assert_eq!(run("<i>a</i>", (0, 1), "normal", &[back]), "|<br>");
+        assert_eq!(run("<p>a b<br></p>", (0, 3), "normal", &[back]), "<p>a_|</p>");
+        assert_eq!(run("\n", (0, 0), "pre", &[x]), "x|");
+        // Enter, in a format.
+        let enter = Edit::InsertParagraph;
+        assert_eq!(run("<p><b>a</b></p>", (0, 1), "normal", &[enter, x]), "<p><b>a</b></p><p><b>x|</b></p>");
+        assert_eq!(run("<p><b>a</b></p>", (0, 0), "normal", &[enter]), "<p><b><br></b></p><p><b>|a</b></p>");
+        // Shift+Enter where newlines are kept.
+        assert_eq!(run("ab", (0, 1), "pre", &[Edit::InsertLineBreak]), "a\n|b");
+        assert_eq!(run("a", (0, 1), "pre", &[Edit::InsertLineBreak]), "a\n|<br>");
+        assert_eq!(run("a", (0, 1), "pre", &[Edit::InsertLineBreak, x]), "a\nx|");
+    }
+
     /// E188: one side of the join is a bare line of the block the other is in.
     #[test]
     fn a_bare_line_and_a_paragraph_join() {
-        let join = |html: &str, n: usize, ws: [&str; 3]| {
+        let join = |html: &str, n: usize, [a, b, c]: [&str; 3]| {
             let (mut doc, h) = host(html);
             caret(&mut doc, n, 0);
-            assert!(apply_with(&mut doc, None, Edit::DeleteBackward, &Some(ws.map(String::from))));
+            assert!(apply_with(&mut doc, None, Edit::DeleteBackward, &Some([a, b, c, a].map(String::from))));
             show(&doc, h)
         };
         let normal = ["normal"; 3];

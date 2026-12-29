@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 188. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–188 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 189. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–189 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -351,6 +351,9 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
       쉬면(`dom/port.rs`의 `Busy`가 0) 4초를 기다리지 않습니다. 워커로 가는 메시지는 꼭 `Bell`로 보냅니다(그래야 세어집니다).
     - 188: 편집에서 문단과 문단에 싸이지 않은 줄을 합치기(`dom/src/editing.rs`의 `delete_joining`). 합치는 것은 늘 끝점의
       한 줄이고(`line_end`), 블록 앞의 빈 줄은 그 줄만 지웁니다(`at_line_start`). WPT `testdriver/editing` 253 → 375 / 463.
+    - 189: 편집 중 친 공백이 보입니다(`dom/src/editing.rs`). 편집 전 보이던 공백 수를 세고(`blanks`) 편집 뒤 `&nbsp;`를 섞어
+      다시 씁니다(`put_text`). 빈 줄에는 `<br>`를 둡니다(`open_line`). `white-space`는 부르는 쪽이 `white_space_of`의 노드로
+      찾아 넘깁니다. 줄바꿈이 보존되는 곳의 Shift+Enter는 `\n`, 서식 안의 Enter는 서식을 잇습니다. `innerHTML`은 `&nbsp;`를 씁니다.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

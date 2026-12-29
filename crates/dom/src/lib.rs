@@ -2414,11 +2414,12 @@ impl Document {
     }
 }
 
-/// HTML-escape a text node's content (`&` `<` `>`).
+/// HTML-escape a text node's content (`&` `<` `>`, no-break space).
 fn escape_text(s: &str, out: &mut String) {
     for ch in s.chars() {
         match ch {
             '&' => out.push_str("&amp;"),
+            '\u{a0}' => out.push_str("&nbsp;"), // E189
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             _ => out.push(ch),
@@ -2426,11 +2427,12 @@ fn escape_text(s: &str, out: &mut String) {
     }
 }
 
-/// HTML-escape an attribute value (`&` `"`).
+/// HTML-escape an attribute value (`&` `"`, no-break space).
 fn escape_attr(s: &str, out: &mut String) {
     for ch in s.chars() {
         match ch {
             '&' => out.push_str("&amp;"),
+            '\u{a0}' => out.push_str("&nbsp;"), // E189
             '"' => out.push_str("&quot;"),
             _ => out.push(ch),
         }
@@ -3023,11 +3025,11 @@ mod tests {
         let p = doc.create_element("p");
         doc.append_child(doc.root(), p);
         doc.set_attribute(p, "title", "x&\"y");
-        let t = doc.create_text("a&b<c>d");
+        let t = doc.create_text("a&b<c>d\u{a0}");
         doc.append_child(p, t);
         assert_eq!(
             doc.outer_html(p),
-            "<p title=\"x&amp;&quot;y\">a&amp;b&lt;c&gt;d</p>"
+            "<p title=\"x&amp;&quot;y\">a&amp;b&lt;c&gt;d&nbsp;</p>"
         );
     }
 
