@@ -149,7 +149,7 @@ fn inside(doc: &Document, n: NodeId, ancestor: NodeId) -> bool {
     std::iter::successors(Some(n), |&n| doc.parent(n)).any(|a| a == ancestor)
 }
 
-fn is_block(doc: &Document, n: NodeId) -> bool {
+pub(crate) fn is_block(doc: &Document, n: NodeId) -> bool {
     let blocks = [
         "address",
         "article",
@@ -997,13 +997,25 @@ pub fn white_space_of(doc: &Document, hint: Option<NodeId>, edit: Edit<'_>) -> O
     let of = |n: NodeId| if text(doc, n).is_some() { doc.parent(n) } else { Some(n) };
     let space = |c: Option<&u16>| c.is_some_and(|&c| c == NBSP || is_blank(c));
     let near = space(units(doc, s.node).get(..s.offset as usize).and_then(|u| u.last())) || space(units(doc, e.node).get(e.offset as usize));
-    let typed = matches!(edit, Edit::InsertText(t) if t.contains(' '));
+    let typed = matches!(edit, Edit::InsertText(t) if t.contains([' ', '\n']));
     (sb != eb || near || typed || line).then_some([sb, eb, of(e.node)?, of(s.node)?])
 }
 
 /// [`apply`], with the `white-space` of [`white_space_of`].
 pub fn apply_with(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>, ws: &WhiteSpace) -> bool {
-    doc.journaled(|doc| apply_noted(doc, hint, edit, ws)) // E153-M9
+    // E191-M3: a newline that would not show is a `<br>`.
+    let shows = |ws: &WhiteSpace| ws.as_ref().is_none_or(|w| keeps_newlines(&w[0]));
+    doc.journaled(|doc| match edit {
+        Edit::InsertText(t) if t.contains('\n') && !shows(ws) => {
+            let mut changed = false;
+            for (i, line) in t.split('\n').enumerate() {
+                changed |= i > 0 && apply_noted(doc, hint, Edit::InsertLineBreak, ws);
+                changed |= apply_noted(doc, hint, Edit::InsertText(line.trim_end_matches('\r')), ws);
+            }
+            changed
+        }
+        _ => apply_noted(doc, hint, edit, ws), // E153-M9
+    })
 }
 
 /// E189-M1: whether the deleted unit is part of a run that shows as one space.

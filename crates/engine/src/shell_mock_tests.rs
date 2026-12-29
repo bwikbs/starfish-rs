@@ -814,14 +814,14 @@ fn delete_key_deletes_forward() {
     world.borrow_mut().deletes = true;
     assert_eq!(
         press(&mut shell, &world, Key::Delete, false),
-        ["keydown 2", "delete_forward 2", "input 2", "keyup 2"]
+        ["keydown 2", "beforeinput 2", "delete_forward 2", "input 2", "keyup 2"]
     );
     assert_eq!(world.borrow().keys, ["keydown Delete", "keyup Delete"]);
     // Nothing after the caret: no `input`.
     world.borrow_mut().deletes = false;
     assert_eq!(
         press(&mut shell, &world, Key::Delete, false),
-        ["keydown 2", "delete_forward 2", "keyup 2"]
+        ["keydown 2", "beforeinput 2", "delete_forward 2", "keyup 2"]
     );
     world.borrow_mut().prevent.insert("keydown");
     assert_eq!(

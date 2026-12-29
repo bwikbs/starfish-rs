@@ -24,6 +24,7 @@ mod measure;
 mod memory; // E104-M2
 mod multicol;
 mod pin;
+mod rendered; // E191-M3
 mod responsive;
 mod rects;
 mod space; // E148-M1
@@ -56,6 +57,7 @@ pub use measure::{
     canvas_words, extra_spacing, set_font_units, DefaultMeasurer, FontQuery, ImageSource, LineMetrics, NaturalSize, NoImages,
     font_of, want_fonts, FaceState, TextMeasurer, WebFace, WebFonts,
 };
+pub use rendered::{rendered_text, selected_text}; // E191-M3
 pub use responsive::{image_file, image_key, resolve_img_src, DEVICE_PIXEL_RATIO};
 pub use starfish_dom::{Document as DomDocument, NodeId};
 pub use starfish_style::{ComputedStyle, FontKerning, FontStyle, FontWeight};

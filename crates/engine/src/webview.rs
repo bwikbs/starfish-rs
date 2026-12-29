@@ -1217,6 +1217,69 @@ mod touch_tests {
     }
 
     #[test]
+    fn a_copy_and_its_paste() {
+        let mut view = WebView::new(Settings { width: 300, height: 300, ..Default::default() });
+        view.load_html(
+            "<div id=a>\n <p>x <b>one</b></p>\n <p>two</p>\n<ul><li>three<li>four</ul></div>\
+             <div id=h contenteditable></div><textarea id=t>ab</textarea><script>let said = [];\
+             for (const y of ['cut', 'paste', 'beforeinput', 'input']) addEventListener(y, (e) => {\
+               const d = e.dataTransfer || e.clipboardData;\
+               said.push([y, e.inputType, e.data, d && d.getData('text/html')].join('|')) })</script>",
+            None,
+        );
+        let press = |view: &mut WebView, key: Key| {
+            view.advance(Duration::from_millis(16)); // the focus moves
+            view.modifiers(false, true, false);
+            view.key(key);
+            view.modifiers(false, false, false);
+        };
+        // The text reads as on the page; the HTML has the format, or the list, it is in.
+        for (from, text, html) in [
+            ("a, 0, a, 4", "x one\\n\\ntwo", "\\n <p>x <b>one</b></p>\\n <p>two</p>"),
+            ("a.querySelector('b').firstChild, 1, a.querySelector('b').firstChild, 3", "ne", "<b>ne</b>"),
+            ("a.querySelector('li').firstChild, 2, a.querySelectorAll('li')[1].firstChild, 2", "ree\\nfo", "<ul><li>ree</li><li>fo</li></ul>"),
+        ] {
+            view.evaluate(&format!("document.activeElement.blur(); getSelection().setBaseAndExtent({from})")).unwrap();
+            press(&mut view, Key::C);
+            view.evaluate("h.innerHTML = ''; h.focus(); getSelection().collapse(h, 0); said = []").unwrap();
+            press(&mut view, Key::V);
+            let events = format!("paste|||{html} beforeinput|insertFromPaste||{html} input|insertFromPaste||{html}");
+            assert_eq!(shown(&mut view, "said.join(' ').replaceAll('\\n', '\\\\n')"), events);
+            view.evaluate("t.value = ''; t.focus()").unwrap();
+            press(&mut view, Key::V);
+            assert_eq!(shown(&mut view, "t.value.replaceAll('\\n', '\\\\n')"), text);
+        }
+        // Lines stay lines, also with the focus elsewhere.
+        view.evaluate("document.activeElement.blur(); getSelection().setBaseAndExtent(a, 0, a, 4)").unwrap();
+        press(&mut view, Key::C);
+        view.evaluate("h.textContent = 'AB'; getSelection().collapse(h.firstChild, 1)").unwrap();
+        press(&mut view, Key::V);
+        assert_eq!(shown(&mut view, "h.innerHTML"), "Ax one<br><br>twoB");
+        view.evaluate("a.querySelectorAll('li').forEach((l) => l.append('')); getSelection().selectAllChildren(a.querySelector('ul'))").unwrap();
+        press(&mut view, Key::C);
+        view.evaluate("h.textContent = 'AB'; getSelection().collapse(h.firstChild, 1)").unwrap();
+        press(&mut view, Key::V);
+        assert_eq!(shown(&mut view, "h.innerHTML"), "Athree<br>fourB");
+        // A field: the text is the event's `data`, and a listener may refuse any edit.
+        view.evaluate("t.focus(); t.value = 'ab'; t.select(); said = []").unwrap();
+        press(&mut view, Key::X);
+        press(&mut view, Key::V);
+        assert_eq!(
+            said(&mut view),
+            "cut||| beforeinput|deleteByCut|| input|deleteByCut|| paste||| beforeinput|insertFromPaste|ab| input|insertFromPaste|ab|"
+        );
+        view.type_text("c");
+        assert_eq!(said(&mut view), "beforeinput|insertText|c| input|insertText|c|");
+        view.evaluate("t.onbeforeinput = (e) => e.preventDefault(); t.select()").unwrap();
+        press(&mut view, Key::X);
+        press(&mut view, Key::V);
+        view.type_text("d");
+        view.key(Key::Backspace);
+        assert_eq!(shown(&mut view, "t.value"), "abc");
+        assert!(!said(&mut view).contains(" input|"));
+    }
+
+    #[test]
     fn selected_text_is_dragged_into_a_field() {
         let mut view = texts("<p id=a>one two</p><input id=b value=xy>");
         view.evaluate("getSelection().setBaseAndExtent(a.firstChild, 0, a.firstChild, 3)").unwrap();

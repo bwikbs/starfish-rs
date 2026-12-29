@@ -30,15 +30,17 @@ impl<'a> Page<'a> {
     /// (cancelable), the edit, `input`. `None`: `node` is in no editing host;
     /// else whether the document changed.
     pub(crate) fn edit_host(&mut self, node: NodeId, edit: Edit<'_>) -> Option<bool> {
-        self.edit_host_as(node, edit, edit.input_type())
-    }
-
-    /// The same, the events having this `inputType` and `data`.
-    pub(crate) fn edit_host_as(&mut self, node: NodeId, edit: Edit<'_>, (ty, data): (&str, Option<&str>)) -> Option<bool> {
-        let host = self.host_of(node)?;
+        let (ty, data) = edit.input_type();
         let mut init = vec![("inputType", ty)];
         init.extend(data.map(|d| ("data", d)));
-        let (prevented, mut changed) = self.dispatch_event_with(host, "beforeinput", &init);
+        self.edit_host_as(node, edit, &init)
+    }
+
+    /// The same, the events having these fields; `text/plain` and `text/html` are what
+    /// is in their `dataTransfer`.
+    pub(crate) fn edit_host_as(&mut self, node: NodeId, edit: Edit<'_>, init: &[(&str, &str)]) -> Option<bool> {
+        let host = self.host_of(node)?;
+        let (prevented, mut changed) = self.dispatch_event_with(host, "beforeinput", init);
         // E109-M5: what the edit has to know of `white-space`, from before it.
         let ws = editing::white_space_of(&self.doc, Some(node), edit).map(|nodes| {
             let of = |tree: &starfish_style::StyledTree| {
@@ -55,7 +57,7 @@ impl<'a> Page<'a> {
         };
         if !prevented && self.mutate(apply) {
             changed = true;
-            self.dispatch_event_with(host, "input", &init);
+            self.dispatch_event_with(host, "input", init);
         }
         Some(changed)
     }

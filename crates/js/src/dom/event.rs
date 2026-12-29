@@ -932,8 +932,15 @@ fn dispatch_host_event(
         return (false, take(ctx));
     };
     let mut props: Vec<(JsString, JsValue)> = Vec::new();
-    for (k, v) in init.strings {
+    for (k, v) in init.strings.iter().filter(|(k, _)| !k.starts_with("text/")) {
         props.push((JsString::from(*k), JsString::from(*v).into()));
+    }
+    // E191-M1: these are what an edit puts in.
+    let of = |ty: &str| init.strings.iter().find(|(k, _)| *k == ty).map(|(_, v)| *v);
+    if let Some(text) = of("text/plain") {
+        if let Ok(data) = super::clipboard::transfer(text, of("text/html").unwrap_or_default(), ctx) {
+            props.push((js_string!("dataTransfer"), data));
+        }
     }
     for (k, v) in init.numbers {
         props.push((JsString::from(*k), (*v).into()));

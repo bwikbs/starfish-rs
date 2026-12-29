@@ -1031,6 +1031,81 @@ impl Document {
         out
     }
 
+    /// E191-M2: the selection as HTML, with the formats and the list or the table it is in.
+    // shortcut: styles from a sheet are not written out (Chrome puts them in `style`); add
+    // them when text pasted elsewhere should look the same.
+    pub fn selected_html(&self) -> String {
+        let Some((order, start, end)) = self.selection_span() else { return String::new() };
+        let texts: std::collections::HashMap<NodeId, (u32, u32)> = self.selected_ranges().into_iter().map(|(n, a, b)| (n, (a, b))).collect();
+        let alone = |n: &NodeId| matches!(self.kind(*n), NodeKind::Element(_)) && self.first_child(*n).is_none();
+        let inside = order.get(start.0..end.0).unwrap_or_default().iter().copied().filter(alone);
+        let ways: Vec<Vec<NodeId>> = inside
+            .chain(texts.keys().copied())
+            .map(|n| std::iter::successors(Some(n), |&n| self.parent(n)).collect())
+            .collect();
+        let taken: std::collections::HashSet<NodeId> = ways.iter().flatten().copied().collect();
+        // What all of it is in.
+        let Some(way) = ways.first() else { return String::new() };
+        let Some(mut top) = way.iter().copied().find(|n| ways.iter().all(|w| w.contains(n))) else {
+            return String::new();
+        };
+        // A format goes along; the block or the host it is in does not.
+        let ends = |n: NodeId| match self.kind(n) {
+            NodeKind::Element(e) => {
+                matches!(e.name.as_str(), "html" | "body") || editing::is_block(self, n) || self.get_attribute(n, "contenteditable").is_some()
+            }
+            NodeKind::Text(_) => false,
+            _ => true,
+        };
+        let bare = loop {
+            let up = self.parent(top);
+            match (self.tag_name(top), up) {
+                (Some("ul" | "ol" | "table"), _) => break false,
+                (Some("tr" | "tbody" | "thead" | "tfoot"), Some(up)) => top = up,
+                _ if ends(top) => break true,
+                (_, Some(up)) if !ends(up) => top = up,
+                _ => break false,
+            }
+        };
+        let mut out = String::new();
+        if bare {
+            self.children(top).into_iter().for_each(|c| self.selected_html_into(c, 0, &taken, &texts, &mut out));
+        } else {
+            self.selected_html_into(top, 0, &taken, &texts, &mut out);
+        }
+        out
+    }
+
+    fn selected_html_into(
+        &self,
+        id: NodeId,
+        depth: usize,
+        taken: &std::collections::HashSet<NodeId>,
+        texts: &std::collections::HashMap<NodeId, (u32, u32)>,
+        out: &mut String,
+    ) {
+        if depth > MAX_DOM_DEPTH || !taken.contains(&id) {
+            return;
+        }
+        match self.kind(id) {
+            NodeKind::Element(e) if !matches!(e.name.as_str(), "script" | "style") => {
+                open_tag(e, out);
+                if !is_void(&e.name) {
+                    self.children(id).into_iter().for_each(|c| self.selected_html_into(c, depth + 1, taken, texts, out));
+                    out.push_str("</");
+                    out.push_str(&e.name);
+                    out.push('>');
+                }
+            }
+            NodeKind::Text(t) => {
+                let units: Vec<u16> = t.encode_utf16().collect();
+                let (from, to) = texts.get(&id).copied().unwrap_or_default();
+                escape_text(&String::from_utf16_lossy(units.get(from as usize..to as usize).unwrap_or_default()), out);
+            }
+            _ => {}
+        }
+    }
+
     /// E101-M1: the selected text.
     // shortcut: the text nodes' data as it is in the DOM — no line breaks
     // between blocks, `display: none` / `user-select` not looked at; go
@@ -2177,16 +2252,7 @@ impl Document {
         }
         match self.kind(id) {
             NodeKind::Element(e) => {
-                out.push('<');
-                out.push_str(&e.name);
-                for a in &e.attrs {
-                    out.push(' ');
-                    out.push_str(&a.name);
-                    out.push_str("=\"");
-                    escape_attr(&a.value, out);
-                    out.push('"');
-                }
-                out.push('>');
+                open_tag(e, out);
                 if is_void(&e.name) {
                     return;
                 }
@@ -2415,6 +2481,19 @@ impl Document {
 }
 
 /// HTML-escape a text node's content (`&` `<` `>`, no-break space).
+fn open_tag(e: &Element, out: &mut String) {
+    out.push('<');
+    out.push_str(&e.name);
+    for a in &e.attrs {
+        out.push(' ');
+        out.push_str(&a.name);
+        out.push_str("=\"");
+        escape_attr(&a.value, out);
+        out.push('"');
+    }
+    out.push('>');
+}
+
 fn escape_text(s: &str, out: &mut String) {
     for ch in s.chars() {
         match ch {

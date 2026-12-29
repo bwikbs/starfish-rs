@@ -368,19 +368,23 @@
   defineProperty(g, 'Clipboard', { value: Clipboard, writable: true, configurable: true });
   defineProperty(g.navigator, 'clipboard', { get() { return clipboard; }, enumerable: true, configurable: true });
 
-  // The host's Ctrl+C / X / V: `[default prevented, the text/plain data the
-  // listeners left (null: none)]`.
-  function fire(target, type, text) {
+  // E191: what is pasted, to read.
+  const transfer = (text, html) => {
     const dt = new DataTransfer(), d = of(DATA, dt);
-    if (type === 'paste') {
-      dt.setData('text/plain', text);
-      d.mode = 'ro';
-    }
+    put(d, 'string', 'text/plain', text);
+    if (html) put(d, 'string', 'text/html', html);
+    d.mode = 'ro';
+    return dt;
+  };
+  // The host's Ctrl+C / X / V: `[default prevented, the text/plain data the
+  // listeners left (null: none), their text/html]`.
+  function fire(target, type, text, html) {
+    const dt = type === 'paste' ? transfer(text, html) : new DataTransfer(), d = of(DATA, dt);
     const ev = new g.ClipboardEvent(type, { bubbles: true, cancelable: true, composed: true, clipboardData: dt });
     ev.__sf_trusted = true;
     const kept = dispatch.call(target, ev);
-    const left = d.items.find(same('text/plain'));
-    return [!kept, left ? left.data : null];
+    const left = (type) => (d.items.find(same(type)) || { data: null }).data;
+    return [!kept, left('text/plain'), left('text/html')];
   }
-  return { fire, open, close };
+  return { fire, open, close, transfer };
 })

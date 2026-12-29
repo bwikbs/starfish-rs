@@ -523,16 +523,28 @@ pub trait Doc {
         String::new()
     }
     /// Fire `copy` / `cut` / `paste` (`ty`) at `node` (`None`: the body)
-    /// with `text` in its `clipboardData` (for `paste`). Returns (default
-    /// prevented, the text a listener left in `clipboardData`, the document
+    /// with `data`, text and HTML, in its `clipboardData` (for `paste`). Returns
+    /// (default prevented, those a listener left in `clipboardData`, the document
     /// changed).
     fn clipboard_event(
         &mut self,
         _node: Option<NodeId>,
         _ty: &str,
-        _text: &str,
-    ) -> (bool, Option<String>, bool) {
+        _data: (&str, &str),
+    ) -> (bool, Option<(String, String)>, bool) {
         (false, None, false)
+    }
+    /// E191: `copy_text` as HTML ("": none).
+    fn copy_html(&self, _focus: Option<NodeId>) -> String {
+        String::new()
+    }
+    /// E191: Ctrl+X / Ctrl+V in the focused `node`, with their `beforeinput` and `input`.
+    /// Returns whether the document changed.
+    fn cut(&mut self, _node: NodeId) -> bool {
+        false
+    }
+    fn paste(&mut self, _node: NodeId, _text: &str, _html: &str) -> bool {
+        false
     }
 
     /// E156-M3: the shape of the `<svg>` `svg` at a page-space point, in the last render.
@@ -1682,7 +1694,22 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                         mutated = true;
                     }
                 } else {
+                    let what = match key.as_str() {
+                        "Backspace" => [("inputType", "deleteContentBackward")].as_slice(),
+                        "Delete" => &[("inputType", "deleteContentForward")],
+                        "Enter" if newline => &[("inputType", "insertLineBreak")],
+                        name if name.len() > 1 && name.is_ascii() => &[],
+                        text => &[("inputType", "insertText"), ("data", text)],
+                    };
+                    // E191-M4: a text control asks; an editing host does by itself.
+                    let mut refused = false;
+                    if text_kind.is_some() && !what.is_empty() {
+                        let (prevented, changed) = self.doc.event_with(f, "beforeinput", what);
+                        refused = prevented;
+                        mutated |= changed;
+                    }
                     let edited = match key.as_str() {
+                        _ if refused => false,
                         // E114-M4: `move_caret` at a radio moves in its group.
                         "ArrowLeft" | "ArrowUp" | "ArrowRight" | "ArrowDown" if checkable => {
                             let to = match key.as_str() {
@@ -1724,12 +1751,6 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                     };
                     // E101-M4: an editing host fired its own `input`.
                     if edited && !host {
-                        let what = match key.as_str() {
-                            "Backspace" => [("inputType", "deleteContentBackward")].as_slice(),
-                            "Delete" => &[("inputType", "deleteContentForward")],
-                            "Enter" => &[("inputType", "insertLineBreak")],
-                            text => &[("inputType", "insertText"), ("data", text)],
-                        };
                         self.doc.event_with(f, "input", what); // E108-M5
                     }
                     space_used |= edited && key == " ";
