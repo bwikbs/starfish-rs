@@ -240,6 +240,9 @@ impl Doc for PageDoc {
     fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool) {
         self.page.dispatch_mouse(node, ty, client, scroll_y)
     }
+    fn raw_update(&mut self, node: NodeId, client: (f32, f32), scroll_y: f32) -> (bool, bool) {
+        self.page.dispatch_mouse(node, "mouserawupdate", client, scroll_y)
+    }
     fn mouse_button(&mut self, node: NodeId, ty: &str, button: i16, client: (f32, f32), scroll_y: f32) -> (bool, bool) {
         self.page.dispatch_button(node, ty, button, client, scroll_y)
     }

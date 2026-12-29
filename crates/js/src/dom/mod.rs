@@ -39,7 +39,7 @@ pub(crate) mod fetch;
 pub(crate) mod fonts; // E152-M4
 pub(crate) mod formdata; // E58-M2
 pub(crate) mod geometry;
-mod handler; // E108-M2
+pub(crate) mod handler; // E108-M2
 pub(crate) mod report;
 pub(crate) mod html;
 pub(crate) mod interfaces; // E107-M4

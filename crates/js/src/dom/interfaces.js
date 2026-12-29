@@ -329,9 +329,31 @@
   eventIface('CompositionEvent', UIEvent, [['data', '']]);
   const WheelEvent = eventIface('WheelEvent', MouseEvent, [['deltaX', 0], ['deltaY', 0], ['deltaZ', 0], ['deltaMode', 0]]);
   constants([WheelEvent, WheelEvent.prototype], { DOM_DELTA_PIXEL: 0, DOM_DELTA_LINE: 1, DOM_DELTA_PAGE: 2 });
-  eventIface('PointerEvent', MouseEvent, [['pointerId', 0], ['width', 1], ['height', 1],
+  // E190-M2: the moves that became this one event. The engine makes an event of each
+  // move it hears of, so there is that one.
+  // shortcut: it hears of one a frame in a window, and predicts none; have the back end
+  // keep all of them when drawing pages look coarse.
+  const alone = (e) => {
+    const o = Object.create(Object.getPrototypeOf(e), Object.getOwnPropertyDescriptors(e));
+    return Object.assign(o, { __sf_bubbles: false, __sf_cancelable: false, __sf_canceled: false, __sf_stop: false,
+      __sf_imm: false, __sf_dispatch: false, __sf_current: null, __sf_phase: 0,
+      __sf_coalescedEvents: [], __sf_predictedEvents: [] });
+  };
+  const PointerEvent = eventIface('PointerEvent', MouseEvent, [['pointerId', 0], ['width', 1], ['height', 1],
     ['pressure', 0], ['tangentialPressure', 0], ['tiltX', 0], ['tiltY', 0], ['twist', 0],
-    ['pointerType', ''], ['isPrimary', false]]);
+    ['pointerType', ''], ['isPrimary', false], ['coalescedEvents', null], ['predictedEvents', null]], {
+    getCoalescedEvents() {
+      const moves = this.__sf_trusted && (this.type === 'pointermove' || this.type === 'pointerrawupdate');
+      if (!this.__sf_coalescedEvents) this.__sf_coalescedEvents = moves ? [alone(this)] : [];
+      // What a listener sees of a shadow tree changes on the way.
+      if (moves) this.__sf_coalescedEvents.forEach((e) => { e.__sf_target = this.__sf_target; });
+      return [...this.__sf_coalescedEvents];
+    },
+    getPredictedEvents() { return [...this.__sf_predictedEvents || []]; },
+  });
+  delete PointerEvent.prototype.coalescedEvents;
+  delete PointerEvent.prototype.predictedEvents;
+  if (!g.isSecureContext) delete PointerEvent.prototype.getCoalescedEvents;
   // E177-M3: Touch Events. The classes are there without a touch screen, too (as Chrome).
   const touchFields = [['screenX', 0], ['screenY', 0], ['clientX', 0], ['clientY', 0], ['pageX', 0], ['pageY', 0],
     ['radiusX', 0], ['radiusY', 0], ['rotationAngle', 0], ['force', 0]];

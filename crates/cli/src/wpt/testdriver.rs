@@ -15,7 +15,9 @@ const TICK: Duration = Duration::from_millis(16);
 /// harness is done (`testharnessreport.js` gives up after 10 s of page time).
 pub fn drive(args: Vec<String>) -> Result<(), String> {
     let [url] = &args[..] else { return Err("usage: starfish wpt drive <url>".into()) };
-    let mut view = WebView::new(Settings { width: 800, height: 600, ..Default::default() });
+    // E190-M1: its https hosts have a certificate of the test CA.
+    let loader = starfish_net::RouterLoader::for_wpt(Duration::from_secs(30));
+    let mut view = WebView::new(Settings { width: 800, height: 600, loader, ..Default::default() });
     let mut setup = starfish::Setup::default();
     setup.bindings.push(BINDING.into());
     view.set_setup(setup);

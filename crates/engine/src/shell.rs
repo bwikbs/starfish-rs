@@ -378,6 +378,11 @@ pub trait Doc {
     /// Fire a mouse event `ty` at `node` with the pointer's window position
     /// and the page scroll offset. Returns like `event`.
     fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool);
+    /// E190-M3: `pointerrawupdate` at `node`, before its `mousemove`. Returns (a
+    /// listener heard it, the document changed).
+    fn raw_update(&mut self, _node: NodeId, _client: (f32, f32), _scroll_y: f32) -> (bool, bool) {
+        (false, false)
+    }
     /// E177-M4: `mouse` with another button than the main one (`MouseEvent.button`).
     fn mouse_button(&mut self, node: NodeId, ty: &str, _button: i16, client: (f32, f32), scroll_y: f32) -> (bool, bool) {
         self.mouse(node, ty, client, scroll_y)
@@ -1297,7 +1302,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // E101-M2: the text under the pointer, for the selection.
         let pointed = crate::select::pointed(&self.doc, input, self.scroll);
         // Pointer motion events, before the frame's button events (E82-M4).
-        let over = self.state.hover;
+        let mut over = self.state.hover;
         let pointed = match over.filter(|_| input.left_down) {
             Some(n) => self.doc.caret_place(n, pointed), // E153-M9
             None => pointed,
@@ -1308,6 +1313,21 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             let entered = over.map_or(Vec::new(), |n| self.doc.chain(n));
             mutated |= self.doc.pointer_moved(&self.last_over, &entered, client, self.scroll);
             self.last_over = entered;
+        }
+        if let Some(n) = over.filter(|_| mouse != self.last_mouse) {
+            let (heard, changed) = self.doc.raw_update(n, client, self.scroll);
+            mutated |= changed;
+            // E190-M3: a listener may have captured the pointer, or removed what it is over.
+            if heard {
+                over = self.doc.captor(n, true).or(hit).filter(|&n| self.doc.connected(n));
+                over = over.or_else(|| self.last_over.iter().copied().find(|&n| self.doc.connected(n)));
+                if over != self.last_over.first().copied() {
+                    let entered = over.map_or(Vec::new(), |n| self.doc.chain(n));
+                    mutated |= self.doc.pointer_moved(&self.last_over, &entered, client, self.scroll);
+                    self.last_over = entered;
+                }
+                self.state.hover = over;
+            }
         }
         if let Some(n) = over.filter(|_| mouse != self.last_mouse) {
             mutated |= self.doc.mouse(n, "mousemove", client, self.scroll).1;
