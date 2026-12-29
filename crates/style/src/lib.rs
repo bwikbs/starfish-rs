@@ -847,6 +847,11 @@ pub fn restyle_interaction(
             .collect()
     };
     let one = |n: Option<NodeId>| -> Vec<NodeId> { n.into_iter().filter(is_el).collect() };
+    // E194-M3: and the hosts of the shadow trees it is in.
+    let focused = |n: Option<NodeId>| -> Vec<NodeId> {
+        let host = |n: &NodeId| doc.enclosing_shadow_root(*n).and_then(|r| doc.parent(r));
+        std::iter::successors(n, host).filter(is_el).collect()
+    };
     let shown = old.focus == now.focus && old.by_pointer != now.by_pointer;
     let mut flips: Vec<(u8, NodeId)> = Vec::new();
     for (state, a, b) in [
@@ -854,7 +859,7 @@ pub fn restyle_interaction(
         (ACTIVE, chain(old.active), chain(now.active)),
         (FOCUS_WITHIN, chain(old.focus), chain(now.focus)),
         // (`:focus-visible` may change where the focus is.)
-        (FOCUS, one(old.focus.filter(|_| !shown)), one(now.focus)),
+        (FOCUS, focused(old.focus.filter(|_| !shown)), focused(now.focus)),
         (TARGET, one(old.target), one(now.target)),
     ] {
         if used & state != 0 {

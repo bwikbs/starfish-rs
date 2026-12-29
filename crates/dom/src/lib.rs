@@ -450,6 +450,8 @@ pub struct Document {
     /// shadow roots made with `slotAssignment: "manual"` (`manual_roots`).
     manual_slots: std::collections::HashMap<NodeId, Vec<NodeId>>,
     manual_roots: std::collections::HashSet<NodeId>,
+    /// E194-M1: the hosts whose shadow root was made with `delegatesFocus`.
+    delegating: std::collections::HashSet<NodeId>,
     /// E154-M5: see `shadow_version`.
     shadow_version: u64,
     /// E112-M3: `<template>` → its content, a detached DocumentFragment.
@@ -590,6 +592,7 @@ impl Document {
             shadow_roots: std::collections::HashMap::new(),
             manual_slots: std::collections::HashMap::new(),
             manual_roots: std::collections::HashSet::new(),
+            delegating: Default::default(),
             shadow_version: 0,
             template_contents: std::collections::HashMap::new(),
             popover_open: std::collections::HashSet::new(),
@@ -886,6 +889,7 @@ impl Document {
             shadow_roots,
             manual_slots,
             manual_roots,
+            delegating,
             shadow_version,
             template_contents,
             popover_open,
@@ -923,6 +927,7 @@ impl Document {
         set(shadow_roots, &src.shadow_roots);
         set(manual_slots, &src.manual_slots);
         set(manual_roots, &src.manual_roots);
+        set(delegating, &src.delegating);
         *shadow_version = src.shadow_version;
         set(template_contents, &src.template_contents);
         set(popover_open, &src.popover_open);
@@ -1824,6 +1829,24 @@ impl Document {
     /// E33-M3: every host that has a shadow root attached. Order is unspecified.
     pub fn shadow_hosts(&self) -> Vec<NodeId> {
         self.shadow_roots.keys().copied().collect()
+    }
+
+    /// E194-M1: make `host` pass the focus on into its shadow tree.
+    pub fn set_delegates_focus(&mut self, host: NodeId) {
+        self.delegating.insert(host);
+    }
+
+    pub fn delegates_focus(&self, host: NodeId) -> bool {
+        self.delegating.contains(&host)
+    }
+
+    /// E194-M3: whether what has the focus is in the shadow tree of `host`, or in one in it.
+    pub fn focus_in_shadow(&self, host: NodeId) -> bool {
+        if !self.has_shadow_trees() {
+            return false;
+        }
+        let host_of = |n: &NodeId| self.enclosing_shadow_root(*n).and_then(|r| self.parent(r));
+        std::iter::successors(self.interaction.focus, host_of).skip(1).any(|h| h == host)
     }
 
     /// Whether there is any shadow root.

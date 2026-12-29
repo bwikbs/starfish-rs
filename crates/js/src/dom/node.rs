@@ -1151,6 +1151,10 @@ fn attach_shadow(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResul
     if manual {
         h.shared.borrow_mut().set_manual_slot_assignment(sr);
     }
+    let delegates = args.first().and_then(|v| v.as_object()).map(|o| o.get(js_string!("delegatesFocus"), ctx));
+    if delegates.transpose()?.is_some_and(|v| v.to_boolean()) {
+        h.shared.borrow_mut().set_delegates_focus(h.id); // E194-M1
+    }
     super::observer::slots_changed(ctx, Some(&[h.id]), None);
     Ok(wrap_node(sr, ctx)?.into())
 }
@@ -2182,7 +2186,11 @@ fn focus(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
 /// E81-M2: `el.blur()` — only when `el` is the focused element.
 fn blur(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    if h.shared.borrow().interaction().focus == Some(h.id) {
+    let has = |doc: &Document| {
+        doc.interaction().focus == Some(h.id) || doc.delegates_focus(h.id) && doc.focus_in_shadow(h.id) // E194-M3
+    };
+    let has = has(&h.shared.borrow());
+    if has {
         move_focus(ctx, &h.shared, None);
     }
     Ok(JsValue::undefined())

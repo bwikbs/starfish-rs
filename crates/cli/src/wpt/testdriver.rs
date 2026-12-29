@@ -12,7 +12,7 @@ const BINDING: &str = "__sfDriver";
 const TICK: Duration = Duration::from_millis(16);
 
 /// `starfish wpt drive <url>`: run the test, printing what it logs, until the
-/// harness is done (`testharnessreport.js` gives up after 10 s of page time).
+/// harness is done (`testharnessreport.js` gives up after 10 s of page time, 60 s in a long test).
 pub fn drive(args: Vec<String>) -> Result<(), String> {
     let [url] = &args[..] else { return Err("usage: starfish wpt drive <url>".into()) };
     // E190-M1: its https hosts have a certificate of the test CA.

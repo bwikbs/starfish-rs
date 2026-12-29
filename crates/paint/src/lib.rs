@@ -47,7 +47,7 @@ mod web_font; // E152-M3
 #[cfg(feature = "web-fonts")]
 mod woff; // E152-M1
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use starfish_css::Stylesheet;
@@ -717,6 +717,9 @@ fn word_end(chars: &[char], at: usize, forward: bool) -> usize {
     let Some(first) = way.find(|&i| class(i) != 1) else { return if forward { chars.len() } else { 0 } };
     way.take_while(|&i| class(i) == class(first)).last().map_or(after(first), after)
 }
+
+/// E194: how deep shadow trees in one another are looked at for the focus.
+const SCOPES: usize = 100;
 
 /// What a window shell needs besides the pixels (E75-M2).
 #[derive(Debug, Clone, Default)]
@@ -2954,7 +2957,63 @@ impl<'a> Page<'a> {
         if let Some(found) = frames::peek_node(self, node, |p, n| p.focusable_ancestor(n)) {
             return found; // E99-M5
         }
-        std::iter::successors(Some(node), |&n| self.doc.parent(n)).find(|&n| self.focusable(n))
+        // E194-M2: in the tree that is shown: around what a slot shows is its shadow tree.
+        // What is edited gives the focus to its host, not to that tree.
+        let edited = starfish_dom::editing::editing_host(&self.doc, node);
+        let within = |n: NodeId| edited.is_none_or(|h| std::iter::successors(Some(n), |&n| self.doc.parent(n).filter(|&p| self.doc.tag_name(p).is_some())).any(|p| p == h));
+        let mut past = edited.is_none();
+        for n in std::iter::successors(Some(node), |&n| self.doc.flat_parent(n)) {
+            past |= edited == Some(n);
+            if !past && !within(n) {
+                continue;
+            }
+            if self.doc.delegates_focus(n) {
+                if self.doc.focus_in_shadow(n) {
+                    return self.doc.interaction().focus; // it stays where it is
+                }
+                if let Some(inner) = self.focus_delegate(n, 0) {
+                    return Some(inner);
+                }
+            } else if self.focusable(n) {
+                return Some(n);
+            }
+        }
+        None
+    }
+
+    /// E194-M2: the first element in the shadow tree of `host` that takes the focus (HTML
+    /// "focus delegate").
+    fn focus_delegate(&self, host: NodeId, depth: usize) -> Option<NodeId> {
+        let mut stack = self.doc.shadow_root(host).filter(|_| depth < SCOPES).map(|r| self.doc.children(r))?;
+        stack.reverse();
+        let mut first = None;
+        while let Some(n) = stack.pop() {
+            let inner = if self.doc.delegates_focus(n) {
+                self.focus_delegate(n, depth + 1)
+            } else {
+                Some(n).filter(|&n| self.focusable(n) && self.doc.input_kind(n) != Some("hidden") && self.is_displayed(n))
+            };
+            if inner.is_some() && self.doc.get_attribute(n, "autofocus").is_some() {
+                return inner;
+            }
+            first = first.or(inner);
+            stack.extend(self.doc.children(n).into_iter().rev());
+        }
+        first
+    }
+
+    /// `display: contents`, as a `<slot>` has when nobody says else.
+    fn is_boxless(&self, n: NodeId) -> bool {
+        let frame = self.frame.borrow();
+        let style = frame.as_ref().and_then(|f| f.styled.get(n));
+        style.map_or(self.doc.tag_name(n) == Some("slot"), |s| s.display == starfish_style::Display::Contents)
+    }
+
+    fn is_displayed(&self, n: NodeId) -> bool {
+        let frame = self.frame.borrow();
+        let Some(frame) = frame.as_ref() else { return true };
+        let shown = |n: &NodeId| frame.styled.get(*n).is_none_or(|s| s.display != starfish_style::Display::None);
+        std::iter::successors(Some(n), |&n| self.doc.flat_parent(n)).all(|n| shown(&n))
     }
 
     fn focusable(&self, n: NodeId) -> bool {
@@ -2979,36 +3038,67 @@ impl<'a> Page<'a> {
     }
 
     /// The element Tab (or Shift+Tab when `reverse`) moves focus to from `current`
-    /// (None = nothing focused → first / last). Document order over the focusable
-    /// elements, wrapping around; None when the page has none (E78-M2).
-    // shortcut: positive tabindex ordering is not honoured (treated as 0), and
-    // unrendered (`display:none`) elements are not skipped here — the shell
-    // skips those; sort by tabindex when a page relies on it.
+    /// (None = nothing focused → first / last), wrapping around; None when the page has
+    /// none (E78-M2).
+    // shortcut: unrendered (`display:none`) elements are not skipped here: the shell
+    // skips those.
     pub fn next_focusable(&self, current: Option<NodeId>, reverse: bool) -> Option<NodeId> {
-        let doc = &self.doc;
-        // Tree pre-order, not arena order: scripts may append or move nodes.
-        let (mut order, mut stack) = (Vec::new(), vec![doc.root()]);
-        while let Some(n) = stack.pop() {
-            let attr = |a| doc.get_attribute(n, a).map(str::trim);
-            let negative = attr("tabindex")
-                .and_then(|t| t.parse::<i32>().ok())
-                .is_some_and(|t| t < 0);
-            let hidden = doc.tag_name(n) == Some("input")
-                && attr("type").is_some_and(|t| t.eq_ignore_ascii_case("hidden"));
-            if self.focusable(n)
-                && !negative
-                && !hidden
-                && (current == Some(n) || self.radio_stop(n))
-            {
-                order.push(n);
-            }
-            stack.extend(doc.children(n).into_iter().rev());
-        }
+        let mut order = Vec::new();
+        let holders = std::iter::successors(current, |&n| self.doc.flat_parent(n)).collect();
+        self.tab_order(vec![self.doc.root()], current, &holders, (0, reverse), &mut order);
         if reverse {
             order.reverse();
         }
         let at = current.and_then(|c| order.iter().position(|&n| n == c));
         order.get(at.map_or(0, |i| (i + 1) % order.len())).copied()
+    }
+
+    /// E194-M1: what the Tab key goes to in `roots`, by `tabindex`, then in tree order. A
+    /// shadow tree and what a slot shows have an order of their own, at the place of the
+    /// host or the slot (HTML "focus navigation scope"). `current` is in it whatever its
+    /// `tabindex`, and so is what is next to it in the scopes it is in (`holders`).
+    fn tab_order(&self, roots: Vec<NodeId>, current: Option<NodeId>, holders: &HashSet<NodeId>, (depth, reverse): (usize, bool), out: &mut Vec<NodeId>) {
+        let doc = &self.doc;
+        // (`tabindex`, the element, whether it is a stop, what is in its scope)
+        let mut items: Vec<(i32, NodeId, bool, Vec<NodeId>)> = Vec::new();
+        // Tree pre-order, not arena order: scripts may append or move nodes.
+        let mut stack = roots;
+        stack.reverse();
+        while let Some(n) = stack.pop() {
+            let index = doc.get_attribute(n, "tabindex").and_then(|t| t.trim().parse::<i32>().ok()).unwrap_or(0);
+            let reached = index >= 0 && !self.is_boxless(n) && doc.input_kind(n) != Some("hidden") && self.focusable(n) && !doc.delegates_focus(n);
+            let stop = current == Some(n) || reached && self.radio_stop(n);
+            let scope = match doc.shadow_root(n) {
+                Some(root) => Some(doc.children(root)),
+                None if doc.tag_name(n) == Some("slot") && doc.enclosing_shadow_root(n).is_some() => {
+                    let assigned = doc.slot_assigned_nodes(n);
+                    Some(if assigned.is_empty() { doc.children(n) } else { assigned })
+                }
+                None => None,
+            };
+            let own = scope.is_some();
+            let scope = scope.filter(|_| depth < SCOPES && (index >= 0 || holders.contains(&n))).unwrap_or_default();
+            if stop || !scope.is_empty() {
+                items.push((index, n, stop, scope));
+            }
+            if !own {
+                stack.extend(doc.children(n).into_iter().rev());
+            }
+        }
+        // Where the focus is with a negative one: next to what comes next in the tree.
+        let held = items.iter().position(|i| i.0 < 0).map(|k| (k, items.remove(k)));
+        let beside = held.as_ref().and_then(|(k, _)| items.get(if reverse { k.checked_sub(1)? } else { *k })).map(|i| i.1);
+        items.sort_by_key(|i| if i.0 > 0 { i.0 as u32 } else { u32::MAX });
+        if let Some((_, held)) = held {
+            let at = items.iter().position(|i| Some(i.1) == beside).map(|i| i + reverse as usize);
+            items.insert(at.unwrap_or(if reverse { 0 } else { items.len() }), held);
+        }
+        for (_, n, stop, scope) in items {
+            if stop {
+                out.push(n);
+            }
+            self.tab_order(scope, current, holders, (depth + 1, reverse), out);
+        }
     }
 
     /// E114-M4: whether `n` is a Tab stop as a radio (anything else is): a
@@ -7047,11 +7137,27 @@ mod tests {
             cur = page.next_focusable(cur, true);
             assert_eq!(cur, Some(*want));
         }
-        // A `current` outside the order (skipped or not focusable) acts like None.
-        for s in ["neg", "off", "hid", "plain", "nohref"] {
-            assert_eq!(page.next_focusable(Some(id(s)), false), Some(order[0]));
-            assert_eq!(page.next_focusable(Some(id(s)), true), Some(order[3]));
+        // E194-M1: from what Tab does not go to, it goes on from there.
+        for (s, next, before) in [("nohref", 1, 0), ("neg", 3, 2), ("plain", 0, 3)] {
+            assert_eq!(page.next_focusable(Some(id(s)), false), Some(order[next]));
+            assert_eq!(page.next_focusable(Some(id(s)), true), Some(order[before]));
         }
+        // By `tabindex`, each shadow tree and each slot for itself.
+        let page = load(
+            "<html><body><i id=z tabindex=0></i><i id=two tabindex=2></i><div id=host tabindex=1>\
+             <template shadowrootmode=open><i id=in3 tabindex=3></i><slot tabindex=1></slot><i id=in0 tabindex=0></i></template>\
+             <i id=s9 tabindex=9></i><i id=s1 tabindex=1></i></div><div tabindex=-1>\
+             <template shadowrootmode=open><i id=never tabindex=0></i><i id=near tabindex=0></i></template></div>\
+             <div><template shadowrootmode=open shadowrootdelegatesfocus><b id=pad></b><i id=d1 tabindex=-1></i></template></div></body></html>",
+        );
+        let id = |s| page.fragment_target(s).unwrap();
+        let mut cur = None;
+        for want in ["host", "s1", "s9", "in3", "in0", "two", "z", "host"] {
+            cur = page.next_focusable(cur, false);
+            assert_eq!(cur, Some(id(want)), "{want}");
+        }
+        assert_eq!(page.next_focusable(Some(id("never")), false), Some(id("near")));
+        assert_eq!(page.focusable_ancestor(id("pad")), Some(id("d1")));
         let empty = load("<html><body><p>nothing</p></body></html>");
         assert_eq!(empty.next_focusable(None, false), None);
         assert_eq!(empty.next_focusable(None, true), None);
