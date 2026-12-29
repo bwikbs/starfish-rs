@@ -183,6 +183,10 @@ impl ScriptSession {
         match *self {}
     }
 
+    pub fn set_zoom(&mut self, _: f32, _: (f32, f32)) -> EventOutcome {
+        match *self {}
+    }
+
     pub fn move_focus(&mut self, _: Option<NodeId>, _: Option<NodeId>) -> EventOutcome {
         match *self {}
     }

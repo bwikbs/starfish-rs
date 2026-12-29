@@ -2484,6 +2484,12 @@ impl<'a> Page<'a> {
         self.dispatch(|s| s.set_view(viewport, (0.0, scroll_y), page_height)).1 || taller
     }
 
+    /// E185: the window is shown `scale` times as large, from `at` on. Returns whether the
+    /// document changed.
+    pub fn set_zoom(&mut self, scale: f32, at: (f32, f32)) -> bool {
+        self.dispatch(|s| s.set_zoom(scale, at)).1
+    }
+
     /// E108-M8: the window shows the page from `y` on. Returns whether it has to
     /// be painted again: it has boxes that stay in the window.
     pub fn scroll_to(&mut self, y: f32) -> bool {

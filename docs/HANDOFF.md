@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 184. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–184 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 185. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–185 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -343,6 +343,8 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 184: CDP가 HTTP 요청을 모두 알리고(`Network`), 클라이언트가 멈추고 바꿀 수 있습니다(`Fetch`). `net/src/watch.rs`의 `Watch`를
       `RouterLoader::watched`로 답니다. 멈춘 요청은 부르는 스레드(엔진일 수 있음)를 세우므로 그 답은 소켓 스레드가 처리합니다
       (`cdp/src/traffic.rs`). 요청의 종류는 스레드마다의 값(`load_as`)으로 전합니다.
+    - 185: 두 손가락으로 화면을 4배까지 확대합니다(`engine/src/zoom.rs`의 `Zoom`, `visualViewport`). 레이아웃과 `Shell::buf`는
+      확대 전 그대로이고, 보여 줄 때만 픽셀을 키웁니다. `Contact`의 좌표는 화면 기준이라 페이지에 줄 때 `Zoom::point`로 바꿉니다.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.
@@ -646,7 +648,7 @@ Wikipedia 사본은 `docs/ROADMAP-epic90.md` "Test pages"에 있습니다. 요�
   bidi/justify가 적용되지 않습니다.
 - **그 밖의 렌더링 결함:** 한중일 문자만 있는 양쪽 정렬 줄이 한 글자 정도 모자람; canvas 기울임체에 shear 없음;
   `pre-line`이 인라인 요소를 가로질러 공백을 잘라냄; `background` 위치의 오른쪽/아래 기준 길이 오프셋은 버림.
-- **기능 후보:** 두 손가락 확대, CDP의 응답 단계 가로채기와 `Network.setExtraHTTPHeaders`.
+- **기능 후보:** 확대한 화면을 그 배율로 그리기, CDP의 응답 단계 가로채기와 `Network.setExtraHTTPHeaders`.
 
 ## 6. 이 PC에만 있는 것
 

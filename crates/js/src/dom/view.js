@@ -100,6 +100,7 @@
   // --- The window ---
   const size = native.size; // [width, height, device pixel ratio]
   const offset = native.offset; // [x, y]
+  const zoom = native.zoom; // E185: [scale, x, y]
   for (const [k, i] of [['innerWidth', 0], ['innerHeight', 1], ['outerWidth', 0], ['outerHeight', 1],
     ['devicePixelRatio', 2]]) {
     replaceable(k, () => size()[i]);
@@ -130,13 +131,13 @@
   });
 
   class VisualViewport extends EventTarget {
-    get width() { return size()[0]; }
-    get height() { return size()[1]; }
-    get scale() { return 1; }
-    get offsetLeft() { return 0; }
-    get offsetTop() { return 0; }
-    get pageLeft() { return offset()[0]; }
-    get pageTop() { return offset()[1]; }
+    get width() { return size()[0] / zoom()[0]; }
+    get height() { return size()[1] / zoom()[0]; }
+    get scale() { return zoom()[0]; }
+    get offsetLeft() { return zoom()[1]; }
+    get offsetTop() { return zoom()[2]; }
+    get pageLeft() { return offset()[0] + zoom()[1]; }
+    get pageTop() { return offset()[1] + zoom()[2]; }
   }
   for (const t of ['resize', 'scroll', 'scrollend']) handler(VisualViewport.prototype, t);
   expose(VisualViewport);
@@ -544,6 +545,13 @@
         yield;
       }
       if (moved) tellScrolled(document);
+    },
+    * zoomed(scaled, moved) {
+      for (const type of [scaled && 'resize', moved && 'scroll', moved && 'scrollend']) {
+        if (!type) continue;
+        fire(visualViewport, new Event(type));
+        yield;
+      }
     },
     captured(type, target, pointerId, pointerType, isPrimary) {
       fire(target, new g.PointerEvent(type, { bubbles: true, composed: true, pointerId, pointerType, isPrimary, view: g }));
