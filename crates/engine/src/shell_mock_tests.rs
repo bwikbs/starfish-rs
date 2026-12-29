@@ -152,9 +152,9 @@ impl Doc for Mock {
         world.log.push(format!("{ty}{sep}{}", node.index()));
         (world.prevent.contains(ty), false)
     }
-    fn pointer_moved(&mut self, left: Option<NodeId>, entered: Option<NodeId>, at: (f32, f32), y: f32) -> bool {
-        for (node, types) in [(left, ["mouseout", "mouseleave"]), (entered, ["mouseover", "mouseenter"])] {
-            node.map(|n| types.map(|ty| self.mouse(n, ty, at, y)));
+    fn pointer_moved(&mut self, left: &[NodeId], entered: &[NodeId], at: (f32, f32), y: f32) -> bool {
+        for (nodes, types) in [(left, ["mouseout", "mouseleave"]), (entered, ["mouseover", "mouseenter"])] {
+            nodes.first().map(|&n| types.map(|ty| self.mouse(n, ty, at, y)));
         }
         false
     }

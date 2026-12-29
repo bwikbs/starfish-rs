@@ -1895,6 +1895,19 @@ fn realm_at(ctx: &Context, path: &[NodeId]) -> Option<Realm> {
     Some(realm)
 }
 
+/// E177-M1: `f` in the realm of the frame at `path`; `None` when there is none.
+pub(crate) fn within<R>(ctx: &mut Context, path: &[NodeId], f: impl FnOnce(&mut Context) -> R) -> Option<R> {
+    if path.is_empty() {
+        return Some(f(ctx));
+    }
+    let realm = realm_at(ctx, path)?;
+    let old = enter(ctx, realm);
+    let out = f(ctx);
+    checkpoint(ctx);
+    leave(ctx, old);
+    Some(out)
+}
+
 /// `dom::event::dispatch_from_host` at `target` in the document of the
 /// frame at `path`, in that frame's realm (which also names it the sender
 /// of a `postMessage` its listeners make). Nothing happens when there is no

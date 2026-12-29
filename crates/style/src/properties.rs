@@ -419,7 +419,7 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     transform:rotate(7deg);transform-origin:7px 7px;flex-grow:7;flex-shrink:7;flex-basis:7px;\
     flex-direction:column;flex-wrap:wrap;order:7;row-gap:7px;column-gap:7px;\
     justify-content:center;align-items:center;align-self:center;align-content:center;\
-    color:red;background-color:red;cursor:pointer;user-select:none;\
+    color:red;background-color:red;cursor:pointer;user-select:none;touch-action:none;\
     text-overflow:ellipsis;word-break:break-all;overflow-wrap:anywhere;tab-size:7;\
     border-collapse:collapse;table-layout:fixed;caption-side:bottom;empty-cells:hide;\
     grid-template-areas:\"a\";aspect-ratio:7;object-fit:cover;isolation:isolate;mix-blend-mode:multiply;\
@@ -1475,6 +1475,19 @@ pub(crate) fn apply_declaration(
                 style.caret_color = None;
             } else if let Some(c) = first_color(comps) {
                 style.caret_color = Some(c);
+            }
+        }
+        "touch-action" => {
+            // E177-M2
+            let words: Option<Vec<&str>> = comps
+                .iter()
+                .map(|c| match c {
+                    Component::Keyword(k) => Some(k.as_str()),
+                    _ => None,
+                })
+                .collect();
+            if let Some(action) = words.and_then(|w| crate::TouchAction::parse(&w.join(" "))) {
+                style.touch_action = action;
             }
         }
         "pointer-events" => {
@@ -2570,6 +2583,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "border-end-end-radius" => copy_corner(dst, src, logical_corner(dst, false, false)),
         "cursor" => c!(cursor),
         "user-select" => c!(user_select),
+        "touch-action" => c!(touch_action),
         "text-decoration-line" => c!(text_decoration_line),
         "text-decoration" => {
             c!(

@@ -10,13 +10,17 @@ use std::ops::Range;
 
 use starfish_net::csp::Asker; // E143-M9
 use starfish_paint::{
-    CaretMove, HostRequest, Interaction, NodeId, PageInfo, Pixmap, Rect, Submission, Url,
+    CaretMove, HostRequest, Interaction, NodeId, PageInfo, Pixmap, Pointer, PointerType, Rect, Submission,
+    TouchAction, TouchPoint, Url,
 };
 
 // E101-M5: the `<select>` popup and the composition events.
 #[path = "popup.rs"]
 pub mod popup;
 pub use popup::Composition;
+#[path = "touch.rs"]
+mod touch; // E177-M2
+pub use touch::{Touch, TouchPhase};
 use starfish_paint::SelectOption;
 
 /// Pixels scrolled per arrow-key press / wheel notch.
@@ -362,9 +366,35 @@ pub trait Doc {
     /// Fire a mouse event `ty` at `node` with the pointer's window position
     /// and the page scroll offset. Returns like `event`.
     fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool);
-    /// E157-M7: the events of the pointer going from `left` to `entered`. Returns whether
-    /// the document changed.
-    fn pointer_moved(&mut self, left: Option<NodeId>, entered: Option<NodeId>, client: (f32, f32), scroll_y: f32) -> bool;
+    /// E177-M4: `mouse` with another button than the main one (`MouseEvent.button`).
+    fn mouse_button(&mut self, node: NodeId, ty: &str, _button: i16, client: (f32, f32), scroll_y: f32) -> (bool, bool) {
+        self.mouse(node, ty, client, scroll_y)
+    }
+    /// E157-M7: the events of the pointer going from one element to another, each
+    /// with what it is in (`chain`). Returns whether the document changed.
+    fn pointer_moved(&mut self, left: &[NodeId], entered: &[NodeId], client: (f32, f32), scroll_y: f32) -> bool;
+    /// E177-M1: `node` and what it is in, from the inside out.
+    fn chain(&self, node: NodeId) -> Vec<NodeId> {
+        vec![node]
+    }
+    /// E177-M1: the events from now on are those of `pointer`; `pointer_only`: the page
+    /// cancelled its `pointerdown`.
+    fn set_pointer(&mut self, _pointer: Pointer, _pointer_only: bool) {}
+    /// E177-M1: the element of the document `node` is in that captured the pointer.
+    /// `settle`: an event of it comes next, so captures begin and end now.
+    fn captor(&mut self, _node: NodeId, _settle: bool) -> Option<NodeId> {
+        None
+    }
+    /// E177-M1: the pointer is no more, for the document `node` is in.
+    fn drop_pointer(&mut self, _node: NodeId) {}
+    /// E177-M2: what a finger on `node` may do.
+    fn touch_action(&self, _node: NodeId) -> TouchAction {
+        TouchAction::AUTO
+    }
+    /// E177-M3: a touch event at `target` with the `touches`. Returns like `event`.
+    fn touch(&mut self, _target: NodeId, _ty: &str, _touches: &[TouchPoint], _scroll_y: f32, _cancelable: bool) -> (bool, bool) {
+        (false, false)
+    }
     /// E157-M7: the events of the focus going from `old` to `new`, which has it.
     /// Returns as `pointer_moved`.
     fn focus_moved(&mut self, old: Option<NodeId>, new: Option<NodeId>) -> bool;
@@ -380,6 +410,8 @@ pub trait Doc {
     /// Scroll the scroll container `node`, clamped. Returns whether its
     /// offset changed.
     fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool;
+    /// E177-M2: the user is done scrolling `node`.
+    fn scroll_ended(&mut self, _node: NodeId) {}
     /// E143-M6: run a `javascript:` URL that the document `asker` asked for
     /// (E143-M9: `None`, the user: it does not run). True when the document
     /// changed.
@@ -527,6 +559,13 @@ pub struct Input {
     /// the pointer is outside.
     pub mouse_clamped: Option<(f32, f32)>,
     pub left_down: bool,
+    /// E177-M4: the other buttons that are down, as in `MouseEvent.buttons`: 2 is the
+    /// right one, 4 the middle one.
+    pub other_buttons: u16,
+    /// E177-M4: it is a pen that moves the pointer.
+    pub pen: bool,
+    /// E177-M2: what the fingers on the screen did this frame, in order.
+    pub touches: Vec<Touch>,
     /// Wheel movement in platform units (X11: ±10 per notch, positive = up).
     pub wheel_y: f32,
     /// Keys that went down this frame. The platform decides which of them
@@ -639,10 +678,25 @@ pub struct Shell<D, L> {
     /// last turned.
     wheel_target: Option<(NodeId, f32, Option<(f32, f32)>)>,
     /// The element under the pointer, and the pointer, in the previous frame.
-    last_over: Option<NodeId>,
+    /// E177-M1: with what it is in.
+    last_over: Vec<NodeId>,
     last_mouse: Option<(f32, f32)>,
     /// The element the button went down on, until it is released.
     press: Option<NodeId>,
+    /// E177-M4: the same for the right and the middle button.
+    other_press: [Option<NodeId>; 2],
+    was_other: u16,
+    /// E177-M2: the fingers on the screen.
+    contacts: Vec<touch::Contact>,
+    size: (usize, usize),
+    /// The device that the frame's mouse events are of, and the last `pointerId`.
+    pointer: Pointer,
+    last_pointer: u32,
+    /// Where the last tap was: the pointer stays there until the mouse moves.
+    tapped: Option<(f32, f32)>,
+    given_mouse: Option<(f32, f32)>,
+    /// What had captured the finger of the tap that is played.
+    tap_captor: Option<NodeId>,
     /// The element last clicked and the seconds since, for `dblclick`.
     last_click: Option<(NodeId, f32)>,
     /// Documents loaded by scripts since the last user input.
@@ -699,7 +753,16 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             was_down: false,
             drag: None,
             wheel_target: None,
-            last_over: None,
+            last_over: Vec::new(),
+            other_press: [None; 2],
+            was_other: 0,
+            contacts: Vec::new(),
+            size: (0, 0),
+            pointer: Pointer::default(),
+            last_pointer: 1,
+            tapped: None,
+            given_mouse: None,
+            tap_captor: None,
             last_mouse: None,
             press: None,
             last_click: None,
@@ -867,7 +930,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.info.svgs.clear();
             self.info.scrollers.clear();
             self.wheel_target = None;
-            self.last_over = None;
+            self.last_over = Vec::new();
+            self.contacts = Vec::new(); // E177-M2
+            self.other_press = [None; 2];
             self.press = None;
             self.last_click = None;
             self.state = Interaction::default();
@@ -948,14 +1013,108 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         false
     }
 
+    /// E177-M4: the events of the right and the middle button. Returns whether the
+    /// document changed.
+    // shortcut: they move no focus, and there is no menu to show; add those with a shell
+    // that has one.
+    fn other_buttons(
+        &mut self,
+        input: &Input,
+        over: Option<NodeId>,
+        captor: Option<NodeId>,
+        client: (f32, f32),
+    ) -> bool {
+        let (now, was) = (input.other_buttons, std::mem::replace(&mut self.was_other, input.other_buttons));
+        let mut mutated = false;
+        for (i, (bit, button)) in [(2, 2), (4, 1)].into_iter().enumerate() {
+            let mut fire = |n: NodeId, ty: &str| {
+                mutated |= self.doc.mouse_button(n, ty, button, client, self.scroll).1;
+            };
+            match (was & bit != 0, now & bit != 0) {
+                (false, true) => {
+                    self.other_press[i] = over;
+                    if let Some(n) = over {
+                        fire(n, "mousedown");
+                        if button == 2 {
+                            fire(n, "contextmenu");
+                        }
+                    }
+                }
+                (true, false) => {
+                    let press = self.other_press[i].take();
+                    if let Some(n) = over {
+                        fire(n, "mouseup");
+                        let target = match captor {
+                            Some(_) => press.and(Some(n)),
+                            None => press.and_then(|p| self.doc.common(n, p)),
+                        };
+                        if let Some(n) = target {
+                            mutated |= self.doc.mouse_button(n, "auxclick", button, client, self.scroll).1;
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        mutated
+    }
+
     /// Apply one frame of input and paint the window.
     pub fn frame(&mut self, input: &Input) -> Output<'_> {
+        self.size = input.size;
+        // E177-M2: a tap is a press and a release of the mouse there.
+        let mut title = None;
+        let taps = match input.touches.is_empty() && self.contacts.is_empty() {
+            true => Vec::new(),
+            false => self.touch_input(input),
+        };
+        for tap in taps {
+            (self.pointer, self.tapped, self.tap_captor) = (tap.pointer, Some(tap.at), tap.captor);
+            self.doc.set_pointer(tap.pointer, tap.pointer_only);
+            let at = Some(tap.at);
+            let (size, alt, ctrl, shift) = (input.size, input.alt, input.ctrl, input.shift);
+            let held = Input { size, alt, ctrl, shift, other_buttons: self.was_other, ..Input::default() };
+            for left_down in [true, false] {
+                let press = Input { mouse: at, mouse_clamped: at, left_down, ..held.clone() };
+                title = self.mouse_frame(&press).title.or(title);
+            }
+        }
+        self.tap_captor = None;
+        if input.mouse != self.given_mouse || input.left_down {
+            (self.given_mouse, self.tapped) = (input.mouse, None);
+        }
+        let tapped = self.tapped.map(|at| Input { mouse: Some(at), mouse_clamped: Some(at), ..input.clone() });
+        if self.tapped.is_none() && (self.pointer.kind == PointerType::Pen) != input.pen
+            || self.tapped.is_none() && self.pointer.kind == PointerType::Touch
+        {
+            // Another device: the one before is gone.
+            let left = std::mem::take(&mut self.last_over);
+            let at = self.last_mouse.unwrap_or_default();
+            self.dirty |= self.doc.pointer_moved(&left, &[], at, self.scroll);
+            self.pointer = Pointer::default();
+            if input.pen {
+                self.pointer = Pointer { kind: PointerType::Pen, id: self.new_pointer(), ..self.pointer };
+            }
+        }
+        let out = self.mouse_frame(tapped.as_ref().unwrap_or(input));
+        Output { title: out.title.or(title), ..out }
+    }
+
+    /// A `pointerId` no pointer had.
+    fn new_pointer(&mut self) -> u32 {
+        self.last_pointer += 1;
+        self.last_pointer
+    }
+
+    /// The part of `frame` without the fingers.
+    fn mouse_frame(&mut self, input: &Input) -> Output<'_> {
         let (w, h) = input.size;
         // E101-M5: an open `<select>` popup takes the frame's input.
         let (masked, picked) = self.popup_input(input);
         let input = masked.as_ref().unwrap_or(input);
         let pressed = |k| input.keys.contains(&k);
         self.doc.set_modifiers([input.ctrl, input.shift, input.alt]); // E105-M4
+        self.doc.set_pointer(self.pointer, false); // E177-M1
         self.elapsed += input.dt;
         // shortcut: at most 1s of script time per frame, so a stalled or
         // suspended window does not replay minutes of timers at once; drop
@@ -990,6 +1149,21 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             (None, Some((x, y))) => over(&self.doc, &self.info, x, y + self.scroll),
             _ => None,
         };
+        // E177-M1: an element that captured the pointer has it wherever that is. While a
+        // button is down it may be one of the document it was over (a frame).
+        let hit = self.state.hover;
+        let presses = clicked || released || input.other_buttons != self.was_other;
+        let known = match input.left_down || self.was_other != 0 || released {
+            true => self.last_over.first().copied().or(hit),
+            false => hit,
+        };
+        let captor = known
+            .filter(|_| self.drag.is_none() && mouse.is_some())
+            .and_then(|n| {
+                let goes = hit != self.last_over.first().copied();
+                self.doc.captor(n, presses || goes || mouse != self.last_mouse)
+            });
+        self.state.hover = captor.or(hit);
         let mut mutated = std::mem::take(&mut self.dirty); // E105-M1
         // E101-M5: a pick in the popup.
         mutated |= picked;
@@ -1003,9 +1177,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         };
         // Leaving the window is reported at the last position inside it.
         let client = mouse.or(self.last_mouse).unwrap_or_default();
-        if over != self.last_over {
-            mutated |= self.doc.pointer_moved(self.last_over, over, client, self.scroll);
-            self.last_over = over;
+        if over != self.last_over.first().copied() {
+            let entered = over.map_or(Vec::new(), |n| self.doc.chain(n));
+            mutated |= self.doc.pointer_moved(&self.last_over, &entered, client, self.scroll);
+            self.last_over = entered;
         }
         if let Some(n) = over.filter(|_| mouse != self.last_mouse) {
             mutated |= self.doc.mouse(n, "mousemove", client, self.scroll).1;
@@ -1049,7 +1224,12 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let press = if down { None } else { self.press.take() };
         // A release is a click on what the press and it are both in (E156-M3: an icon
         // has many shapes).
-        let pointer_click = up.zip(press).and_then(|(n, press)| self.doc.common(n, press));
+        // E177-M1: or what had the pointer.
+        let pointer_click = up.zip(press).and_then(|(n, press)| match self.tap_captor.or(captor) {
+            Some(c) => Some(c),
+            None => self.doc.common(n, press),
+        });
+        mutated |= self.other_buttons(input, over, captor, client); // E177-M4
         let alt = input.alt;
         // A key shows where the focus is.
         let typed = !(alt || input.ctrl || input.keys.is_empty() && input.text.is_empty());
@@ -1183,7 +1363,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                     let holder = |n: Option<NodeId>| n.and_then(|n| self.doc.focusable_ancestor(n));
                     holder(pointer_click) == holder(up)
                 };
-                mouse.filter(|_| !edited && whole).and_then(|(x, y)| link_at(&self.info.links, x, y + top))
+                let within = captor.is_none_or(|c| hit.is_some_and(|n| self.doc.chain(n).contains(&c)));
+                mouse.filter(|_| !edited && whole && within).and_then(|(x, y)| link_at(&self.info.links, x, y + top))
             } else if enter {
                 // Enter on a focused link is a click on it.
                 self.state.focus.and_then(|n| link_of(&self.info, n))
@@ -1501,7 +1682,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 self.info.scrollers.iter().rev().filter(|(r, _)| {
                     x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height
                 });
-            if under.any(|&(_, n)| self.doc.scroll_by(n, 0.0, wheel)) {
+            if let Some(&(_, n)) = under.find(|&&(_, n)| self.doc.scroll_by(n, 0.0, wheel)) {
+                self.doc.scroll_ended(n);
                 mutated = true;
                 wheel = 0.0;
             }

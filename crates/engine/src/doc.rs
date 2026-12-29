@@ -5,6 +5,7 @@ use std::ops::Range;
 
 use starfish_net::csp::Asker; // E143-M9
 use starfish_net::{CachingLoader, LoadError, ResourceLoader, RouterLoader};
+use starfish_paint::{Pointer, TouchAction, TouchPoint}; // E177
 use starfish_paint::{
     CaretMove, HostRequest, Interaction, MediaPrefs, NodeId, Page, PageInfo, Pixmap, SelectOption,
     Submission, Url,
@@ -223,8 +224,32 @@ impl Doc for PageDoc {
     fn mouse(&mut self, node: NodeId, ty: &str, client: (f32, f32), scroll_y: f32) -> (bool, bool) {
         self.page.dispatch_mouse(node, ty, client, scroll_y)
     }
-    fn pointer_moved(&mut self, left: Option<NodeId>, entered: Option<NodeId>, client: (f32, f32), scroll_y: f32) -> bool {
+    fn mouse_button(&mut self, node: NodeId, ty: &str, button: i16, client: (f32, f32), scroll_y: f32) -> (bool, bool) {
+        self.page.dispatch_button(node, ty, button, client, scroll_y)
+    }
+    fn pointer_moved(&mut self, left: &[NodeId], entered: &[NodeId], client: (f32, f32), scroll_y: f32) -> bool {
         self.page.pointer_moved(left, entered, client, scroll_y)
+    }
+    fn chain(&self, node: NodeId) -> Vec<NodeId> {
+        self.page.chain(node)
+    }
+    fn scroll_ended(&mut self, node: NodeId) {
+        self.page.scroll_ended(node)
+    }
+    fn set_pointer(&mut self, pointer: Pointer, pointer_only: bool) {
+        self.page.set_pointer(pointer, pointer_only)
+    }
+    fn captor(&mut self, node: NodeId, settle: bool) -> Option<NodeId> {
+        self.page.captor(node, settle)
+    }
+    fn drop_pointer(&mut self, node: NodeId) {
+        self.page.drop_pointer(node)
+    }
+    fn touch_action(&self, node: NodeId) -> TouchAction {
+        self.page.touch_action(node)
+    }
+    fn touch(&mut self, target: NodeId, ty: &str, touches: &[TouchPoint], scroll_y: f32, cancelable: bool) -> (bool, bool) {
+        self.page.dispatch_touch(target, ty, touches, scroll_y, cancelable)
     }
     fn focus_moved(&mut self, old: Option<NodeId>, new: Option<NodeId>) -> bool {
         self.page.focus_moved(old, new)

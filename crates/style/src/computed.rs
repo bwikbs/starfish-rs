@@ -2528,6 +2528,7 @@ pub struct ComputedStyle {
     /// E107-M5: `user-select`, an index into [`USER_SELECT_KEYWORDS`]. NOT
     /// inherited; initial `auto` (0). Parse-and-store only.
     pub user_select: u8,
+    pub touch_action: crate::TouchAction, // E177-M2; not inherited
     /// `scroll-snap-*` / `scroll-behavior` (E37-M3). Parse-and-store only; snap
     /// geometry / smooth-scroll are deferred. E51-M3: the three formerly-separate
     /// `Option<Box<str>>` fields (48 bytes total) are folded into one boxed
@@ -2750,7 +2751,7 @@ pub const REPAINT_FIELDS: &[&str] = &[
     "text_decoration_style", "text_decoration_thickness", "text_underline_offset",
     "text_underline_position", "text_decoration_skip_ink",
     "text_emphasis_color", "accent_color", "scrollbar_color", "caret_color", "pointer_events",
-    "visibility", "cursor", "user_select", "column_rule_color", "clip_path", "clip",
+    "visibility", "cursor", "user_select", "touch_action", "column_rule_color", "clip_path", "clip",
     "clip_geometry_box", "appearance_fallback", // E116-M1
     "svg", // E137-M1
     "takes_parent", // E164-M1
@@ -2846,6 +2847,7 @@ impl ComputedStyle {
                 "visibility" => self.visibility.clone_from(&old.visibility),
                 "cursor" => self.cursor.clone_from(&old.cursor),
                 "user_select" => self.user_select.clone_from(&old.user_select),
+                "touch_action" => self.touch_action = old.touch_action,
                 "column_rule_color" => self.column_rule_color.clone_from(&old.column_rule_color),
                 "clip_path" => self.clip_path.clone_from(&old.clip_path),
                 "clip" => self.clip.clone_from(&old.clip),
@@ -3398,6 +3400,7 @@ impl ComputedStyle {
             visibility: Visibility::Visible,     // E83-M3
             cursor: 0,                           // E107-M5: auto
             user_select: 0,                      // E107-M5: auto
+            touch_action: crate::TouchAction::AUTO,
             list_item: false,
             list_style_type: ListStyleType::Disc, // CSS initial is `disc`
             list_style_position: ListStylePosition::Outside,

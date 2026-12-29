@@ -333,6 +333,7 @@ fn host_interface(ty: &str) -> &'static str {
         // E101-M5
         "compositionstart" | "compositionupdate" | "compositionend" => "CompositionEvent",
         "wheel" => "WheelEvent",
+        "touchstart" | "touchmove" | "touchend" | "touchcancel" => "TouchEvent", // E177-M3
         "submit" => "SubmitEvent",
         _ => "Event",
     }
@@ -651,17 +652,17 @@ fn listened(key: u32, ty: &str, ctx: &Context) -> bool {
     state.is_some_and(|s| s.listeners.borrow().get(&(key, ty.to_string())).is_some_and(|v| !v.is_empty()))
 }
 
-/// E108-M5: a `wheel` event is cancelable when a listener on its way may
-/// cancel it.
+/// E108-M5: an event of `types` (`wheel`, `touchmove`) is cancelable when a listener on
+/// its way may cancel it.
 // shortcut: an `onwheel` handler is not counted; count it when a page
 // cancels its wheel there.
-fn blocking_wheel_listener(target: NodeId, doc: &starfish_dom::Document, ctx: &Context) -> bool {
+fn blocking_listener(target: NodeId, types: &[&str], doc: &starfish_dom::Document, ctx: &Context) -> bool {
     let state = ctx.realm().host_defined();
     let Some(state) = state.get::<DomState>() else { return false };
     let map = state.listeners.borrow();
     let keys = std::iter::successors(Some(target), |&n| doc.parent(n)).map(|n| n.index()).chain([WINDOW_KEY]);
     keys.into_iter().any(|k| {
-        ["wheel", "mousewheel"].iter().any(|ty| map.get(&(k, ty.to_string())).is_some_and(|v| v.iter().any(|l| !l.passive)))
+        types.iter().any(|ty| map.get(&(k, ty.to_string())).is_some_and(|v| v.iter().any(|l| !l.passive)))
     })
 }
 
@@ -917,7 +918,7 @@ fn dispatch_host_event(
     }
     // E105-M4
     let interface = host_interface(ty);
-    if matches!(interface, "MouseEvent" | "PointerEvent" | "KeyboardEvent") {
+    if matches!(interface, "MouseEvent" | "PointerEvent" | "KeyboardEvent" | "TouchEvent") {
         for (k, held) in ["ctrlKey", "shiftKey", "altKey"].into_iter().zip(init.modifiers) {
             props.push((JsString::from(k), held.into()));
         }
@@ -931,10 +932,13 @@ fn dispatch_host_event(
             props.push((js_string!("charCode"), number.into())); // E153-M9
         }
     }
-    if ty == "click" {
-        // Of the mouse, or of no pointer (Pointer Events).
-        let mouse = init.strings.iter().any(|(k, _)| *k == "pointerType");
-        props.push((js_string!("pointerId"), (if mouse { 1 } else { -1 }).into()));
+    // Of a pointer, or of none (Pointer Events).
+    if ty == "click" && !init.strings.iter().any(|(k, _)| *k == "pointerType") {
+        props.push((js_string!("pointerId"), (-1).into()));
+    }
+    // E177-M3
+    if interface == "TouchEvent" {
+        props.extend(touch_lists(init.touches, target, ctx));
     }
     // E157-M7: the window, and the other element of a move from one to the other.
     if interface.ends_with("Event") && !matches!(interface, "Event" | "InputEvent" | "SubmitEvent") {
@@ -949,7 +953,11 @@ fn dispatch_host_event(
     // E114-M4: `input` and `change` cannot be cancelled, and `change` stays
     // in its shadow tree (HTML, UI Events).
     let cancelable = match ty {
-        "wheel" => blocking_wheel_listener(target, &shared.borrow(), ctx),
+        _ if init.uncancelable => false,
+        "wheel" => blocking_listener(target, &["wheel", "mousewheel"], &shared.borrow(), ctx),
+        // E177-M3
+        "touchstart" | "touchmove" => blocking_listener(target, &[ty], &shared.borrow(), ctx),
+        "touchcancel" | "pointercancel" => false,
         "input" | "change" | "focusin" | "focusout" => false,
         _ if stays || focus => false,
         _ => true,
@@ -970,7 +978,8 @@ fn dispatch_host_event(
         let got = ev.get(k.clone(), ctx).ok();
         // E101-M5: a flag the interface took from a string (`isComposing:
         // "true"`) stays the boolean it made of it.
-        if got.as_ref() != Some(&v) && !got.is_some_and(|g| g.is_boolean()) {
+        let list = got.as_ref().is_some_and(|g| g.is_object()) && interface == "TouchEvent"; // E177-M3
+        if got.as_ref() != Some(&v) && !list && !got.is_some_and(|g| g.is_boolean()) {
             let _ = ev.define_property_or_throw(
                 k,
                 boa_engine::property::PropertyDescriptor::builder()
@@ -988,6 +997,43 @@ fn dispatch_host_event(
     let handle = NodeHandle { shared, id: target };
     let kept = dispatch(&node.into(), target.index(), Some(handle), &ev, ctx);
     (!kept, take(ctx))
+}
+
+/// E177-M3: `touches`, `targetTouches` and `changedTouches` of an event at `target`.
+fn touch_lists(touches: &[starfish_dom::TouchPoint], target: NodeId, ctx: &mut Context) -> Vec<(JsString, JsValue)> {
+    let mut lists: [Vec<JsValue>; 3] = Default::default();
+    for t in touches {
+        let Ok(node) = wrap_node(t.target, ctx) else { continue };
+        let init = ObjectInitializer::new(ctx)
+            .property(js_string!("identifier"), t.id, Attribute::all())
+            .property(js_string!("target"), node, Attribute::all())
+            .build();
+        let force = if t.down { 1.0 } else { 0.0 };
+        for (k, v) in [
+            ("clientX", t.client.0),
+            ("clientY", t.client.1),
+            ("screenX", t.client.0),
+            ("screenY", t.client.1),
+            ("pageX", t.page.0),
+            ("pageY", t.page.1),
+            ("radiusX", 0.5),
+            ("radiusY", 0.5),
+            ("force", force),
+        ] {
+            let _ = init.set(JsString::from(k), v, false, ctx);
+        }
+        let made = super::interfaces::ctor(ctx, "Touch").and_then(|c| c.construct(&[init.into()], None, ctx).ok());
+        let Some(touch) = made else { continue };
+        for (list, on) in lists.iter_mut().zip([t.down, t.down && t.target == target, t.changed]) {
+            if on {
+                list.push(touch.clone().into());
+            }
+        }
+    }
+    let names = ["touches", "targetTouches", "changedTouches"].into_iter().zip(lists);
+    names
+        .map(|(name, list)| (JsString::from(name), boa_engine::object::builtins::JsArray::from_iter(list, ctx).into()))
+        .collect()
 }
 
 /// E157-M4: what `getTargetRanges()` gives in an editing host: [node, offset, node, offset].

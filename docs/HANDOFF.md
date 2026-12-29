@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 176. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–176 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 177. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–177 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -319,6 +319,11 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
       `Iterator.prototype.join`입니다. 이터레이터 여럿을 닫는 일은 `close_all` 하나가 뒤에서 앞으로 합니다.
       WPT 보고서에서 한 목록의 결과가 통째로 `error`이면(5 ms 안팎) 그 목록을 이전 바이너리와 함께 다시 돌려 보세요.
       페이지를 읽기 전에 실패한 것입니다(#66의 `xhr_basic`, 원인은 모릅니다).
+    - 177: 터치·펜·오른쪽/가운데 버튼입니다. 손가락은 `engine/src/touch.rs`가 맡고, 탭은 `Shell::frame`이 마우스 프레임 두 번
+      (누름, 뗌)으로 돌립니다. 이때 포인터 이벤트는 이미 나갔으므로 `Fires::Mouse`입니다. 포인터 캡처는 다음 포인터 이벤트에서
+      시작하고 끝납니다(`dom/view.rs`의 `settle`). `lostpointercapture` → 경계 이벤트 → `gotpointercapture` 순서를 지키려고
+      `Shell`이 먼저 `captor`를 묻고, `gotpointercapture`는 이벤트를 보낼 때 나갑니다. `ontouchstart`와 `maxTouchPoints`는
+      `WebView::set_touch_screen` 뒤에 읽은 문서에만 있습니다(페이지가 터치 화면을 이것으로 알아봅니다).
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.
@@ -392,7 +397,7 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
 - **스크립트 접근:** `js/src/inspect.rs`(`evaluate`, `call_function_on`, 원격 객체 표). 자동화가 넣는 함수는 `Setup::bindings`.
 - **살아 있는 뷰포트:** `js/src/dom/view.{rs,js}`. 스크립트의 레이아웃은 페이지의 글꼴로 잽니다.
 - **자동화 확인:** Puppeteer / Playwright 스크립트는 저장소에 없습니다(의존성). CDP는 `crates/cdp/tests`의 WebSocket 클라이언트가 확인.
-- **testdriver:** 목록 종류가 하나 늘었습니다(`tests/wpt/lists/testdriver/`). 실제 시간으로 돌아 느립니다. 없는 것: 터치·펜, 끌어다 놓기, `wheel` 이벤트.
+- **testdriver:** 목록 종류가 하나 늘었습니다(`tests/wpt/lists/testdriver/`). 실제 시간으로 돌아 느립니다. 없는 것: 끌어다 놓기(터치·펜은 Epic 177부터).
 - **Boa:** 0.21은 `Set` 순회 중 GC가 돌면 panic해 0.22로 올렸습니다. 올릴 때마다 `third_party/boa_ast`, `boa_parser`, `boa_engine`도 같은 판으로 바꾸고
   `crates/js/tests/boa_patches.rs`를 돌릴 것. 기본 기능 `temporal`은 4 MB라 껐습니다.
 
@@ -622,7 +627,7 @@ Wikipedia 사본은 `docs/ROADMAP-epic90.md` "Test pages"에 있습니다. 요�
   bidi/justify가 적용되지 않습니다.
 - **그 밖의 렌더링 결함:** 한중일 문자만 있는 양쪽 정렬 줄이 한 글자 정도 모자람; canvas 기울임체에 shear 없음;
   `pre-line`이 인라인 요소를 가로질러 공백을 잘라냄; `background` 위치의 오른쪽/아래 기준 길이 오프셋은 버림.
-- **기능 후보:** 기록 항목별 스크롤 복원, 터치·펜 입력, 끌어다 놓기, CDP의 네트워크 가로채기.
+- **기능 후보:** 기록 항목별 스크롤 복원, 관성 스크롤·두 손가락 확대, `<input type=range>` 끌기, 이미지 맵의 `<area>` 적중, 끌어다 놓기, CDP의 네트워크 가로채기.
 
 ## 6. 이 PC에만 있는 것
 

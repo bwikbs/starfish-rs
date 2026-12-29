@@ -12,7 +12,7 @@ use std::collections::VecDeque;
 use std::ffi::{c_char, CStr, CString};
 use std::time::Duration;
 
-use starfish::{Event, Key, Settings, Url, WebView};
+use starfish::{Event, Key, Settings, TouchPhase, Url, WebView};
 
 pub struct View {
     view: WebView,
@@ -168,6 +168,29 @@ pub unsafe extern "C" fn starfish_view_mouse_leave(view: *mut View) {
 #[no_mangle]
 pub unsafe extern "C" fn starfish_view_mouse_button(view: *mut View, down: bool) {
     unsafe { with(view, (), |v| v.view.mouse_button(down)) }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn starfish_view_other_button(view: *mut View, button: u8, down: bool) {
+    unsafe { with(view, (), |v| v.view.other_button(button, down)) }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn starfish_view_set_touch_screen(view: *mut View, touch_screen: bool) {
+    unsafe { with(view, (), |v| v.view.set_touch_screen(touch_screen)) }
+}
+
+/// `phase` is an `int`, not the enum: C may pass any number.
+#[no_mangle]
+pub unsafe extern "C" fn starfish_view_touch(view: *mut View, id: u32, phase: i32, x: f32, y: f32) {
+    let phase = match phase {
+        0 => TouchPhase::Down,
+        1 => TouchPhase::Move,
+        2 => TouchPhase::Up,
+        3 => TouchPhase::Cancel,
+        _ => return,
+    };
+    unsafe { with(view, (), |v| v.view.touch(id, phase, x, y)) }
 }
 
 #[no_mangle]

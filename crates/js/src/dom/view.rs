@@ -3,7 +3,8 @@
 //! about it. A page rendered without a window has one 4:3 of its width, which
 //! only its scripts scroll.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
 
 use boa_engine::object::builtins::JsArray;
 use boa_engine::object::ObjectInitializer;
@@ -12,8 +13,8 @@ use boa_engine::{
     Trace,
 };
 use starfish_css::parse_media_query;
-use starfish_dom::NodeId;
-use starfish_style::{media_matches, Viewport};
+use starfish_dom::{NodeId, Pointer, PointerType};
+use starfish_style::{media_matches, PointerKind, Viewport};
 
 use super::{geometry, type_err, wrap_node, DomState, NativeFn, NodeHandle};
 use crate::HostRequest;
@@ -48,16 +49,30 @@ pub(crate) struct View {
     seen: Cell<Option<Seen>>,
     #[unsafe_ignore_trace]
     rounds: Cell<u32>,
-    /// E105-M4: the main button is down.
+    /// E177-M1: the active pointers, by `pointerId`.
     #[unsafe_ignore_trace]
-    pressed: Cell<bool>,
-    /// The element that took the pointer (`setPointerCapture`).
-    #[unsafe_ignore_trace]
-    capture: Cell<Option<NodeId>>,
+    pointers: RefCell<BTreeMap<u32, Held>>,
+}
+
+/// An active pointer (Pointer Events).
+#[derive(Clone, Copy, Default)]
+struct Held {
+    pointer: Pointer,
+    /// It has a button down, or is a finger on the screen.
+    down: bool,
+    /// The element that has it, and the one that is to have it from its next event on
+    /// (`setPointerCapture`).
+    captor: Option<NodeId>,
+    pending: Option<NodeId>,
 }
 
 fn with<R>(ctx: &Context, f: impl FnOnce(&DomState) -> R) -> Option<R> {
     ctx.realm().host_defined().get::<DomState>().map(f)
+}
+
+/// E177-M3: the host says that the user points with fingers (`pointer: coarse`).
+pub(crate) fn touch_screen(ctx: &Context) -> bool {
+    with(ctx, |s| s.viewport.get().prefs.pointer == PointerKind::Coarse).unwrap_or(false)
 }
 
 /// Evaluate `view.js` with its natives. Runs after the interface objects and
@@ -71,7 +86,7 @@ pub(crate) fn install(ctx: &mut Context) {
 fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = ctx.eval_shared(SHIM)?;
     let shim = shim.as_callable().ok_or_else(|| type_err("view shim is not a function"))?;
-    let natives: [(&str, NativeFn); 20] = [
+    let natives: [(&str, NativeFn); 21] = [
         ("size", size),
         ("offset", offset),
         ("scrollWindow", scroll_window),
@@ -85,7 +100,8 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         ("matches", matches),
         ("watch", watch),
         ("report", super::report::report_error), // E150-M8: `onerror`, too
-        ("capture", capture), // E105-M4
+        ("capture", capture), // E105-M4, E177-M1
+        ("capturing", capturing),
         ("pressed", pressed),
         ("open", super::write::open),
         ("write", super::write::write),
@@ -103,30 +119,110 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
     Ok(())
 }
 
-/// `capture(element | null)`: the pointer's events go there (E105-M4).
+/// E177-M1: `capture(id, element | null)`: the pointer's events go there from its next one on.
 fn capture(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let node = args.first().and_then(|v| v.as_object()).and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.id));
-    with(ctx, |s| s.view.capture.set(node));
+    let node = args.get(1).and_then(|v| v.as_object()).and_then(|o| o.downcast_ref::<NodeHandle>().map(|h| h.id));
+    with(ctx, |s| {
+        if let Some(p) = s.view.pointers.borrow_mut().get_mut(&(num(args, 0) as u32)) {
+            p.pending = node;
+        }
+    });
     Ok(JsValue::undefined())
 }
 
-fn pressed(_t: &JsValue, _args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    Ok(with(ctx, |s| s.view.pressed.get()).unwrap_or(false).into())
+/// `capturing(id)`: the element that `capture` was called with last.
+fn capturing(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let id = num(args, 0) as u32;
+    let node = with(ctx, |s| s.view.pointers.borrow().get(&id).and_then(|p| p.pending)).flatten();
+    node.map_or(Ok(JsValue::null()), |n| wrap_node(n, ctx).map(JsValue::from))
 }
 
-pub(crate) fn set_pressed(ctx: &Context, down: bool) {
-    with(ctx, |s| s.view.pressed.set(down));
+/// `pressed(id)`: whether that pointer is down; `undefined` when there is no such pointer.
+fn pressed(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let id = num(args, 0);
+    let down = with(ctx, |s| s.view.pointers.borrow().get(&(id as u32)).map(|p| p.down)).flatten();
+    // The mouse is there before it first moves.
+    let down = down.or((id == 1.0).then_some(false)).filter(|_| id.fract() == 0.0);
+    Ok(down.map_or(JsValue::undefined(), JsValue::from))
 }
 
-pub(crate) fn captured(ctx: &Context) -> Option<NodeId> {
-    with(ctx, |s| s.view.capture.get()).flatten()
+/// An event of `pointer` is about to be fired in this document.
+pub(crate) fn arrive(ctx: &Context, pointer: Pointer, down: bool) {
+    with(ctx, |s| {
+        let mut pointers = s.view.pointers.borrow_mut();
+        // Fingers that are up and were not heard of again (in a frame).
+        pointers.retain(|&id, p| id == pointer.id || p.down || p.pointer.kind != PointerType::Touch);
+        let held = pointers.entry(pointer.id).or_default();
+        (held.pointer, held.down) = (pointer, down);
+    });
 }
 
-/// The button was let go of.
-pub(crate) fn release_capture(ctx: &mut Context) {
-    if captured(ctx).is_some() {
-        hook(ctx, "released", &[]);
+/// The pointer `id` is no more.
+pub(crate) fn gone(ctx: &Context, id: u32) {
+    with(ctx, |s| s.view.pointers.borrow_mut().remove(&id));
+}
+
+/// `node` is to have the pointer `id` from its next event on.
+pub(crate) fn set_capture(ctx: &Context, id: u32, node: Option<NodeId>) {
+    with(ctx, |s| {
+        if let Some(p) = s.view.pointers.borrow_mut().get_mut(&id) {
+            p.pending = node;
+        }
+    });
+}
+
+/// The element that has the pointer `id`.
+pub(crate) fn captured(ctx: &Context, id: u32) -> Option<NodeId> {
+    with(ctx, |s| s.view.pointers.borrow().get(&id).and_then(|p| p.captor)).flatten()
+}
+
+/// "Process pending pointer capture" (Pointer Events §4.1.3.2), before each event of the
+/// pointer `id`. Returns the element that has it now. `lose`: only the end of a capture;
+/// the pointer goes to what is returned before that hears of the new one.
+pub(crate) fn settle(ctx: &mut Context, id: u32, lose: bool) -> Option<NodeId> {
+    let connected = |ctx: &Context, n: NodeId| with(ctx, |s| s.doc.borrow().is_connected(n)) == Some(true);
+    let held = with(ctx, |s| s.view.pointers.borrow().get(&id).copied()).flatten()?;
+    let pending = held.pending.filter(|&n| connected(ctx, n));
+    if pending != held.pending {
+        set_capture(ctx, id, None);
     }
+    if pending == held.captor {
+        return pending;
+    }
+    let tell = |ty: &str, node: NodeId, ctx: &mut Context| {
+        // One that left the document lost it all the same: the document hears of that.
+        let node = match connected(ctx, node) {
+            true => node,
+            false => with(ctx, |s| s.doc.borrow().root()).unwrap_or(node),
+        };
+        let Ok(node) = wrap_node(node, ctx) else { return };
+        let Pointer { kind, primary, .. } = held.pointer;
+        let args = [
+            JsString::from(ty).into(),
+            node.into(),
+            id.into(),
+            JsString::from(kind.name()).into(),
+            primary.into(),
+        ];
+        hook(ctx, "captured", &args);
+    };
+    // Before the page hears of it: a listener may remove the element.
+    let now = |ctx: &Context, captor: Option<NodeId>| {
+        with(ctx, |s| {
+            if let Some(p) = s.view.pointers.borrow_mut().get_mut(&id) {
+                p.captor = captor;
+            }
+        });
+    };
+    if let Some(old) = held.captor {
+        now(ctx, None);
+        tell("lostpointercapture", old, ctx);
+    }
+    if let Some(new) = pending.filter(|_| !lose) {
+        now(ctx, pending);
+        tell("gotpointercapture", new, ctx);
+    }
+    pending
 }
 
 fn hook(ctx: &mut Context, name: &str, args: &[JsValue]) {

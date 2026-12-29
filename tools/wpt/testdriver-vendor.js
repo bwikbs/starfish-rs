@@ -1,9 +1,9 @@
 // starfish-rs: the automation behind testdriver.js (E105-M4), served as
 // /resources/testdriver-vendor.js by `starfish wpt run`. Everything comes
-// down to a few steps of one mouse and one keyboard, which the host
+// down to a few steps of a mouse, a pen, fingers and a keyboard, which the host
 // (crates/cli/src/wpt/testdriver.rs) runs one at a time:
 //
-//   __sfDriver('{"id": 1, "do": "move" | "down" | "up" | "wheel" | "keydown"
+//   __sfDriver('{"id": 1, "do": "move" | "down" | "up" | "touch" | "wheel" | "keydown"
 //               | "keyup" | "wait" | "resize" | "role" | "label", ...}')
 //     →  __sfDriverDone(1, error, value)
 //
@@ -80,18 +80,39 @@
     while (held.length) await step('keyup', { key: held.pop() });
   };
 
-  let at = { x: 0, y: 0 };
-  async function act(action, context) {
+  // E177-M5: where each pointer is, by the id of its source.
+  const pointers = new Map();
+  let fingers = 0, last_moved = null;
+  async function act(action, context, pointer) {
+    const touch = (phase) => step('touch', { finger: pointer.finger, phase, x: pointer.x, y: pointer.y });
+    const move = () => {
+      last_moved = pointer;
+      return step('move', { x: pointer.x, y: pointer.y, pen: pointer.type === 'pen' });
+    };
     const point = (from) => {
       if (action.origin === 'pointer') return { x: from.x + action.x, y: from.y + action.y };
-      const o = action.origin instanceof Object ? center(action.origin) : offset(context || window);
+      // Not `instanceof`: it may be of a frame.
+      const o = action.origin && typeof action.origin === 'object' ? center(action.origin) : offset(context || window);
       return { x: o.x + action.x, y: o.y + action.y };
     };
     switch (action.type) {
       case 'pause': return undefined;
-      case 'pointerMove': at = point(at); return step('move', at);
-      case 'pointerDown': return step('down', { button: action.button });
-      case 'pointerUp': return step('up', { button: action.button });
+      case 'pointerMove': {
+        Object.assign(pointer, point(pointer));
+        if (pointer.type === 'touch') return pointer.down ? touch('move') : undefined;
+        return move();
+      }
+      case 'pointerDown':
+        pointer.down = true;
+        if (pointer.type === 'touch') return touch('down');
+        if (pointer !== last_moved) await move();
+        return step('down', { button: action.button || 0 });
+      case 'pointerUp':
+        pointer.down = false;
+        return pointer.type === 'touch' ? touch('up') : step('up', { button: action.button || 0 });
+      case 'pointerCancel':
+        pointer.down = false;
+        return touch('cancel');
       case 'scroll': {
         await step('move', point({ x: 0, y: 0 }));
         return step('wheel', { x: action.deltaX, y: action.deltaY });
@@ -102,14 +123,20 @@
     }
   }
   driver.action_sequence = async (sources, context) => {
-    const pointers = sources.filter((s) => s.type === 'pointer');
-    if (pointers.length > 1 || pointers.some((s) => s.parameters.pointerType !== 'mouse')) {
-      throw new Error('there is only a mouse');
-    }
+    const pointer = (s) => {
+      if (s.type !== 'pointer') return undefined;
+      const type = (s.parameters && s.parameters.pointerType) || 'mouse', key = type + ' ' + s.id;
+      if (!pointers.has(key)) pointers.set(key, { type, x: 0, y: 0, down: false, finger: ++fingers });
+      return pointers.get(key);
+    };
     const ticks = Math.max(0, ...sources.map((s) => s.actions.length));
     for (let i = 0; i < ticks; i++) {
-      const tick = sources.map((s) => s.actions[i]).filter(Boolean);
-      for (const action of tick) await act(action, context);
+      const tick = [];
+      for (const s of sources) {
+        if (!s.actions[i]) continue;
+        tick.push(s.actions[i]);
+        await act(s.actions[i], context, pointer(s));
+      }
       const ms = Math.max(0, ...tick.map((a) => a.duration || 0));
       if (ms) await step('wait', { ms });
     }

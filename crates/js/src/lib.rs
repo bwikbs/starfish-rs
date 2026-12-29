@@ -11,10 +11,11 @@
 //! style/layout/paint.
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use boa_engine::{Context, JsValue};
-use starfish_dom::{Document, NodeId};
+use starfish_dom::{Document, Fires, NodeId, Pointer, TouchPoint};
 use starfish_net::csp::Asker; // E143-M9
 use starfish_net::{ResourceLoader, Url};
 use starfish_style::Viewport;
@@ -238,6 +239,15 @@ pub struct EventOutcome {
     pub errors: Vec<ScriptError>,
 }
 
+impl EventOutcome {
+    /// And then `next` happened.
+    fn and(&mut self, next: EventOutcome) {
+        self.default_prevented = next.default_prevented;
+        self.console.extend(next.console);
+        self.errors.extend(next.errors);
+    }
+}
+
 /// Extra fields for a host-dispatched event.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EventInit<'a> {
@@ -253,6 +263,9 @@ pub struct EventInit<'a> {
     /// E157-M7: `relatedTarget`, in the document of the target; filled in as well
     /// ([`ScriptSession::set_related`]).
     pub related: Option<NodeId>,
+    /// E177-M3: the fingers of a touch event, and whether it can be cancelled.
+    pub touches: &'a [TouchPoint],
+    pub uncancelable: bool,
 }
 
 /// A script context that outlives loading: page listeners stay registered, so
@@ -266,9 +279,15 @@ pub struct ScriptSession {
     modifiers: [bool; 3], // E105-M4
     related: Option<NodeId>, // E157-M7
     /// The main button is down.
-    pressed: bool,
+    /// The buttons of the mouse or the pen that are down (`MouseEvent.buttons`).
+    buttons: u16,
     /// `pointerdown` was cancelled: no mouse events until `pointerup`.
     pointer_only: bool,
+    pointer: Pointer, // E177-M1
+    /// The finger `pointer` stands for left the screen.
+    lifted: bool,
+    /// Where each pointer last moved to, for `movementX`.
+    last_at: HashMap<u32, (f64, f64)>,
     // Field order is load-bearing: `ctx` (whose `DomState` holds a raw pointer
     // to the loader) drops before `_loader`.
     /// `None` for a script-free, handler-free page (no context is ever built).
@@ -350,8 +369,11 @@ impl ScriptSession {
                 ctx: None,
                 modifiers: [false; 3],
                 related: None,
-                pressed: false,
+                buttons: 0,
                 pointer_only: false,
+                pointer: Pointer::default(),
+                lifted: false,
+                last_at: HashMap::new(),
                 shared: Rc::new(RefCell::new(doc)),
                 console: Rc::default(),
                 _loader: None,
@@ -470,8 +492,11 @@ impl ScriptSession {
             ctx: Some(ctx),
             modifiers: [false; 3],
             related: None,
-            pressed: false,
+            buttons: 0,
             pointer_only: false,
+            pointer: Pointer::default(),
+            lifted: false,
+            last_at: HashMap::new(),
             shared,
             console: console_sink,
             _loader: None,
@@ -620,18 +645,30 @@ impl ScriptSession {
         detail: i32,
     ) -> EventOutcome {
         // E105-M4: a drag keeps the button down.
+        let bit = [1, 4, 2, 8, 16].get(button as usize).copied().unwrap_or(0);
+        let before = self.buttons;
+        let Pointer { kind, id, primary, fires } = self.pointer;
+        // E177-M2: a finger has no buttons, but counts as one that is down.
+        let finger = fires == Fires::Pointer;
         match event_type {
-            "mousedown" => self.pressed = true,
-            "mouseup" => self.pressed = false,
+            "mousedown" if !finger => self.buttons |= bit,
+            "mouseup" if !finger => self.buttons &= !bit,
+            "mouseup" | "mousecancel" => self.lifted = true,
             _ => {}
         }
-        if let Some(ctx) = &self.ctx {
-            dom::view::set_pressed(ctx, self.pressed);
-        }
-        let buttons = buttons | u16::from(self.pressed);
+        let buttons = if finger { u16::from(!self.lifted) } else { buttons | self.buttons };
         // E157-M7: the button this is about, or that is down as the mouse moves.
         let presses = matches!(event_type, "mousedown" | "mouseup" | "click" | "dblclick" | "auxclick" | "contextmenu");
-        let which = if presses { button + 1 } else { i16::from(self.pressed) };
+        let which = if presses { button + 1 } else { i16::from(buttons & 1 != 0) };
+        let mut moved = (0.0, 0.0);
+        if event_type == "mousedown" {
+            self.last_at.insert(id, client);
+        } else if event_type == "mousemove" {
+            // shortcut: in the frame's own coordinates, so wrong for the first move in another
+            // frame; keep the window's when something needs that one.
+            let was = self.last_at.insert(id, client).unwrap_or(client);
+            moved = (client.0 - was.0, client.1 - was.1);
+        }
         let numbers = [
             ("clientX", client.0),
             ("clientY", client.1),
@@ -645,10 +682,14 @@ impl ScriptSession {
             ("buttons", f64::from(buttons)),
             ("which", f64::from(which)),
             ("detail", f64::from(detail)),
+            ("movementX", moved.0),
+            ("movementY", moved.1),
         ];
         // Only a pointer event knows parts of a pixel (as Chrome).
         let whole = numbers.map(|(k, v)| (k, v.floor()));
-        let click: &[_] = if event_type == "click" { &[("pointerType", "mouse")] } else { &[] };
+        let clicks = matches!(event_type, "click" | "auxclick" | "contextmenu");
+        let whole: Vec<_> = whole.into_iter().chain(clicks.then_some(("pointerId", f64::from(id)))).collect();
+        let click: &[_] = if clicks { &[("pointerType", kind.name())] } else { &[] };
         let init = EventInit { strings: click, numbers: &whole, ..Default::default() };
         // E108-M5: a disabled form control gets no clicks (HTML §4.10.18.5).
         if matches!(event_type, "click" | "dblclick" | "auxclick") && path.is_empty() {
@@ -663,39 +704,118 @@ impl ScriptSession {
         let Some(what) = event_type.strip_prefix("mouse") else {
             return self.dispatch_event_in_frame(path, target, event_type, init);
         };
-        let captured = self.ctx.as_ref().and_then(dom::view::captured);
-        let target = captured.filter(|_| path.is_empty()).unwrap_or(target);
+        if fires == Fires::Mouse {
+            return match self.pointer_only {
+                true => EventOutcome::default(),
+                false => self.dispatch_event_in_frame(path, target, event_type, init),
+            };
+        }
+        let (at_once, crosses) = (matches!(what, "down" | "up" | "cancel"), matches!(what, "over" | "out" | "enter" | "leave"));
+        let mut out = EventOutcome::default();
+        let mut target = target;
+        self.in_frame(path, &mut out, |ctx| {
+            dom::view::arrive(ctx, Pointer { kind, id, primary, fires }, buttons != 0);
+            // Where the pointer went is for the caller to say (`captor`).
+            if !crosses {
+                target = dom::view::settle(ctx, id, false).unwrap_or(target);
+            }
+            // A finger is captured by what it touches (Pointer Events §4.1.3.3).
+            if finger && what == "down" {
+                dom::view::set_capture(ctx, id, Some(target));
+            }
+        });
+        // One of many buttons is not a press or a release of the pointer (§4.1.1.2).
+        let what_happened = match what {
+            "down" if before != 0 => "move",
+            "up" if buttons != 0 => "move",
+            _ => what,
+        };
         let pointer: Vec<(&str, f64)> = numbers
             .into_iter()
             .filter(|(k, _)| *k != "detail")
             .chain([
-                ("pointerId", 1.0),
+                ("pointerId", f64::from(id)),
                 // Nothing changed about the buttons.
-                ("button", if matches!(what, "down" | "up") { f64::from(button) } else { -1.0 }),
-                ("pressure", if self.pressed { 0.5 } else { 0.0 }),
+                ("button", if at_once || finger && crosses { f64::from(button) } else { -1.0 }),
+                ("pressure", if buttons != 0 { 0.5 } else { 0.0 }),
             ])
             .collect();
-        let strings = [("pointerType", "mouse"), ("isPrimary", "true")];
+        let strings = [("pointerType", kind.name()), ("isPrimary", if primary { "true" } else { "" })];
         let first = EventInit { strings: &strings, numbers: &pointer, ..init };
-        let mut out = self.dispatch_event_in_frame(path, target, &format!("pointer{what}"), first);
-        if what == "down" {
+        // The mouse event goes to what is left of the way there.
+        let way: Vec<NodeId> = match path {
+            [] => {
+                let doc = self.document();
+                std::iter::successors(Some(target), |&n| doc.composed_parent(n)).collect()
+            }
+            _ => Vec::new(),
+        };
+        out.and(self.dispatch_event_in_frame(path, target, &format!("pointer{what_happened}"), first));
+        if what_happened == "down" {
             self.pointer_only = out.default_prevented;
         }
-        out.default_prevented = false;
-        if !self.pointer_only || !matches!(what, "down" | "up" | "move") {
-            let mouse = self.dispatch_event_in_frame(path, target, event_type, init);
-            out.default_prevented = mouse.default_prevented;
-            out.console.extend(mouse.console);
-            out.errors.extend(mouse.errors);
+        out.default_prevented &= finger;
+        let suppressed = self.pointer_only && (at_once || what == "move");
+        if fires == Fires::Both && !suppressed && what != "cancel" {
+            let left = way.iter().find(|&&n| self.document().is_connected(n));
+            let target = left.copied().unwrap_or(target);
+            out.and(self.dispatch_event_in_frame(path, target, event_type, init));
         }
-        if what == "up" {
-            self.pointer_only = false;
-            if let Some(ctx) = self.ctx.as_mut() {
-                dom::view::release_capture(ctx);
-                out.console.extend(self.console.take());
-            }
+        if matches!(what_happened, "up" | "cancel") {
+            self.pointer_only &= finger; // a tap asks for it
+            self.in_frame(path, &mut out, |ctx| {
+                dom::view::set_capture(ctx, id, None);
+                dom::view::settle(ctx, id, false);
+            });
         }
         out
+    }
+
+    /// E177-M1: `f` in the realm of the frame at `path`; `out` gets what its scripts say.
+    fn in_frame(&mut self, path: &[NodeId], out: &mut EventOutcome, f: impl FnOnce(&mut Context)) {
+        let Some(ctx) = self.ctx.as_mut() else { return };
+        frames::within(ctx, path, f);
+        out.console.extend(self.console.take());
+    }
+
+    /// E177-M1: the events from now on are those of `pointer`. `pointer_only`: its
+    /// `pointerdown` was cancelled, so it makes no mouse events.
+    pub fn set_pointer(&mut self, pointer: Pointer, pointer_only: bool) {
+        if pointer != self.pointer {
+            (self.pointer, self.pointer_only, self.lifted) = (pointer, pointer_only, false);
+        }
+    }
+
+    /// E177-M1: the element of the frame at `path` that has the pointer. `settle`: an event
+    /// of it is about to be fired, so a capture that waits for that ends now; one that begins
+    /// has its `gotpointercapture` with the event.
+    pub fn captor(&mut self, path: &[NodeId], settle: bool) -> (Option<NodeId>, EventOutcome) {
+        let (id, mut out, mut found) = (self.pointer.id, EventOutcome::default(), None);
+        self.in_frame(path, &mut out, |ctx| {
+            found = if settle { dom::view::settle(ctx, id, true) } else { dom::view::captured(ctx, id) };
+        });
+        (found, out)
+    }
+
+    /// E177-M1: the pointer is no more: a finger that left the screen.
+    pub fn drop_pointer(&mut self, path: &[NodeId]) {
+        let id = self.pointer.id;
+        self.last_at.remove(&id);
+        self.in_frame(path, &mut EventOutcome::default(), |ctx| dom::view::gone(ctx, id));
+    }
+
+    /// E177-M3: a `touchstart`, `touchmove`, … at `target`, where the finger it is about
+    /// went down, in the frame at `path` with the `touches`.
+    pub fn dispatch_touch_event_in_frame(
+        &mut self,
+        path: &[NodeId],
+        target: NodeId,
+        event_type: &str,
+        touches: &[TouchPoint],
+        uncancelable: bool,
+    ) -> EventOutcome {
+        let init = EventInit { touches, uncancelable, ..Default::default() };
+        self.dispatch_event_in_frame(path, target, event_type, init)
     }
 
     /// E108-M5: the wheel turned by `delta` px over `target`: a `wheel` event.

@@ -186,6 +186,29 @@ impl ScriptSession {
         match *self {}
     }
 
+    pub fn set_pointer(&mut self, _: starfish_dom::Pointer, _: bool) {
+        match *self {}
+    }
+
+    pub fn captor(&mut self, _: &[NodeId], _: bool) -> (Option<NodeId>, EventOutcome) {
+        match *self {}
+    }
+
+    pub fn drop_pointer(&mut self, _: &[NodeId]) {
+        match *self {}
+    }
+
+    pub fn dispatch_touch_event_in_frame(
+        &mut self,
+        _: &[NodeId],
+        _: NodeId,
+        _: &str,
+        _: &[starfish_dom::TouchPoint],
+        _: bool,
+    ) -> EventOutcome {
+        match *self {}
+    }
+
     pub fn set_related(&mut self, _: Option<NodeId>) {
         match *self {}
     }

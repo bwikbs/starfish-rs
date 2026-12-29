@@ -12,10 +12,12 @@ use starfish_paint::{
 #[cfg(feature = "js")]
 use starfish_paint::{with_setup, EvalOptions, Evaluated, Json, Setup};
 
+use starfish_paint::PointerKind;
+
 use crate::a11y::Accessibility;
 use crate::clipboard::{Clipboard, MemoryClipboard};
 use crate::doc::{self, PageDoc};
-use crate::shell::{Input, Key, Output, Post, Shell};
+use crate::shell::{Input, Key, Output, Post, Shell, Touch, TouchPhase};
 
 /// How a [`WebView`] is made.
 #[derive(Clone)]
@@ -409,6 +411,39 @@ impl WebView {
         self.step(0.0);
     }
 
+    /// E177-M4: press or release another button: 2 is the right one, 1 the middle one
+    /// (`MouseEvent.button`).
+    pub fn other_button(&mut self, button: u8, down: bool) {
+        let bit = match button {
+            1 => 4,
+            2 => 2,
+            _ => return,
+        };
+        self.input.other_buttons = self.input.other_buttons & !bit | if down { bit } else { 0 };
+        self.step(0.0);
+    }
+
+    /// E177-M4: whether `mouse_move` and `mouse_button` are those of a pen from now on.
+    pub fn pen(&mut self, pen: bool) {
+        self.input.pen = pen;
+    }
+
+    /// E177-M3: tell the pages that the user points with fingers: `@media (pointer: coarse)`,
+    /// `(hover: none)`, and in the documents loaded from now on `ontouchstart` and
+    /// `maxTouchPoints`. `touch` works without it.
+    pub fn set_touch_screen(&mut self, on: bool) {
+        let pointer = if on { PointerKind::Coarse } else { PointerKind::Fine };
+        self.set_prefs(MediaPrefs { pointer, hover: !on, ..self.prefs() });
+    }
+
+    /// E177-M2: a finger went down at a point of the view, moved there or left it.
+    /// `id` tells the fingers apart until they are up. See `set_touch_screen`.
+    pub fn touch(&mut self, id: u32, phase: TouchPhase, x: f32, y: f32) {
+        let touches = vec![Touch { id, phase, at: (x, y) }];
+        let input = Input { touches, ..self.input.clone() };
+        self.frame(&input);
+    }
+
     /// Move the pointer to `(x, y)`, press and release the main button.
     pub fn click(&mut self, x: f32, y: f32) {
         self.mouse_move(Some((x, y)));
@@ -706,5 +741,116 @@ mod tests {
             assert!(events.contains(&e), "{e:?} in {events:?}");
         }
         assert!(events.iter().any(|e| matches!(e, Event::ScriptError(t) if t.contains("x"))));
+    }
+
+    // --- E177: fingers, a pen and the other buttons ---
+
+    /// A page that logs the pointer, mouse and touch events at `#t`; `extra` is script.
+    fn touched(css: &str, extra: &str) -> WebView {
+        let mut view = view(&format!(
+            "<style>body {{ margin: 0 }} #t {{ height: 80px; {css} }} #long {{ height: 900px }}</style>\
+             <div id=t></div><div id=long></div><script>\
+             const t = document.getElementById('t'); let said = [];\
+             for (const y of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerout', \
+                              'gotpointercapture', 'lostpointercapture', 'mousedown', 'mouseup', 'click', \
+                              'auxclick', 'contextmenu', 'touchstart', 'touchmove', 'touchend', 'touchcancel'])\
+               t.addEventListener(y, (e) => said.push(y + (e.touches ? e.touches.length : '')));\
+             {extra}</script>"
+        ));
+        view.set_touch_screen(true);
+        view
+    }
+
+    fn shown(view: &mut WebView, what: &str) -> String {
+        view.evaluate(&format!("String({what})")).unwrap().unwrap().as_str().unwrap().to_owned()
+    }
+
+    fn said(view: &mut WebView) -> String {
+        shown(view, "[said.join(' '), said = []][0]")
+    }
+
+    #[test]
+    fn a_tap_is_a_click() {
+        let mut view = touched("", "t.addEventListener('click', (e) => said.push(e.pointerType, e.pointerId))");
+        view.touch(7, TouchPhase::Down, 20.0, 20.0);
+        let down = "pointerdown gotpointercapture touchstart1";
+        assert!(said(&mut view).contains(down.split(' ').next().unwrap()));
+        view.touch(7, TouchPhase::Up, 20.0, 20.0);
+        let up = said(&mut view);
+        for part in ["pointerup lostpointercapture pointerout touchend0", "mousedown mouseup click touch 2"] {
+            assert!(up.contains(part), "{up}");
+        }
+    }
+
+    #[test]
+    fn a_prevented_touch_is_no_click_and_does_not_scroll() {
+        let mut view = touched("", "t.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false })");
+        view.touch(1, TouchPhase::Down, 20.0, 60.0);
+        view.touch(1, TouchPhase::Up, 20.0, 60.0);
+        assert!(!said(&mut view).contains("click"));
+        view.touch(1, TouchPhase::Down, 20.0, 60.0);
+        view.touch(1, TouchPhase::Move, 20.0, 20.0);
+        assert_eq!(shown(&mut view, "scrollY"), "0");
+        assert!(!said(&mut view).contains("pointercancel"));
+    }
+
+    #[test]
+    fn a_finger_scrolls_as_touch_action_says() {
+        for (css, scrolls) in [("", true), ("touch-action: pan-x", false), ("touch-action: pan-down", true)] {
+            let mut view = touched(css, "");
+            view.touch(1, TouchPhase::Down, 20.0, 70.0);
+            view.touch(1, TouchPhase::Move, 20.0, 40.0);
+            view.touch(1, TouchPhase::Move, 20.0, 30.0);
+            view.touch(1, TouchPhase::Up, 20.0, 30.0);
+            assert_eq!(shown(&mut view, "scrollY > 0"), scrolls.to_string(), "{css}");
+            let said = said(&mut view);
+            assert_eq!(said.contains("pointercancel"), scrolls, "{css}: {said}");
+            assert_eq!(said.contains("pointerup"), !scrolls, "{css}: {said}");
+            assert!(said.contains("touchend0") && !said.contains("click"), "{css}: {said}");
+        }
+    }
+
+    #[test]
+    fn two_fingers_and_a_long_press() {
+        let mut view = touched("touch-action: none", "");
+        view.touch(1, TouchPhase::Down, 20.0, 20.0);
+        view.touch(2, TouchPhase::Down, 60.0, 20.0);
+        assert!(said(&mut view).ends_with("touchstart2"));
+        view.touch(1, TouchPhase::Up, 20.0, 20.0);
+        view.touch(2, TouchPhase::Cancel, 60.0, 20.0);
+        let two = said(&mut view);
+        assert!(two.contains("touchend1") && two.contains("pointercancel") && !two.contains("click"), "{two}");
+        view.touch(3, TouchPhase::Down, 20.0, 20.0);
+        view.advance(Duration::from_millis(600));
+        view.touch(3, TouchPhase::Up, 20.0, 20.0);
+        let long = said(&mut view);
+        assert!(long.contains("contextmenu") && !long.contains("click"), "{long}");
+    }
+
+    #[test]
+    fn a_pen_and_the_other_buttons() {
+        let mut view = touched("", "t.addEventListener('pointerdown', (e) => said.push(e.pointerType, e.button, e.buttons))");
+        view.mouse_move(Some((20.0, 20.0)));
+        said(&mut view);
+        view.other_button(2, true);
+        view.other_button(2, false);
+        assert_eq!(said(&mut view), "pointerdown mouse 2 2 mousedown contextmenu pointerup mouseup auxclick");
+        view.pen(true);
+        view.mouse_move(Some((21.0, 20.0)));
+        view.mouse_button(true);
+        assert!(said(&mut view).contains("pointerdown pen 0 1 mousedown"));
+    }
+
+    #[test]
+    fn a_captured_pointer_stays() {
+        let mut view = touched("", "t.addEventListener('pointerdown', (e) => t.setPointerCapture(e.pointerId))");
+        view.mouse_move(Some((20.0, 20.0)));
+        view.mouse_button(true);
+        said(&mut view);
+        view.mouse_move(Some((20.0, 95.0)));
+        view.mouse_button(false);
+        assert_eq!(said(&mut view), "gotpointercapture pointermove pointerup mouseup lostpointercapture click");
+        view.advance(Duration::from_millis(16));
+        assert_eq!(said(&mut view), "pointerout");
     }
 }

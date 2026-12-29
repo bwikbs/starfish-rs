@@ -5,7 +5,7 @@
 use std::time::Duration;
 
 use serde_json::Value;
-use starfish::{Document, Event, Key, NodeId, Settings, WebView};
+use starfish::{Document, Event, Key, NodeId, Settings, TouchPhase, WebView};
 
 const BINDING: &str = "__sfDriver";
 /// One frame.
@@ -72,10 +72,24 @@ impl Driver {
     fn step(&mut self, view: &mut WebView, command: &Value) -> Result<Value, String> {
         let number = |name: &str| command[name].as_f64().unwrap_or(0.0) as f32;
         match command["do"].as_str().unwrap_or_default() {
-            "move" => view.mouse_move(Some((number("x"), number("y")))),
-            "down" | "up" if command["button"] != 0 => return Err("only the left button".into()),
-            "down" => view.mouse_button(true),
-            "up" => view.mouse_button(false),
+            "move" => {
+                view.pen(command["pen"] == true); // E177-M5
+                view.mouse_move(Some((number("x"), number("y"))));
+            }
+            what @ ("down" | "up") => match command["button"].as_u64() {
+                Some(0) => view.mouse_button(what == "down"),
+                Some(button) => view.other_button(button as u8, what == "down"),
+                None => return Err("which button?".into()),
+            },
+            "touch" => {
+                let phase = match command["phase"].as_str() {
+                    Some("down") => TouchPhase::Down,
+                    Some("move") => TouchPhase::Move,
+                    Some("up") => TouchPhase::Up,
+                    _ => TouchPhase::Cancel,
+                };
+                view.touch(number("finger") as u32, phase, number("x"), number("y"));
+            }
             "wheel" => view.wheel(number("y")),
             "wait" => view.advance(Duration::from_secs_f32(number("ms") / 1000.0)),
             "resize" => view.resize(number("width") as u32, number("height") as u32),
@@ -160,7 +174,7 @@ mod tests {
         view.set_setup(setup);
         let page = format!(
             "<body style='margin:0'><input id=i><button id=b>go</button>
-             <div id=s style='height:50px;overflow:auto'><p style='height:500px'></div>
+             <div id=t style='height:20px'></div><div id=s style='height:50px;overflow:auto'><p style='height:500px'></div>
              <script>window.test_driver_internal = {{}};</script><script>{VENDOR}</script><script>
              const d = test_driver_internal;
              b.onclick = (e) => console.log('click', i.value, e.shiftKey);
@@ -173,10 +187,13 @@ mod tests {
                    {{ type: 'pointerDown', button: 0 }}, {{ type: 'pointerUp', button: 0 }}] }}]);
                await d.action_sequence([{{ type: 'wheel', actions: [
                  {{ type: 'scroll', x: 0, y: 0, deltaX: 0, deltaY: 40, origin: s }}] }}]);
-               const why = await d.action_sequence([{{ type: 'pointer',
-                 parameters: {{ pointerType: 'mouse' }}, actions: [{{ type: 'pointerDown', button: 2 }}] }}])
-                 .catch((e) => e.message);
-               console.log(s.scrollTop > 0, why);
+               for (const e of ['contextmenu', 'pointerup', 'click']) t.addEventListener(e, (e) => console.log(e.type, e.pointerType));
+               const at = {{ type: 'pointerMove', x: 0, y: 0, origin: t }};
+               const press = (button) => [at, {{ type: 'pointerDown', button }}, {{ type: 'pointerUp', button }}];
+               await d.action_sequence([{{ type: 'pointer', id: 'm', parameters: {{ pointerType: 'mouse' }}, actions: press(2) }}]);
+               await d.action_sequence([{{ type: 'pointer', id: 'f', parameters: {{ pointerType: 'touch' }}, actions: press(0) }}]);
+               await d.action_sequence([{{ type: 'pointer', id: 'p', parameters: {{ pointerType: 'pen' }}, actions: press(0) }}]);
+               console.log(s.scrollTop > 0);
              }})();</script>"
         );
         view.load_html(&page, None);
@@ -192,6 +209,10 @@ mod tests {
             }
             view.advance(TICK);
         }
-        assert_eq!(said, ["click ab true", "true only the left button"]);
+        let want = [
+            "click ab true", "contextmenu mouse", "pointerup mouse", "pointerup touch", "click touch",
+            "pointerup pen", "click pen", "true",
+        ];
+        assert_eq!(said, want);
     }
 }

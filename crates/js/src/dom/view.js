@@ -32,32 +32,23 @@
     dispatch.call(target, ev);
   };
 
-  // --- The pointer (E105-M4) ---
-  // shortcut: the capture starts at once, not with the next pointer event.
-  let captor = null;
-  const notFound = (id) => {
-    if (id !== 1) throw new DOMException('No active pointer with the given id is found.', 'NotFoundError');
+  // --- The pointers (E105-M4, E177-M1) ---
+  const pressed = (id) => {
+    const down = native.pressed(+id);
+    if (down === undefined) throw new DOMException('No active pointer with the given id is found.', 'NotFoundError');
+    return down;
   };
-  function capture(el) {
-    const old = captor;
-    if (old === el) return;
-    captor = el;
-    native.capture(el);
-    const init = { bubbles: true, composed: true, pointerId: 1, pointerType: 'mouse', isPrimary: true };
-    if (old) fire(old, new g.PointerEvent('lostpointercapture', init));
-    if (el) fire(el, new g.PointerEvent('gotpointercapture', init));
-  }
   methods(Element.prototype, {
     setPointerCapture(pointerId) {
-      notFound(+pointerId);
+      const down = pressed(pointerId);
       if (!this.isConnected) throw new DOMException('The element is not in a document.', 'InvalidStateError');
-      if (native.pressed()) capture(this);
+      if (down) native.capture(+pointerId, this);
     },
     releasePointerCapture(pointerId) {
-      notFound(+pointerId);
-      if (captor === this) capture(null);
+      pressed(pointerId);
+      if (native.capturing(+pointerId) === this) native.capture(+pointerId, null);
     },
-    hasPointerCapture(pointerId) { return +pointerId === 1 && captor === this; },
+    hasPointerCapture(pointerId) { return native.capturing(+pointerId) === this; },
   });
 
   // --- DOMRect ---
@@ -554,7 +545,9 @@
       }
       if (moved) tellScrolled(document);
     },
-    released() { capture(null); },
+    captured(type, target, pointerId, pointerType, isPrimary) {
+      fire(target, new g.PointerEvent(type, { bubbles: true, composed: true, pointerId, pointerType, isPrimary, view: g }));
+    },
     // HTML "update the rendering": sizes first, then what is in sight.
     * update() {
       for (const C of [ResizeObserver, IntersectionObserver]) {

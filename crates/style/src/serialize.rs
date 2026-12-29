@@ -610,6 +610,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "cursor" => CURSOR_KEYWORDS[c.cursor as usize].into(),
         "user-select" => USER_SELECT_KEYWORDS[c.user_select as usize].into(),
         "pointer-events" => kw(&c.pointer_events)?,
+        "touch-action" => c.touch_action.to_string(), // E177-M2
         "clip-path" => clip_path(c)?, // E139-M15
         "scrollbar-width" => kw(&c.scrollbar_width)?,
         "scrollbar-gutter" => match c.scrollbar_gutter {

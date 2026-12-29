@@ -219,7 +219,11 @@ fn the_mouse_is_a_pointer() {
         ["pointermove b mouse -1 1 false", "mousemove b undefined 0 1 false"]
     );
     eval(&mut s, "a.setPointerCapture(1)");
-    assert_eq!(mouse(&mut s, b, "mousemove").0[0], "pointermove a mouse -1 1 false");
+    // E177-M1: captured with the next event of the pointer.
+    assert_eq!(
+        mouse(&mut s, b, "mousemove").0[..2],
+        ["gotpointercapture a mouse 0 0 false", "pointermove a mouse -1 1 false"]
+    );
     assert_eq!(
         mouse(&mut s, b, "mouseup").0,
         [

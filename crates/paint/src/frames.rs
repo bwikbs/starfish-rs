@@ -504,7 +504,7 @@ pub(crate) struct Handles {
 }
 
 impl Handles {
-    fn id(&mut self, frame: NodeId, node: NodeId) -> NodeId {
+    pub(crate) fn id(&mut self, frame: NodeId, node: NodeId) -> NodeId {
         let next = NodeId::from_index(HANDLE + self.nodes.len() as u32);
         *self.ids.entry((frame, node)).or_insert_with(|| {
             self.nodes.push((frame, node));
