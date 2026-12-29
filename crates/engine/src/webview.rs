@@ -854,6 +854,67 @@ mod touch_tests {
         shown(view, "[said.join(' '), said = []][0]")
     }
 
+    // E183
+    #[test]
+    fn a_flick_goes_on_scrolling() {
+        let mut view = touched("", "addEventListener('click', () => said.push('any'))");
+        let flick = |view: &mut WebView, rest: u64| {
+            view.touch(1, TouchPhase::Down, 20.0, 90.0);
+            for y in [70.0, 50.0, 30.0] {
+                view.advance(Duration::from_millis(16));
+                view.touch(1, TouchPhase::Move, 20.0, y);
+            }
+            view.advance(Duration::from_millis(rest));
+            view.touch(1, TouchPhase::Up, 20.0, 30.0);
+            view.scroll()
+        };
+        // 60 px, and as many as 1250 px/s go in the time it takes to stop.
+        assert_eq!(flick(&mut view, 0), 60.0);
+        view.advance(Duration::from_millis(100));
+        let soon = view.scroll();
+        assert!((120.0..200.0).contains(&soon), "{soon}");
+        view.advance(Duration::from_secs(3));
+        assert!((430.0..470.0).contains(&view.scroll()), "{}", view.scroll());
+        // A finger that rested leaves it there.
+        view.scroll_to(0.0);
+        assert_eq!(flick(&mut view, 100), 60.0);
+        view.advance(Duration::from_secs(1));
+        assert_eq!(view.scroll(), 60.0);
+        // A touch stops it, and is no tap; so do scripts and the wheel.
+        flick(&mut view, 0);
+        said(&mut view);
+        view.touch(2, TouchPhase::Down, 20.0, 50.0);
+        view.touch(2, TouchPhase::Up, 20.0, 50.0);
+        let at = view.scroll();
+        view.advance(Duration::from_secs(1));
+        assert_eq!((view.scroll(), said(&mut view).contains("any")), (at, false));
+        flick(&mut view, 0);
+        view.evaluate("scrollTo(0, 7)").unwrap();
+        view.advance(Duration::from_secs(1));
+        assert_eq!(view.scroll(), 7.0);
+        // The end of the page ends it.
+        view.scroll_to(850.0);
+        flick(&mut view, 0);
+        view.advance(Duration::from_secs(1));
+        assert_eq!(view.scroll(), 880.0);
+    }
+
+    #[test]
+    fn a_flick_goes_on_in_a_scroller() {
+        let mut view = touched("overflow: auto", "t.innerHTML = '<p style=height:900px>'; t.addEventListener('scrollend', () => said.push('still'))");
+        view.advance(Duration::from_millis(16));
+        view.touch(1, TouchPhase::Down, 20.0, 70.0);
+        for y in [50.0, 30.0] {
+            view.advance(Duration::from_millis(16));
+            view.touch(1, TouchPhase::Move, 20.0, y);
+        }
+        view.touch(1, TouchPhase::Up, 20.0, 30.0);
+        assert!(!said(&mut view).contains("still"));
+        view.advance(Duration::from_secs(3));
+        assert_eq!(said(&mut view), "still");
+        assert_eq!(shown(&mut view, "t.scrollTop > 300 && scrollY == 0"), "true");
+    }
+
     #[test]
     fn a_tap_is_a_click() {
         let mut view = touched("", "t.addEventListener('click', (e) => said.push(e.pointerType, e.pointerId))");

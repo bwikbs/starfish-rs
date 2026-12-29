@@ -3,7 +3,7 @@
 //! scrolls what is under it, if `touch-action` and the page let it; a short one
 //! that stays is a tap, which `Shell::frame` plays as a press and a release of
 //! the mouse.
-// shortcut: no fling after a scroll, no pinch zoom, and the page's own scroll goes up and
+// shortcut: no pinch zoom, and the page's own scroll goes up and
 // down only; add them when a device with a touch screen needs them. With a `<select>` popup
 // open a finger still acts on the page under it, too.
 
@@ -15,6 +15,14 @@ use super::{clamp_scroll, over, Doc, Input, Post, Shell};
 const SLOP: f32 = 15.0;
 /// How long a finger stays before it is a long press.
 const LONG: f32 = 0.5;
+/// E183: a fling is as fast as the finger was in its last moments (seconds), unless it
+/// rested before it went up; slower than `SLOW` (px/s) there is none, or it is over.
+const LATELY: f32 = 0.1;
+const REST: f32 = 0.05;
+const SLOW: f32 = 50.0;
+const FAST: f32 = 8000.0;
+/// It gets slower by e in this time (seconds).
+const DECAY: f32 = 0.325;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TouchPhase {
@@ -59,6 +67,8 @@ pub(super) struct Contact {
     allowed: TouchAction,
     pan: Pan,
     moved: bool,
+    /// Where it was lately, and when (`Shell::elapsed`).
+    trail: Vec<(f32, (f32, f32))>,
     held: f32,
     long: bool,
     /// The page cancelled `pointerdown`: a tap has no mouse events.
@@ -69,6 +79,12 @@ pub(super) struct Contact {
     slider: Option<(NodeId, String)>,
     /// The pointer events are over (`pointercancel`).
     cancelled: bool,
+}
+
+/// E183: what goes on scrolling after the finger is up, and how fast (px/s).
+pub(super) struct Fling {
+    of: Pan,
+    speed: (f32, f32),
 }
 
 /// A tap, to be played as the mouse.
@@ -85,6 +101,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     pub(super) fn touch_input(&mut self, input: &Input) -> Vec<Tap> {
         self.doc.set_modifiers([input.ctrl, input.shift, input.alt]);
         let mut taps = Vec::new();
+        self.fling(input);
         if let [c] = &mut self.contacts[..] {
             c.held += input.dt;
             if c.held >= LONG && !(c.long || c.moved || c.prevented || c.cancelled) {
@@ -113,6 +130,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
 
     fn finger_down(&mut self, t: &Touch) {
         self.redirects = 0;
+        let stops = self.stop_fling();
         let Some(target) = over(&self.doc, &self.info, t.at.0, t.at.1 + self.scroll) else { return };
         let slot = (0..).find(|s| self.contacts.iter().all(|c| c.slot != *s)).unwrap_or(0);
         let primary = self.contacts.is_empty();
@@ -135,8 +153,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             allowed,
             pan: Pan::Open,
             moved: false,
+            trail: vec![(self.elapsed, t.at)],
             held: 0.0,
-            long: false,
+            long: stops, // the touch that stops a fling is no tap
             pointer_only,
             prevented: false,
             slider: None,
@@ -151,7 +170,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     }
 
     fn finger_moved(&mut self, i: usize, at: (f32, f32)) {
+        let now = self.elapsed;
         let c = &mut self.contacts[i];
+        c.trail.retain(|p| now - p.0 <= LATELY);
+        c.trail.push((now, at));
         let was = std::mem::replace(&mut c.at, at);
         let (dx, dy) = (at.0 - c.start.0, at.1 - c.start.1);
         c.moved |= dx.hypot(dy) > SLOP;
@@ -225,11 +247,70 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.leave(i);
         }
         let prevented = self.touch_event("touchend", i, true);
+        let fling = self.fling_of(i);
+        if fling.is_some() {
+            self.contacts[i].pan = Pan::Page; // the scroller has not ended
+        }
         let c = self.finger_gone(i);
+        self.fling = fling;
         let tap = !(prevented || c.prevented || c.moved || c.long || c.cancelled) && self.contacts.is_empty() && c.pointer.primary;
         let pointer = Pointer { fires: Fires::Mouse, ..c.pointer };
         let captor = last.filter(|&n| n != c.target);
         tap.then_some(Tap { at, pointer, pointer_only: c.pointer_only, captor })
+    }
+
+    /// What the last finger leaves moving.
+    fn fling_of(&self, i: usize) -> Option<Fling> {
+        let c = &self.contacts[i];
+        if self.contacts.len() > 1 || !matches!(c.pan, Pan::Page | Pan::Scroller(_)) {
+            return None;
+        }
+        let first = c.trail.iter().find(|p| self.elapsed - p.0 <= LATELY)?;
+        let last = c.trail.last()?;
+        let time = last.0 - first.0;
+        if time <= 0.0 || self.elapsed - last.0 > REST {
+            return None;
+        }
+        let speed = |a: f32, b: f32| ((a - b) / time).clamp(-FAST, FAST);
+        let speed = self.allowed(i, (speed(first.1 .0, last.1 .0), speed(first.1 .1, last.1 .1)));
+        (speed.0.hypot(speed.1) > SLOW).then_some(Fling { of: c.pan, speed })
+    }
+
+    /// The fling's share of a frame. Whatever else the user does stops it.
+    fn fling(&mut self, input: &Input) {
+        if input.wheel_y != 0.0 || input.left_down || !input.keys.is_empty() {
+            self.stop_fling();
+        }
+        // (In no time it would go nowhere, as at an end.)
+        let Some(f) = self.fling.as_mut().filter(|_| input.dt > 1e-4) else { return };
+        let (of, slower) = (f.of, (-input.dt / DECAY).exp());
+        let by = |v: f32| v * DECAY * (1.0 - slower);
+        let (dx, dy) = (by(f.speed.0), by(f.speed.1));
+        f.speed = (f.speed.0 * slower, f.speed.1 * slower);
+        let slow = f.speed.0.hypot(f.speed.1) <= SLOW;
+        let goes = match of {
+            Pan::Scroller(n) => self.doc.connected(n) && self.doc.scroll_by(n, dx, dy),
+            _ => {
+                let was = self.scroll;
+                self.pan_page(dy);
+                self.scroll != was
+            }
+        };
+        self.dirty |= goes && of != Pan::Page;
+        if slow || !goes {
+            self.stop_fling();
+        }
+    }
+
+    /// Returns whether there was one.
+    pub(super) fn stop_fling(&mut self) -> bool {
+        let Some(f) = self.fling.take() else { return false };
+        if let Pan::Scroller(n) = f.of {
+            if self.doc.connected(n) {
+                self.doc.scroll_ended(n);
+            }
+        }
+        true
     }
 
     /// The finger is off the screen: what it scrolled or slid stays so.
