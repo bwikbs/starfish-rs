@@ -751,7 +751,7 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
         // E77-M2: user-interaction state lives on the Document.
         PseudoClass::Hover => is_or_contains(doc, el, doc.interaction().hover),
         PseudoClass::Active => is_or_contains(doc, el, doc.interaction().active),
-        PseudoClass::Focus => doc.interaction().focus == Some(el),
+        PseudoClass::Focus => doc.interaction().focus == Some(el) || doc.focus_in_shadow(el), // E194-M3
         PseudoClass::FocusVisible => {
             let i = doc.interaction();
             i.focus == Some(el) && (!i.by_pointer || takes_keys(doc, el) || starfish_dom::editing::editing_host(doc, el).is_some())

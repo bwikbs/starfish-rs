@@ -926,6 +926,9 @@ fn attach_declarative_shadow_roots(doc: &mut Document) {
             continue;
         }
         let sr = doc.attach_shadow(host, mode);
+        if doc.get_attribute(t, "shadowrootdelegatesfocus").is_some() {
+            doc.set_delegates_focus(host); // E194-M1
+        }
         for c in doc.children(t) {
             doc.append_child(sr, c);
         }

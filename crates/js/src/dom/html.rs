@@ -41,6 +41,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<JsValu
         .function(NativeFunction::from_fn_ptr(super::script::is_async), js_string!("isAsync"), 2)
         .function(super::on_arg(popover), js_string!("popover"), 2) // E154-M4
         .function(super::on_arg(inert), js_string!("inert"), 1)
+        .function(super::on_arg(delegating), js_string!("delegating"), 1)
         .function(super::on_arg(super::view::boxes_of), js_string!("boxes"), 1) // E153-M2
         .function(super::on_arg(reset), js_string!("reset"), 1) // E114-M3
         .function(NativeFunction::from_fn_ptr(super::custom_elements::forms), js_string!("customForms"), 0) // E154-M3
@@ -111,6 +112,19 @@ fn inert(_this: &JsValue, args: &[JsValue], _ctx: &mut Context) -> JsResult<JsVa
     let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
     let inert = h.shared.borrow().is_inert(h.id);
     Ok(inert.into())
+}
+
+/// E194-M1: `delegating(host)`: its shadow root, if that delegates the focus.
+fn delegating(_this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let h = NodeHandle::from_this(args.first().unwrap_or(&JsValue::undefined()))?;
+    let root = {
+        let doc = h.shared.borrow();
+        doc.shadow_root(h.id).filter(|_| doc.delegates_focus(h.id))
+    };
+    match root {
+        Some(id) => Ok(super::wrap_node(id, ctx)?.into()),
+        None => Ok(JsValue::null()),
+    }
 }
 
 /// E146-M2: `listVersion(node, class)`: `Document::list_version` of its document.

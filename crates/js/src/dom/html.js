@@ -1170,7 +1170,7 @@
     let to = hasAttribute.call(d, 'autofocus') ? d : null;
     if (!to) {
       const all = within(d, '*');
-      to = all.find((e) => hasAttribute.call(e, 'autofocus') && focusable(e)) || all.find((e) => focusable(e) || (DELEGATES.has(e) && delegate(e))) || d;
+      to = all.find((e) => hasAttribute.call(e, 'autofocus') && focusable(e)) || all.find((e) => focusable(e) || delegate(e)) || d;
     }
     if (to === d) nativeFocus.call(d); else focus.call(to);
   };
@@ -1594,11 +1594,9 @@
   // focus() moves the focus only to a focusable area that is being rendered;
   // a host whose shadow root delegates the focus passes it to the first one
   // inside.
-  // shortcut: no sequential focus navigation order here (tabindex order is the
-  // embedder's).
+  // (The order of the Tab key is `Page::tab_order`.)
   const FOCUSABLE = 'a[href],area[href],button,input:not([type=hidden i]),select,textarea,iframe,[tabindex],[contenteditable]:not([contenteditable=false i])';
   const nativeFocus = g.HTMLElement.prototype.focus, { attachShadow } = g.Element.prototype;
-  const DELEGATES = new WeakMap(); // host → its shadow root, when it delegates the focus
   const up = (e) => { const p = parentOf(e); return p && nodeType(p) === 1 ? p : null; };
   const rendered = (e) => {
     if (localName(e) === 'area') return true;
@@ -1608,12 +1606,12 @@
   const focusable = (e) => connected(e) && !matches.call(e, ':disabled') && !native.inert(e)
     && (matches.call(e, FOCUSABLE) || (localName(e) === 'summary' && activates(e))) && rendered(e);
   const delegate = (host) => {
-    const root = DELEGATES.get(host);
+    const root = native.delegating(host);
     if (!root) return null;
-    for (const e of within(root, '*')) {
-      if (focusable(e)) return e;
-      const inner = DELEGATES.has(e) && delegate(e);
-      if (inner) return inner;
+    const all = [...within(root, '[autofocus]'), ...within(root, '*')]; // E194-M2
+    for (const e of all) {
+      const to = delegate(e) || (focusable(e) ? e : null);
+      if (to) return to;
     }
     return null;
   };
@@ -1622,16 +1620,15 @@
     attachShadow(o) {
       const root = attachShadow.call(this, o);
       if (early) early.push(root);
-      if (o && o.delegatesFocus) DELEGATES.set(this, root);
       return root;
     },
   });
-  if (g.ShadowRoot) accessor(g.ShadowRoot.prototype, 'delegatesFocus', function () { return DELEGATES.get(this.host) === this; });
+  if (g.ShadowRoot) accessor(g.ShadowRoot.prototype, 'delegatesFocus', function () { return native.delegating(this.host) === this; });
   const focus = function focus() {
     let t = this;
     // E108-M6: a host that delegates the focus is not focused itself, whatever
     // its tabindex (HTML "focus delegate").
-    if (DELEGATES.has(t)) {
+    if (native.delegating(t)) {
       for (let e = seenFrom(doc); e; e = up(e)) if (e === t) return; // the focus is inside already
       t = delegate(t);
     } else if (localName(t) === 'label' && !focusable(t)) {

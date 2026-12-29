@@ -16,7 +16,9 @@
   // Virtual ms after which a still-running harness is timed out. starfish runs
   // timers in virtual time and drops those due past 10 s, so a test that waits
   // forever would otherwise just stop without a result.
-  var GIVE_UP_MS = 9900;
+  // A driven page (`wpt drive`) drops none: a `timeout=long` test has WPT's 60 s there.
+  var LONG = window.__sfDriver && document.querySelector('meta[name="timeout"][content="long"]');
+  var GIVE_UP_MS = LONG ? 59900 : 9900;
 
   function oneLine(s) {
     return String(s).replace(/\s+/g, " ").trim();
