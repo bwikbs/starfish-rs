@@ -24,6 +24,7 @@ mod loader;
 mod resolve;
 mod router;
 pub mod sse; // E102-M3
+pub mod watch; // E184-M1
 #[cfg(feature = "websocket")] // E104-M5
 pub mod websocket; // E102-M2
 

@@ -57,7 +57,9 @@ impl RouterLoader {
     /// E162-M1: run `work`, which asks `host`, on a thread, when one is free.
     pub(crate) fn spawn(&self, host: &str, work: Work) {
         let mut pool = self.pool();
-        pool.waiting.push_back((host.to_string(), work));
+        // E184-M1: with this loader, not with that of whoever started the thread.
+        let own = self.clone();
+        pool.waiting.push_back((host.to_string(), Box::new(move |_| work(&own))));
         if pool.threads == MAX_THREADS {
             return;
         }
@@ -89,6 +91,13 @@ impl RouterLoader {
                 *n -= 1;
             }
         }
+    }
+
+    /// E184-M1: this loader (its connections, its cookies) with somebody who is told of
+    /// the HTTP requests made with it.
+    pub fn watched(mut self, watch: Arc<dyn crate::watch::Watch>) -> Self {
+        self.http.watch = Some(watch);
+        self
     }
 
     /// Default HTTP timeout (30 s).

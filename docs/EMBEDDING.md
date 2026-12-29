@@ -57,7 +57,7 @@ const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
 
 It listens on the loopback address only and refuses a WebSocket that a web
 page opens, but any program of this computer can drive it. Domains: Target,
-Page, Runtime, DOM, Input, Emulation, Network (what clients need to connect),
+Page, Runtime, DOM, Input, Emulation, Network (HTTP requests and their bodies), Fetch (pausing requests, not responses),
 Accessibility. Anything else is answered with an error (`-32601`).
 `docs/design/E105-M3.md` lists the methods.
 

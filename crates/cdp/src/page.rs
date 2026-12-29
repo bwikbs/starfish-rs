@@ -118,7 +118,7 @@ fn crop(page: &Pixmap, x: i64, y: i64, w: u32, h: u32) -> Option<Pixmap> {
     Some(out)
 }
 
-fn now() -> f64 {
+pub(crate) fn now() -> f64 {
     SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or(Duration::ZERO).as_secs_f64()
 }
 
@@ -197,6 +197,7 @@ impl Browser {
         match event {
             Event::Loaded(url) => {
                 t.document += 1;
+                self.traffic.shows(&id, t.document);
                 self.forget_waiting(tab);
                 self.committed(tab, url.as_str());
                 self.target_changed(tab);
@@ -257,12 +258,11 @@ impl Browser {
     fn committed(&mut self, tab: usize, url: &str) {
         let t = &self.tabs[tab];
         let (id, loader, time) = (t.id.clone(), t.loader(t.document), now());
-        if !url.starts_with("about:") {
+        // E184: what comes over HTTP was told as it came.
+        if !url.starts_with("about:") && !url.starts_with("http") {
             let headers: serde_json::Map<_, _> =
                 t.view.headers().iter().map(|(n, v)| (n.clone(), v.as_str().into())).collect();
             let network = |s: &Session| s.network;
-            // shortcut: the document only, and always as a GET; report the rest
-            // from the loader when a client has to see subresources.
             let sent = json!({
                 "requestId": loader, "loaderId": loader, "documentURL": url, "frameId": id,
                 "request": {
@@ -347,17 +347,30 @@ impl Browser {
                 self.session(key).page = false;
                 Ok(json!({}))
             }
-            "Network.enable" => {
-                self.session(key).network = true;
+            "Network.enable" | "Network.disable" => {
+                let on = method == "Network.enable";
+                self.session(key).network = on;
+                if let Some((connection, session, out)) = self.line(key) {
+                    self.traffic.network(connection, session, &self.tabs[tab].id, out, on);
+                }
                 Ok(json!({}))
             }
-            "Network.disable" => {
-                self.session(key).network = false;
+            "Network.getResponseBody" => self.traffic.body(&self.tabs[tab].id, params),
+            "Fetch.enable" => match self.line(key) {
+                Some((connection, session, out)) => {
+                    self.traffic.pause(connection, session, &self.tabs[tab].id, out, params)
+                }
+                None => failed("the client is gone"),
+            },
+            "Fetch.disable" => {
+                if let Some((connection, session, _)) = self.line(key) {
+                    self.traffic.disable(connection, session);
+                }
                 Ok(json!({}))
             }
             // There is nothing to report, ever.
-            "Performance.enable" | "Log.enable" | "Security.enable" | "Inspector.enable"
-            | "Fetch.disable" | "Page.bringToFront" => Ok(json!({})),
+            "Audits.enable" | "Performance.enable" | "Log.enable" | "Security.enable" | "Inspector.enable"
+            | "Page.bringToFront" => Ok(json!({})),
             // Nothing is cached beyond a document, and there are no service workers.
             "Network.setCacheDisabled" | "Network.setBypassServiceWorker" => Ok(json!({})),
             "Page.setLifecycleEventsEnabled" => {

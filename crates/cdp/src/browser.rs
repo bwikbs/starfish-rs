@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 use std::hash::{BuildHasher, Hasher};
 use std::net::SocketAddr;
+use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::{json, Value as Json};
@@ -12,13 +13,14 @@ use starfish::{RouterLoader, Settings, WebView};
 use crate::page::Tab;
 use crate::runtime::Waiting;
 use crate::socket::{Incoming, Outgoing};
+use crate::traffic::Traffic;
 
 /// What a method answers: a result, or an error's code and message.
 pub(crate) type Answer = Result<Json, (i64, String)>;
 
 /// "The request is fine but it did not work."
 pub(crate) const FAILED: i64 = -32000;
-const BAD_PARAMS: i64 = -32602;
+pub(crate) const BAD_PARAMS: i64 = -32602;
 const NO_METHOD: i64 = -32601;
 const NO_SESSION: i64 = -32001;
 
@@ -82,6 +84,7 @@ pub(crate) struct Browser {
     /// `Target.createBrowserContext`: each has its own cookies.
     contexts: HashMap<String, RouterLoader>,
     pub closed: bool,
+    pub traffic: Arc<Traffic>, // E184
 }
 
 /// Whether a target of type `kind` passes a `TargetFilter`: the first entry
@@ -94,7 +97,7 @@ fn passes(filter: &Json, kind: &str) -> bool {
 }
 
 impl Browser {
-    pub fn new(settings: Settings, address: SocketAddr, id: String) -> Browser {
+    pub fn new(settings: Settings, address: SocketAddr, id: String, traffic: Arc<Traffic>) -> Browser {
         Browser {
             settings,
             address,
@@ -105,6 +108,7 @@ impl Browser {
             waiting: Vec::new(),
             contexts: HashMap::new(),
             closed: false,
+            traffic,
         }
     }
 
@@ -131,6 +135,7 @@ impl Browser {
             Incoming::Closed(id) => {
                 self.connections.remove(&id);
                 self.sessions.retain(|_, s| s.connection != id);
+                self.traffic.left(id, None, true);
             }
         }
     }
@@ -205,16 +210,9 @@ impl Browser {
     }
 
     pub fn answer(&mut self, connection: u64, session: Option<&str>, id: &Json, answer: Answer) {
-        let mut reply = match answer {
-            Ok(result) => json!({ "id": id, "result": result }),
-            Err((code, message)) => {
-                json!({ "id": id, "error": { "code": code, "message": message } })
-            }
-        };
-        if let Some(session) = session {
-            reply["sessionId"] = session.into();
+        if let Some(out) = self.connections.get_mut(&connection) {
+            out.answer(session, id, answer);
         }
-        self.write(connection, reply);
     }
 
     /// Answer a method that could not answer at once.
@@ -301,9 +299,10 @@ impl Browser {
     pub fn open_tab(&mut self, url: &str, context: Option<String>) -> String {
         let loader = context.as_ref().and_then(|c| self.contexts.get(c));
         let loader = loader.unwrap_or(&self.settings.loader).clone();
+        let id = random_id();
+        let loader = loader.watched(self.traffic.watcher(&id)); // E184
         let view = WebView::new(Settings { loader, ..self.settings.clone() });
-        let tab = Tab::new(random_id(), view, context);
-        let id = tab.id.clone();
+        let tab = Tab::new(id.clone(), view, context);
         self.tabs.push(tab);
         for kind in ["tab", "page"] {
             self.discovered("Target.targetCreated", self.tabs.len() - 1, kind);
@@ -319,6 +318,7 @@ impl Browser {
 
     fn close_tab(&mut self, tab: usize) {
         let gone = self.tabs.remove(tab);
+        self.traffic.closed(&gone.id);
         let of = |s: &Session| match &s.peer {
             Peer::Page(id) => *id == gone.id,
             Peer::Container(id) => *id == container(&gone.id),
@@ -412,6 +412,7 @@ impl Browser {
             return;
         };
         self.waiting.retain(|w| w.session != key);
+        self.traffic.left(session.connection, session.id.as_deref(), false);
         if let (Some(id), Some(parent)) = (session.id, session.parent) {
             let (Peer::Page(target) | Peer::Container(target)) = session.peer else {
                 return;
@@ -552,6 +553,12 @@ impl Browser {
 
     pub fn session(&mut self, key: &str) -> &mut Session {
         self.sessions.get_mut(key).expect("checked by `request`")
+    }
+
+    /// E184: the session's connection, its id and a way to it from other threads.
+    pub fn line(&self, key: &str) -> Option<(u64, Option<&str>, Outgoing)> {
+        let s = self.sessions.get(key)?;
+        Some((s.connection, s.id.as_deref(), self.connections.get(&s.connection)?.another()))
     }
 
     pub fn close_page(&mut self, tab: usize) {

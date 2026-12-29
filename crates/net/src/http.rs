@@ -5,6 +5,7 @@
 //! CSS/image reuse one client. Never panics — every failure is a `LoadError`
 //! value.
 
+use std::borrow::Cow;
 use std::io::Read;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -15,6 +16,7 @@ use url::Url;
 
 use crate::loader::{redirect_refused, HOP};
 use crate::loader::{LoadError, NetRequest, NetResponse, Redirect, Resource, ResourceLoader};
+use crate::watch::{self, Sent, Verdict, Watch};
 
 /// User-Agent advertised on every request.
 const USER_AGENT: &str = concat!("starfish-rs/", env!("CARGO_PKG_VERSION"));
@@ -40,6 +42,8 @@ pub struct HttpLoader {
     jar: Arc<Mutex<CookieStore>>,
     /// Hard cap on response body bytes read into memory.
     max_body_bytes: usize,
+    /// E184-M1: who is told of the requests.
+    pub(crate) watch: Option<Arc<dyn Watch>>,
 }
 
 impl HttpLoader {
@@ -54,6 +58,7 @@ impl HttpLoader {
             agent: build_agent(timeout),
             jar: Arc::default(),
             max_body_bytes: MAX_BODY_BYTES,
+            watch: None,
         }
     }
 
@@ -70,6 +75,7 @@ impl HttpLoader {
             agent,
             jar: Arc::default(),
             max_body_bytes: MAX_BODY_BYTES,
+            watch: None,
         }
     }
 
@@ -80,6 +86,7 @@ impl HttpLoader {
             agent: build_agent(DEFAULT_TIMEOUT),
             jar: Arc::default(),
             max_body_bytes,
+            watch: None,
         }
     }
 }
@@ -188,7 +195,11 @@ impl ResourceLoader for HttpLoader {
     }
 
     fn request(&self, req: &NetRequest) -> Result<NetResponse, LoadError> {
-        self.send(req, &|_| true).map(|(res, _)| res)
+        // E184-M1: what a script asks for is no element's.
+        // shortcut: an XMLHttpRequest is a "Fetch", too; tell them apart when a client does.
+        let asks = |name: &str| req.headers.iter().any(|(n, _)| n.eq_ignore_ascii_case(name));
+        let own = if asks("access-control-request-method") { "Preflight" } else { "Fetch" };
+        self.send(req, watch::kind().unwrap_or(own), &|_| true).map(|(res, _)| res)
     }
 
     fn cookies(&self, url: &Url) -> String {
@@ -246,7 +257,9 @@ impl HttpLoader {
             redirect: Redirect::Follow,
             site: None,
         };
-        let (mut res, hops) = self.send(&req, may)?;
+        // (E184-M1: a page without a kind is a frame's.)
+        let kind = watch::kind().unwrap_or(if page { "Document" } else { "Other" });
+        let (mut res, hops) = self.send(&req, kind, may)?;
         res.headers.extend(hops.iter().map(|u| (HOP.to_string(), u.to_string())));
         if !(200..300).contains(&res.status) && (!page || res.body.is_empty()) {
             return Err(LoadError::Http {
@@ -272,28 +285,61 @@ impl HttpLoader {
     fn send(
         &self,
         req: &NetRequest,
+        kind: &'static str,
+        may: &dyn Fn(&Url) -> bool,
+    ) -> Result<(NetResponse, Vec<Url>), LoadError> {
+        let Some(watch) = &self.watch else { return self.go(req, None, may) };
+        let id = watch::new_id();
+        let res = self.go(req, Some((&**watch, id, kind)), may);
+        watch.done(id, kind, res.as_ref().map(|r| &r.0));
+        res
+    }
+
+    fn go(
+        &self,
+        req: &NetRequest,
+        watch: Option<(&dyn Watch, u64, &'static str)>,
         may: &dyn Fn(&Url) -> bool,
     ) -> Result<(NetResponse, Vec<Url>), LoadError> {
         let mut hops = Vec::new();
         let mut target = req.url.clone();
-        let (mut method, mut body) = (req.method.clone(), req.body.as_deref());
+        let (mut method, mut body) = (req.method.clone(), req.body.as_deref().map(Cow::Borrowed));
+        let mut redirect = None;
         let mut headers = req.headers.clone();
         for hop in 0..=MAX_REDIRECTS {
+            // E184: where it goes, which the page is not told.
+            let mut to = target.clone();
+            if let Some((watch, id, kind)) = watch {
+                let (method_, headers_, body_) = (method.as_str(), &headers[..], body.as_deref());
+                let sent = Sent { id, kind, method: method_, url: &target, headers: headers_, body: body_, redirect: redirect.as_ref() };
+                match watch.sent(&sent) {
+                    Verdict::Go(new) => {
+                        to = new.url.unwrap_or(to);
+                        method = new.method.unwrap_or(method);
+                        headers = new.headers.unwrap_or(headers);
+                        body = new.body.map(Cow::Owned).or(body);
+                    }
+                    Verdict::Answer(res) => {
+                        return Ok((NetResponse { url: target, redirected: hop > 0, ..res }, hops));
+                    }
+                    Verdict::Fail(why) => return Err(LoadError::Network(why)),
+                }
+            }
             let run = || {
                 let mut b = ureq::http::Request::builder()
                     .method(method.as_str())
-                    .uri(target.as_str());
+                    .uri(to.as_str());
                 for (n, v) in &headers {
                     // Header values are byte strings (one char per byte).
                     b = b.header(n.as_str(), v.chars().map(|c| c as u8).collect::<Vec<u8>>());
                 }
                 if req.credentials {
-                    b = self.with_cookies(b, &target, req.site.as_ref());
+                    b = self.with_cookies(b, &to, req.site.as_ref());
                 }
                 let bad = |e: ureq::http::Error| LoadError::Network(format!("bad request: {e}"));
                 // A POST / PUT / PATCH without a body still sends `Content-Length: 0`.
                 let empty = matches!(method.as_str(), "POST" | "PUT" | "PATCH").then_some(&[][..]);
-                Ok(match body.or(empty) {
+                Ok(match body.as_deref().or(empty) {
                     Some(bytes) => self.agent.run(b.body(bytes).map_err(bad)?),
                     None => self.agent.run(b.body(ureq::SendBody::none()).map_err(bad)?),
                 })
@@ -314,10 +360,10 @@ impl HttpLoader {
                 let set = set.filter_map(|v| RawCookie::parse(v.to_str().ok()?.to_owned()).ok());
                 // E102-M5: no Secure cookie from an insecure origin, no
                 // SameSite=Strict / Lax one from a cross-site response.
-                let cross = req.site.as_ref().is_some_and(|s| !same_site(s, &target));
-                let set = set.filter(|c| c.secure() != Some(true) || secure_origin(&target));
+                let cross = req.site.as_ref().is_some_and(|s| !same_site(s, &to));
+                let set = set.filter(|c| c.secure() != Some(true) || secure_origin(&to));
                 let set = set.filter(|c| !cross || c.same_site().is_none_or(|s| s.is_none()));
-                self.jar().store_response_cookies(set, &target);
+                self.jar().store_response_cookies(set, &to);
             }
             let status = resp.as_ref().map_or(0, |r| r.status().as_u16());
             let location = resp.as_ref().ok().and_then(|r| {
@@ -337,7 +383,12 @@ impl HttpLoader {
                     return Ok((self.response(resp, &target, (hop > 0, method == "HEAD"))?, hops));
                 }
                 Redirect::Follow if !may(&to) => return Err(redirect_refused(&to)),
-                Redirect::Follow => target = to,
+                Redirect::Follow => {
+                    if let (Some(_), Ok(r)) = (watch, &resp) {
+                        redirect = Some((target, status, header_list(r.headers())));
+                    }
+                    target = to;
+                }
             }
             hops.push(target.clone());
             if (status == 303 && method != "HEAD") || (status <= 302 && method == "POST") {
@@ -397,11 +448,7 @@ impl HttpLoader {
     ) -> Result<NetResponse, LoadError> {
         let mut resp = resp.map_err(|e| map_transport_error(e, url))?;
         let status = resp.status();
-        let headers = resp.headers().iter().map(|(n, v)| {
-            let v = v.as_bytes().iter().map(|&b| b as char).collect();
-            (n.as_str().to_string(), v)
-        });
-        let headers = headers.collect();
+        let headers = header_list(resp.headers());
         // Read the body with a hard byte cap (anti-OOM).
         let body = resp.body_mut().with_config().limit(self.max_body_bytes as u64).reader();
         let most = self.max_body_bytes * MAX_UNPACKED;
@@ -427,6 +474,12 @@ impl HttpLoader {
             redirected,
         })
     }
+}
+
+/// The headers in order, their values as byte strings.
+fn header_list(headers: &ureq::http::HeaderMap) -> Vec<(String, String)> {
+    let text = |v: &ureq::http::HeaderValue| v.as_bytes().iter().map(|&b| b as char).collect();
+    headers.iter().map(|(n, v)| (n.as_str().to_string(), text(v))).collect()
 }
 
 /// E102-M5: may `url` set a Secure cookie (https, or a loopback host, as
