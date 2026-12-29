@@ -72,6 +72,12 @@ pub(crate) fn install(
     let secure = matches!(base.scheme(), "https" | "wss" | "file")
         || base.scheme() == "http"
             && matches!(base.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
+    // E190-M4: a frame in a page that is not secure is not either, and `about:blank` and
+    // `srcdoc` are what the page is.
+    let secure = match crate::frames::parent_window(ctx) {
+        Some(page) => (secure || base.scheme() == "about") && crate::dom::handler::secure(&page, ctx),
+        None => secure,
+    };
     let _ =
         ctx.register_global_property(js_string!("isSecureContext"), secure, Attribute::READONLY);
     install_crypto(ctx);

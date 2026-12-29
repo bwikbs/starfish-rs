@@ -321,6 +321,9 @@ struct Late {
     origin: String,
 }
 
+/// E190-M3: the "mouse event" that is `pointerrawupdate` only, before a `mousemove`.
+pub const RAW: &str = "mouserawupdate";
+
 impl ScriptSession {
     /// Exactly what [`run_scripts`] does up to and including run-to-quiescence,
     /// but the context is kept. A page with no script and no inline `on*`
@@ -653,6 +656,10 @@ impl ScriptSession {
         buttons: u16,
         detail: i32,
     ) -> EventOutcome {
+        // E190-M3: nearly no page listens for it.
+        if event_type == RAW && !self.hears_raw(path, target) {
+            return EventOutcome::default();
+        }
         // E105-M4: a drag keeps the button down.
         let bit = [1, 4, 2, 8, 16].get(button as usize).copied().unwrap_or(0);
         let before = self.buttons;
@@ -678,6 +685,8 @@ impl ScriptSession {
             // frame; keep the window's when something needs that one.
             let was = self.last_at.insert(id, client).unwrap_or(client);
             moved = (client.0 - was.0, client.1 - was.1);
+        } else if event_type == RAW {
+            moved = self.last_at.get(&id).map_or(moved, |was| (client.0 - was.0, client.1 - was.1));
         }
         let numbers = [
             ("clientX", client.0),
@@ -760,6 +769,15 @@ impl ScriptSession {
             }
             _ => Vec::new(),
         };
+        // E190-M3
+        if event_type == RAW || what_happened == "move" && at_once && self.hears_raw(path, target) {
+            out.and(self.dispatch_event_in_frame(path, target, "pointerrawupdate", first));
+            if event_type == RAW {
+                out.default_prevented = true; // heard
+                return out;
+            }
+            self.in_frame(path, &mut out, |ctx| target = dom::view::settle(ctx, id, false).unwrap_or(target));
+        }
         out.and(self.dispatch_event_in_frame(path, target, &format!("pointer{what_happened}"), first));
         if what_happened == "down" {
             self.pointer_only = out.default_prevented;
@@ -779,6 +797,15 @@ impl ScriptSession {
             });
         }
         out
+    }
+
+    /// E190-M3: whether the frame at `path` listens for `pointerrawupdate` at `target`.
+    fn hears_raw(&mut self, path: &[NodeId], target: NodeId) -> bool {
+        let mut hears = false;
+        self.in_frame(path, &mut EventOutcome::default(), |ctx| {
+            hears = dom::event::heard(target, "pointerrawupdate", ctx) && dom::handler::secure(&ctx.global_object(), ctx);
+        });
+        hears && self.pointer.fires != Fires::Mouse
     }
 
     /// E177-M1: `f` in the realm of the frame at `path`; `out` gets what its scripts say.
@@ -6168,6 +6195,21 @@ el.remove();\
         s.advance(16.0);
         assert_eq!(texts(&s.dispatch_event(b, "click").console), ["266"]);
     }
+
+    #[test]
+    fn a_script_that_waits_for_the_clock_goes_on() {
+        let (mut s, load) = rt_session(
+            "<button id=b>x</button><script>let last = 0; const wait = (ms) => { const t = performance.now(); console.log(t >= last);\
+             while (performance.now() < t + ms); last = performance.now(); console.log(last - t < ms + 5) };\
+             wait(50); setTimeout(() => console.log('timer'), 20); b.onclick = () => wait(100)</script>",
+        );
+        assert_eq!(texts(&load.console), ["true", "true"]);
+        let b = by_id(&s.document(), "b");
+        assert_eq!(texts(&s.dispatch_event(b, "click").console), ["true", "true", "timer"]);
+        s.advance(16.0);
+        assert_eq!(texts(&s.dispatch_event(b, "click").console), ["true", "true"]);
+    }
+
     // --- E81-M2: script -> shell requests ---
 
 /// E108-M2: `on<type>` handlers keep their place among the listeners, follow
@@ -6672,6 +6714,35 @@ el.remove();\
         assert!(out.errors.is_empty(), "{:?}", out.errors);
         assert_eq!(texts(&out.console), ["k=v"]);
         assert_eq!(loader.0.borrow().len(), 1);
+    }
+
+    #[test]
+    fn an_event_that_a_page_sends_again_is_its_own() {
+        let doc = starfish_html::parse(
+            "<p id=a></p><p id=b></p><script>let e; a.onclick = (x) => { e = x; console.log(e.isTrusted) };\
+             b.onclick = () => console.log(e.isTrusted, e.target.id); a.onkeydown = () => b.dispatchEvent(e)</script>",
+        );
+        let base = Url::parse("https://example.com/").unwrap();
+        let (mut s, _) = ScriptSession::start(doc, &base, Rc::new(starfish_net::DataLoader), Rc::new(Vec::new()), 800.0);
+        let a = by_id(&s.document(), "a");
+        assert_eq!(texts(&s.dispatch_event(a, "click").console), ["true"]);
+        assert_eq!(texts(&s.dispatch_event(a, "keydown").console), ["false b"]);
+    }
+
+    #[test]
+    fn a_frame_is_as_secure_as_its_page() {
+        let html = "<iframe srcdoc=''></iframe><script>onload = () => {\
+                    const f = frames[0]; console.log(f.isSecureContext, 'onpointerrawupdate' in f, 'getCoalescedEvents' in f.PointerEvent.prototype) }</script>";
+        for (url, says) in [("https://example.com/", "true true true"), ("http://example.com/", "false false false")] {
+            let (_, out) = ScriptSession::start(
+                starfish_html::parse(html),
+                &Url::parse(url).unwrap(),
+                Rc::new(starfish_net::DataLoader),
+                Rc::new(Vec::new()),
+                800.0,
+            );
+            assert_eq!(texts(&out.console), [says], "{url}");
+        }
     }
 
     #[test]

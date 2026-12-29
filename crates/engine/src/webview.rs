@@ -1059,6 +1059,36 @@ mod touch_tests {
     }
 
     #[test]
+    fn a_page_that_draws_gets_every_move() {
+        let html = "<style>body { margin: 0 } div { height: 50px }</style><div id=a></div><div id=b></div><script>\
+             let said = []; const id = (n) => n.id || n.localName || 'window';\
+             for (const y of ['pointerover', 'pointerrawupdate', 'pointermove', 'pointerdown', 'mousemove'])\
+               document.addEventListener(y, (e) => { const all = e.getCoalescedEvents ? e.getCoalescedEvents() : [];\
+                 said.push([y, id(e.target), ...all.map((c) => [c.type === y, c.isTrusted, c.bubbles, c.cancelable, c.clientX,\
+                   c.target === e.target, c.getCoalescedEvents().length].join())].join(' ')) });</script>";
+        let url = Url::parse("https://example.com/").unwrap();
+        let mut view = WebView::new(Settings { width: 200, height: 100, ..Default::default() });
+        view.load_html(html, Some(&url));
+        let said = |view: &mut WebView| shown(view, "[said.join('; '), said = []][0]");
+        view.mouse_move(Some((20.0, 20.0)));
+        let one = "true,true,false,false,20,true,0";
+        assert_eq!(said(&mut view), format!("pointerover a; pointerrawupdate a {one}; pointermove a {one}; mousemove a"));
+        // A second button is a move of the pointer; the first is not.
+        view.mouse_button(true);
+        assert_eq!(said(&mut view), "pointerdown a");
+        view.other_button(2, true);
+        assert_eq!(said(&mut view), format!("pointerrawupdate a {one}; pointermove a {one}"));
+        view.other_button(2, false);
+        view.mouse_button(false);
+        said(&mut view);
+        // What the listener does counts for the move that comes next.
+        view.evaluate("document.addEventListener('pointerrawupdate', () => b.remove(), { once: true })").unwrap();
+        view.mouse_move(Some((20.0, 70.0)));
+        let went: Vec<_> = said(&mut view).split("; ").map(|s| s.split(' ').take(2).collect::<Vec<_>>().join(" ")).collect();
+        assert_eq!(went, ["pointerover b", "pointerrawupdate b", "pointerover body", "pointermove body", "mousemove body"]);
+    }
+
+    #[test]
     fn a_captured_pointer_stays() {
         let mut view = touched("", "t.addEventListener('pointerdown', (e) => t.setPointerCapture(e.pointerId))");
         view.mouse_move(Some((20.0, 20.0)));

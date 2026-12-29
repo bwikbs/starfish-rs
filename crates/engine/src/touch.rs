@@ -197,7 +197,13 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let was = std::mem::replace(&mut c.at, at);
         let (dx, dy) = (at.0 - c.start.0, at.1 - c.start.1);
         c.moved |= dx.hypot(dy) > SLOP;
-        if let Some(n) = self.point(i) {
+        let mut over = self.point(i);
+        if let Some(n) = over {
+            let (heard, changed) = self.doc.raw_update(n, place, self.scroll);
+            self.dirty |= changed;
+            over = if heard { self.point(i) } else { over }; // E190-M3
+        }
+        if let Some(n) = over {
             self.dirty |= self.doc.mouse(n, "mousemove", place, self.scroll).1;
         }
         let prevented = self.touch_event("touchmove", i, true);
@@ -405,6 +411,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         self.doc.set_pointer(c.pointer, false);
         let captor = self.doc.captor(target, true);
         let now = captor.or_else(|| over(&self.doc, &self.info, at.0, at.1 + self.scroll));
+        let gone = now.is_some_and(|n| !self.doc.connected(n)); // E190-M3
+        let now = if gone { self.contacts[i].over.iter().copied().find(|&n| self.doc.connected(n)) } else { now };
         if now != self.contacts[i].over.first().copied() {
             let entered = now.map_or(Vec::new(), |n| self.doc.chain(n));
             let left = std::mem::replace(&mut self.contacts[i].over, entered);

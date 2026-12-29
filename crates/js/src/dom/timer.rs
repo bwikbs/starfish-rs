@@ -57,6 +57,9 @@ pub(crate) struct TimerQueue {
     /// The virtual clock (ms), starts at 0, advances only to the next due timer.
     #[unsafe_ignore_trace]
     pub now_ms: u64,
+    /// E190-M6: how often a script read the clock at this time of it.
+    #[unsafe_ignore_trace]
+    pub reads: (u64, u32),
     /// Bound counter (§3.4).
     #[unsafe_ignore_trace]
     pub callbacks_run: u32,
@@ -86,7 +89,23 @@ pub(crate) struct TimerQueue {
     pub frac_ms: f64,
 }
 
+/// E190-M6: a script that reads the clock more often than this waits for it.
+const WAITS: u32 = 10_000;
+
 impl TimerQueue {
+    /// E190-M6: the clock for a script. It stands while one runs, so a script that
+    /// waits in a loop moves it by a millisecond a read, or it would wait for ever.
+    fn read(&mut self) -> u64 {
+        let (at, reads) = self.reads;
+        self.reads = (self.now_ms, if at == self.now_ms { reads + 1 } else { 0 });
+        if self.reads.1 >= WAITS {
+            self.now_ms += 1;
+            self.reads = (self.now_ms, WAITS);
+            self.deadline_ms = self.deadline_ms.map(|d| d.max(self.now_ms));
+        }
+        self.now_ms
+    }
+
     /// The clock (ms). What is due by it may run if it is that of a worker.
     fn now(&mut self) -> u64 {
         if let Some(t) = self.started {
@@ -316,7 +335,12 @@ pub(crate) fn performance_now(
 ) -> JsResult<JsValue> {
     let started = ctx.realm().host_defined().get::<DomState>().and_then(|s| s.timers.borrow().started);
     let exact = |t: std::time::Instant| (t.elapsed().as_micros() / 100) as f64 / 10.0;
-    Ok(JsValue::from(started.map_or_else(|| clock(ctx) as f64, exact)))
+    if let Some(t) = started {
+        return Ok(exact(t).into());
+    }
+    let page = top(ctx);
+    let read = page.host_defined().get::<DomState>().map(|s| s.timers.borrow_mut().read());
+    Ok(JsValue::from(read.unwrap_or_default() as f64))
 }
 
 /// E78-M1: give the next drain (one host event) a fresh callback-count and

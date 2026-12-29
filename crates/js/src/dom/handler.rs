@@ -31,6 +31,12 @@ const GLOBAL: &[&str] = &[
 /// E177-M3: as `GLOBAL`, with a touch screen only: pages look for `ontouchstart` to
 /// find out if there is one (as Chrome).
 const TOUCH: &[&str] = &["touchcancel", "touchend", "touchmove", "touchstart"];
+/// E190-M3: as `GLOBAL`, in a secure context only.
+const SECURE: &[&str] = &["pointerrawupdate"];
+/// Whether the window `global` is one.
+pub(crate) fn secure(global: &JsObject, ctx: &mut Context) -> bool {
+    global.get(js_string!("isSecureContext"), ctx).is_ok_and(|v| v.to_boolean())
+}
 /// On the window; `<body>` has them for it.
 const WINDOW: &[&str] = &[
     "afterprint", "beforeprint", "beforeunload", "hashchange", "languagechange", "message", "messageerror",
@@ -58,7 +64,8 @@ pub(crate) struct Slot {
 pub(crate) fn names(ctx: &mut Context) -> JsObject {
     let mut all = Vec::new();
     let touch = if super::view::touch_screen(ctx) { TOUCH } else { &[] };
-    for list in [&[GLOBAL, touch].concat(), WINDOW, DOCUMENT] {
+    let secure = if secure(&ctx.global_object(), ctx) { SECURE } else { &[] };
+    for list in [&[GLOBAL, touch, secure].concat(), WINDOW, DOCUMENT] {
         let list = list.iter().map(|n| JsString::from(*n).into()).collect::<Vec<JsValue>>();
         all.push(JsArray::from_iter(list, ctx).into());
     }

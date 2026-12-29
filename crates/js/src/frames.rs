@@ -628,6 +628,14 @@ fn seen(window: &JsObject, ctx: &mut Context) -> JsResult<JsObject> {
     made.as_object().ok_or_else(|| dom::type_err("no view of the window"))
 }
 
+/// E190-M4: the window of the page this realm is a frame of.
+pub(crate) fn parent_window(ctx: &Context) -> Option<JsObject> {
+    // No `DomState` yet: this is asked as the realm is made.
+    let parent = ctx.realm().host_defined().get::<FrameState>()?.parent.clone()?;
+    let window = parent.host_defined().get::<FrameState>()?.global.clone();
+    Some(window)
+}
+
 /// A new realm for the frame of `element` (in `parent`'s document) showing
 /// `doc`: globals, DOM bindings and `frames.js`, nothing run yet. `origin`
 /// `None` inherits the parent's (`about:blank`, `srcdoc`).

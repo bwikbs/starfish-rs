@@ -282,6 +282,7 @@ pub(crate) fn create(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsRes
         .property(js_string!("__sf_dispatch"), false, hidden)
         .property(js_string!("__sf_trusted"), false, hidden)
         .property(js_string!("__sf_init"), true, hidden)
+        .property(js_string!("__sf_sent"), false, hidden)
         .property(js_string!("__sf_path"), path, hidden)
         .property(js_string!("__sf_ts"), arg(5), hidden)
         .accessor(js_string!("isTrusted"), trusted, None, Attribute::ENUMERABLE);
@@ -325,7 +326,7 @@ fn host_interface(ty: &str) -> &'static str {
         "dblclick" | "mousedown" | "mouseup" | "mousemove"
         | "mouseover" | "mouseout" | "mouseenter" | "mouseleave" => "MouseEvent",
         // E105-M4
-        "click" | "auxclick" | "contextmenu" | "pointerdown" | "pointerup" | "pointermove" | "pointerover" | "pointerout"
+        "click" | "auxclick" | "contextmenu" | "pointerdown" | "pointerup" | "pointermove" | "pointerrawupdate" | "pointerover" | "pointerout"
         | "pointerenter" | "pointerleave" | "pointercancel" => "PointerEvent",
         "keydown" | "keyup" | "keypress" => "KeyboardEvent",
         "focus" | "blur" | "focusin" | "focusout" => "FocusEvent",
@@ -364,6 +365,10 @@ pub(crate) fn dispatch_event(
             "InvalidStateError",
             "The event is already being dispatched or was not initialized.",
         ));
+    }
+    // E190-M5: one of ours that a page sends again is the page's.
+    if flag(&event, "sent", ctx) {
+        set_hidden(&event, "trusted", false, ctx);
     }
     let target = if handle.is_none() && key == WINDOW_KEY {
         ctx.realm().global_this().clone().into()
@@ -468,6 +473,7 @@ pub(crate) fn dispatch(
         .map(|s| s.to_std_string_escaped())
         .unwrap_or_default();
     set_hidden(event, "dispatch", true, ctx);
+    set_hidden(event, "sent", true, ctx);
     let mut path: Vec<PathItem> = Vec::new();
     match &handle {
         Some(h) => {
@@ -665,6 +671,21 @@ fn blocking_listener(target: NodeId, types: &[&str], doc: &starfish_dom::Documen
         let on = format!("on{ty}");
         blocks(WINDOW_KEY, ty) || way().any(|n| blocks(n.index(), ty) || doc.get_attribute(n, &on).is_some())
     })
+}
+
+/// E190-M3: whether an event `ty` at `target` has a listener on its way.
+pub(crate) fn heard(target: NodeId, ty: &str, ctx: &Context) -> bool {
+    let way: Vec<NodeId> = {
+        let state = ctx.realm().host_defined();
+        let Some(state) = state.get::<DomState>() else { return false };
+        let doc = state.doc.borrow();
+        let way: Vec<_> = std::iter::successors(Some(target), |&n| doc.composed_parent(n)).collect();
+        if way.iter().any(|&n| doc.get_attribute(n, &format!("on{ty}")).is_some()) {
+            return true;
+        }
+        way
+    };
+    listened(WINDOW_KEY, ty, ctx) || way.iter().any(|n| listened(n.index(), ty, ctx))
 }
 
 fn in_window(ctx: &Context) -> bool {
@@ -961,7 +982,7 @@ fn dispatch_host_event(
         "wheel" => blocking_listener(target, &["wheel", "mousewheel"], &shared.borrow(), ctx),
         // E177-M3
         "touchstart" | "touchmove" => blocking_listener(target, &[ty], &shared.borrow(), ctx),
-        "touchcancel" | "pointercancel" => false,
+        "touchcancel" | "pointercancel" | "pointerrawupdate" => false,
         "input" | "change" | "focusin" | "focusout" => false,
         _ if stays || focus => false,
         _ => true,
