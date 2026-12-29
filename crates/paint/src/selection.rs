@@ -428,16 +428,11 @@ impl Page<'_> {
         let NodeKind::Text(data) = self.doc.kind(at.node) else {
             return None;
         };
-        let class = |c: char| match c {
-            c if c.is_alphanumeric() || c == '_' => 0,
-            c if c.is_whitespace() => 1,
-            _ => 2,
-        };
         // (UTF-16 offset, class) per character, and the end offset.
         let mut unit = 0;
         let mut chars: Vec<(u32, u8)> = Vec::new();
         for c in data.chars() {
-            chars.push((unit, class(c)));
+            chars.push((unit, starfish_dom::editing::word_class(c)));
             unit += c.len_utf16() as u32;
         }
         let mut i = chars.iter().rposition(|c| c.0 <= at.offset)?;

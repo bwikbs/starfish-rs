@@ -69,12 +69,12 @@ impl<'a> Page<'a> {
     pub(crate) fn move_host_caret(&mut self, node: NodeId, to: CaretMove, extend: bool) -> Option<bool> {
         self.host_of(node)?;
         let forward = match to {
-            CaretMove::Left => false,
-            CaretMove::Right => true,
+            CaretMove::Left | CaretMove::WordLeft => false,
+            CaretMove::Right | CaretMove::WordRight => true,
             _ => return Some(false),
         };
         Some(self.mutate(|doc| {
-            editing::move_caret(doc, Some(node), forward, extend);
+            editing::move_caret(doc, Some(node), forward, extend, matches!(to, CaretMove::WordLeft | CaretMove::WordRight));
         }))
     }
 

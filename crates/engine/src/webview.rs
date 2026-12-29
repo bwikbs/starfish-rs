@@ -1301,6 +1301,67 @@ mod touch_tests {
         }
     }
 
+    /// E193: with Ctrl the caret goes, and Backspace and Delete take, a word.
+    #[test]
+    fn ctrl_edits_by_word() {
+        let mut view = texts(
+            "<div id=h contenteditable></div><input id=i><input id=n type=number value=5><script>let said = [];\
+             for (const y of ['beforeinput', 'input']) addEventListener(y, (e) => said.push(y + ':' + e.inputType))</script>",
+        );
+        let press = |view: &mut WebView, key: Key, ctrl: bool| {
+            view.advance(Duration::from_millis(16));
+            view.modifiers(false, ctrl, false);
+            view.key(key);
+            view.modifiers(false, false, false);
+        };
+        for (key, before, after) in [
+            (Key::Backspace, "one two, |x", "one two|x"),
+            (Key::Backspace, "one two |x", "one |x"),
+            (Key::Backspace, "one|", "|"),
+            (Key::Delete, "a| two, x", "a|, x"),
+            (Key::Delete, "|한글 b", "| b"),
+        ] {
+            let at = before.find('|').map(|i| before[..i].encode_utf16().count()).unwrap();
+            let text = before.replace('|', "");
+            view.evaluate(&format!("i.value = {text:?}; i.focus(); i.setSelectionRange({at}, {at})")).unwrap();
+            press(&mut view, key, true);
+            assert_eq!(shown(&mut view, "i.value.slice(0, i.selectionStart) + '|' + i.value.slice(i.selectionStart)"), after);
+            view.evaluate(&format!("h.innerHTML = '<p>z</p><p></p>'; h.lastChild.append(new Text({text:?})); h.focus(); getSelection().collapse(h.lastChild.firstChild, {at})")).unwrap();
+            press(&mut view, key, true);
+            assert_eq!(shown(&mut view, "h.lastChild.textContent.replaceAll('\\xa0', ' ')"), after.replace('|', ""));
+        }
+        // Across elements, not across blocks; a selection goes as ever.
+        view.evaluate("h.innerHTML = '<p>z</p><p>a w<b>or</b>d</p>'; getSelection().collapse(h.lastChild, 3); said = []").unwrap();
+        press(&mut view, Key::Backspace, true);
+        assert_eq!(shown(&mut view, "h.lastChild.textContent + said"), "a\u{a0}beforeinput:deleteWordBackward,input:deleteWordBackward");
+        view.evaluate("getSelection().setBaseAndExtent(h.lastChild.firstChild, 0, h.lastChild.firstChild, 1); said = []").unwrap();
+        press(&mut view, Key::Backspace, true);
+        assert_eq!(shown(&mut view, "said"), "beforeinput:deleteContentBackward,input:deleteContentBackward");
+        view.evaluate("h.innerHTML = '<p>ab cd</p>'; getSelection().collapse(h.firstChild.firstChild, 5)").unwrap();
+        press(&mut view, Key::Left, true);
+        assert_eq!(shown(&mut view, "getSelection().focusOffset"), "3");
+        view.evaluate("i.value = 'ab cd'; i.focus(); i.setSelectionRange(0, 0)").unwrap();
+        press(&mut view, Key::Right, true);
+        assert_eq!(shown(&mut view, "i.selectionStart"), "2");
+        // The spaces around a word of its own element both stay.
+        view.evaluate("h.innerHTML = '<p>ab <b>cd</b> ef</p>'; h.focus(); getSelection().collapse(h.querySelector('b').firstChild, 2)").unwrap();
+        press(&mut view, Key::Backspace, true);
+        assert_eq!(shown(&mut view, "h.innerText"), "ab\u{a0} ef");
+        // A selection without text to copy is one, too.
+        view.evaluate("h.innerHTML = '<p>ab <img></p>'; h.focus(); getSelection().setBaseAndExtent(h.firstChild, 1, h.firstChild, 2)").unwrap();
+        press(&mut view, Key::Backspace, true);
+        assert_eq!(shown(&mut view, "h.textContent.length + ' ' + !h.querySelector('img')"), "3 true");
+        view.evaluate("i.type = 'password'; i.value = 'ab cd'; i.focus(); i.setSelectionRange(1, 5)").unwrap();
+        press(&mut view, Key::Backspace, true);
+        assert_eq!(shown(&mut view, "i.value"), "a");
+        // The arrows of a number ask, too.
+        view.evaluate("n.focus(); said = []").unwrap();
+        press(&mut view, Key::Up, false);
+        view.evaluate("n.onbeforeinput = (e) => e.preventDefault()").unwrap();
+        press(&mut view, Key::Up, false);
+        assert_eq!(shown(&mut view, "n.value + said.map((s) => s.split(':')[0])"), "6beforeinput,input,beforeinput");
+    }
+
     /// E192: what `insertHTML` and a paste put where the caret (`|`) or the range (`[`, `]`) is.
     #[test]
     fn markup_is_inserted_at_the_caret() {

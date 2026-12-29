@@ -331,6 +331,14 @@ pub trait Doc {
     fn delete_backward(&mut self, node: NodeId) -> bool;
     /// Delete in `node`: like `delete_backward`, after the caret.
     fn delete_forward(&mut self, node: NodeId) -> bool;
+    /// E193: whether something is selected in `node` (else there is a caret).
+    fn has_selection(&self, _node: NodeId) -> bool {
+        false
+    }
+    /// E193: the same, to the start (`forward`: the end) of a word.
+    fn delete_word(&mut self, _node: NodeId, _forward: bool) -> bool {
+        false
+    }
     /// Move the caret of the text control `node`. Returns whether it moved.
     /// E114-M4: at a radio, the arrow key (`Left` / `Right`) moves to the
     /// next radio of its group and clicks it; the radio asks for the focus
@@ -1694,7 +1702,11 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                         mutated = true;
                     }
                 } else {
+                    // E193: Ctrl+Backspace / Delete, unless there is a selection to delete.
+                    let word = input.ctrl && matches!(key.as_str(), "Backspace" | "Delete") && !self.doc.has_selection(f);
                     let what = match key.as_str() {
+                        "Backspace" if word => [("inputType", "deleteWordBackward")].as_slice(),
+                        "Delete" if word => &[("inputType", "deleteWordForward")],
                         "Backspace" => [("inputType", "deleteContentBackward")].as_slice(),
                         "Delete" => &[("inputType", "deleteContentForward")],
                         "Enter" if newline => &[("inputType", "insertLineBreak")],
@@ -1721,6 +1733,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                             mutated |= moved;
                             false
                         }
+                        "Backspace" | "Delete" if word => self.doc.delete_word(f, key == "Delete"),
                         "Backspace" => self.doc.delete_backward(f),
                         "Delete" => self.doc.delete_forward(f),
                         // A caret move is no edit (no `input`), but shows.
@@ -1731,6 +1744,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                         }
                         "ArrowLeft" | "ArrowRight" | "Home" | "End" if text_kind.is_some() || host => {
                             let to = match key.as_str() {
+                                "ArrowLeft" if input.ctrl => CaretMove::WordLeft,
+                                "ArrowRight" if input.ctrl => CaretMove::WordRight,
                                 "ArrowLeft" => CaretMove::Left,
                                 "ArrowRight" => CaretMove::Right,
                                 "Home" => CaretMove::Home,

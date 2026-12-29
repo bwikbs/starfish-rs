@@ -1535,6 +1535,9 @@
     if (localName(at) === 'input' && typeOf(at) === 'number') {
       const by = { ArrowUp: 1, ArrowDown: -1 }[key], was = valueOf(at);
       if (!by || matches.call(at, ':disabled,:read-only')) return;
+      // E193-M3: a listener may refuse it, or take the document away.
+      const ask = new InputEvent('beforeinput', { bubbles: true, cancelable: true, composed: true });
+      if (!fire(at, ask) || !connected(at) || !at.ownerDocument.defaultView) return;
       const any = (attr(at, 'step') || '').toLowerCase() === 'any';
       if (any) setValue(at, String((Number(was) || 0) + by)); else stepBy(at, by);
       if (valueOf(at) === was) return;
@@ -1545,7 +1548,7 @@
     }
   });
   // Taken now: a worker's scope deletes the window's interfaces.
-  const { MouseEvent, Node, HTMLElement, Event, ToggleEvent, SubmitEvent } = g;
+  const { MouseEvent, Node, HTMLElement, Event, InputEvent, ToggleEvent, SubmitEvent } = g;
   const eventType = getter('Event', 'type'), bubbles = getter('Event', 'bubbles');
   const prevented = getter('Event', 'defaultPrevented');
   const activated = (target, ev, run) => {

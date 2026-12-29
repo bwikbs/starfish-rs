@@ -698,12 +698,24 @@ pub enum CaretMove {
     /// One character back / forward.
     Left,
     Right,
+    /// E193-M2: to the start / end of a word.
+    WordLeft,
+    WordRight,
     /// Start / end of the line.
     Home,
     End,
     /// E157-M5: a line up / down.
     Up,
     Down,
+}
+
+/// E193: where the word from the char `at` of `chars` on ends, or the one before it starts.
+fn word_end(chars: &[char], at: usize, forward: bool) -> usize {
+    let class = |i: usize| starfish_dom::editing::word_class(chars[i]);
+    let mut way: Box<dyn Iterator<Item = usize>> = if forward { Box::new(at..chars.len()) } else { Box::new((0..at).rev()) };
+    let after = |i: usize| if forward { i + 1 } else { i };
+    let Some(first) = way.find(|&i| class(i) != 1) else { return if forward { chars.len() } else { 0 } };
+    way.take_while(|&i| class(i) == class(first)).last().map_or(after(first), after)
 }
 
 /// What a window shell needs besides the pixels (E75-M2).
@@ -2419,6 +2431,29 @@ impl<'a> Page<'a> {
         self.delete_char(node, 1)
     }
 
+    /// E193-M1: Ctrl+Backspace, or with `forward` Ctrl+Delete, with nothing selected.
+    pub fn delete_word(&mut self, node: NodeId, forward: bool) -> bool {
+        use starfish_dom::editing::Edit::{DeleteWordBackward, DeleteWordForward};
+        if let Some(out) = frames::with(self, node, |p, n| p.delete_word(n, forward)) {
+            return out;
+        }
+        if let Some(out) = self.edit_host(node, if forward { DeleteWordForward } else { DeleteWordBackward }) {
+            return out;
+        }
+        self.mutate(|doc| {
+            let Some(mut value) = text_value(doc, node) else { return };
+            let chars: Vec<char> = value.chars().collect();
+            let old = sel_at(doc, node, &value).2;
+            let to = word_end(&chars, old, forward);
+            let (from, to) = (old.min(to), old.max(to));
+            if from < to {
+                value.replace_range(byte_at(&value, from)..byte_at(&value, to), "");
+                set_text_value(doc, node, &value);
+                set_sel(doc, node, &value, from, from);
+            }
+        })
+    }
+
     /// Delete the char `back` (0 or 1) chars before the caret of `node`,
     /// leaving the caret where that char was. E101-M3: with a selection,
     /// delete the selected chars instead.
@@ -2598,6 +2633,7 @@ impl<'a> Page<'a> {
             // E101-M3: without Shift, Left / Right leave a selection at its edge.
             CaretMove::Left if !extend && start < end => start,
             CaretMove::Right if !extend && start < end => end,
+            CaretMove::WordLeft | CaretMove::WordRight => word_end(&chars, old, to == CaretMove::WordRight),
             CaretMove::Left => old.saturating_sub(1),
             CaretMove::Right => (old + 1).min(chars.len()),
             CaretMove::Home => chars[..old].iter().rposition(nl).map_or(0, |i| i + 1),
@@ -2633,7 +2669,7 @@ impl<'a> Page<'a> {
         let next = match to {
             CaretMove::Left | CaretMove::Up => group[(at + group.len() - 1) % group.len()],
             CaretMove::Right | CaretMove::Down => group[(at + 1) % group.len()],
-            CaretMove::Home | CaretMove::End => node,
+            _ => node,
         };
         if next == node {
             return false;

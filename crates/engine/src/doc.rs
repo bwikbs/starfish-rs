@@ -176,6 +176,12 @@ impl Doc for PageDoc {
     fn delete_backward(&mut self, node: NodeId) -> bool {
         self.page.delete_backward(node)
     }
+    fn has_selection(&self, node: NodeId) -> bool {
+        self.page.has_selection(node)
+    }
+    fn delete_word(&mut self, node: NodeId, forward: bool) -> bool {
+        self.page.delete_word(node, forward)
+    }
     fn delete_forward(&mut self, node: NodeId) -> bool {
         self.page.delete_forward(node)
     }
