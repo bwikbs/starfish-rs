@@ -10,7 +10,7 @@ e-mail address.
 | **E196-M2** | `validationMessage` says what is wrong, in English. `validity` is one live `ValidityState`. | `crates/js/src/dom/node.rs`, `html.js` | ✅ |
 | **E196-M3** | `.value` and the form that is sent have what the user typed as the type wants it: without spaces around an e-mail address, and nothing for `1e` in a number, which is `badInput`. The field still shows it as typed. | `Document::api_value` in `crates/dom/src/forms.rs` | ✅ |
 
-The style crate uses `regress`, the regular expression engine the scripts have, so it is no new dependency of the build.
+The style crate uses `regress`, the regular expression engine the scripts have; it is new in a build without scripts.
 
 WPT: the tests of `html/semantics/forms/constraints` were in no list; `testdriver/html_constraints.res` has 28 of them, of which
 6 passed before and 25 do now. The tests that were in a list: 14,781 → 14,784 of 16,544.
