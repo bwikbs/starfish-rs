@@ -315,8 +315,15 @@
     expose(C);
     Object.setPrototypeOf(o, C.prototype);
   }
+  // shortcut: what this document set last, not what its other history entries have; ask the
+  // shell when a page is seen to read it after going back.
   let restoration = 'auto';
-  getter(history, 'scrollRestoration', () => restoration, (v) => { if (v === 'auto' || v === 'manual') restoration = v; });
+  getter(history, 'scrollRestoration', () => restoration, (v) => {
+    v = String(v);
+    if (v !== 'auto' && v !== 'manual') return;
+    restoration = v;
+    native.manualScroll(v === 'manual'); // E180-M1
+  });
 
   // --- console ---
   // shortcut: groups are not indented.

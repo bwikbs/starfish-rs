@@ -111,7 +111,11 @@ pub enum HostRequest {
     /// WITHOUT loading it. `id` names the entry's state object, kept by the
     /// session; the shell hands it back through `ScriptSession::traverse`
     /// when the user returns to the entry (E85).
-    PushState { url: Url, replace: bool, id: u32 },
+    /// E180-M2: `jump`: the window goes to the fragment (`location.hash = …`).
+    PushState { url: Url, replace: bool, id: u32, jump: bool },
+    /// E180-M1: `history.scrollRestoration = …`: whether the page itself scrolls back to
+    /// where the user was (`manual`).
+    ManualScroll(bool),
     /// E105-M3b: `scrollTo()` and its like: scroll the window to this `y`.
     Scroll(f32),
     /// E105-M3b: `document.close()` ended a document scripts wrote, and its
@@ -6295,6 +6299,7 @@ el.remove();\
                     url: Url::parse("http://example.com/dir/a.html#x").unwrap(),
                     replace: false,
                     id: 0,
+                    jump: true,
                 },
             ]
         );
@@ -6379,7 +6384,7 @@ el.remove();\
 
     fn pushed(url: &str, replace: bool, id: u32) -> HostRequest {
         let url = Url::parse(url).unwrap();
-        HostRequest::PushState { url, replace, id }
+        HostRequest::PushState { url, replace, id, jump: false }
     }
 
     #[test]
@@ -6513,7 +6518,12 @@ el.remove();\
             s.take_requests(),
             [
                 pushed("http://example.com/dir/a.html", true, 0),
-                pushed("http://example.com/dir/a.html#x", false, 1),
+                HostRequest::PushState {
+                    url: Url::parse("http://example.com/dir/a.html#x").unwrap(),
+                    replace: false,
+                    id: 1,
+                    jump: true,
+                },
             ]
         );
     }
