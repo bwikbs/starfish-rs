@@ -538,7 +538,10 @@ fn hits(
             styled.get(n).is_some_and(takes) && !b.ellipsis_hidden && !doc.is_inert(n)
         };
         if element && taken(id) && (node || !own.hidden) && inside(b.dimensions().border_box()) {
-            out.push((id, hit.near, b));
+            // E178-M2: the area of an image map is there in place of the image.
+            let content = b.dimensions().content;
+            let area = doc.area_at(id, (at.0 - content.x, at.1 - content.y));
+            out.push((area.unwrap_or(id), hit.near, b));
         }
         // E156-M3: the shapes in it, also out of it.
         if let Some(p) = PAINTING.get().filter(|_| b.kind() == BoxKind::Svg && at.0.is_finite() && !doc.is_inert(id)) {

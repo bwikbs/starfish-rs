@@ -233,6 +233,21 @@ impl Doc for PageDoc {
     fn chain(&self, node: NodeId) -> Vec<NodeId> {
         self.page.chain(node)
     }
+    fn area_at(&self, img: NodeId, page: (f32, f32)) -> Option<NodeId> {
+        self.page.area_at(img, page)
+    }
+    fn area_link(&self, node: NodeId) -> Option<(Url, Option<Asker>)> {
+        self.page.area_link(node)
+    }
+    fn slider(&self, node: NodeId) -> Option<String> {
+        self.page.slider(node)
+    }
+    fn slide(&mut self, node: NodeId, page: (f32, f32), press: bool) -> bool {
+        self.page.slide(node, page, press)
+    }
+    fn slide_by_key(&mut self, node: NodeId, key: &str) -> Option<bool> {
+        self.page.slide_by_key(node, key)
+    }
     fn scroll_ended(&mut self, node: NodeId) {
         self.page.scroll_ended(node)
     }

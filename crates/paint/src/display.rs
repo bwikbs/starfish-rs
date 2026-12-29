@@ -27,6 +27,7 @@ use starfish_style::{
 };
 use tiny_skia::Transform;
 
+use crate::native::Slider;
 use crate::background::{self, Boxes, Sources}; // E108-M9
 use crate::border::Side; // E108-M9
 use crate::border_image;
@@ -2054,7 +2055,8 @@ fn emit_form_control(
         }
         FormControl::Range => {
             let (value, min, max) = range_values(doc, id);
-            look.range(content, range_fraction(value, min, max), out);
+            let way = b.style(styled).map_or(Slider { vertical: false, back: false }, Slider::of);
+            look.range(content, way, range_fraction(value, min, max), out);
         }
         FormControl::Progress { value, max } if appearance_none => {
             let frac = (value >= 0.0).then(|| range_fraction(value, 0.0, max));
@@ -2074,7 +2076,7 @@ fn emit_form_control(
         // (Without a value it is half full; Chrome's moves.)
         FormControl::Progress { value, max } => {
             let frac = if value < 0.0 || max <= 0.0 { 0.5 } else { (value / max).clamp(0.0, 1.0) };
-            look.bar(bar, frac * bar.width, look.accent, out);
+            look.bar(bar, Rect { width: frac * bar.width, ..bar }, look.accent, out);
         }
         FormControl::Meter { value, min, max } => {
             let fill = match meter_region(doc, id) {
@@ -2082,7 +2084,7 @@ fn emit_form_control(
                 MeterRegion::Suboptimum => native::METER[1],
                 MeterRegion::EvenLessGood => native::METER[2],
             };
-            look.bar(bar, range_fraction(value, min, max) * bar.width, fill, out);
+            look.bar(bar, Rect { width: range_fraction(value, min, max) * bar.width, ..bar }, fill, out);
         }
         FormControl::File => emit_file_input(b, styled, fonts, doc, out),
         _ => emit_text_control(b, styled, fonts, images, doc, kind, out),

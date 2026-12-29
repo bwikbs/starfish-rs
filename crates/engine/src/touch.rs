@@ -65,6 +65,8 @@ pub(super) struct Contact {
     pointer_only: bool,
     /// It cancelled `touchstart`: there is no tap and no scrolling.
     prevented: bool,
+    /// E178-M1: the slider it moves, and the value of that before.
+    slider: Option<(NodeId, String)>,
     /// The pointer events are over (`pointercancel`).
     cancelled: bool,
 }
@@ -101,9 +103,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 (TouchPhase::Cancel, Some(i)) => {
                     self.cancel_pointer(i);
                     self.touch_event("touchcancel", i, false);
-                    if let Pan::Scroller(n) = self.contacts.remove(i).pan {
-                        self.doc.scroll_ended(n);
-                    }
+                    self.finger_gone(i);
                 }
                 _ => {}
             }
@@ -139,10 +139,15 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             long: false,
             pointer_only,
             prevented: false,
+            slider: None,
             cancelled: false,
         });
         let i = self.contacts.len() - 1;
-        self.contacts[i].prevented = self.touch_event("touchstart", i, true);
+        let prevented = self.touch_event("touchstart", i, true);
+        self.contacts[i].prevented = prevented;
+        if !prevented {
+            self.contacts[i].slider = self.doc.slider(target).map(|v| (target, v));
+        }
     }
 
     fn finger_moved(&mut self, i: usize, at: (f32, f32)) {
@@ -173,6 +178,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 self.contacts[i].pan = self.first_pan(i, by);
                 return;
             }
+        }
+        let c = &self.contacts[i];
+        if let (Pan::Never, Some((n, _)), false) = (c.pan, &c.slider, prevented) {
+            self.slide(*n, at, false);
         }
         let by = self.allowed(i, (was.0 - at.0, was.1 - at.1));
         match self.contacts[i].pan {
@@ -216,14 +225,23 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.leave(i);
         }
         let prevented = self.touch_event("touchend", i, true);
-        let c = self.contacts.remove(i);
-        if let Pan::Scroller(n) = c.pan {
-            self.doc.scroll_ended(n);
-        }
+        let c = self.finger_gone(i);
         let tap = !(prevented || c.prevented || c.moved || c.long || c.cancelled) && self.contacts.is_empty() && c.pointer.primary;
         let pointer = Pointer { fires: Fires::Mouse, ..c.pointer };
         let captor = last.filter(|&n| n != c.target);
         tap.then_some(Tap { at, pointer, pointer_only: c.pointer_only, captor })
+    }
+
+    /// The finger is off the screen: what it scrolled or slid stays so.
+    fn finger_gone(&mut self, i: usize) -> Contact {
+        let mut c = self.contacts.remove(i);
+        if let Some(slid) = c.slider.take() {
+            self.slid(slid);
+        }
+        if let Pan::Scroller(n) = c.pan {
+            self.doc.scroll_ended(n);
+        }
+        c
     }
 
     /// The next pointer event of the finger goes to the returned element: tell the page

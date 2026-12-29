@@ -113,7 +113,10 @@ fn over<D: Doc>(doc: &D, info: &PageInfo, x: f32, y: f32) -> Option<NodeId> {
     let from = below.map_or(0, |i| i + 1);
     let svgs = info.svgs.iter().rev().take_while(|s| s.0 >= from);
     let shape = svgs.filter(|s| holds(&s.1, x, y)).find_map(|s| doc.shape_at(s.2, (x, y)));
-    shape.or(below.map(|i| info.hit[i].1))
+    shape.or_else(|| {
+        let n = info.hit[below?].1;
+        Some(doc.area_at(n, (x, y)).unwrap_or(n)) // E178-M2
+    })
 }
 
 /// Page-space y of the fragment target: the first anchor named `fragment`,
@@ -410,6 +413,27 @@ pub trait Doc {
     /// Scroll the scroll container `node`, clamped. Returns whether its
     /// offset changed.
     fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool;
+    /// E178-M2: the `<area>` of the image map of `img` at a point of the page.
+    fn area_at(&self, _img: NodeId, _page: (f32, f32)) -> Option<NodeId> {
+        None
+    }
+    /// E178-M2: where the `<area>` that `node` is leads, and the document that is in.
+    fn area_link(&self, _node: NodeId) -> Option<(Url, Option<Asker>)> {
+        None
+    }
+    /// E178-M1: the value of `node`, if that is a slider the user may move.
+    fn slider(&self, _node: NodeId) -> Option<String> {
+        None
+    }
+    /// E178-M1: move the thumb of the slider to a point of the page (`press`: there, if
+    /// it is not under it already). Returns whether the value changed.
+    fn slide(&mut self, _node: NodeId, _page: (f32, f32), _press: bool) -> bool {
+        false
+    }
+    /// E178-M1: a key at a slider; `None`: it is none, or the key is not for it.
+    fn slide_by_key(&mut self, _node: NodeId, _key: &str) -> Option<bool> {
+        None
+    }
     /// E177-M2: the user is done scrolling `node`.
     fn scroll_ended(&mut self, _node: NodeId) {}
     /// E143-M6: run a `javascript:` URL that the document `asker` asked for
@@ -697,6 +721,8 @@ pub struct Shell<D, L> {
     given_mouse: Option<(f32, f32)>,
     /// What had captured the finger of the tap that is played.
     tap_captor: Option<NodeId>,
+    /// E178-M1: the slider the mouse drags, and its value before.
+    sliding: Option<(NodeId, String)>,
     /// The element last clicked and the seconds since, for `dblclick`.
     last_click: Option<(NodeId, f32)>,
     /// Documents loaded by scripts since the last user input.
@@ -763,6 +789,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             tapped: None,
             given_mouse: None,
             tap_captor: None,
+            sliding: None,
             last_mouse: None,
             press: None,
             last_click: None,
@@ -932,6 +959,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.wheel_target = None;
             self.last_over = Vec::new();
             self.contacts = Vec::new(); // E177-M2
+            self.sliding = None;
             self.other_press = [None; 2];
             self.press = None;
             self.last_click = None;
@@ -1011,6 +1039,22 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             }
         }
         false
+    }
+
+    /// E178-M1: the thumb of the slider `n` goes to a point of the window (`Doc::slide`).
+    fn slide(&mut self, n: NodeId, at: (f32, f32), press: bool) {
+        if self.doc.slide(n, (at.0, at.1 + self.scroll), press) {
+            self.doc.event(n, "input");
+            self.dirty = true;
+        }
+    }
+
+    /// The user let go of the slider, which had the value `before`.
+    fn slid(&mut self, (n, before): (NodeId, String)) {
+        if self.doc.slider(n).is_some_and(|now| now != before) {
+            self.doc.event(n, "change");
+            self.dirty = true;
+        }
     }
 
     /// E177-M4: the events of the right and the middle button. Returns whether the
@@ -1123,7 +1167,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
 
         let mouse = input.mouse;
         let top = self.scroll;
-        let hand_cursor = mouse.is_some_and(|(x, y)| link_at(&self.info.links, x, y + top).is_some());
+        let hand_cursor = mouse.is_some_and(|(x, y)| link_at(&self.info.links, x, y + top).is_some())
+            || self.last_over.first().is_some_and(|&n| self.doc.area_link(n).is_some()); // E178-M2
         let down = input.left_down;
         let clicked = down && !self.was_down;
         let released = !down && self.was_down;
@@ -1185,6 +1230,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         if let Some(n) = over.filter(|_| mouse != self.last_mouse) {
             mutated |= self.doc.mouse(n, "mousemove", client, self.scroll).1;
         }
+        // E178-M1
+        if let Some((n, _)) = self.sliding.as_ref().filter(|_| input.left_down && mouse != self.last_mouse) {
+            self.slide(*n, client, false);
+        }
         self.last_mouse = mouse;
 
         // The text control pressed on: the caret goes to the pointer (E84-M5).
@@ -1213,6 +1262,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 // E101-M2: the press starts a selection in the document's text.
                 let at = pointed.filter(|_| place.is_none());
                 mutated |= self.select.press(&mut self.doc, over, at, input);
+                self.sliding = over.and_then(|n| Some((n, self.doc.slider(n)?)));
+                if let Some((n, _)) = self.sliding {
+                    self.slide(n, client, true);
+                }
             }
         }
         mutated |= self.select.drag(&mut self.doc, pointed, input); // E101-M2
@@ -1221,6 +1274,12 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         if let Some(n) = up {
             mutated |= self.doc.mouse(n, "mouseup", client, self.scroll).1;
         }
+        if !input.left_down {
+            if let Some(slid) = self.sliding.take() {
+                self.slid(slid);
+            }
+        }
+        mutated |= std::mem::take(&mut self.dirty);
         let press = if down { None } else { self.press.take() };
         // A release is a click on what the press and it are both in (E156-M3: an icon
         // has many shapes).
@@ -1371,8 +1430,13 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             } else {
                 None
             };
+            let area = clicked_node.filter(|_| pointer_click.is_some()).and_then(|n| self.doc.area_link(n));
             // A link wins over a form submission from the same element.
             match link {
+                _ if area.is_some() => area.map(|(url, from)| {
+                    asker = from; // E178-M2
+                    url
+                }),
                 Some(u) => {
                     asker = self.info.asker_of(u);
                     Some(u.clone())
@@ -1478,6 +1542,14 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 if self.press_key(key, types, &mut mutated) {
                     space_used |= key == " ";
                     taken_keys.extend(named_keys.iter().filter(|(_, n)| n == key).map(|(k, _)| *k));
+                } else if let Some(changed) = self.doc.slide_by_key(f, key) {
+                    // E178-M1: the page does not scroll.
+                    taken_keys.extend(named_keys.iter().filter(|(_, n)| n == key).map(|(k, _)| *k));
+                    if changed {
+                        self.doc.event(f, "input");
+                        self.doc.event(f, "change");
+                        mutated = true;
+                    }
                 } else {
                     let edited = match key.as_str() {
                         // E114-M4: `move_caret` at a radio moves in its group.
