@@ -8,7 +8,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
+use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::sync::Arc;
 
 use boa_engine::object::ObjectInitializer;
@@ -24,7 +24,7 @@ use crate::{ConsoleLevel, ConsoleMessage};
 pub(crate) mod clone; // E99-M4: also `dom/message.rs`
 pub(crate) mod scope;
 
-use crate::dom::port::{self, Sent};
+use crate::dom::port::{self, Bell, Sent};
 
 const SHIM: &str = include_str!("worker.js");
 
@@ -64,14 +64,14 @@ enum FromWorker {
 // collection, so an idle worker thread outlives its page until then; end
 // workers explicitly from `ScriptSession` teardown if threads pile up.
 struct Handle {
-    tx: Sender<ToWorker>,
+    tx: Bell,
     /// Set by `terminate()`: the thread stops and nothing more is delivered.
     stop: Arc<AtomicBool>,
 }
 
 impl Drop for Handle {
     fn drop(&mut self) {
-        let _ = self.tx.send(ToWorker::End); // (its ports have senders, too)
+        self.tx.send(ToWorker::End); // (its ports have senders, too)
     }
 }
 
@@ -158,6 +158,7 @@ fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
         return Err(dom_err(ctx, "SecurityError", &msg));
     }
     let (to_worker, from_main) = mpsc::channel();
+    let to_worker = Bell::new(to_worker, port::busy());
     let (to_main, from_worker) = mpsc::channel();
     let stop = Arc::new(AtomicBool::new(false));
     let job = scope::Job {
@@ -175,10 +176,11 @@ fn spawn(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
     };
     // E145-M2: one the page's policy blocks fails as one that does not load.
     if super::dom::csp::allows_request(ctx, "worker-src", &url, (&url, false)) {
+        let running = scope::Running::new(port::busy()); // E187-M2
         std::thread::Builder::new()
             .name("starfish-worker".into())
             .stack_size(STACK_BYTES)
-            .spawn(move || scope::run(job))
+            .spawn(move || scope::run(job, running))
             .map_err(|e| type_err(&format!("could not start a worker: {e}")))?;
     } else {
         let _ = job.tx.send(FromWorker::LoadFailed);
@@ -214,7 +216,7 @@ fn post(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> 
     let message = port::sent_of(args.get(1))?;
     if let Some(host) = ctx.realm().host_defined().get::<WorkerHost>() {
         if let Some(h) = host.workers.borrow().get(&id) {
-            let _ = h.tx.send(ToWorker::Message(message));
+            h.tx.send(ToWorker::Message(message));
         }
     }
     Ok(JsValue::undefined())
@@ -285,6 +287,10 @@ impl TaskSource for WorkerSource {
 
     fn is_live(&self) -> bool {
         self.live
+    }
+
+    fn is_worker(&self) -> bool {
+        true
     }
 }
 
@@ -413,6 +419,29 @@ mod e102_tests {
             };"#;
         let console = render("roundtrip", &[("index.html", page), ("w.js", worker)]);
         assert_eq!(console, ["reply true xy", "fallback"]);
+    }
+
+    /// E187-M2: nobody waits for a worker that has nothing to do; for one that has, all do.
+    #[test]
+    fn a_worker_at_rest_is_not_waited_for() {
+        let start = std::time::Instant::now();
+        let page = "<script>
+             const a = new Worker('a.js'), b = new Worker('b.js'), c = new MessageChannel();
+             a.postMessage(c.port1, [c.port1]); b.postMessage(c.port2, [c.port2]);
+             b.onmessage = (e) => { console.log(e.data); if (e.data < 9) a.postMessage(e.data) };
+             setTimeout(() => a.postMessage(5), 9000);</script>";
+        let out = render(
+            "rest",
+            &[
+                ("index.html", page),
+                ("a.js", "let p; onmessage = (e) => { if (e.data.postMessage) p = e.data; \
+                          else setTimeout(() => p.postMessage(e.data), 300) }"),
+                ("b.js", "onmessage = (e) => { e.data.onmessage = (e) => postMessage(e.data + 2) }"),
+            ],
+        );
+        assert_eq!(out, ["7", "9"]);
+        // (Else the page waits 4 s before its timer and 4 s after the last answer.)
+        assert!(start.elapsed().as_secs_f32() < 8.0, "{:?}", start.elapsed());
     }
 
     #[test]

@@ -9,7 +9,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use std::thread::ThreadId;
@@ -40,7 +40,48 @@ struct Queue {
     /// Its reader is gone: nothing more goes in.
     closed: bool,
     /// Wakes the worker that reads it, if one does.
-    bell: Option<Sender<ToWorker>>,
+    bell: Option<Bell>,
+}
+
+/// The way to a worker.
+#[derive(Clone)]
+pub(crate) struct Bell {
+    to: Sender<ToWorker>,
+    busy: Busy,
+}
+
+impl Bell {
+    #[cfg(feature = "workers")]
+    pub fn new(to: Sender<ToWorker>, busy: Busy) -> Bell {
+        Bell { to, busy }
+    }
+
+    pub fn send(&self, message: ToWorker) {
+        self.busy.add(1);
+        if self.to.send(message).is_err() {
+            self.busy.done(1); // the worker is gone
+        }
+    }
+}
+
+/// E187-M2: how much the workers of a page have to do: one for each that runs, and one for
+/// each message on its way to one. A worker sends all it has to say before it takes back its
+/// own, so with none left no more comes from any of them until the page speaks to one.
+#[derive(Clone, Default)]
+pub(crate) struct Busy(Arc<AtomicUsize>);
+
+impl Busy {
+    pub fn add(&self, n: usize) {
+        self.0.fetch_add(n, Ordering::SeqCst);
+    }
+
+    pub fn done(&self, n: usize) {
+        self.0.fetch_sub(n, Ordering::SeqCst);
+    }
+
+    pub fn rests(&self) -> bool {
+        self.0.load(Ordering::SeqCst) == 0
+    }
 }
 
 #[derive(Default)]
@@ -60,7 +101,7 @@ impl Mailbox {
         static PLACE: AtomicU64 = AtomicU64::new(0);
         q.messages.push_back((PLACE.fetch_add(1, Ordering::Relaxed), sent));
         if let Some(bell) = q.bell.as_ref().filter(|_| q.messages.len() == 1) {
-            let _ = bell.send(ToWorker::Wake);
+            bell.send(ToWorker::Wake);
         }
     }
 }
@@ -76,9 +117,11 @@ thread_local! {
     /// can be nested without a limit, so they are not dropped by recursion.)
     static TRASH: RefCell<(bool, Vec<Sent>)> = const { RefCell::new((false, Vec::new())) };
     /// How others wake this thread, if it is a worker's.
-    static BELL: RefCell<Option<Sender<ToWorker>>> = const { RefCell::new(None) };
+    static BELL: RefCell<Option<Bell>> = const { RefCell::new(None) };
     /// The page this thread works for: its workers have the same number.
     static PAGE: Cell<u64> = const { Cell::new(0) };
+    /// E187-M2: the page's workers.
+    static BUSY: RefCell<Busy> = RefCell::default();
 }
 
 impl Drop for End {
@@ -115,10 +158,16 @@ pub(crate) fn page() -> u64 {
     PAGE.get()
 }
 
+/// The workers of the page this thread works for.
+pub(crate) fn busy() -> Busy {
+    BUSY.with_borrow(Clone::clone)
+}
+
 #[cfg(feature = "workers")]
 /// This thread is that of a worker of `page`, which `bell` wakes.
-pub(crate) fn enter_worker(page: u64, bell: Sender<ToWorker>) {
+pub(crate) fn enter_worker(page: u64, bell: Bell) {
     PAGE.set(page);
+    BUSY.set(bell.busy.clone());
     BELL.set(Some(bell));
 }
 
