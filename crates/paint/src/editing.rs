@@ -41,10 +41,10 @@ impl<'a> Page<'a> {
         let (prevented, mut changed) = self.dispatch_event_with(host, "beforeinput", &init);
         // E109-M5: a join keeps the joined line's `white-space` (computed
         // before the edit, only when blocks join).
-        let ws = editing::joined_blocks(&self.doc, Some(node), edit).map(|(a, b)| {
+        let ws = editing::joined_blocks(&self.doc, Some(node), edit).map(|nodes| {
             let tree = starfish_style::style_tree(&self.doc, &self.author);
             let of = |n| starfish_style::serialize::value(tree.computed(n), None, "white-space").unwrap_or_default();
-            (of(a), of(b))
+            nodes.map(of)
         });
         let apply = |doc: &mut starfish_dom::Document| {
             editing::apply_with(doc, Some(node), edit, &ws);
