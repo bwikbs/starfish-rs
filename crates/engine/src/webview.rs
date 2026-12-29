@@ -678,6 +678,62 @@ mod tests {
     }
 
     #[test]
+    fn going_back_goes_to_where_the_page_was() {
+        let mut view = WebView::new(Settings { width: 200, height: 100, ..Default::default() });
+        view.load_url("data:text/html,<body style='height:2000px'>one").unwrap();
+        view.scroll_to(700.0);
+        view.load_url("data:text/html,<body style='height:2000px'>two").unwrap();
+        assert_eq!(view.scroll(), 0.0);
+        view.scroll_to(300.0);
+        view.go_by(-1).unwrap();
+        assert_eq!(view.scroll(), 700.0);
+        view.reload().unwrap();
+        assert_eq!(view.scroll(), 700.0);
+        view.go_by(1).unwrap();
+        assert_eq!(view.scroll(), 300.0);
+    }
+
+    #[cfg(feature = "js")]
+    #[test]
+    fn the_entries_of_a_page_keep_their_places() {
+        let page = |more: &str| format!(
+            "data:text/html,<body style='height:2000px'><p id=x style='position:absolute;top:900px'>x</p><script>{more}</script>"
+        );
+        let mut view = WebView::new(Settings { width: 200, height: 100, ..Default::default() });
+        view.load_url(&page("")).unwrap();
+        view.scroll_to(700.0);
+        // `pushState` itself scrolls nothing, whatever the URL.
+        view.evaluate("history.pushState(1, '', '#x')").unwrap();
+        view.advance(Duration::ZERO);
+        assert_eq!(view.scroll(), 700.0);
+        view.evaluate("scrollTo(0, 50)").unwrap();
+        view.advance(Duration::ZERO);
+        view.go_by(-1).unwrap();
+        assert_eq!(view.scroll(), 700.0);
+        view.evaluate("history.scrollRestoration = 'manual'").unwrap();
+        view.advance(Duration::ZERO);
+        view.go_by(1).unwrap();
+        assert_eq!(view.scroll(), 50.0);
+        view.go_by(-1).unwrap();
+        assert_eq!(view.scroll(), 50.0);
+        // The page gets long only after a while, and the user may scroll before that.
+        for (wheel, end) in [(0.0, 700.0), (-40.0, 876.0)] {
+            let mut view = WebView::new(Settings { width: 200, height: 100, ..Default::default() });
+            let grows = "document.body.style.height = '1000px'; setTimeout(() => document.body.style.height = '2000px', 500)";
+            view.load_url(&page(grows)).unwrap();
+            view.advance(Duration::from_millis(600));
+            view.scroll_to(1500.0);
+            view.load_url("data:text/html,two").unwrap();
+            view.go_by(-1).unwrap();
+            assert_eq!(view.scroll(), 916.0);
+            view.wheel(wheel);
+            view.advance(Duration::from_millis(600));
+            view.advance(Duration::from_millis(16));
+            assert_eq!(view.scroll(), if wheel == 0.0 { 1500.0 } else { end });
+        }
+    }
+
+    #[test]
     fn it_navigates_and_keeps_the_page_when_a_load_fails() {
         let mut view = WebView::new(Settings::default());
         view.load_url("data:text/html,<title>one</title><p id=x>1").unwrap();

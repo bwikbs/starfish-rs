@@ -24,10 +24,18 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
     let native = ObjectInitializer::new(ctx)
         .function(NativeFunction::from_fn_ptr(super::report::report_error), js_string!("report"), 1)
         .function(NativeFunction::from_fn_ptr(event), js_string!("event"), 0)
+        .function(NativeFunction::from_fn_ptr(manual_scroll), js_string!("manualScroll"), 1)
         .property(js_string!("cores"), cores, Attribute::all())
         .property(js_string!("touchPoints"), touch_points, Attribute::all())
         .build();
     shim.call(&JsValue::undefined(), &[native.into()], ctx).map(drop)
+}
+
+/// E180-M1: `manualScroll(manual)`: `history.scrollRestoration` was set.
+fn manual_scroll(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let manual = args.first().is_some_and(JsValue::to_boolean);
+    super::navigation::request(ctx, crate::HostRequest::ManualScroll(manual));
+    Ok(JsValue::undefined())
 }
 
 /// `window.event`.

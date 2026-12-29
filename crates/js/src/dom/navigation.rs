@@ -65,7 +65,7 @@ fn go(ctx: &mut Context, args: &[JsValue], replace: bool) -> JsResult<JsValue> {
 // shortcut: the events are fired at once and not in a task; queue them when a page
 // depends on the order.
 fn to_fragment(ctx: &mut Context, old: Url, url: Url, replace: bool) {
-    commit(ctx, url.clone(), JsValue::null(), replace || url == old);
+    commit(ctx, url.clone(), JsValue::null(), replace || url == old, true);
     super::event::fire_at_window("popstate", &[("state", JsValue::null())], ctx);
     if url != old {
         fire_hashchange(ctx, &old, &url);
@@ -239,7 +239,7 @@ fn settable(
 /// E85-M3: make `url` the current entry: store `state` under a fresh id,
 /// update `location` / `document.URL` / `history.state` (+ `length` unless
 /// `replace`) and queue `PushState`. No load, no events.
-fn commit(ctx: &mut Context, url: Url, state: JsValue, replace: bool) {
+fn commit(ctx: &mut Context, url: Url, state: JsValue, replace: bool, jump: bool) {
     let Some(id) = ctx.realm().host_defined().get::<DomState>().map(|s| {
         // shortcut: entries are never dropped (one slot per pushState).
         let mut states = s.history_states.borrow_mut();
@@ -265,7 +265,7 @@ fn commit(ctx: &mut Context, url: Url, state: JsValue, replace: bool) {
         return;
     };
     set_current_url(ctx, &url);
-    request(ctx, HostRequest::PushState { url, replace, id });
+    request(ctx, HostRequest::PushState { url, replace, id, jump });
 }
 
 /// Set the current `Url` and mirror it into the `document.URL` data property.
@@ -356,7 +356,7 @@ fn push_state(ctx: &mut Context, args: &[JsValue], replace: bool) -> JsResult<Js
     // E144-M7: a clone; what cannot be cloned throws a `DataCloneError`.
     let state = crate::worker::clone::write_stored(&args.first().cloned().unwrap_or_default(), ctx)?;
     let state = crate::worker::clone::read(&state, ctx)?;
-    commit(ctx, url, state, replace);
+    commit(ctx, url, state, replace, false);
     Ok(JsValue::undefined())
 }
 

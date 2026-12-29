@@ -640,6 +640,21 @@ struct Entry {
     doc: u32,
     /// The state object `history.pushState` gave it.
     state: Option<u32>,
+    /// E180-M1: where the page was scrolled to when it was left, and whether the page
+    /// scrolls there itself (`history.scrollRestoration`).
+    scroll: f32,
+    manual: bool,
+}
+
+/// E180-M1: how long a page has to become as long as it was (seconds).
+const RESTORE: f32 = 3.0;
+
+/// E180-M1: the way back to where a page was scrolled to.
+struct Restore {
+    to: f32,
+    /// As far as that went, the page being shorter still: elsewhere, somebody scrolled.
+    at: Option<f32>,
+    left: f32,
 }
 
 #[cfg(test)]
@@ -691,6 +706,7 @@ pub struct Shell<D, L> {
     ring: Option<NodeId>,
     /// Fragment to scroll to once the page is rendered.
     jump: Option<String>,
+    restore: Option<Restore>, // E180-M1
     history: Vec<Entry>,
     cur: usize,
     /// The number of documents loaded after the first: the current one's id.
@@ -774,10 +790,13 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             applied: Interaction::default(),
             ring: None,
             jump: Some(start.fragment().unwrap_or("").to_string()),
+            restore: None,
             history: vec![Entry {
                 url: start,
                 doc: 0,
                 state: None,
+                scroll: 0.0,
+                manual: false,
             }],
             cur: 0,
             docs: 0,
@@ -900,7 +919,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     /// shows it and keeps it inside the page.
     pub fn scroll_to(&mut self, y: f32) {
         self.scroll = y;
-        self.jump = None;
+        (self.jump, self.restore) = (None, None);
     }
 
     /// Seconds since the document was loaded.
@@ -954,7 +973,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 Some(i) => self.history[i].doc == cur.doc,
                 None => post.is_none() && url.fragment().is_some() && same_document(&url, &cur.url),
             };
-        let doc = cur.doc;
+        let (doc, manual) = (cur.doc, cur.manual && same);
+        self.history[self.cur].scroll = self.scroll; // E180-M1
         if !same {
             match (self.load)(&url, post) {
                 Ok(d) => self.doc = d,
@@ -983,10 +1003,12 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.ring = None;
             (self.popup, self.preedit) = (None, None); // E101-M5
         }
-        // shortcut: going back / forward inside a document scrolls to the
-        // entry's fragment (the top without one), not to where the entry was
-        // left; keep a scroll offset per entry when pushState pages need it.
-        self.jump = Some(url.fragment().unwrap_or("").to_string());
+        // E180-M1: back to where the entry was left, else to the fragment.
+        // shortcut: the page only, not the scrollers in it; keep those too when a page
+        // that scrolls inside is seen to need it.
+        let entry = idx.map(|i| &self.history[i]);
+        self.jump = entry.is_none().then(|| url.fragment().unwrap_or("").to_string());
+        self.restore = entry.filter(|e| !e.manual).map(|e| Restore { to: e.scroll, at: None, left: RESTORE });
         let new = idx.is_none() && self.history[self.cur].url != url;
         if let Some(i) = idx {
             self.cur = i;
@@ -996,7 +1018,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             // reloading the result of a POST fetches it with GET; keep the
             // body (and ask before resubmitting) when that matters.
             let state = None;
-            self.history.push(Entry { url, doc, state });
+            self.history.push(Entry { url, doc, state, scroll: 0.0, manual });
             self.cur += 1;
         }
         let entry = &mut self.history[self.cur];
@@ -1691,6 +1713,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 }
                 // E105-M3b: clamped below, once the page is painted.
                 HostRequest::Scroll(y) => {
+                    self.restore = None; // E180-M1
                     self.scroll = y;
                     continue;
                 }
@@ -1701,22 +1724,24 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 }
                 // The script changed its own URL: an entry, but no load, no
                 // scroll and no navigation (E85-M5).
-                HostRequest::PushState { url, replace, id } => {
-                    let doc = self.history[self.cur].doc;
+                HostRequest::ManualScroll(manual) => {
+                    self.history[self.cur].manual = manual;
+                    continue;
+                }
+                HostRequest::PushState { url, replace, id, jump } => {
+                    let old = &mut self.history[self.cur];
+                    old.scroll = self.scroll; // E180-M1
+                    let (doc, manual, scroll) = (old.doc, old.manual, self.scroll);
                     let state = Some(id);
-                    // shortcut: a URL that only changes the fragment is taken
-                    // for `location.hash = …` and scrolls to it, although
-                    // `pushState('#x')` should not; tell them apart in
-                    // `HostRequest` when a page depends on it.
-                    let old = &self.history[self.cur].url;
-                    if url.fragment() != old.fragment() && same_document(&url, old) {
+                    if jump {
                         self.jump = Some(url.fragment().unwrap_or("").to_string());
+                        self.restore = None;
                     }
                     if replace {
-                        self.history[self.cur] = Entry { url, doc, state };
+                        self.history[self.cur] = Entry { url, doc, state, scroll, manual };
                     } else {
                         self.history.truncate(self.cur + 1);
-                        self.history.push(Entry { url, doc, state });
+                        self.history.push(Entry { url, doc, state, scroll, manual });
                         self.cur += 1;
                     }
                     self.retitle = true;
@@ -1858,6 +1883,13 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             .and_then(|f| anchor_y(&self.info.anchors, &f))
         {
             self.scroll = y;
+        }
+        // E180-M1: as far as the page reaches by now, unless somebody scrolled.
+        if let Some(r) = self.restore.take().filter(|r| r.at.is_none_or(|at| at == self.scroll)) {
+            self.scroll = clamp_scroll(r.to, self.page.height(), h);
+            if self.scroll != r.to && r.left > 0.0 {
+                self.restore = Some(Restore { at: Some(self.scroll), left: r.left - input.dt, ..r });
+            }
         }
 
         self.scroll += wheel;

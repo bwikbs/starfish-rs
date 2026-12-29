@@ -1008,6 +1008,7 @@ fn push(name: &str, id: u32) -> HostRequest {
         url: url(name),
         replace: false,
         id,
+        jump: false,
     }
 }
 
@@ -1058,6 +1059,7 @@ fn replace_state_rewrites_the_current_entry() {
         url: url("a9"),
         replace: true,
         id: 9,
+        jump: false,
     };
     assert!(request(&mut shell, &world, vec![replace]).is_empty());
     assert_eq!(entries(&shell), (vec!["a", "a1", "a9"], 2));
