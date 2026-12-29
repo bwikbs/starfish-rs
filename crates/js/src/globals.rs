@@ -44,22 +44,27 @@ pub(crate) fn install(
     let _ = ctx.register_global_property(js_string!("self"), global.clone(), Attribute::all());
 
     // navigator.userAgent (read-only); E86-M3: language / languages / cookieEnabled.
-    let languages = JsArray::from_iter([js_string!("en-US").into(), js_string!("en").into()], ctx);
+    let mut own = crate::inspect::setup(); // E186-M2
+    if own.languages.is_empty() {
+        own.languages = vec!["en-US".into(), "en".into()];
+    }
+    let languages = own.languages.iter().map(|l| JsString::from(l.as_str()).into());
+    let languages = JsArray::from_iter(languages, ctx);
     let navigator = ObjectInitializer::new(ctx)
         .property(
             js_string!("userAgent"),
-            JsString::from(USER_AGENT),
+            JsString::from(own.user_agent.as_deref().unwrap_or(USER_AGENT)),
             Attribute::READONLY,
         )
         .property(
             js_string!("language"),
-            js_string!("en-US"),
+            JsString::from(own.languages[0].as_str()),
             Attribute::READONLY,
         )
         .property(js_string!("languages"), languages, Attribute::READONLY)
         .property(js_string!("cookieEnabled"), true, Attribute::READONLY)
         // E96-M2: MediaWiki's `jquery.client` lower-cases it; "" = unknown.
-        .property(js_string!("platform"), js_string!(""), Attribute::READONLY)
+        .property(js_string!("platform"), JsString::from(own.platform.unwrap_or_default().as_str()), Attribute::READONLY)
         .build();
     let _ = ctx.register_global_property(js_string!("navigator"), navigator, Attribute::all());
 

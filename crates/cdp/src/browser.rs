@@ -265,6 +265,18 @@ impl Browser {
             "Browser.setDownloadBehavior" => return Some(Ok(json!({}))),
             _ => {}
         }
+        // E186-M1
+        let tab = if let Peer::Page(id) = &peer { self.tab(id) } else { None };
+        if domain == "Storage" || domain == "Network" && tab.is_some() {
+            let own = tab.and_then(|t| self.tabs[t].context.as_deref());
+            let Some(loader) = self.loader(params["browserContextId"].as_str().or(own)) else {
+                return Some(failed("Failed to find browser context"));
+            };
+            let page = tab.map(|t| self.tabs[t].view.url());
+            if let Some(answer) = crate::cookies::method(loader, page, method, params) {
+                return Some(answer);
+            }
+        }
         let unknown = || Some(Err((NO_METHOD, format!("'{method}' wasn't found"))));
         let Peer::Page(target) = peer else {
             // The debugger never holds a target back.
@@ -278,6 +290,14 @@ impl Browser {
             _ => self.page_method(key, tab, method, params).map(Some),
         };
         answer.unwrap_or_else(unknown)
+    }
+
+    /// That of a browser context, or of what is in none.
+    fn loader(&self, context: Option<&str>) -> Option<&RouterLoader> {
+        match context {
+            None | Some(DEFAULT_CONTEXT) => Some(&self.settings.loader),
+            Some(id) => self.contexts.get(id),
+        }
     }
 
     pub fn tab(&self, target: &str) -> Option<usize> {
@@ -413,6 +433,9 @@ impl Browser {
         };
         self.waiting.retain(|w| w.session != key);
         self.traffic.left(session.connection, session.id.as_deref(), false);
+        if let Some(tab) = self.tabs.iter_mut().find(|t| session.peer == Peer::Page(t.id.clone())) {
+            tab.set_agent(&Json::Null); // E186-M2
+        }
         if let (Some(id), Some(parent)) = (session.id, session.parent) {
             let (Peer::Page(target) | Peer::Container(target)) = session.peer else {
                 return;

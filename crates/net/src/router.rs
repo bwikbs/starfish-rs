@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use url::Url;
 
+use crate::jar::Cookie;
 use crate::data::DataLoader;
 use crate::http::HttpLoader;
 use crate::loader::{Job, MayFollow};
@@ -98,6 +99,21 @@ impl RouterLoader {
     pub fn watched(mut self, watch: Arc<dyn crate::watch::Watch>) -> Self {
         self.http.watch = Some(watch);
         self
+    }
+
+    /// E186-M1: every cookie there is.
+    pub fn all_cookies(&self) -> Vec<Cookie> {
+        self.http.all_cookies()
+    }
+
+    /// E186-M1: `now`: seconds since 1970. Returns whether it is one that can be.
+    pub fn put_cookie(&self, cookie: &Cookie, now: f64) -> bool {
+        self.http.put_cookie(cookie, now)
+    }
+
+    /// E186-M1: forget those cookies.
+    pub fn drop_cookies(&self, which: impl Fn(&Cookie) -> bool) {
+        self.http.drop_cookies(which);
     }
 
     /// Default HTTP timeout (30 s).

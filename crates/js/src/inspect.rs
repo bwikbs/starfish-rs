@@ -97,6 +97,17 @@ pub struct Setup {
     pub bindings: Vec<String>,
     /// Scripts to run before the document's own.
     pub preludes: Vec<String>,
+    /// E186-M2: `navigator.userAgent`, `platform` and `languages`, if they are others.
+    // shortcut: for the documents and frames loaded with the page; a frame made later and
+    // workers say what they always do.
+    pub user_agent: Option<String>,
+    pub platform: Option<String>,
+    pub languages: Vec<String>,
+}
+
+/// The thread's.
+pub(crate) fn setup() -> Setup {
+    SETUP.with_borrow(Clone::clone)
 }
 
 thread_local! {
@@ -121,7 +132,7 @@ pub(crate) type Messages = Rc<RefCell<Vec<(String, String)>>>;
 
 /// Put the thread's [`Setup`] into a new context.
 pub(crate) fn install(ctx: &mut Context, messages: &Messages, errors: &mut Vec<ScriptError>) {
-    let setup = SETUP.with_borrow(Clone::clone);
+    let setup = setup();
     for name in &setup.bindings {
         bind(ctx, messages, name);
     }
@@ -569,6 +580,7 @@ mod tests {
         let setup = Setup {
             bindings: vec!["tell".into()],
             preludes: vec!["window.early = 1; tell('prelude')".into(), "throw new Error('p')".into()],
+            ..Setup::default()
         };
         let page = "<script>tell('page ' + early)</script>";
         let mut s = with_setup(&setup, || session(page));

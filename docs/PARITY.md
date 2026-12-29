@@ -71,7 +71,7 @@ objects are plain objects with no global constructor.
 | B16 | `Intl` (`RUNTIME_ICU`) | yes | partial | later (default build, gaps) | — | — | feature `intl` (E106-M4, `docs/design/E106-M4.md`): Boa's ICU4X `Intl` and `Temporal`, +17.9 MB; off by default (C++ has it on). Default build: `global Intl undefined`; `member newDate(0).toLocaleDateString('ko-KR') throws` |
 | B17 | Web Device API `window.tizen` | flag | none | — | — | — | non-goal (Tizen port); `global tizen undefined` |
 | B18 | Headless paint / accurate headless layout | yes | done | — | — | — | `starfish render` is headless and lays out with real fonts (`cli/src/main.rs`) |
-| B19 | CDP server (`STARFISH_ENABLE_CDP`) | flag | done | — | — | — | `starfish serve --cdp PORT` (`crates/cdp`): Target, Page, Runtime, DOM, Input, Emulation, Network (events and bodies), Fetch (requests, not responses), Accessibility; Puppeteer and Playwright connect |
+| B19 | CDP server (`STARFISH_ENABLE_CDP`) | flag | done | — | — | — | `starfish serve --cdp PORT` (`crates/cdp`): Target, Page, Runtime, DOM, Input, Emulation, Network (events, bodies, cookies, headers), Fetch (requests, not responses), Accessibility; Puppeteer and Playwright connect |
 
 ## Encoding Scheme (§Encoding Scheme)
 

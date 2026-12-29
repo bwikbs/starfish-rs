@@ -29,6 +29,7 @@ mod webview;
 
 pub use shell::{Input, Key, Output, Touch, TouchPhase, Zoom};
 pub use starfish_net::{watch, NetResponse}; // E184-M1
+pub use starfish_net::{Cookie, USER_AGENT as SENT_USER_AGENT}; // E186
 pub use starfish_net::{LoadError, RouterLoader};
 #[cfg(feature = "js")] // E105-M2
 pub use starfish_paint::{Argument, EvalOptions, Evaluated, Json, Property, RemoteValue, Setup};

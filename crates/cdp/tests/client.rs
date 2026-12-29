@@ -270,8 +270,9 @@ fn site() -> SocketAddr {
                 let (status, more, body) = match asked {
                     "GET /" => ("200 OK", "Content-Type: text/html\r\n", "<title>T</title><link rel=stylesheet href=a.css>\
                         <img src=i.png><script src=a.js></script>".to_string()),
+                    "GET /agent" => ("200 OK", "Set-Cookie: sid=1; HttpOnly\r\n", field("user-agent") + "|" + &field("accept-language")),
                     "GET /to" => ("302 Found", "Location: /there\r\n", String::new()),
-                    _ => ("200 OK", "Content-Type: text/plain\r\n", format!("{asked} {} {}", field("x-test"), String::from_utf8_lossy(&body))),
+                    _ => ("200 OK", "Content-Type: text/plain\r\n", format!("{asked} {} {}", field("x-test") + &field("cookie"), String::from_utf8_lossy(&body))),
                 };
                 let length = body.len();
                 let _ = write!(stream, "HTTP/1.1 {status}\r\n{more}Content-Length: {length}\r\nConnection: close\r\n\r\n{body}");
@@ -396,5 +397,77 @@ fn a_client_sees_and_changes_requests() {
     c.event("Fetch.requestPaused");
     drop(c);
     Client::new(at, &endpoint).call("Browser.close", json!({}));
+    server.join().unwrap();
+}
+
+/// E186: the cookies of a context, and what a client has a tab send.
+#[test]
+fn a_client_sets_cookies_and_headers() {
+    let ((server, at, endpoint), site) = (start(), site());
+    let mut c = Client::new(at, &endpoint);
+    let context = c.call("Target.createBrowserContext", json!({}))["browserContextId"].take();
+    let target = c.call("Target.createTarget", json!({ "url": "about:blank", "browserContextId": context }))["targetId"].take();
+    let session = c.call("Target.attachToTarget", json!({ "targetId": target, "flatten": true }));
+    let session = session["sessionId"].as_str().map(String::from);
+    c.session = session.clone();
+    let url = |path: &str| format!("http://{site}/{path}");
+    c.call("Page.navigate", json!({ "url": url("") }));
+    let get = |path: &str| format!("fetch('{path}').then((r) => r.text())");
+
+    // Set, seen by the server and by scripts, and read again.
+    let host = site.ip().to_string();
+    let cookies = json!([
+        { "name": "a", "value": "1", "url": url("") },
+        { "name": "h", "value": "2", "domain": host, "httpOnly": true, "sameSite": "Strict", "expires": 4e9 },
+    ]);
+    c.call("Network.setCookies", json!({ "cookies": cookies }));
+    assert_eq!(c.evaluate(&get("/c")), "GET /c a=1; h=2 ");
+    assert_eq!(c.evaluate("document.cookie"), "a=1");
+    c.evaluate(&get("/agent"));
+    c.session = None;
+    let all = c.call("Storage.getCookies", json!({ "browserContextId": context }));
+    let names = |all: &Json| all["cookies"].as_array().unwrap().iter().map(|c| c["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert_eq!(names(&all), ["a", "h", "sid"]);
+    let h = &all["cookies"][1];
+    assert_eq!((&h["sameSite"], &h["httpOnly"], &h["session"]), (&json!("Strict"), &json!(true), &json!(false)));
+    // Another context has none.
+    assert!(names(&c.call("Storage.getCookies", json!({}))).is_empty());
+    let bad = json!({ "browserContextId": context, "cookies": [{ "name": "x", "value": "1; Path=/", "url": url("") }] });
+    assert!(c.ask("Storage.setCookies", bad)["error"].is_object());
+    c.session = session.clone();
+    c.call("Network.deleteCookies", json!({ "name": "a", "url": url("") }));
+    assert_eq!(names(&c.call("Network.getCookies", json!({}))), ["h", "sid"]);
+    assert!(names(&c.call("Network.getCookies", json!({ "urls": ["http://other.test/"] }))).is_empty());
+    c.call("Network.clearBrowserCookies", json!({}));
+
+    // Headers of its own, also with what a request has and while it is paused.
+    c.call("Network.setExtraHTTPHeaders", json!({ "headers": { "X-Test": "mine" } }));
+    c.call("Network.setUserAgentOverride", json!({ "userAgent": "Me/1", "acceptLanguage": "ko-KR,ko;q=0.9", "platform": "P" }));
+    c.call("Page.navigate", json!({ "url": url("") }));
+    assert_eq!(c.evaluate("[navigator.userAgent, navigator.language, navigator.languages.length, navigator.platform].join()"), "Me/1,ko-KR,2,P");
+    assert_eq!(c.evaluate(&get("/agent")), "Me/1|ko-KR,ko;q=0.9");
+    c.call("Network.clearBrowserCookies", json!({}));
+    c.call("Fetch.enable", json!({}));
+    let asked = json!({ "expression": get("/x"), "awaitPromise": true });
+    let sent = c.deciding("Runtime.evaluate", asked, |p| {
+        assert_eq!(p["request"]["headers"]["x-test"], "mine");
+        ("Fetch.continueRequest", json!({}))
+    });
+    assert_eq!(sent["result"]["value"], "GET /x mine ");
+    c.call("Fetch.disable", json!({}));
+    for bad in [json!({ "a b": "1" }), json!({ "a": "1\r\nb: 2" })] {
+        assert!(c.ask("Network.setExtraHTTPHeaders", json!({ "headers": bad }))["error"].is_object());
+    }
+
+    // They end with the session.
+    c.session = None;
+    c.call("Target.detachFromTarget", json!({ "sessionId": session }));
+    let session = c.call("Target.attachToTarget", json!({ "targetId": target, "flatten": true }));
+    c.session = session["sessionId"].as_str().map(String::from);
+    c.call("Page.navigate", json!({ "url": url("") }));
+    assert!(c.evaluate(&get("/agent")).as_str().unwrap().starts_with("starfish-rs/"));
+    assert!(c.evaluate("navigator.userAgent").as_str().unwrap().contains("Mozilla"));
+    c.session = None;
+    c.call("Browser.close", json!({}));
     server.join().unwrap();
 }

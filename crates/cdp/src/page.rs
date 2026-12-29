@@ -7,7 +7,7 @@ use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use serde_json::{json, Value as Json};
 use starfish::{ColorScheme, ConsoleLevel, Event, Key, Pixmap, Setup, TouchPhase, WebView};
 
-use crate::browser::{failed, number, text, Answer, Browser, Peer, Session};
+use crate::browser::{BAD_PARAMS, failed, number, text, Answer, Browser, Peer, Session};
 
 pub(crate) struct Tab {
     pub id: String,
@@ -27,6 +27,8 @@ pub(crate) struct Tab {
     preludes: Vec<(String, String)>,
     /// `Runtime.addBinding`: (name, world).
     pub bindings: Vec<(String, Option<String>)>,
+    /// E186-M2: `setUserAgentOverride`.
+    agent: Json,
     /// What happened and no client was told yet.
     pending: Vec<Event>,
 }
@@ -34,7 +36,8 @@ pub(crate) struct Tab {
 impl Tab {
     pub fn new(id: String, view: WebView, context: Option<String>) -> Tab {
         let (worlds, preludes, bindings, pending) = Default::default();
-        Tab { id, view, context, document: 1, worlds, preludes, bindings, pending, fingers: Vec::new() }
+        let (agent, fingers) = (Json::Null, Vec::new());
+        Tab { id, view, context, document: 1, worlds, preludes, bindings, agent, pending, fingers }
     }
 
     pub fn title(&self) -> &str {
@@ -71,7 +74,18 @@ impl Tab {
     pub fn update_setup(&mut self) {
         let bindings = self.bindings.iter().map(|(name, _)| name.clone()).collect();
         let preludes = self.preludes.iter().map(|(_, source)| source.clone()).collect();
-        self.view.set_setup(Setup { bindings, preludes });
+        let own = |name: &str| self.agent[name].as_str().filter(|s| !s.is_empty());
+        let languages = own("acceptLanguage").unwrap_or_default().split(',');
+        let languages = languages.map(|l| l.split(';').next().unwrap_or_default().trim().to_string());
+        let (user_agent, platform) = (own("userAgent").map(String::from), own("platform").map(String::from));
+        let languages = languages.filter(|l| !l.is_empty()).collect();
+        self.view.set_setup(Setup { bindings, preludes, user_agent, platform, languages });
+    }
+
+    /// E186-M2: the parameters of `setUserAgentOverride`, or null.
+    pub fn set_agent(&mut self, params: &Json) {
+        self.agent = params.clone();
+        self.update_setup();
     }
 
     /// The whole page or a part of it (in page coordinates), or the view.
@@ -330,6 +344,21 @@ impl Browser {
         Ok(answer)
     }
 
+    /// E186-M2: the requests of the session's tab have these headers: those of
+    /// `setUserAgentOverride` (`agent`), or the others.
+    fn send_own(&self, key: &str, tab: usize, agent: bool, headers: Vec<(String, String)>) -> Answer {
+        let ok = |n: &str| !n.is_empty() && n.bytes().all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b));
+        // (A value is a byte string.)
+        let fits = |v: &str| v.chars().all(|c| c == '\t' || !c.is_control() && c <= '\u{FF}');
+        if let Some((name, _)) = headers.iter().find(|(n, v)| !ok(n) || !fits(v)) {
+            return Err((BAD_PARAMS, format!("Invalid header: {name}")));
+        }
+        if let Some((connection, session, out)) = self.line(key) {
+            self.traffic.own_headers(connection, session, &self.tabs[tab].id, out, agent, headers);
+        }
+        Ok(json!({}))
+    }
+
     /// Every domain of a page but `Runtime` and `DOM`; `None`: no such method.
     pub fn page_method(
         &mut self,
@@ -354,6 +383,27 @@ impl Browser {
                     self.traffic.network(connection, session, &self.tabs[tab].id, out, on);
                 }
                 Ok(json!({}))
+            }
+            // E186-M2
+            "Network.setExtraHTTPHeaders" => {
+                let given = params["headers"].as_object().into_iter().flatten();
+                let headers = given.map(|(n, v)| (n.to_ascii_lowercase(), v.as_str().unwrap_or_default().to_string()));
+                self.send_own(key, tab, false, headers.collect())
+            }
+            "Network.setUserAgentOverride" | "Emulation.setUserAgentOverride" => {
+                if let Err(e) = text(params, "userAgent") {
+                    return Some(Err(e));
+                }
+                let header = |name: &str, field: &str| {
+                    let value = params[field].as_str().filter(|v| !v.is_empty())?;
+                    Some((name.to_string(), value.to_string()))
+                };
+                let headers = [header("user-agent", "userAgent"), header("accept-language", "acceptLanguage")];
+                let answer = self.send_own(key, tab, true, headers.into_iter().flatten().collect());
+                if answer.is_ok() {
+                    self.tabs[tab].set_agent(params);
+                }
+                answer
             }
             "Network.getResponseBody" => self.traffic.body(&self.tabs[tab].id, params),
             "Fetch.enable" => match self.line(key) {
