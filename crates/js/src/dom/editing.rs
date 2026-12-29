@@ -142,14 +142,14 @@ fn command(
 
 fn query_supported(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let name = arg_str(args, 0, ctx)?;
-    Ok((name.eq_ignore_ascii_case("selectall") || edit_of(&name, "").is_some()).into())
+    Ok((["selectall", "inserthtml"].iter().any(|n| name.eq_ignore_ascii_case(n)) || edit_of(&name, "").is_some()).into())
 }
 
 fn query_enabled(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let (h, name, hint) = command(this, args, ctx)?;
     let editable = editing::target(&h.shared.borrow(), hint).is_some();
     let enabled =
-        name.eq_ignore_ascii_case("selectall") || edit_of(&name, "").is_some() && editable;
+        name.eq_ignore_ascii_case("selectall") || (edit_of(&name, "").is_some() || name.eq_ignore_ascii_case("inserthtml")) && editable;
     Ok(enabled.into())
 }
 
@@ -172,9 +172,21 @@ fn exec_command(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult
     }
     let value = arg_str(args, 2, ctx)?;
     let host = editing::target(&h.shared.borrow(), hint).map(|t| t.0);
-    let (Some(edit), Some(host)) = (edit_of(&name, &value), host) else {
-        return Ok(false.into());
+    let Some(host) = host else { return Ok(false.into()) };
+    // E192-M3: the page's own markup: as with `innerHTML`, no script in it runs.
+    let html = name.eq_ignore_ascii_case("inserthtml");
+    let plain = editing::plain_text(&h.shared.borrow(), host);
+    let text = (html && plain).then(|| {
+        let doc = starfish_html::parse(&value);
+        starfish_layout::rendered_text(&doc, &starfish_style::style_tree(&doc, &[]), doc.root())
+    });
+    let nodes = (html && !plain).then(|| super::node::parse_fragment(&value, &h.shared.borrow(), host));
+    let edit = match (&text, &nodes) {
+        (Some(text), _) => Some(Edit::InsertText(text)),
+        (_, Some((doc, roots))) => Some(Edit::InsertNodes(doc, roots)),
+        _ => edit_of(&name, &value),
     };
+    let Some(edit) = edit else { return Ok(false.into()) };
     let nodes = editing::white_space_of(&h.shared.borrow(), hint, edit);
     let ws = nodes.map(|nodes| {
         nodes.map(|id| {

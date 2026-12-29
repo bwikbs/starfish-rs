@@ -2236,9 +2236,7 @@ pub(crate) fn change_focus(
     }
     if let Some(n) = to {
         set(Some(n));
-        if !by_user {
-            super::selection::enter_host(ctx, n); // E153-M9
-        }
+        super::selection::enter_host(ctx, n); // E153-M9, E192-M4: also with Tab
         fire(ctx, n, "focus");
         fire(ctx, n, "focusin");
         return shared.borrow().interaction().focus == to;

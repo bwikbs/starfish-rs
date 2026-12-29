@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use crate::{frames, sel_at, text_value, CaretMove, Clipboard, DocSelection, NodeId, Page};
 use crate::{NodeKind, Position};
-use starfish_dom::editing::Edit;
+use starfish_dom::editing::{self, Edit};
 
 impl<'a> Page<'a> {
     /// Move the caret of the text control `node` like [`Page::move_caret`],
@@ -80,7 +80,7 @@ impl<'a> Page<'a> {
             return html;
         }
         let control = focus.is_some_and(|n| matches!(self.doc.tag_name(n), Some("input" | "textarea")));
-        if control { String::new() } else { self.doc.selected_html() }
+        if control { String::new() } else { crate::pasted::absolute(&self.doc.selected_html(), &self.base) }
     }
 
     /// E191-M1: Ctrl+X: what is selected in the text control or editing host `node` goes,
@@ -93,15 +93,16 @@ impl<'a> Page<'a> {
     }
 
     /// E191-M1: Ctrl+V: `text`, whose HTML is `html`, goes into `node`. Returns as `cut`.
-    // shortcut: an editing host gets the text without its formats, as with
-    // `plaintext-only`; put the HTML in, without what runs scripts, when pages need it.
     pub fn paste(&mut self, node: NodeId, text: &str, html: &str) -> bool {
         if let Some(out) = frames::with(self, node, |p, n| p.paste(n, text, html)) {
             return out;
         }
-        if self.host_of(node).is_some() {
+        if let Some(host) = self.host_of(node) {
             let init = [("inputType", "insertFromPaste"), ("text/plain", text), ("text/html", html)];
-            return self.edit_host_as(node, Edit::InsertText(text), &init).unwrap_or(false);
+            // E192-M2
+            let nodes = Some(html).filter(|_| !editing::plain_text(&self.doc, host)).and_then(crate::pasted::clean);
+            let edit = nodes.as_ref().map_or(Edit::InsertText(text), |(doc, roots)| Edit::InsertNodes(doc, roots));
+            return self.edit_host_as(node, edit, &init).unwrap_or(false);
         }
         if text_value(&self.doc, node).is_none() {
             return false;

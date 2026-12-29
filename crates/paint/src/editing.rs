@@ -86,8 +86,7 @@ impl<'a> Page<'a> {
             return out;
         }
         // E189-M3: there are no blocks to make in plain text.
-        let plain = |h| self.doc.get_attribute(h, "contenteditable").is_some_and(|v| v.eq_ignore_ascii_case("plaintext-only"));
-        let edit = if line_break || self.host_of(node).is_some_and(plain) {
+        let edit = if line_break || self.host_of(node).is_some_and(|h| editing::plain_text(&self.doc, h)) {
             Edit::InsertLineBreak
         } else {
             Edit::InsertParagraph

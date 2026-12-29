@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 191. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–191 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 192. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–192 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -358,7 +358,9 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
       https testdriver 시험이 돕니다. `performance.now()`로 기다리는 루프가 끝나도록 10,000번 읽으면 시계가 1 ms씩 갑니다(`timer.rs`의 `read`).
     - 191: 붙여넣기·잘라내기의 `beforeinput`/`input`(`paint/src/textsel.rs`의 `paste`, `cut`)과 입력란 타이핑의 `beforeinput`(`shell.rs`).
       복사는 `text/html`도 남깁니다(`Document::selected_html`, `Clipboard::set_html`, 프로세스 안에서만). 복사한 글과 `innerText`는
-      `layout/src/rendered.rs`를 함께 씁니다. 편집 영역에 넣을 때 서식은 아직 버립니다.
+      `layout/src/rendered.rs`를 함께 씁니다.
+    - 192: 편집 영역에 서식을 살려 붙여넣기(`dom/src/editing.rs`의 `insert_nodes`)와 `insertHTML` 명령. 붙여넣는 HTML은
+      `paint/src/pasted.rs`의 허용 목록만 통과합니다. 새 요소·속성을 허용할 때는 스크립트를 실행하거나 파일을 읽지 않는지 확인하세요.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.
