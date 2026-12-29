@@ -158,6 +158,10 @@ pub(crate) struct FrameState {
     /// The script [`eval`] hands to that native.
     #[unsafe_ignore_trace]
     code: RefCell<Option<(String, Option<Url>)>>,
+    /// E195-M1: until when (ms of the page's clock) what the user last did counts; `None`:
+    /// they did nothing here yet.
+    #[unsafe_ignore_trace]
+    active: Cell<Option<u64>>,
 }
 
 /// E145-M9: what a global object is made with (`dom::csp::Hooks`): its realm, for as
@@ -419,6 +423,42 @@ fn subtree(root: &Realm) -> Vec<Realm> {
         i += 1;
     }
     out
+}
+
+/// How long what the user did lets a script do more (ms), as in Chrome.
+const ACTIVE_MS: u64 = 5000;
+
+/// E195-M1: the user did something in the current realm's document: it counts there, in
+/// the documents around it and in those of its origin below it (HTML §6.4.2).
+pub(crate) fn activate(ctx: &Context) {
+    let here = ctx.realm();
+    let until = Some(dom::timer::clock(ctx) + ACTIVE_MS);
+    let origin = origin_in(here.clone());
+    let above = std::iter::successors(Some(here.clone()), |r| host(r, |fs, _| fs.parent.clone()).flatten());
+    let below = subtree(here).into_iter().skip(1).filter(|r| origin_in(r.clone()) == origin);
+    for realm in above.chain(below) {
+        host(&realm, |fs, _| fs.active.set(until));
+    }
+}
+
+/// E195-M1: `activation(use)`: 0: the user did nothing in this document yet, 1: they did,
+/// 2: just now. `use`: that is spent then, in the whole page.
+pub(crate) fn activation(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let state = match host(ctx.realm(), |fs, _| fs.active.get()).flatten() {
+        None => 0,
+        Some(until) => 1 + i32::from(until > dom::timer::clock(ctx)),
+    };
+    if state == 2 && args.first().is_some_and(JsValue::to_boolean) {
+        for realm in subtree(&top_of(ctx.realm())) {
+            host(&realm, |fs, _| fs.active.set(fs.active.get().and(Some(0))));
+        }
+    }
+    Ok(state.into())
+}
+
+/// E195-M2: `likeTop()`: whether the document has the origin of the page around it.
+pub(crate) fn like_top(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    Ok((own_origin(ctx) == origin_in(top_of(ctx.realm()))).into())
 }
 
 /// Run `f` in every loaded frame's realm (not in the current one).
@@ -713,6 +753,7 @@ fn create(
         clean: Default::default(),
         views: Default::default(),
         code: RefCell::new(None),
+        active: Default::default(),
     });
     window.stand_for(ctx.global_object());
     with_child(parent, element, |c| c.window = Some(window));
@@ -1074,6 +1115,7 @@ pub(crate) fn install(ctx: &mut Context) {
             clean: Default::default(),
             views: Default::default(),
             code: RefCell::new(None),
+            active: Default::default(),
         });
     }
     // A shim failure must not take the page's other globals down.
@@ -1737,11 +1779,17 @@ fn show(
         let Some(realm) = create(ctx, parent, element, doc, &url, origin) else {
             return false;
         };
-        with_child(parent, element, |c| {
-            c.realm = Some(realm.clone());
+        let before = with_child(parent, element, |c| {
             c.initial = false;
             c.loading = None;
+            c.realm.replace(realm.clone())
         });
+        // E195-M1: that the user was here once stays with the origin.
+        // shortcut: in frames only; the shell has to say it for the page when it matters.
+        if let Some(before) = before.flatten().filter(|b| origin_in(b.clone()) == origin_in(realm.clone())) {
+            let was = host(&before, |fs, _| fs.active.get()).flatten();
+            host(&realm, |fs, _| fs.active.set(was.and(Some(0))));
+        }
         let old = enter(ctx, realm);
         if let (Ok(shared), Some((loader, _))) =
             (dom::doc_state_shared(ctx), dom::loader_and_base(ctx))

@@ -1453,12 +1453,13 @@
   };
   const summaryOf = (d) => kids(d, 'summary')[0];
   const CHOICE = /^(checkbox|radio)$/, SUBMIT = /^(submit|image)$/;
+  const PICKS = /^(color|date|datetime-local|file|month|time|week)$/;
   const activates = (e) => {
     if (!(e instanceof HTMLElement)) return false;
     switch (localName(e)) {
       case 'a': case 'area': return hasAttribute.call(e, 'href');
       case 'button': case 'label': return true;
-      case 'input': { const t = typeOf(e); return CHOICE.test(t) || SUBMIT.test(t) || t === 'reset' || t === 'button'; }
+      case 'input': { const t = typeOf(e); return CHOICE.test(t) || SUBMIT.test(t) || t === 'reset' || t === 'button' || PICKS.test(t); }
       case 'summary': { const d = parentNode(e); return !!d && nodeType(d) === 1 && localName(d) === 'details' && summaryOf(d) === e; }
       default: return false;
     }
@@ -1473,6 +1474,7 @@
   const act = (t, ev, target, saved) => {
     switch (localName(t)) {
       case 'input':
+        if (PICKS.test(typeOf(t))) { native.activation(true); return; } // E195-M2: see `showPicker()`
         if (CHOICE.test(typeOf(t))) {
           if (connected(t) && (typeOf(t) === 'checkbox' || !saved[0])) {
             fire(t, new Event('input', { bubbles: true, composed: true }));
@@ -1518,7 +1520,7 @@
     if (what === 'click') {
       let b = at;
       while (b && !(nodeType(b) === 1 && activates(b))) b = parentOf(b);
-      if (!b || !/^(button|input)$/.test(localName(b)) || disabledControl(b)) return;
+      if (!b || !/^(button|input)$/.test(localName(b)) || PICKS.test(typeOf(b)) || disabledControl(b)) return;
       invoke(b, at);
       return;
     }

@@ -104,6 +104,8 @@ pub enum HostRequest {
     /// E108-M5: `element.focus()` / `blur()` moved the focus (`None`: to no
     /// element) and fired its events already.
     Focused(Option<NodeId>),
+    /// E195-M2: `select.showPicker()`.
+    Picker(NodeId),
     /// E108-M1: `form.submit()` (the `<form>`) / `form.requestSubmit(button)`.
     Submit(NodeId),
     /// `history.pushState()` / `replaceState()` (and a `location.hash`

@@ -282,7 +282,37 @@
     appCodeName: 'Mozilla', appName: 'Netscape', appVersion: navigator.userAgent.replace(/^Mozilla\//, ''), product: 'Gecko', productSub: '20030107',
     vendor: '', vendorSub: '', onLine: true, hardwareConcurrency: native.cores, maxTouchPoints: native.touchPoints, doNotTrack: null, webdriver: false,
     pdfViewerEnabled: false, plugins: none('PluginArray', { refresh() {} }), mimeTypes: none('MimeTypeArray'),
-    userActivation: Object.freeze({ hasBeenActive: false, isActive: false }),
+  });
+  // E195-M1
+  class UserActivation {
+    constructor() { illegal(); }
+    get hasBeenActive() { return native.activation() > 0; }
+    get isActive() { return native.activation() > 1; }
+  }
+  expose(UserActivation);
+  values(navigator, { userActivation: Object.create(UserActivation.prototype) });
+  // E195-M2: `showPicker()` (HTML §4.10.5.4, §4.10.7).
+  const { matches, checkVisibility } = g.Element.prototype;
+  const inputType = Object.getOwnPropertyDescriptor(g.HTMLInputElement.prototype, 'type').get;
+  const showPicker = (e, fixed, anywhere) => {
+    const no = (why, name) => { throw new DOMException("Failed to execute 'showPicker' on '" + e.constructor.name + "': " + why, name); };
+    if (fixed || matches.call(e, ':disabled')) no('The control cannot be changed.', 'InvalidStateError');
+    if (!anywhere && !native.likeTop()) no('It is not allowed in a frame of another origin.', 'SecurityError');
+    if (native.activation() < 2) no('It needs a user gesture.', 'NotAllowedError');
+    const select = e instanceof g.HTMLSelectElement;
+    if (select && !checkVisibility.call(e)) no('The control is not rendered.', 'NotSupportedError');
+    native.activation(true);
+    if (select) native.picker(e);
+  };
+  methods(g.HTMLSelectElement.prototype, { showPicker() { showPicker(this); } });
+  // shortcut: no `<input>` has a picker here, so its call only spends the gesture; show it
+  // when one gets a picker.
+  methods(g.HTMLInputElement.prototype, {
+    showPicker() {
+      const type = inputType.call(this);
+      const readonly = !/^(button|checkbox|color|file|hidden|image|radio|range|reset|submit)$/.test(type) && this.hasAttribute('readonly');
+      showPicker(this, readonly, type === 'file' || type === 'color');
+    },
   });
   methods(navigator, {
     javaEnabled() { return false; },
