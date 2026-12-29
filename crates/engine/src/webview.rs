@@ -919,6 +919,7 @@ mod touch_tests {
             assert_eq!(shown(&mut view, "scrollY > 0"), scrolls);
         }
         view.evaluate("scrollTo(0, 0); r.value = 50; said = []").unwrap();
+        view.advance(Duration::from_millis(16));
         view.touch(1, TouchPhase::Down, 58.0, 8.0);
         view.touch(1, TouchPhase::Move, 108.0, 8.0);
         view.touch(1, TouchPhase::Cancel, 108.0, 8.0);
