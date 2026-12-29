@@ -4,6 +4,7 @@
 use std::ops::Range;
 
 use starfish_net::csp::Asker; // E143-M9
+use starfish_net::watch::{load_as, MAIN}; // E184-M1
 use starfish_net::{CachingLoader, LoadError, ResourceLoader, RouterLoader};
 use starfish_paint::{Pointer, TouchAction, TouchPoint}; // E177
 use starfish_paint::{
@@ -26,10 +27,10 @@ pub struct Fetched {
 /// re-fetches.
 pub fn fetch(router: &RouterLoader, url: &Url, post: Option<&Post>) -> Result<Fetched, LoadError> {
     let loader = CachingLoader::new(router.clone());
-    let resource = match post {
+    let resource = load_as(MAIN, || match post {
         Some((content_type, body)) => loader.post(url, content_type, body),
         None => loader.document(url, &|_| true),
-    }?;
+    })?;
     Ok(Fetched { loader, url: url.clone(), resource })
 }
 

@@ -4,12 +4,17 @@
 use std::io::{self, Read, Write};
 use std::net::{IpAddr, TcpListener, TcpStream};
 use std::sync::mpsc::{channel, Sender};
+use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
+use serde_json::{json, Value as Json};
 use tungstenite::handshake::derive_accept_key;
 use tungstenite::protocol::Role;
 use tungstenite::{Message, WebSocket};
+
+use crate::browser::Answer;
+use crate::traffic::Traffic;
 
 /// What a socket thread tells the main thread.
 pub(crate) enum Incoming {
@@ -29,6 +34,28 @@ impl Outgoing {
     /// Queue a message; a client that is gone is noticed by its reader.
     pub fn send(&mut self, text: String) {
         let _ = self.0.send(Message::text(text));
+    }
+
+    pub fn answer(&mut self, session: Option<&str>, id: &Json, answer: Answer) {
+        let mut reply = match answer {
+            Ok(result) => json!({ "id": id, "result": result }),
+            Err((code, message)) => {
+                json!({ "id": id, "error": { "code": code, "message": message } })
+            }
+        };
+        if let Some(session) = session {
+            reply["sessionId"] = session.into();
+        }
+        self.send(reply.to_string());
+    }
+
+    fn to(to: Sender<Vec<u8>>) -> Outgoing {
+        Outgoing(WebSocket::from_raw_socket(Pipe { from: None, to }, Role::Server, None))
+    }
+
+    /// E184: another end of the same connection.
+    pub fn another(&self) -> Outgoing {
+        Outgoing::to(self.0.get_ref().to.clone())
     }
 }
 
@@ -59,11 +86,12 @@ impl Write for Pipe {
 
 /// Take connections, each on threads of its own, for as long as the main
 /// thread listens.
-pub(crate) fn accept(listener: TcpListener, main: Sender<Incoming>) {
+pub(crate) fn accept(listener: TcpListener, main: Sender<Incoming>, traffic: Arc<Traffic>) {
     for (id, stream) in (1..).zip(listener.incoming().flatten()) {
-        let main = main.clone();
+        let (main, traffic) = (main.clone(), traffic.clone());
         thread::spawn(move || {
-            let _ = connection(id, stream, &main);
+            let _ = connection(id, stream, &main, &traffic);
+            traffic.left(id, None, true);
         });
     }
 }
@@ -126,7 +154,7 @@ fn read_request(stream: &mut TcpStream) -> io::Result<Request> {
     Ok(Request { line, headers: lines.filter_map(field).collect(), rest })
 }
 
-fn connection(id: u64, mut stream: TcpStream, main: &Sender<Incoming>) -> io::Result<()> {
+fn connection(id: u64, mut stream: TcpStream, main: &Sender<Incoming>, traffic: &Traffic) -> io::Result<()> {
     stream.set_nodelay(true)?;
     stream.set_read_timeout(Some(Duration::from_secs(10)))?;
     let request = read_request(&mut stream)?;
@@ -153,8 +181,8 @@ fn connection(id: u64, mut stream: TcpStream, main: &Sender<Incoming>) -> io::Re
     };
 
     let (to, bytes) = channel::<Vec<u8>>();
-    let pipe = Pipe { from: None, to: to.clone() };
-    let out = Box::new(Outgoing(WebSocket::from_raw_socket(pipe, Role::Server, None)));
+    let mut own = Outgoing::to(to.clone());
+    let out = Box::new(own.another());
     let (tx, rx) = channel();
     let _ = main.send(Incoming::Open(id, path, out, tx));
     if rx.recv() != Ok(true) {
@@ -183,6 +211,9 @@ fn connection(id: u64, mut stream: TcpStream, main: &Sender<Incoming>) -> io::Re
     loop {
         match socket.read() {
             Ok(Message::Text(text)) => {
+                if traffic.heard(id, &text, &mut own) {
+                    continue;
+                }
                 if main.send(Incoming::Text(id, text.to_string())).is_err() {
                     break;
                 }

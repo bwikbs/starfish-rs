@@ -20,6 +20,7 @@ mod dom;
 mod page;
 mod runtime;
 mod socket;
+mod traffic;
 
 /// A server that is bound but does not answer yet.
 pub struct Server {
@@ -50,8 +51,10 @@ impl Server {
     pub fn run(self, settings: Settings, url: &str) {
         let (tx, incoming) = channel();
         let Server { listener, address, id } = self;
-        thread::spawn(move || socket::accept(listener, tx));
-        let mut browser = browser::Browser::new(settings, address, id);
+        let traffic = std::sync::Arc::new(traffic::Traffic::default()); // E184
+        let heard = traffic.clone();
+        thread::spawn(move || socket::accept(listener, tx, heard));
+        let mut browser = browser::Browser::new(settings, address, id, traffic);
         browser.open_tab(url, None);
         const FRAME: Duration = Duration::from_millis(16);
         let mut last = Instant::now();

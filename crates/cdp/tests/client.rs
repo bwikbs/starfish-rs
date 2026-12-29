@@ -242,3 +242,159 @@ fn a_client_drives_a_page() {
     c.call("Browser.close", json!({}));
     server.join().unwrap();
 }
+
+/// E184: a server that answers with what it was asked: `METHOD path x-test body`, but for
+/// `/`, `/to` and `/slow.css`.
+fn site() -> SocketAddr {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let at = listener.local_addr().unwrap();
+    spawn(move || {
+        for mut stream in listener.incoming().flatten() {
+            spawn(move || {
+                let mut head = Vec::new();
+                while !head.ends_with(b"\r\n\r\n") {
+                    let mut byte = [0];
+                    if stream.read(&mut byte).unwrap_or(0) == 0 {
+                        return;
+                    }
+                    head.push(byte[0]);
+                }
+                let head = String::from_utf8_lossy(&head).to_string();
+                let field = |name: &str| {
+                    let line = head.lines().find(|l| l.to_ascii_lowercase().starts_with(name));
+                    line.and_then(|l| l.split_once(": ")).map_or("", |l| l.1).to_string()
+                };
+                let mut body = vec![0; field("content-length").parse().unwrap_or(0)];
+                stream.read_exact(&mut body).unwrap();
+                let asked = head.split(" HTTP").next().unwrap();
+                let (status, more, body) = match asked {
+                    "GET /" => ("200 OK", "Content-Type: text/html\r\n", "<title>T</title><link rel=stylesheet href=a.css>\
+                        <img src=i.png><script src=a.js></script>".to_string()),
+                    "GET /to" => ("302 Found", "Location: /there\r\n", String::new()),
+                    _ => ("200 OK", "Content-Type: text/plain\r\n", format!("{asked} {} {}", field("x-test"), String::from_utf8_lossy(&body))),
+                };
+                let length = body.len();
+                let _ = write!(stream, "HTTP/1.1 {status}\r\n{more}Content-Length: {length}\r\nConnection: close\r\n\r\n{body}");
+            });
+        }
+    });
+    at
+}
+
+impl Client {
+    fn send(&mut self, method: &str, params: Json) -> u64 {
+        let id = self.next;
+        self.next += 1;
+        let session = self.session.as_deref();
+        let message = json!({ "id": id, "method": method, "params": params, "sessionId": session });
+        self.socket.send(Message::text(message.to_string())).unwrap();
+        id
+    }
+
+    /// The answer to a method that makes requests, each going on as `decide` says: a
+    /// method and its parameters.
+    fn deciding(&mut self, method: &str, params: Json, decide: impl Fn(&Json) -> (&'static str, Json)) -> Json {
+        let id = self.send(method, params);
+        loop {
+            let mut message = self.read();
+            if message["id"] == id {
+                return message["result"].take();
+            }
+            if message["method"] == "Fetch.requestPaused" {
+                let (method, mut params) = decide(&message["params"]);
+                params["requestId"] = message["params"]["requestId"].clone();
+                self.send(method, params);
+            }
+            self.events.push(message);
+        }
+    }
+
+    /// `type url` of the requests told of since the last call, sorted.
+    fn requests(&mut self) -> Vec<String> {
+        let wanted = |e: &Json| e["method"] == "Network.requestWillBeSent";
+        let (told, rest) = std::mem::take(&mut self.events).into_iter().partition(wanted);
+        self.events = rest;
+        let path = |u: &Json| Some(u.as_str()?.splitn(4, '/').nth(3)?.to_string());
+        let line = |e: Json| format!("{} /{}", e["params"]["type"].as_str().unwrap(), path(&e["params"]["request"]["url"]).unwrap());
+        let mut told: Vec<String> = told.into_iter().map(line).collect();
+        told.sort();
+        told
+    }
+}
+
+#[test]
+fn a_client_sees_and_changes_requests() {
+    let ((server, at, endpoint), site) = (start(), site());
+    let mut c = Client::new(at, &endpoint);
+    let target = c.call("Target.createTarget", json!({ "url": "about:blank" }))["targetId"].take();
+    let session = c.call("Target.attachToTarget", json!({ "targetId": target, "flatten": true }));
+    c.session = session["sessionId"].as_str().map(String::from);
+    c.call("Network.enable", json!({}));
+    let url = |path: &str| format!("http://{site}/{path}");
+
+    // What a page asks for, and what came.
+    let shown = c.call("Page.navigate", json!({ "url": url("") }));
+    c.evaluate("0");
+    let main = c.events.iter().find(|e| e["method"] == "Network.requestWillBeSent").unwrap()["params"].clone();
+    assert_eq!((&main["requestId"], &main["loaderId"]), (&shown["loaderId"], &shown["loaderId"]));
+    assert_eq!(c.requests(), ["Document /", "Image /i.png", "Script /a.js", "Stylesheet /a.css"]);
+    let body = c.call("Network.getResponseBody", json!({ "requestId": main["requestId"] }));
+    assert!(body["body"].as_str().unwrap().starts_with("<title>T"), "{body}");
+    c.events.clear();
+    let get = "(async (u, o) => { const r = await fetch(u, o); return [r.status, r.url, await r.text()].join() })";
+    let post = c.evaluate(&format!("{get}('/p', {{ method: 'POST', body: 'b' }})"));
+    assert_eq!(post, format!("200,{},POST /p  b", url("p")));
+    assert_eq!(c.event("Network.requestWillBeSent")["request"]["postData"], "b");
+    assert_eq!(c.event("Network.responseReceived")["response"]["mimeType"], "text/plain");
+    // A redirect is one request, told of twice.
+    c.evaluate(&format!("{get}('/to')"));
+    let (first, then) = (c.event("Network.requestWillBeSent"), c.event("Network.requestWillBeSent"));
+    assert_eq!(then["request"]["url"], url("there"));
+    assert!(first["redirectResponse"].is_null());
+
+    // Each goes on as the client says, also while the page waits for it.
+    c.call("Fetch.enable", json!({ "patterns": [{ "urlPattern": "http://*" }] }));
+    let shown = c.deciding("Page.navigate", json!({ "url": url("") }), |p| match p["resourceType"].as_str().unwrap() {
+        "Script" => ("Fetch.fulfillRequest", json!({
+            "responseCode": 200, "responseHeaders": [{ "name": "Content-Type", "value": "text/javascript" }],
+            "body": "ZG9jdW1lbnQudGl0bGUgPSAnbWluZSc=", // document.title = 'mine'
+        })),
+        "Image" => ("Fetch.failRequest", json!({ "errorReason": "BlockedByClient" })),
+        _ => ("Fetch.continueRequest", json!({})),
+    });
+    assert!(shown["errorText"].is_null() && shown["loaderId"].is_string(), "{shown}");
+    assert_eq!(c.event("Network.loadingFailed")["errorText"], "net::ERR_BLOCKED_BY_CLIENT");
+    let fetched = |code: &str| json!({ "expression": code, "returnByValue": true, "awaitPromise": true });
+    let changed = c.deciding("Runtime.evaluate", fetched(&format!("document.title + {get}.name, {get}('/q')")), |_| {
+        ("Fetch.continueRequest", json!({
+            "url": url("other"), "method": "POST", "postData": "eA==", "headers": [{ "name": "X-Test", "value": "t" }],
+        }))
+    });
+    assert_eq!(changed["result"]["value"], format!("200,{},POST /other t x", url("q")));
+    let title = c.deciding("Runtime.evaluate", fetched("document.title"), |_| ("Fetch.continueRequest", json!({})));
+    assert_eq!(title["result"]["value"], "mine");
+    let refused = c.deciding("Page.navigate", json!({ "url": url("") }), |_| {
+        ("Fetch.failRequest", json!({ "errorReason": "Aborted" }))
+    });
+    assert!(refused["errorText"].as_str().unwrap().contains("ERR_ABORTED"), "{refused}");
+
+    // One that is not the client's to answer, and what it cannot ask for.
+    let answer = c.ask("Fetch.continueRequest", json!({ "requestId": "x" }));
+    assert_eq!(answer["error"]["message"], "Invalid InterceptionId.");
+    let late = json!({ "patterns": [{ "requestStage": "Response" }] });
+    assert!(c.ask("Fetch.enable", late)["error"].is_object());
+
+    // To stop lets go what waits, and so does a client that leaves.
+    c.call("Fetch.enable", json!({}));
+    c.events.clear();
+    let id = c.send("Page.navigate", json!({ "url": url("") }));
+    c.event("Fetch.requestPaused");
+    c.call("Fetch.disable", json!({}));
+    assert!(c.events.iter().any(|e| e["id"] == id));
+    c.call("Fetch.enable", json!({}));
+    c.send("Page.navigate", json!({ "url": url("") }));
+    c.event("Fetch.requestPaused");
+    drop(c);
+    Client::new(at, &endpoint).call("Browser.close", json!({}));
+    server.join().unwrap();
+}

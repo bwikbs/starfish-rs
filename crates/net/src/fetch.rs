@@ -21,6 +21,7 @@ use crate::csp::{integrity_matches, Csp};
 use crate::flight::Ticket;
 use crate::loader::{redirect_refused, CorsCache, Preflight, HOP};
 use crate::loader::{LoadError, NetRequest, NetResponse, Redirect, Resource, ResourceLoader};
+use crate::watch::{kind_of, load_as};
 
 /// The document or worker that asks.
 #[derive(Debug, Clone)]
@@ -717,6 +718,10 @@ pub fn load(loader: &dyn ResourceLoader, ask: &Load) -> Result<(Resource, bool),
     if !ask.may(ask.url, false) {
         return Err(refused("not allowed to load", ask.url));
     }
+    load_as(kind_of(ask.directive), || load_allowed(loader, ask))
+}
+
+fn load_allowed(loader: &dyn ResourceLoader, ask: &Load) -> Result<(Resource, bool), LoadError> {
     if !ask.cors() {
         let res = loader.fetch_if(ask.url, &|to| ask.may(to, true))?;
         let own = |u: &Url| ask.client.same_origin(u);
@@ -782,7 +787,7 @@ pub fn start(loader: &dyn ResourceLoader, ask: &Load) -> Option<Ticket> {
             ..Load::plain(&client, &csp, &directive, &url)
         };
         let refused = AtomicBool::new(false);
-        let res = match ask.cors() {
+        let res = load_as(kind_of(ask.directive), || match ask.cors() {
             true => with_cors(&Sharing(net, cors), &ask),
             false => {
                 let may = |to: &Url| {
@@ -795,7 +800,7 @@ pub fn start(loader: &dyn ResourceLoader, ask: &Load) -> Option<Ticket> {
                     _ => net.fetch_if(&url, &may),
                 }
             }
-        };
+        });
         // What was refused is about who asked: nobody else gets that answer.
         if !refused.load(Relaxed) && !ask.was_blocked() {
             let _ = sender.send(res);

@@ -93,7 +93,7 @@ impl WptServer {
             if let Ok(Some(st)) = server.child.try_wait() {
                 return Err(format!("wpt serve exited ({st}):\n{}", server.log_tail()));
             }
-            if port_open(http) && port_open(http + 1) {
+            if ports_waited_for(http).into_iter().all(port_open) {
                 return Ok(server);
             }
             if start.elapsed() > STARTUP {
@@ -124,7 +124,7 @@ impl Drop for WptServer {
         // The per-port servers exit after the parent: wait (bounded) until the
         // port is free, so the next list's server can start on it.
         let start = Instant::now();
-        let busy = || port_open(self.http) || port_open(self.http + 1); // http, ws
+        let busy = || ports_waited_for(self.http).into_iter().any(port_open);
         while busy() && start.elapsed() < Duration::from_secs(30) {
             std::thread::sleep(Duration::from_millis(100));
         }
@@ -172,6 +172,12 @@ pub fn unshift_ports(name: &str, offset: u16) -> String {
     FIXED_PORTS.iter().fold(name.to_string(), |name, port| {
         name.replace(&format!(":{}", port + offset), &format!(":{port}"))
     })
+}
+
+/// Those of the servers that tests need from the start: http, ws and both https (E184: a
+/// list of https tests was sometimes run before that one listened).
+fn ports_waited_for(http: u16) -> [u16; 4] {
+    [http, http + 1, http + 443, http + 444]
 }
 
 fn port_open(port: u16) -> bool {
