@@ -747,7 +747,9 @@ mod tests {
 
     /// A page that logs the pointer, mouse and touch events at `#t`; `extra` is script.
     fn touched(css: &str, extra: &str) -> WebView {
-        let mut view = view(&format!(
+        let mut view = view("");
+        view.set_touch_screen(true);
+        view.load_html(&format!(
             "<style>body {{ margin: 0 }} #t {{ height: 80px; {css} }} #long {{ height: 900px }}</style>\
              <div id=t></div><div id=long></div><script>\
              const t = document.getElementById('t'); let said = [];\
@@ -756,8 +758,7 @@ mod tests {
                               'auxclick', 'contextmenu', 'touchstart', 'touchmove', 'touchend', 'touchcancel'])\
                t.addEventListener(y, (e) => said.push(y + (e.touches ? e.touches.length : '')));\
              {extra}</script>"
-        ));
-        view.set_touch_screen(true);
+        ), None);
         view
     }
 
@@ -792,6 +793,18 @@ mod tests {
         view.touch(1, TouchPhase::Move, 20.0, 20.0);
         assert_eq!(shown(&mut view, "scrollY"), "0");
         assert!(!said(&mut view).contains("pointercancel"));
+    }
+
+    #[test]
+    fn handlers_and_listeners_outside_of_a_shadow_tree_can_cancel() {
+        let shadow = "t.attachShadow({ mode: 'open' }).innerHTML = '<p style=\"margin: 0; height: 80px\">x';\
+                      t.addEventListener('touchstart', (e) => e.preventDefault())";
+        for how in ["t.ontouchstart = (e) => e.preventDefault()", "t.setAttribute('ontouchstart', 'return false')", shadow] {
+            let mut view = touched("", how);
+            view.touch(1, TouchPhase::Down, 20.0, 10.0);
+            view.touch(1, TouchPhase::Up, 20.0, 10.0);
+            assert!(!said(&mut view).contains("click"), "{how}");
+        }
     }
 
     #[test]

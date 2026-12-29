@@ -653,16 +653,16 @@ fn listened(key: u32, ty: &str, ctx: &Context) -> bool {
 }
 
 /// E108-M5: an event of `types` (`wheel`, `touchmove`) is cancelable when a listener on
-/// its way may cancel it.
-// shortcut: an `onwheel` handler is not counted; count it when a page
-// cancels its wheel there.
+/// its way may cancel it: also one outside of the shadow tree, or an `on…` attribute.
 fn blocking_listener(target: NodeId, types: &[&str], doc: &starfish_dom::Document, ctx: &Context) -> bool {
     let state = ctx.realm().host_defined();
     let Some(state) = state.get::<DomState>() else { return false };
     let map = state.listeners.borrow();
-    let keys = std::iter::successors(Some(target), |&n| doc.parent(n)).map(|n| n.index()).chain([WINDOW_KEY]);
-    keys.into_iter().any(|k| {
-        types.iter().any(|ty| map.get(&(k, ty.to_string())).is_some_and(|v| v.iter().any(|l| !l.passive)))
+    let way = || std::iter::successors(Some(target), |&n| doc.composed_parent(n));
+    let blocks = |k: u32, ty: &str| map.get(&(k, ty.to_string())).is_some_and(|v| v.iter().any(|l| !l.passive));
+    types.iter().any(|ty| {
+        let on = format!("on{ty}");
+        blocks(WINDOW_KEY, ty) || way().any(|n| blocks(n.index(), ty) || doc.get_attribute(n, &on).is_some())
     })
 }
 
