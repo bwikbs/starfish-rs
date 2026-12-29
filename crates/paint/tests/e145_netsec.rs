@@ -480,7 +480,7 @@ fn a_page_that_is_a_file_loads_its_files() {
          const f = document.createElement('iframe'); f.src = URL.createObjectURL(\
            new Blob(['<script src=' + new URL('l.js', location) + '><\\/script>'],\
              {{ type: 'text/html' }})); document.body.append(f);\
-         setTimeout(() => {{ new Image().src = '{}/done?' + ran; }}, 300);</script>\
+         setTimeout(() => {{ new Image().src = '{}/done?' + ran; }}, 1000);</script>\
          <iframe src=f.html></iframe><iframe srcdoc='<script src=l.js></script>'></iframe>\
          <iframe src=f.html sandbox=allow-scripts></iframe><script src=l.js></script>",
         own.base

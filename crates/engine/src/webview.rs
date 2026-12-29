@@ -733,6 +733,30 @@ mod tests {
         }
     }
 
+    // E182
+    #[cfg(feature = "js")]
+    #[test]
+    fn a_style_is_that_of_the_page_the_element_is_in() {
+        let mut view = WebView::new(Settings { width: 200, height: 100, ..Default::default() });
+        view.load_html(
+            "<style>p { color: red; width: 50% }</style><p id=p>x</p>\
+             <iframe id=f width=100 srcdoc='<style>body { margin: 0 } p { color: blue; width: 50% }</style><p id=q>y</p>'></iframe>\
+             <div id=host><i></i></div>\
+             <script>const of = (e, w = window) => { const c = w.getComputedStyle(e); return [c.color, c.width, c.length > 9].join(' ') }</script>",
+            None,
+        );
+        let mut is = |script: &str, want: &str| assert_eq!(view.evaluate(script), Ok(Some(want.into())), "{script}");
+        is("var q = f.contentDocument.getElementById('q'), p = document.getElementById('p'); of(q)", "rgb(0, 0, 255) 50px true");
+        is("String(of(p, f.contentWindow) == of(p))", "true");
+        is("f.contentDocument.body.append(p); of(p)", "rgb(0, 0, 255) 50px true");
+        // Outside every page there is none, until it gets there.
+        is("var n = document.createElement('p'), c = getComputedStyle(n); c.color + c.length + c[0] + ('color' in c)", "0undefinedtrue");
+        is("document.body.append(n); c.color + (c.length > 9)", "rgb(255, 0, 0)true");
+        is("of(new DOMParser().parseFromString('<p>', 'text/html').body)", "  false");
+        is("host.attachShadow({ mode: 'open' }); of(host.firstChild)", "  false");
+        is("try { getComputedStyle(document) } catch (e) { e.name }", "TypeError");
+    }
+
     #[test]
     fn it_navigates_and_keeps_the_page_when_a_load_fails() {
         let mut view = WebView::new(Settings::default());

@@ -3260,11 +3260,11 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
     }
 
     #[test]
-    fn get_computed_style_detached_initial() {
+    fn get_computed_style_detached_is_empty() {
         let line = log_of(
             "<script>console.log(getComputedStyle(document.createElement('div')).display)</script>",
         );
-        assert_eq!(line, "inline");
+        assert_eq!(line, ""); // E182-M2, as Chrome
     }
 
     // --- E8-M2: fetch() + synchronous XMLHttpRequest ---

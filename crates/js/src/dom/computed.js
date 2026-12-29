@@ -4,7 +4,7 @@
 (function (native) {
   'use strict';
   const g = globalThis;
-  const { Element, DOMException } = g;
+  const { DOMException } = g;
   const NAMES = native.names;
   const proto = g.CSSStyleDeclaration.prototype;
   // E146-M4: kept: a literal is compiled each time it is reached.
@@ -16,25 +16,27 @@
   const readOnly = (name) => new DOMException("Failed to execute 'setProperty' on 'CSSStyleDeclaration': These styles are computed, and therefore the '" + name + "' property is read-only.", 'NoModificationAllowedError');
 
   function getComputedStyle(element, pseudo) {
-    if (!(element instanceof Element)) {
+    if (!native.element(element)) { // E182-M1: also one of a frame
       throw new TypeError("Failed to execute 'getComputedStyle' on 'Window': parameter 1 is not of type 'Element'.");
     }
     pseudo = pseudo === undefined || pseudo === null ? '' : String(pseudo);
     // An unknown pseudo-element: an empty declaration (Chrome).
-    const names = native.pseudo(pseudo) ? NAMES : [];
-    const get = (name) => (names.length ? native.value(element, pseudo, name) : undefined);
+    const known = native.pseudo(pseudo);
+    // E182-M2: none while the element is in no page.
+    const names = () => (known && native.shown(element) ? NAMES : []);
+    const get = (name) => (known ? native.value(element, pseudo, name) : undefined);
     const methods = {
       getPropertyValue(name) {
         const v = get(String(name));
         return v === undefined ? '' : v;
       },
       getPropertyPriority() { return ''; },
-      item(i) { return names[i >>> 0] || ''; },
+      item(i) { return names()[i >>> 0] || ''; },
       setProperty(name) { throw readOnly(String(name)); },
       removeProperty(name) { throw readOnly(String(name)); },
-      [Symbol.iterator]: function* () { yield* names; },
+      [Symbol.iterator]: function* () { yield* names(); },
     };
-    const own = { length: names.length, cssText: '', parentRule: null };
+    const own = { get length() { return names().length; }, cssText: '', parentRule: null };
     const target = Object.create(proto);
     return new Proxy(target, {
       get(t, k) {
@@ -43,7 +45,7 @@
         if (k in own) return own[k];
         if (Object.prototype.hasOwnProperty.call(methods, k)) return methods[k];
         const i = index(k);
-        if (i >= 0) return names[i];
+        if (i >= 0) return names()[i];
         if (k !== 'constructor' && NAME.test(k)) {
           const v = get(kebab(k));
           if (v !== undefined) return v;
@@ -60,12 +62,13 @@
         if (typeof k !== 'string') return k in methods || Reflect.has(t, k);
         if (k in own || k in methods) return true;
         const i = index(k);
-        return i >= 0 ? i < names.length : get(kebab(k)) !== undefined || Reflect.has(t, k);
+        return i >= 0 ? i < names().length : get(kebab(k)) !== undefined || Reflect.has(t, k);
       },
-      ownKeys(t) { return names.map((_, i) => String(i)).concat(Reflect.ownKeys(t)); },
+      ownKeys(t) { return names().map((_, i) => String(i)).concat(Reflect.ownKeys(t)); },
       getOwnPropertyDescriptor(t, k) {
         const i = index(k);
-        if (i >= 0 && i < names.length) return { value: names[i], writable: false, enumerable: true, configurable: true };
+        const name = i >= 0 && names()[i];
+        if (name) return { value: name, writable: false, enumerable: true, configurable: true };
         return Reflect.getOwnPropertyDescriptor(t, k);
       },
     });
