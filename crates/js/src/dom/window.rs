@@ -25,6 +25,9 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         .function(NativeFunction::from_fn_ptr(super::report::report_error), js_string!("report"), 1)
         .function(NativeFunction::from_fn_ptr(event), js_string!("event"), 0)
         .function(NativeFunction::from_fn_ptr(manual_scroll), js_string!("manualScroll"), 1)
+        .function(NativeFunction::from_fn_ptr(crate::frames::activation), js_string!("activation"), 1) // E195
+        .function(NativeFunction::from_fn_ptr(crate::frames::like_top), js_string!("likeTop"), 0)
+        .function(NativeFunction::from_fn_ptr(picker), js_string!("picker"), 1)
         .property(js_string!("cores"), cores, Attribute::all())
         .property(js_string!("touchPoints"), touch_points, Attribute::all())
         .build();
@@ -35,6 +38,15 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
 fn manual_scroll(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let manual = args.first().is_some_and(JsValue::to_boolean);
     super::navigation::request(ctx, crate::HostRequest::ManualScroll(manual));
+    Ok(JsValue::undefined())
+}
+
+/// E195-M2: `picker(select)`: show its options.
+// shortcut: a frame's request is dropped (`frames::navigate`), so nothing opens in one; pass
+// it on when a framed page needs it.
+fn picker(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let id = super::node::arg_node(args, 0)?.id;
+    super::navigation::request(ctx, crate::HostRequest::Picker(id));
     Ok(JsValue::undefined())
 }
 

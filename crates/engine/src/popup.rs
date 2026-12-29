@@ -40,7 +40,7 @@ pub struct Popup {
     /// The type-ahead prefix, lowercase, and the seconds since its last key.
     typed: String,
     idle: f32,
-    was_down: bool,
+    pub(super) was_down: bool,
     mouse: Option<(f32, f32)>,
     /// Closed, but the button that closed it is still down: its release is
     /// not the page's.

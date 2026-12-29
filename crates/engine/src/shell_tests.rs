@@ -1452,6 +1452,29 @@ mod e101_m5_tests {
         assert_eq!(log(&shell), "log input:banana change:banana");
     }
 
+    /// E195: only what the user does lets a script open it, once.
+    #[cfg(feature = "js")]
+    #[test]
+    fn show_picker_opens_the_popup_for_a_press() {
+        let page = "<style>body { margin: 0 }</style><select id=s><option>a<option>b</select><p id=d>press</p><script>\
+            const active = () => +navigator.userActivation.hasBeenActive + '' + +navigator.userActivation.isActive;\
+            const show = () => { try { s.showPicker(); return 'shown'; } catch (e) { return e.name; } };\
+            document.title = active() + show();\
+            d.onmousedown = () => { document.title = active() + show() + active() + show(); };</script>";
+        let (mut shell, _) = open(&[("a.html", page)], "a.html");
+        assert_eq!((log(&shell), shell.popup_open()), ("00NotAllowedError", false));
+        let (x, y) = center(&shell, "d");
+        mouse(&mut shell, x, y, true);
+        assert_eq!((log(&shell), shell.popup_open()), ("11shown10NotAllowedError", true));
+        // Neither the button held nor its release picks a row or closes it.
+        mouse(&mut shell, x, y, true);
+        mouse(&mut shell, x, y, false);
+        assert_eq!((selected(&shell), shell.popup_open()), (0, true));
+        let at = row(&shell, 1);
+        click(&mut shell, at);
+        assert_eq!((selected(&shell), shell.popup_open()), (1, false));
+    }
+
     #[cfg(feature = "js")] // E104-M5
     #[test]
     fn escape_or_a_click_outside_closes_without_a_change() {

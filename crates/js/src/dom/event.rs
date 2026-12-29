@@ -825,6 +825,17 @@ pub(crate) fn dispatch_from_host(
     // `change` as it loses it, before `blur` (as Chrome does).
     super::selection::moved(ctx, ty == "selectionchange"); // E153-M9
     super::observer::record_edits(ctx);
+    // E195-M1: HTML "activation triggering input event".
+    let is = |k: &str, v: &str| init.strings.contains(&(k, v));
+    if match ty {
+        "keydown" => !is("key", "Escape"),
+        "mousedown" | "touchend" => true,
+        "pointerdown" => is("pointerType", "mouse"),
+        "pointerup" => !is("pointerType", "mouse"),
+        _ => false,
+    } {
+        crate::frames::activate(ctx);
+    }
     let mut changed = Vec::new();
     if ty == "blur" && user_change(target, ctx) {
         changed = dispatch_host_event(target, "change", crate::EventInit::default(), ctx).1;

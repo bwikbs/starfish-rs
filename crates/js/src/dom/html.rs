@@ -41,6 +41,7 @@ pub(crate) fn install(ctx: &mut Context, document: &JsObject) -> JsResult<JsValu
         .function(NativeFunction::from_fn_ptr(super::script::is_async), js_string!("isAsync"), 2)
         .function(super::on_arg(popover), js_string!("popover"), 2) // E154-M4
         .function(super::on_arg(inert), js_string!("inert"), 1)
+        .function(NativeFunction::from_fn_ptr(crate::frames::activation), js_string!("activation"), 1) // E195
         .function(super::on_arg(delegating), js_string!("delegating"), 1)
         .function(super::on_arg(super::view::boxes_of), js_string!("boxes"), 1) // E153-M2
         .function(super::on_arg(reset), js_string!("reset"), 1) // E114-M3

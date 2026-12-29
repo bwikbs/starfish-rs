@@ -1817,6 +1817,13 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                     }
                     continue;
                 }
+                HostRequest::Picker(n) => {
+                    self.open_popup(n);
+                    if let Some(p) = &mut self.popup {
+                        p.was_down = input.left_down; // the press that asked for it
+                    }
+                    continue;
+                }
                 HostRequest::Focus(f) => {
                     // No ring: it is not keyboard focus (E114-M4: but for
                     // an arrow key's radio).

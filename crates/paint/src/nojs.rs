@@ -47,6 +47,7 @@ pub enum HostRequest {
     Submit(NodeId),
     Focus(Option<NodeId>),
     Focused(Option<NodeId>), // E108-M5
+    Picker(NodeId), // E195-M2
     PushState { url: Url, replace: bool, id: u32, jump: bool },
     ManualScroll(bool),
     Scroll(f32),
