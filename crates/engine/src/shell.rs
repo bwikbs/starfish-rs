@@ -22,6 +22,9 @@ pub use popup::Composition;
 mod touch; // E177-M2
 #[path = "drag.rs"]
 mod drag; // E179-M2
+#[path = "zoom.rs"]
+mod zoom; // E185
+pub use zoom::Zoom;
 pub use touch::{Touch, TouchPhase};
 use starfish_paint::SelectOption;
 
@@ -348,6 +351,10 @@ pub trait Doc {
     /// page `page_height` high (`None`: not painted yet). Returns whether a
     /// re-render can look different.
     fn set_view(&mut self, _size: (f32, f32), _scroll_y: f32, _page_height: Option<f32>) -> bool {
+        false
+    }
+    /// E185: tell the page of its visual viewport. Returns whether the document changed.
+    fn set_zoom(&mut self, _zoom: Zoom) -> bool {
         false
     }
     /// Let `seconds` of real time pass for the page's scripts. Returns
@@ -749,6 +756,11 @@ pub struct Shell<D, L> {
     /// E177-M2: the fingers on the screen.
     contacts: Vec<touch::Contact>,
     fling: Option<touch::Fling>, // E183
+    /// E185: the visual viewport, as it is and as the page was told, and what it shows of
+    /// `buf`, with what that was made for.
+    zoom: Zoom,
+    told_zoom: Zoom,
+    zoomed: (Vec<u32>, Zoom),
     size: (usize, usize),
     /// The device that the frame's mouse events are of, and the last `pointerId`.
     pointer: Pointer,
@@ -826,6 +838,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             was_other: 0,
             contacts: Vec::new(),
             fling: None,
+            zoom: Zoom::NONE,
+            told_zoom: Zoom::NONE,
+            zoomed: (Vec::new(), Zoom::NONE),
             size: (0, 0),
             pointer: Pointer::default(),
             last_pointer: 1,
@@ -924,7 +939,12 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
 
     /// `Output::frame` of the last frame.
     pub fn pixels(&self) -> &[u32] {
-        &self.buf
+        if self.zoom == Zoom::NONE { &self.buf } else { &self.zoomed.0 }
+    }
+
+    /// E185: which part of the window is shown how large.
+    pub fn zoom(&self) -> Zoom {
+        self.zoom
     }
 
     /// Scroll the page so that `y` is at the top of the view; the next frame
@@ -1007,6 +1027,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.last_over = Vec::new();
             self.contacts = Vec::new(); // E177-M2
             self.fling = None;
+            (self.zoom, self.told_zoom) = (Zoom::NONE, Zoom::NONE);
             self.sliding = None;
             (self.dragging, self.dropped) = (None, None);
             self.other_press = [None; 2];
@@ -1163,6 +1184,14 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             true => Vec::new(),
             false => self.touch_input(input),
         };
+        // E185: from here on the pointer is where it is in the page's window.
+        self.zoom.move_to(self.zoom.at, input.size);
+        let given = input.mouse;
+        let unzoomed = (self.zoom != Zoom::NONE).then(|| {
+            let point = |p: Option<(f32, f32)>| p.map(|p| self.zoom.point(p));
+            Input { mouse: point(input.mouse), mouse_clamped: point(input.mouse_clamped), ..input.clone() }
+        });
+        let input = unzoomed.as_ref().unwrap_or(input);
         for tap in taps {
             (self.pointer, self.tapped, self.tap_captor) = (tap.pointer, Some(tap.at), tap.captor);
             self.doc.set_pointer(tap.pointer, tap.pointer_only);
@@ -1175,8 +1204,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             }
         }
         self.tap_captor = None;
-        if input.mouse != self.given_mouse || input.left_down {
-            (self.given_mouse, self.tapped) = (input.mouse, None);
+        if given != self.given_mouse || input.left_down {
+            (self.given_mouse, self.tapped) = (given, None);
         }
         let tapped = self.tapped.map(|at| Input { mouse: Some(at), mouse_clamped: Some(at), ..input.clone() });
         if self.tapped.is_none() && (self.pointer.kind == PointerType::Pen) != input.pen
@@ -1709,6 +1738,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // E105-M3b: `rendered_w` 0: a document not painted yet.
         let painted = (self.rendered_w != 0).then(|| self.page.height() as f32);
         mutated |= self.doc.set_view((w as f32, h as f32), self.scroll.floor(), painted);
+        if self.zoom != self.told_zoom {
+            self.told_zoom = self.zoom;
+            mutated |= self.doc.set_zoom(self.zoom);
+        }
         mutated |= self.doc.advance(tick);
 
         // What the scripts asked for, in order (E81-M4). The first navigation
@@ -1923,6 +1956,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             }
         }
 
+        let before = self.scroll;
         self.scroll += wheel;
         // Navigation keys belong to a focused text control, not the page.
         // shortcut: PageUp / PageDown do nothing there; move the caret by pages when
@@ -1947,10 +1981,15 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.scroll -= h as f32 * 0.9;
         }
         if pressed(Key::Home) {
-            self.scroll = 0.0;
+            self.scroll = f32::MIN;
         }
         if pressed(Key::End) {
             self.scroll = f32::MAX;
+        }
+        if self.zoom != Zoom::NONE && self.scroll != before {
+            let by = self.scroll - before;
+            self.scroll = before;
+            self.pan_page((0.0, by));
         }
         if let (Some(grab), Some((_, my))) = (self.drag, input.mouse_clamped) {
             self.scroll = drag_scroll(my, grab, self.page.height(), h);
@@ -1993,12 +2032,17 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // E108-M3: the same as the last frame → the buffer stays. An open
         // popup is drawn over it, so what is under it comes back afterwards.
         let now = Some(Composed { scroll: self.scroll.floor(), size: (w, h), ring, caret, image: self.image_place() });
-        if self.composed != now || self.popup.is_some() {
+        let again = self.composed != now || self.popup.is_some();
+        if again {
             self.composed = now.filter(|_| self.popup.is_none());
             self.compose_window(w, h, ring, caret);
         }
+        if self.zoom != Zoom::NONE && (again || self.zoomed.1 != self.zoom) {
+            self.zoom.show(&self.buf, w, &mut self.zoomed.0);
+        }
+        self.zoomed.1 = self.zoom;
         Output {
-            frame: &self.buf,
+            frame: self.pixels(),
             title,
             hand_cursor,
         }

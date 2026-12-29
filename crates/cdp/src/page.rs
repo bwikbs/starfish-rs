@@ -502,11 +502,12 @@ impl Tab {
     fn metrics(&self) -> Json {
         let (w, h) = self.view.size();
         let page = self.view.page_size();
-        let y = self.view.scroll();
+        let (y, zoom) = (self.view.scroll(), self.view.zoom());
         let layout = json!({ "pageX": 0, "pageY": y, "clientWidth": w, "clientHeight": h });
         let visual = json!({
-            "offsetX": 0, "offsetY": 0, "pageX": 0, "pageY": y, "clientWidth": w,
-            "clientHeight": h, "scale": 1, "zoom": 1,
+            "offsetX": zoom.at.0, "offsetY": zoom.at.1, "pageX": zoom.at.0, "pageY": y + zoom.at.1,
+            "clientWidth": w as f32 / zoom.scale, "clientHeight": h as f32 / zoom.scale,
+            "scale": zoom.scale, "zoom": 1,
         });
         let content = json!({ "x": 0, "y": 0, "width": page.0, "height": page.1 });
         json!({

@@ -12,7 +12,7 @@ use starfish_paint::{
     Submission, Url,
 };
 
-use crate::shell::{Doc, Post};
+use crate::shell::{Doc, Post, Zoom};
 
 /// A fetched document, not parsed yet.
 pub struct Fetched {
@@ -197,6 +197,9 @@ impl Doc for PageDoc {
     }
     fn set_view(&mut self, size: (f32, f32), scroll_y: f32, page_height: Option<f32>) -> bool {
         self.page.set_view(size, scroll_y, page_height) // E105-M3b
+    }
+    fn set_zoom(&mut self, zoom: Zoom) -> bool {
+        self.page.set_zoom(zoom.scale, zoom.at) // E185
     }
     fn scroll_to(&mut self, y: f32) -> bool {
         self.page.scroll_to(y) // E108-M8

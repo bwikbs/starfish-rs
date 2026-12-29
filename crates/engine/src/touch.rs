@@ -3,9 +3,10 @@
 //! scrolls what is under it, if `touch-action` and the page let it; a short one
 //! that stays is a tap, which `Shell::frame` plays as a press and a release of
 //! the mouse.
-// shortcut: no pinch zoom, and the page's own scroll goes up and
-// down only; add them when a device with a touch screen needs them. With a `<select>` popup
-// open a finger still acts on the page under it, too.
+//! E185: two that go apart or together zoom the window.
+// shortcut: the page's own scroll goes up and down only; add the other when a device with
+// a touch screen needs it. With a `<select>` popup open a finger still acts on the page
+// under it, too.
 
 use starfish_paint::{Fires, NodeId, Pointer, PointerType, TouchAction, TouchPoint, Url};
 
@@ -51,6 +52,15 @@ enum Pan {
     /// Of this scroller, or of the page.
     Scroller(NodeId),
     Page,
+    /// E185: with another finger.
+    Pinch,
+}
+
+impl Pan {
+    /// The finger is no longer the page's.
+    fn taken(self) -> bool {
+        !matches!(self, Pan::Open | Pan::Never)
+    }
 }
 
 pub(super) struct Contact {
@@ -62,8 +72,11 @@ pub(super) struct Contact {
     target: NodeId,
     /// What it is over, from the inside out, as the page was told.
     over: Vec<NodeId>,
+    /// In the window as it is shown (E185: `Shell::zoom`), as `at` and `trail`.
     start: (f32, f32),
     at: (f32, f32),
+    /// E185: how far it was from the finger before it when it went down.
+    span: f32,
     allowed: TouchAction,
     pan: Pan,
     moved: bool,
@@ -96,6 +109,10 @@ pub(super) struct Tap {
     pub captor: Option<NodeId>,
 }
 
+fn far(a: (f32, f32), b: (f32, f32)) -> f32 {
+    (a.0 - b.0).hypot(a.1 - b.1)
+}
+
 impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     /// The fingers' share of a frame, before the mouse's. Returns the taps.
     pub(super) fn touch_input(&mut self, input: &Input) -> Vec<Tap> {
@@ -106,7 +123,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             c.held += input.dt;
             if c.held >= LONG && !(c.long || c.moved || c.prevented || c.cancelled) {
                 c.long = true;
-                let (node, at, pointer) = (c.target, c.at, c.pointer);
+                let (node, at, pointer) = (c.target, self.zoom.point(c.at), c.pointer);
                 self.doc.set_pointer(pointer, false);
                 self.dirty |= self.doc.mouse(node, "contextmenu", at, self.scroll).1;
             }
@@ -131,7 +148,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     fn finger_down(&mut self, t: &Touch) {
         self.redirects = 0;
         let stops = self.stop_fling();
-        let Some(target) = over(&self.doc, &self.info, t.at.0, t.at.1 + self.scroll) else { return };
+        let at = self.zoom.point(t.at);
+        let Some(target) = over(&self.doc, &self.info, at.0, at.1 + self.scroll) else { return };
         let slot = (0..).find(|s| self.contacts.iter().all(|c| c.slot != *s)).unwrap_or(0);
         let primary = self.contacts.is_empty();
         let pointer = Pointer { kind: PointerType::Touch, id: self.new_pointer(), primary, fires: Fires::Pointer };
@@ -139,8 +157,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let allowed = self.doc.touch_action(target);
         let over = self.doc.chain(target);
         self.doc.set_pointer(pointer, false);
-        self.dirty |= self.doc.pointer_moved(&[], &over, t.at, self.scroll);
-        let (pointer_only, changed) = self.doc.mouse(target, "mousedown", t.at, self.scroll);
+        self.dirty |= self.doc.pointer_moved(&[], &over, at, self.scroll);
+        let (pointer_only, changed) = self.doc.mouse(target, "mousedown", at, self.scroll);
         self.dirty |= changed;
         self.contacts.push(Contact {
             id: t.id,
@@ -150,6 +168,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             over,
             start: t.at,
             at: t.at,
+            span: self.contacts.last().map_or(0.0, |c| far(c.at, t.at)),
             allowed,
             pan: Pan::Open,
             moved: false,
@@ -171,6 +190,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
 
     fn finger_moved(&mut self, i: usize, at: (f32, f32)) {
         let now = self.elapsed;
+        let place = self.zoom.point(at);
         let c = &mut self.contacts[i];
         c.trail.retain(|p| now - p.0 <= LATELY);
         c.trail.push((now, at));
@@ -178,9 +198,12 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let (dx, dy) = (at.0 - c.start.0, at.1 - c.start.1);
         c.moved |= dx.hypot(dy) > SLOP;
         if let Some(n) = self.point(i) {
-            self.dirty |= self.doc.mouse(n, "mousemove", at, self.scroll).1;
+            self.dirty |= self.doc.mouse(n, "mousemove", place, self.scroll).1;
         }
         let prevented = self.touch_event("touchmove", i, true);
+        if self.pinched(i, was, prevented) {
+            return;
+        }
         let c = &mut self.contacts[i];
         if c.pan == Pan::Open && c.moved && !c.prevented && !prevented {
             // The page goes the other way than the finger.
@@ -203,44 +226,83 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         }
         let c = &self.contacts[i];
         if let (Pan::Never, Some((n, _)), false) = (c.pan, &c.slider, prevented) {
-            self.slide(*n, at, false);
+            self.slide(*n, place, false);
         }
         let by = self.allowed(i, (was.0 - at.0, was.1 - at.1));
         match self.contacts[i].pan {
             Pan::Scroller(n) => self.dirty |= self.doc.scroll_by(n, by.0, by.1),
-            Pan::Page => self.pan_page(by.1),
-            Pan::Open | Pan::Never => {}
+            Pan::Page => self.pan_page(by),
+            Pan::Open | Pan::Never | Pan::Pinch => {}
         }
     }
 
-    /// `by` without the ways that `touch-action` forbids.
+    /// E185: the first two fingers zoom the window, of which `i` moved from `was`. Returns
+    /// whether that was all it did.
+    fn pinched(&mut self, i: usize, was: (f32, f32), prevented: bool) -> bool {
+        let [a, b, ..] = &self.contacts[..] else { return false };
+        if i > 1 {
+            // (A third finger does nothing to the page then.)
+            return a.pan == Pan::Pinch;
+        }
+        let (now, other) = if i == 0 { (a.at, b.at) } else { (b.at, a.at) };
+        if a.pan != Pan::Pinch {
+            let may = |c: &Contact| !c.prevented && c.allowed.allows(TouchAction::PINCH);
+            if prevented || !may(a) || !may(b) || (far(now, other) - b.span).abs() <= SLOP {
+                return false;
+            }
+            for j in 0..self.contacts.len() {
+                self.cancel_pointer(j);
+                let c = &mut self.contacts[j];
+                c.moved = true;
+                if let Pan::Scroller(n) = std::mem::replace(&mut c.pan, Pan::Pinch) {
+                    self.doc.scroll_ended(n);
+                }
+            }
+        }
+        let middle = |p: (f32, f32)| ((p.0 + other.0) / 2.0, (p.1 + other.1) / 2.0);
+        let by = far(now, other).max(1.0) / far(was, other).max(1.0);
+        let rest = self.zoom.pinch(by, middle(was), middle(now), self.size);
+        self.scroll_page(rest.1);
+        true
+    }
+
+    /// `by` px of the screen in those of the page, without the ways that `touch-action`
+    /// forbids.
     fn allowed(&self, i: usize, (dx, dy): (f32, f32)) -> (f32, f32) {
         let allowed = self.contacts[i].allowed;
         let x = allowed.allows(if dx < 0.0 { TouchAction::LEFT } else { TouchAction::RIGHT });
         let y = allowed.allows(if dy < 0.0 { TouchAction::UP } else { TouchAction::DOWN });
-        (if x { dx } else { 0.0 }, if y { dy } else { 0.0 })
+        (if x { dx / self.zoom.scale } else { 0.0 }, if y { dy / self.zoom.scale } else { 0.0 })
     }
 
     /// The finger starts to scroll: the innermost scroller under it that can go that way
     /// is the one until it is up.
     fn first_pan(&mut self, i: usize, by: (f32, f32)) -> Pan {
-        let (x, y) = self.contacts[i].start;
+        let (x, y) = self.zoom.point(self.contacts[i].start);
         let y = y + self.scroll;
         let under: Vec<NodeId> = self.info.scrollers.iter().rev().filter(|(r, _)| super::holds(r, x, y)).map(|s| s.1).collect();
         if let Some(n) = under.into_iter().find(|&n| self.doc.scroll_by(n, by.0, by.1)) {
             self.dirty = true;
             return Pan::Scroller(n);
         }
-        self.pan_page(by.1);
+        self.pan_page(by);
         Pan::Page
     }
 
-    fn pan_page(&mut self, dy: f32) {
+    /// E185: first within the window, then the window.
+    pub(super) fn pan_page(&mut self, by: (f32, f32)) {
+        let at = self.zoom.at;
+        let rest = self.zoom.move_to((at.0 + by.0, at.1 + by.1), self.size);
+        self.scroll_page(rest.1);
+    }
+
+    fn scroll_page(&mut self, dy: f32) {
         self.scroll = clamp_scroll(self.scroll + dy, self.page.height(), self.size.1);
     }
 
     fn finger_up(&mut self, i: usize, at: (f32, f32)) -> Option<Tap> {
         self.contacts[i].at = at;
+        let at = self.zoom.point(at);
         let last = self.point(i);
         if let Some(n) = last {
             self.dirty |= self.doc.mouse(n, "mouseup", at, self.scroll).1;
@@ -252,6 +314,13 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.contacts[i].pan = Pan::Page; // the scroller has not ended
         }
         let c = self.finger_gone(i);
+        if c.pan == Pan::Pinch {
+            // The other one goes on alone.
+            for c in &mut self.contacts {
+                c.pan = Pan::Page;
+                c.trail.clear();
+            }
+        }
         self.fling = fling;
         let tap = !(prevented || c.prevented || c.moved || c.long || c.cancelled) && self.contacts.is_empty() && c.pointer.primary;
         let pointer = Pointer { fires: Fires::Mouse, ..c.pointer };
@@ -291,9 +360,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let goes = match of {
             Pan::Scroller(n) => self.doc.connected(n) && self.doc.scroll_by(n, dx, dy),
             _ => {
-                let was = self.scroll;
-                self.pan_page(dy);
-                self.scroll != was
+                let was = (self.scroll, self.zoom);
+                self.pan_page((dx, dy));
+                (self.scroll, self.zoom) != was
             }
         };
         self.dirty |= goes && of != Pan::Page;
@@ -332,7 +401,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         if c.cancelled {
             return None;
         }
-        let (at, target) = (c.at, c.target);
+        let (at, target) = (self.zoom.point(c.at), c.target);
         self.doc.set_pointer(c.pointer, false);
         let captor = self.doc.captor(target, true);
         let now = captor.or_else(|| over(&self.doc, &self.info, at.0, at.1 + self.scroll));
@@ -347,8 +416,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     /// The finger's pointer is no more.
     fn leave(&mut self, i: usize) {
         let c = &mut self.contacts[i];
-        c.cancelled |= c.pan != Pan::Open && c.pan != Pan::Never;
-        let (left, at, target) = (std::mem::take(&mut c.over), c.at, c.target);
+        c.cancelled |= c.pan.taken();
+        let (left, at, target) = (std::mem::take(&mut c.over), self.zoom.point(c.at), c.target);
         self.dirty |= self.doc.pointer_moved(&left, &[], at, self.scroll);
         self.doc.drop_pointer(target);
     }
@@ -369,17 +438,14 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     /// Fire a touch event of the contact `i`. Returns whether the page cancelled it.
     fn touch_event(&mut self, ty: &str, i: usize, cancelable: bool) -> bool {
         let lifted = matches!(ty, "touchend" | "touchcancel");
-        let point = |(j, c): (usize, &Contact)| TouchPoint {
-            id: c.slot,
-            target: c.target,
-            client: c.at,
-            page: (c.at.0, c.at.1 + self.scroll),
-            changed: i == j,
-            down: i != j || !lifted,
+        let point = |(j, c): (usize, &Contact)| {
+            let client = self.zoom.point(c.at);
+            let page = (client.0, client.1 + self.scroll);
+            TouchPoint { id: c.slot, target: c.target, client, page, changed: i == j, down: i != j || !lifted }
         };
         let touches: Vec<TouchPoint> = self.contacts.iter().enumerate().map(point).collect();
         let c = &self.contacts[i];
-        let scrolls = matches!(c.pan, Pan::Page | Pan::Scroller(_));
+        let scrolls = c.pan.taken();
         let (prevented, changed) = self.doc.touch(c.target, ty, &touches, self.scroll, cancelable && !scrolls);
         self.dirty |= changed;
         prevented

@@ -985,6 +985,15 @@ impl ScriptSession {
         EventOutcome { default_prevented: false, console: self.console.take(), errors }
     }
 
+    /// E185: the visual viewport shows the window `scale` times as large, from `at` on.
+    pub fn set_zoom(&mut self, scale: f32, at: (f32, f32)) -> EventOutcome {
+        let Some(ctx) = self.ctx.as_mut() else { return EventOutcome::default() };
+        let mut errors = Vec::new();
+        dom::view::set_zoom(ctx, [scale, at.0, at.1]);
+        run_microtasks(ctx, &mut errors);
+        EventOutcome { default_prevented: false, console: self.console.take(), errors }
+    }
+
     /// The user traversed session history to a same-document entry: set the
     /// current URL to `url`, `history.state` to the state stored under `id`
     /// (`None` → null), then fire `popstate` (with `event.state`) and, when

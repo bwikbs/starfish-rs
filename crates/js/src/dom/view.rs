@@ -35,6 +35,9 @@ pub(crate) struct View {
     /// How far the window is scrolled (CSS px).
     #[unsafe_ignore_trace]
     pub scroll: Cell<(f32, f32)>,
+    /// E185: the visual viewport's scale and its place in the window, once there was one.
+    #[unsafe_ignore_trace]
+    zoom: Cell<Option<[f32; 3]>>,
     /// The height of the page the host shows; `None` before the first frame
     /// and without a window.
     #[unsafe_ignore_trace]
@@ -86,8 +89,9 @@ pub(crate) fn install(ctx: &mut Context) {
 fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = ctx.eval_shared(SHIM)?;
     let shim = shim.as_callable().ok_or_else(|| type_err("view shim is not a function"))?;
-    let natives: [(&str, NativeFn); 21] = [
+    let natives: [(&str, NativeFn); 22] = [
         ("size", size),
+        ("zoom", zoom), // E185
         ("offset", offset),
         ("scrollWindow", scroll_window),
         ("scrollElement", scroll_element),
@@ -282,6 +286,14 @@ pub(crate) fn set(
     }
 }
 
+/// E185: the user zoomed the window, or moved it over the zoomed page.
+pub(crate) fn set_zoom(ctx: &mut Context, new: [f32; 3]) {
+    let old = with(ctx, |s| s.view.zoom.replace(Some(new))).flatten().unwrap_or([1.0, 0.0, 0.0]);
+    if old != new {
+        hook(ctx, "zoomed", &[(old[0] != new[0]).into(), (old[1..] != new[1..]).into()]);
+    }
+}
+
 /// Run the observers if something they look at changed. Returns whether it
 /// did. `frame`: as an animation frame of many.
 pub(crate) fn update(ctx: &mut Context, frame: bool) -> bool {
@@ -326,6 +338,12 @@ fn size(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let vp = with(ctx, |s| s.viewport.get()).unwrap_or(800.0.into());
     let parts = [vp.width, vp.height, vp.prefs.dpr].map(JsValue::from);
     Ok(JsArray::from_iter(parts, ctx).into())
+}
+
+/// `zoom()`: [scale, x, y] of the visual viewport.
+fn zoom(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let zoom = with(ctx, |s| s.view.zoom.get()).flatten().unwrap_or([1.0, 0.0, 0.0]);
+    Ok(JsArray::from_iter(zoom.map(JsValue::from), ctx).into())
 }
 
 /// `offset([element])`: how far it (or the window) is scrolled.

@@ -17,7 +17,7 @@ use starfish_paint::PointerKind;
 use crate::a11y::Accessibility;
 use crate::clipboard::{Clipboard, MemoryClipboard};
 use crate::doc::{self, PageDoc};
-use crate::shell::{Input, Key, Output, Post, Shell, Touch, TouchPhase};
+use crate::shell::{Input, Key, Output, Post, Shell, Touch, TouchPhase, Zoom};
 
 /// How a [`WebView`] is made.
 #[derive(Clone)]
@@ -495,6 +495,11 @@ impl WebView {
         self.shell.rendered().2
     }
 
+    /// E185: which part of the view two fingers made how large; see `touch`.
+    pub fn zoom(&self) -> Zoom {
+        self.shell.zoom()
+    }
+
     // --- What it shows ---
 
     /// The page's title, links, hit boxes… as last rendered, in page
@@ -555,6 +560,15 @@ impl WebView {
         for (to, line) in out.data_mut().chunks_exact_mut(row).zip(rows) {
             let n = row.min(from);
             to[..n].copy_from_slice(&line[..n]);
+        }
+        let zoom = self.shell.zoom();
+        if zoom != Zoom::NONE {
+            let whole = |p: &[u8]| u32::from_ne_bytes([p[0], p[1], p[2], p[3]]);
+            let (from, mut shown): (Vec<u32>, _) = (out.data().chunks_exact(4).map(whole).collect(), Vec::new());
+            zoom.show(&from, w as usize, &mut shown);
+            for (to, p) in out.data_mut().chunks_exact_mut(4).zip(shown) {
+                to.copy_from_slice(&p.to_ne_bytes());
+            }
         }
         out
     }
@@ -913,6 +927,51 @@ mod touch_tests {
         view.advance(Duration::from_secs(3));
         assert_eq!(said(&mut view), "still");
         assert_eq!(shown(&mut view, "t.scrollTop > 300 && scrollY == 0"), "true");
+    }
+
+    #[test]
+    fn two_fingers_zoom() {
+        let log = "visualViewport.addEventListener('resize', () => said.push('resized'));\
+                   t.addEventListener('click', (e) => said.push(e.clientX, e.clientY))";
+        let pinch = |view: &mut WebView| {
+            view.touch(1, TouchPhase::Down, 80.0, 40.0);
+            view.touch(2, TouchPhase::Down, 120.0, 40.0);
+            view.touch(1, TouchPhase::Move, 60.0, 40.0);
+            view.touch(2, TouchPhase::Move, 140.0, 40.0);
+        };
+        let mut view = touched("background: linear-gradient(90deg, red 50%, blue 50%)", log);
+        pinch(&mut view);
+        assert_eq!(view.zoom(), Zoom { scale: 2.0, at: (50.0, 20.0) });
+        assert!(said(&mut view).contains("resized"));
+        let seen = "[visualViewport.scale, visualViewport.width, visualViewport.offsetLeft, visualViewport.pageTop, innerWidth]";
+        assert_eq!(shown(&mut view, seen), "2,100,50,20,200");
+        // What is between them stayed there; the pixels are larger.
+        let edge = |view: &WebView, x| view.screenshot().pixel(x, 40).unwrap().red();
+        assert_eq!((edge(&view, 95), edge(&view, 105)), (255, 0));
+        assert_eq!(view.shell.pixels()[40 * 200 + 95], 0x00FF_0000);
+        // The one that stays moves it, first in the window; then the page scrolls.
+        view.touch(2, TouchPhase::Up, 140.0, 40.0);
+        view.touch(1, TouchPhase::Move, 80.0, 20.0);
+        assert_eq!((view.zoom().at, view.scroll()), ((40.0, 30.0), 0.0));
+        view.touch(1, TouchPhase::Move, 80.0, -80.0);
+        assert_eq!((view.zoom().at, view.scroll()), ((40.0, 50.0), 30.0));
+        view.touch(1, TouchPhase::Move, 80.0, 180.0);
+        assert_eq!((view.zoom().at, view.scroll()), ((40.0, 0.0), 0.0));
+        view.advance(Duration::from_millis(100));
+        view.touch(1, TouchPhase::Up, 80.0, 180.0);
+        // Taps and the wheel are where they look to be.
+        said(&mut view);
+        view.touch(3, TouchPhase::Down, 20.0, 60.0);
+        view.touch(3, TouchPhase::Up, 20.0, 60.0);
+        assert!(said(&mut view).ends_with("50 30"));
+        view.wheel(100.0);
+        assert!(view.zoom().at.1 == 50.0 && view.scroll() > 0.0);
+        // Another document is not zoomed, and one may forbid it.
+        for (css, extra) in [("touch-action: pan-y", ""), ("", "t.addEventListener('touchstart', (e) => e.preventDefault())")] {
+            view = touched(css, extra);
+            pinch(&mut view);
+            assert_eq!(view.zoom(), Zoom::NONE);
+        }
     }
 
     #[test]
