@@ -127,7 +127,7 @@ impl Doc for PageDoc {
         self.page.set_interaction(i)
     }
     fn shape_at(&self, svg: NodeId, page: (f32, f32)) -> Option<NodeId> {
-        self.page.shape_at(svg, page)
+        self.page.shape_at(svg, self.page.on_page(page))
     }
     fn focusable_ancestor(&self, node: NodeId) -> Option<NodeId> {
         self.page.focusable_ancestor(node)
@@ -196,7 +196,7 @@ impl Doc for PageDoc {
         self.page.insert_paragraph(node, line_break)
     }
     fn place_caret(&mut self, node: NodeId, page: (f32, f32)) -> bool {
-        self.page.place_caret(node, page)
+        self.page.place_caret(node, self.page.on_page(page))
     }
     fn set_modifiers(&mut self, held: [bool; 3]) {
         self.page.set_modifiers(held) // E105-M4
@@ -209,6 +209,9 @@ impl Doc for PageDoc {
     }
     fn scroll_to(&mut self, y: f32) -> bool {
         self.page.scroll_to(y) // E108-M8
+    }
+    fn scroll_x(&mut self, x: f32) -> bool {
+        self.page.scroll_x(x) // E197-M1
     }
     fn advance(&mut self, seconds: f32) -> bool {
         self.page.advance(seconds)
@@ -229,13 +232,13 @@ impl Doc for PageDoc {
         self.page.traverse(url, id, new)
     }
     fn drag_source(&mut self, node: NodeId, page: (f32, f32)) -> Option<(NodeId, f32, bool)> {
-        self.page.drag_source(node, page)
+        self.page.drag_source(node, self.page.on_page(page))
     }
     fn takes_text(&self, node: NodeId) -> bool {
         self.page.takes_text(node)
     }
     fn drop_text(&mut self, node: NodeId, page: (f32, f32)) -> bool {
-        self.page.drop_text(node, page)
+        self.page.drop_text(node, self.page.on_page(page))
     }
     fn drag_event(&mut self, node: NodeId, ty: &str, other: Option<NodeId>, client: (f32, f32), scroll_y: f32) -> (bool, bool, bool) {
         self.page.drag_event(node, ty, other, client, scroll_y)
@@ -258,8 +261,11 @@ impl Doc for PageDoc {
     fn chain(&self, node: NodeId) -> Vec<NodeId> {
         self.page.chain(node)
     }
+    fn within(&self, node: NodeId, scroller: NodeId) -> bool {
+        self.page.within(node, scroller) // E197-M2
+    }
     fn area_at(&self, img: NodeId, page: (f32, f32)) -> Option<NodeId> {
-        self.page.area_at(img, page)
+        self.page.area_at(img, self.page.on_page(page))
     }
     fn area_link(&self, node: NodeId) -> Option<(Url, Option<Asker>)> {
         self.page.area_link(node)
@@ -268,7 +274,7 @@ impl Doc for PageDoc {
         self.page.slider(node)
     }
     fn slide(&mut self, node: NodeId, page: (f32, f32), press: bool) -> bool {
-        self.page.slide(node, page, press)
+        self.page.slide(node, self.page.on_page(page), press)
     }
     fn slide_by_key(&mut self, node: NodeId, key: &str) -> Option<bool> {
         self.page.slide_by_key(node, key)
@@ -297,8 +303,8 @@ impl Doc for PageDoc {
     fn connected(&self, node: NodeId) -> bool {
         self.page.is_connected(node)
     }
-    fn wheel(&mut self, node: NodeId, client: (f32, f32), scroll_y: f32, dy: f32) -> (bool, bool) {
-        self.page.dispatch_wheel(node, client, scroll_y, (0.0, dy))
+    fn wheel(&mut self, node: NodeId, client: (f32, f32), scroll_y: f32, by: (f32, f32)) -> (bool, bool) {
+        self.page.dispatch_wheel(node, client, scroll_y, by)
     }
     fn scroll_by(&mut self, node: NodeId, dx: f32, dy: f32) -> bool {
         self.page.scroll_by(node, dx, dy)
@@ -348,7 +354,7 @@ impl Doc for PageDoc {
     }
     // E101-M2: the document selection.
     fn position_at(&self, page: (f32, f32)) -> Option<starfish_paint::Position> {
-        self.page.position_at(page)
+        self.page.position_at(self.page.on_page(page))
     }
     fn common(&self, a: NodeId, b: NodeId) -> Option<NodeId> {
         self.page.common(a, b)

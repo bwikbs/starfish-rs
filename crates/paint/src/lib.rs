@@ -105,26 +105,6 @@ fn clamp_dimension(px: f32) -> u32 {
     (px.round() as i64).clamp(1, MAX_DIMENSION as i64) as u32
 }
 
-/// E108-M4: the size of the page `root` lays out, at least the window `min`.
-/// `overflow: hidden` on the root, or on the body when the root has none, is
-/// the window's: what is outside the root box is not scrolled to.
-fn page_extent(root: &LayoutBox, styled: &StyledTree, doc: &Document, min: (f32, f32)) -> (f32, f32) {
-    let html = root.style.node();
-    let body = doc.children(html).into_iter().find(|&n| doc.tag_name(n) == Some("body"));
-    let overflow = [Some(html), body].into_iter().flatten().filter_map(|n| styled.get(n));
-    // E142-M5: not the body's when there is containment.
-    let kept = |n: NodeId| styled.get(n).is_some_and(|s| s.contains());
-    let kept = kept(html) || body.is_some_and(kept);
-    let overflow = overflow.take(if kept { 1 } else { 2 });
-    let overflow = overflow.map(|s| s.overflow).find(|o| !o.visible());
-    let cut = |o| matches!(o, starfish_style::Overflow::Hidden | starfish_style::Overflow::Clip);
-    // shortcut: the width of the page is not scrolled to, so just `overflow-y` counts.
-    if overflow.is_some_and(|o| cut(o.y)) {
-        return (min.0, min.1.max(root.dimensions().margin_box().height));
-    }
-    root.page_extent(styled, min)
-}
-
 /// Walk the DOM in document order, building the author `Vec<Stylesheet>`: for
 /// each `<style>` parse its text, for each `<link rel="stylesheet" href>`
 /// resolve `href` against `base`, fetch via `loader`, and parse the bytes as
@@ -755,6 +735,8 @@ pub struct PageInfo {
     /// page-space rect at the end of its value (E83). `None` when the focused
     /// element is not a text control (or is not rendered).
     pub caret: Option<Rect>,
+    /// E197-M1: how wide the page is: the window scrolls over that.
+    pub width: f32,
 }
 
 impl PageInfo {
@@ -1372,6 +1354,8 @@ pub struct Page<'a> {
     kept: std::cell::RefCell<paint_only::Kept>,
     /// E108-M8: how far down the window shows the page.
     scroll: f32,
+    /// E197-M1: and how far to the right: what is painted starts there.
+    left: std::cell::Cell<f32>,
     /// E114-M4: the radio an arrow key moved to, for the shell to focus
     /// (`take_requests`).
     focus_request: Option<NodeId>,
@@ -1649,7 +1633,7 @@ impl<'a> Page<'a> {
         };
         report_console(&js.console, &js.errors, !ancestors.is_empty());
         let animations = js.animations; // E100-M4
-        let scroll = js.scroll; // E108-M6
+        let (left, scroll) = js.scroll; // E108-M6
 
         // E99-M2: the frames the scripts loaded.
         let frames = session.as_ref().map_or(js.frames, |s| s.frames());
@@ -1661,7 +1645,7 @@ impl<'a> Page<'a> {
             s.set_text_measurer(page.fonts.clone());
             s
         });
-        Page { pre_doc, session, animations, live: live_loader, scroll, ..page }
+        Page { pre_doc, session, animations, live: live_loader, left: left.into(), scroll, ..page }
     }
 
     /// E99-M2: a page from a document whose scripts already ran (the tail of
@@ -1729,6 +1713,7 @@ impl<'a> Page<'a> {
             geometry: Default::default(), // E101-M2
             kept: Default::default(), // E103-M5
             scroll: 0.0,
+            left: Default::default(),
             focus_request: None, // E114-M4
         }
     }
@@ -1818,6 +1803,18 @@ impl<'a> Page<'a> {
     /// E177-M1: `node` and what it is in, in its own document, from the inside out.
     pub fn chain(&self, node: NodeId) -> Vec<NodeId> {
         std::iter::successors(Some(node), |&n| self.up(n)).collect()
+    }
+
+    /// E197-M2: whether `node` is in the scroll container `scroller` (may be it, or in a
+    /// frame in it).
+    pub fn within(&self, node: NodeId, scroller: NodeId) -> bool {
+        match (frames::node_of(self, node), frames::node_of(self, scroller)) {
+            (Some((frame, _)), Some((of, scroller))) if frame == of => {
+                frames::peek(self, node, |p, n| p.within(n, scroller)).unwrap_or_default()
+            }
+            (Some((frame, _)), _) => self.within(frame, scroller),
+            _ => self.chain(node).contains(&scroller),
+        }
     }
 
     /// E177-M1: the events from now on are those of `pointer`
@@ -1913,7 +1910,7 @@ impl<'a> Page<'a> {
                 // Those in the same frame, as it sees them.
                 let inner = |t: &TouchPoint| {
                     let (_, node) = frames::node_of(self, t.target).filter(|n| n.0 == frame)?;
-                    let (client, y) = frames::local(self, t.target, t.client, scroll_y);
+                    let (client, y) = frames::local(self, t.target, self.on_page(t.client), scroll_y);
                     Some(TouchPoint { target: node, client, page: (client.0, client.1 + y), ..*t })
                 };
                 let touches: Vec<TouchPoint> = touches.iter().filter_map(inner).collect();
@@ -1926,11 +1923,11 @@ impl<'a> Page<'a> {
         }
         let (path, node) = framed.map_or((Vec::new(), target), |(path, n, _)| (path, n));
         // Only the fingers on the same document are listed.
-        let here = |t: &TouchPoint| match frames::realm(self, t.target, (t.client, scroll_y)) {
+        let here = |t: &TouchPoint| match frames::realm(self, t.target, (self.on_page(t.client), scroll_y)) {
             Some((of, target, (client, y))) => {
                 (of == path).then_some(TouchPoint { target, client, page: (client.0, client.1 + y), ..*t })
             }
-            None => path.is_empty().then_some(*t),
+            None => path.is_empty().then_some(TouchPoint { page: self.on_page(t.page), ..*t }),
         };
         let touches: Vec<TouchPoint> = touches.iter().filter_map(here).collect();
         self.dispatch(|s| s.dispatch_touch_event_in_frame(&path, node, ty, &touches, !cancelable))
@@ -2520,7 +2517,8 @@ impl<'a> Page<'a> {
             self.set_prefs(prefs);
         }
         let viewport = Viewport::new(size.0, prefs);
-        self.dispatch(|s| s.set_view(viewport, (0.0, scroll_y), page_height)).1 || taller
+        let scroll = (self.left.get(), scroll_y);
+        self.dispatch(|s| s.set_view(viewport, scroll, page_height)).1 || taller
     }
 
     /// E185: the window is shown `scale` times as large, from `at` on. Returns whether the
@@ -2536,6 +2534,19 @@ impl<'a> Page<'a> {
         self.scrolled()
     }
 
+    /// E197-M1: the window shows the page from the column `x` on: it is painted, and
+    /// what [`PageInfo`] lists is, `x` further to the left. Returns whether it has to be
+    /// painted again.
+    pub fn scroll_x(&self, x: f32) -> bool {
+        self.left.set(x);
+        self.scrolled()
+    }
+
+    /// E197-M1: the point `at` of what is painted, on the page.
+    pub fn on_page(&self, at: (f32, f32)) -> (f32, f32) {
+        (at.0 + self.left.get(), at.1)
+    }
+
     /// E108-M6: where the window shows the page from.
     pub fn scroll(&self) -> f32 {
         self.scroll
@@ -2543,7 +2554,7 @@ impl<'a> Page<'a> {
 
     fn scrolled(&self) -> bool {
         let kept = self.kept.borrow();
-        kept.follows && kept.scroll != self.scroll
+        kept.follows && kept.scroll != self.scroll || kept.left != self.left.get()
     }
 
     /// Let `seconds` of real time pass for the page's scripts: run the timers
@@ -2793,9 +2804,9 @@ impl<'a> Page<'a> {
         // E99-M5: at an element of a frame, with the frame's coordinates —
         // in the frame's realm when this page's script context owns it,
         // else on the frame's own page.
-        let framed = frames::realm(self, node, (client, scroll_y));
+        let framed = frames::realm(self, node, (self.on_page(client), scroll_y));
         if framed.is_none() {
-            let (client, scroll_y) = frames::local(self, node, client, scroll_y);
+            let (client, scroll_y) = frames::local(self, node, self.on_page(client), scroll_y);
             let forward = |p: &mut Page<'a>, n| p.dispatch_pointing(n, event_type, button, client, scroll_y, wheel);
             if let Some(out) = frames::with(self, node, forward) {
                 return out;
@@ -2809,7 +2820,8 @@ impl<'a> Page<'a> {
             "dblclick" => 2,
             _ => 0,
         };
-        let at = ((x, y), (x, y + scroll_y as f64));
+        let left = if path.is_empty() { self.left.get() as f64 } else { 0.0 };
+        let at = ((x, y), (x + left, y + scroll_y as f64));
         self.dispatch(|s| match wheel {
             Some((dx, dy)) => s.dispatch_wheel_event_in_frame(&path, node, at, (dx as f64, dy as f64)),
             None => s.dispatch_mouse_event_in_frame(&path, node, event_type, at, button, 0, detail),
@@ -3721,7 +3733,7 @@ impl<'a> Page<'a> {
         // E108-M8
         let mut root = root;
         let shown = self.prefs.height.unwrap_or(f32::INFINITY);
-        let view = Rect { x: 0.0, y: self.scroll, width: viewport_width, height: shown };
+        let view = Rect { x: self.left.get(), y: self.scroll, width: viewport_width, height: shown };
         let scrolled = |b: &LayoutBox| display::scroll_offset_of(b, &styled, doc).unwrap_or_default();
         let follows = starfish_layout::pin(&mut root, &styled, view, &scrolled);
 
@@ -3740,7 +3752,7 @@ impl<'a> Page<'a> {
         let width = clamp_dimension(viewport_width);
         // E108-M4: the canvas covers the page and the window (`prefs.height`).
         let window = self.prefs.height.unwrap_or(0.0);
-        let extent = page_extent(&root, &styled, doc, (viewport_width, window));
+        let extent = starfish_layout::page_extent(&root, &styled, doc, (viewport_width, window));
         let height = clamp_dimension(extent.1);
 
         let mut info = PageInfo {
@@ -3759,6 +3771,7 @@ impl<'a> Page<'a> {
             svgs: Vec::new(),
             scrollers: Vec::new(),
             caret: None,
+            width: extent.0,
         };
         let focus = doc.interaction().focus;
         // E103-M5: the lists hold when nothing they are read from changed
@@ -3767,6 +3780,7 @@ impl<'a> Page<'a> {
             && !framed
             && kept.focus == focus
             && kept.scrolls == *doc.scroll_offsets()
+            && kept.left == self.left.get()
             && (kept.scroll == self.scroll || !follows);
         if lists {
             let was = kept.info.take().expect("a paint-only frame has one");
@@ -3816,14 +3830,18 @@ impl<'a> Page<'a> {
         if framed {
             frames::merge(self, focus, &mut info); // E99-M5: the frames' links and caret
         }
+        // E197-M1
+        let lists = info.links.iter_mut().map(|l| &mut l.0).chain(info.hit.iter_mut().map(|h| &mut h.0));
+        let lists = lists.chain(info.svgs.iter_mut().map(|s| &mut s.1));
+        lists.chain(info.scrollers.iter_mut().map(|s| &mut s.0)).for_each(|r| r.x -= self.left.get());
         kept.scrolls.clone_from(doc.scroll_offsets());
         } // E103-M5: the end of the lists a paint-only frame may keep
 
         lap(&mut clock, "frames + hit lists");
         // E101-M2: the selection's caret and highlight (nothing without one).
-        let canvas_size = (width as f32, height as f32);
+        let canvas_size = (width as f32 + self.left.get(), height as f32);
         let mut selected = selection::Painted::of(doc, &root, &styled, author, fonts);
-        info.caret = info.caret.or(selected.caret);
+        info.caret = info.caret.or(selected.caret).map(|r| Rect { x: r.x - self.left.get(), ..r });
         // E108-M8: on a page shown whole, an image fixed to the window covers it.
         let view = Rect { height: view.height.min(canvas_size.1), ..view };
         // E152-M3: what is not in the layout (the text of an SVG) may need a font, too.
@@ -3836,6 +3854,9 @@ impl<'a> Page<'a> {
         let (mut cmds, attached) = background::in_window(view, || selected.paint(list));
         let follows = follows || attached;
         shift::bake_transforms(&mut cmds);
+        if self.left.get() != 0.0 {
+            shift::shift_all(&mut cmds, (-self.left.get(), 0.0)); // E197-M1
+        }
         self.geometry.replace(Some(selected.keep(root)));
         lap(&mut clock, "display list");
         let rows = rows.unwrap_or(0..height);
@@ -3899,6 +3920,7 @@ impl<'a> Page<'a> {
             focus,
             scrolls: kept.scrolls,
             scroll: self.scroll,
+            left: self.left.get(),
             follows,
             framed,
             canvas: Some(canvas),

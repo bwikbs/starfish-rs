@@ -266,7 +266,7 @@ pub(crate) fn set(
 ) {
     let changed = with(ctx, |s| {
         // Scripts scrolled, and the host does not know yet.
-        let asked = |r: &HostRequest| matches!(r, HostRequest::Scroll(_));
+        let asked = |r: &HostRequest| matches!(r, HostRequest::Scroll(..));
         if s.requests.borrow().iter().any(asked) {
             scroll = s.view.scroll.get();
         }
@@ -361,14 +361,13 @@ fn offset(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
 
 /// `scrollWindow(x, y)`: returns whether that moved it.
 fn scroll_window(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    let extent = geometry::page_extent(ctx)?;
+    let (extent, width) = (geometry::page_extent(ctx)?, geometry::page_width(ctx)?);
     let moved = with(ctx, |s| {
         let vp = s.viewport.get();
         // The host's height is the painted one, but may be out of date.
-        // shortcut: the host does not scroll sideways, so neither do scripts
-        // in a window; pass x on when the shell can.
+        // E197-M1: a host goes by whole pixels, and not past what is cut off.
         let (width, height) = match s.view.page_height.get() {
-            Some(h) => (vp.width, h.max(extent.1)),
+            Some(h) => (width.floor(), h.max(extent.1)),
             None => extent,
         };
         let to = (
@@ -377,7 +376,7 @@ fn scroll_window(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<
         );
         let moved = s.view.scroll.replace(to) != to;
         if moved {
-            s.requests.borrow_mut().push(HostRequest::Scroll(to.1));
+            s.requests.borrow_mut().push(HostRequest::Scroll(to.0, to.1));
         }
         moved
     });

@@ -195,7 +195,7 @@ pub unsafe extern "C" fn starfish_view_touch(view: *mut View, id: u32, phase: i3
 
 #[no_mangle]
 pub unsafe extern "C" fn starfish_view_wheel(view: *mut View, dy: f32) {
-    unsafe { with(view, (), |v| v.view.wheel(dy)) }
+    unsafe { with(view, (), |v| v.view.wheel(0.0, dy)) }
 }
 
 #[no_mangle]

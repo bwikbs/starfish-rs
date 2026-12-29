@@ -178,7 +178,7 @@ impl Page<'_> {
         client: (f32, f32),
         scroll_y: f32,
     ) -> (bool, bool, bool) {
-        let framed = frames::realm(self, node, (client, scroll_y));
+        let framed = frames::realm(self, node, (self.on_page(client), scroll_y));
         if framed.is_none() && frames::node_of(self, node).is_some() {
             return Default::default();
         }
@@ -188,7 +188,8 @@ impl Page<'_> {
             Some((there, o, _)) => (there == path).then_some(o),
             None => (path.is_empty() && frames::node_of(self, o).is_none()).then_some(o),
         });
-        let at = ((x as f64, y as f64), (x as f64, (y + scroll_y) as f64));
+        let left = if path.is_empty() { self.left.get() } else { 0.0 };
+        let at = ((x as f64, y as f64), ((x + left) as f64, (y + scroll_y) as f64));
         // E181: the text that is dragged, or whether the element takes some.
         let own = self.dragged.filter(|_| ty == "dragstart");
         let (text, says_text) = match own {

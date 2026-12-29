@@ -50,7 +50,7 @@ pub enum HostRequest {
     Picker(NodeId), // E195-M2
     PushState { url: Url, replace: bool, id: u32, jump: bool },
     ManualScroll(bool),
-    Scroll(f32),
+    Scroll(f32, f32),
     Written,
 }
 
@@ -88,7 +88,7 @@ pub struct ScriptOutcome {
     pub errors: Vec<ScriptError>,
     pub animations: ScriptAnimations,
     pub frames: Vec<FrameSnapshot>,
-    pub scroll: f32, // E108-M6
+    pub scroll: (f32, f32), // E108-M6
 }
 
 /// `element.animate()` needs a script: always empty.

@@ -119,7 +119,7 @@ pub enum HostRequest {
     /// where the user was (`manual`).
     ManualScroll(bool),
     /// E105-M3b: `scrollTo()` and its like: scroll the window to this `y`.
-    Scroll(f32),
+    Scroll(f32, f32),
     /// E105-M3b: `document.close()` ended a document scripts wrote, and its
     /// `load` event fired.
     Written,
@@ -141,9 +141,9 @@ pub struct ScriptOutcome {
     /// E99-M1: the child frames scripts loaded (filled by [`run_scripts`],
     /// like `animations`); a live page asks [`ScriptSession::frames`].
     pub frames: Vec<FrameSnapshot>,
-    /// E108-M6: how far down scripts scrolled the window (filled by
+    /// E108-M6: how far to the right and down scripts scrolled the window (filled by
     /// [`run_scripts`]); a live page's come as [`HostRequest::Scroll`].
-    pub scroll: f32,
+    pub scroll: (f32, f32),
 }
 
 impl std::fmt::Debug for FrameSnapshot {
@@ -226,10 +226,10 @@ pub fn run_scripts(
     }
     outcome.frames = session.frames(); // E99-M3
     let mut scrolls = session.take_requests().into_iter().filter_map(|r| match r {
-        HostRequest::Scroll(y) => Some(y),
+        HostRequest::Scroll(x, y) => Some((x, y)),
         _ => None,
     });
-    outcome.scroll = scrolls.next_back().unwrap_or(0.0); // E108-M6
+    outcome.scroll = scrolls.next_back().unwrap_or_default(); // E108-M6
     *doc = session.finish();
     outcome
 }
@@ -495,7 +495,7 @@ impl ScriptSession {
             executed,
             animations: Default::default(),
             frames: Vec::new(),
-            scroll: 0.0,
+            scroll: (0.0, 0.0),
         };
         let frame_stamp = frames::stamp(&ctx).into(); // E99-M3
         let session = ScriptSession {

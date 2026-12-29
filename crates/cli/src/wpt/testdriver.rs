@@ -92,7 +92,7 @@ impl Driver {
                 };
                 view.touch(number("finger") as u32, phase, number("x"), number("y"));
             }
-            "wheel" => view.wheel(number("y")),
+            "wheel" => view.wheel(number("x"), number("y")),
             "wait" => view.advance(Duration::from_secs_f32(number("ms") / 1000.0)),
             "resize" => view.resize(number("width") as u32, number("height") as u32),
             what @ ("keydown" | "keyup") => {

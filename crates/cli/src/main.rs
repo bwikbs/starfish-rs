@@ -292,6 +292,8 @@ fn run(args: Vec<String>) -> Result<(), String> {
     let page = load(&base, None, false).map_err(|e| load_error(&base, e))?;
     if wpt_hosts {
         at_seconds = page.shown_at(); // E139-M1
+    } else {
+        page.scroll_x(0.0); // E197-M1: the page is written whole
     }
     let mut pixmap = page.render(width as f32, at_seconds).0;
     // E108-M6: a test shot is the window, where scripts scrolled it to.
