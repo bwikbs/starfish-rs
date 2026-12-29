@@ -451,11 +451,11 @@ impl WebView {
         self.mouse_button(false);
     }
 
-    /// Turn the wheel by `dy` pixels (positive: towards the page's end) at the
-    /// pointer.
-    pub fn wheel(&mut self, dy: f32) {
-        let wheel_y = -dy / 4.0; // the shell scrolls 40 px per notch of 10
-        let input = Input { wheel_y, ..self.input.clone() };
+    /// Turn the wheel by `dx` and `dy` pixels (positive: towards the page's right and
+    /// end) at the pointer.
+    pub fn wheel(&mut self, dx: f32, dy: f32) {
+        // The shell scrolls 40 px per notch of 10.
+        let input = Input { wheel_x: -dx / 4.0, wheel_y: -dy / 4.0, ..self.input.clone() };
         self.frame(&input);
     }
 
@@ -495,6 +495,11 @@ impl WebView {
         self.shell.rendered().2
     }
 
+    /// E197-M1: the column of the page at the left of the view.
+    pub fn scroll_left(&self) -> f32 {
+        self.shell.left()
+    }
+
     /// E185: which part of the view two fingers made how large; see `touch`.
     pub fn zoom(&self) -> Zoom {
         self.shell.zoom()
@@ -503,18 +508,20 @@ impl WebView {
     // --- What it shows ---
 
     /// The page's title, links, hit boxes… as last rendered, in page
-    /// coordinates.
+    /// coordinates, but for `scroll_left` further to the left.
     pub fn info(&self) -> &PageInfo {
         self.shell.rendered().1
     }
 
     /// The size of the whole page as last rendered, at least the view.
+    // shortcut: it is as wide as the view, as `screenshot_page` is; use `PageInfo::width`
+    // for both when a client wants what is to the right.
     pub fn page_size(&self) -> (u32, u32) {
         let page = self.shell.rendered().0;
         (page.width(), page.height())
     }
 
-    /// Where the boxes of `node` are on the page, as last rendered: its border
+    /// Where the boxes of `node` are, as last rendered (placed as in `info`): its border
     /// boxes, or those of its descendants when it has none (an inline element
     /// around a block). Parts an ancestor clips are missing; empty for a
     /// node that is not rendered.
@@ -576,7 +583,10 @@ impl WebView {
     /// The whole page, at the view's width.
     pub fn screenshot_page(&self) -> Pixmap {
         let (w, _) = self.size();
-        self.page().render(w as f32, self.shell.elapsed()).0
+        self.page().scroll_x(0.0); // E197-M1
+        let page = self.page().render(w as f32, self.shell.elapsed()).0;
+        self.page().scroll_x(self.shell.left());
+        page
     }
 }
 
@@ -593,6 +603,72 @@ mod tests {
     fn pixel(p: &Pixmap, x: u32, y: u32) -> [u8; 3] {
         let c = p.pixel(x, y).unwrap();
         [c.red(), c.green(), c.blue()]
+    }
+
+    /// E197: a page wider than the view scrolls sideways, and what is in it is where it is
+    /// seen.
+    #[cfg(feature = "js")]
+    #[test]
+    fn a_wide_page_scrolls_sideways() {
+        let html = |css: &str| format!(
+            "<style>body{{margin:0;background:lime}}#w{{width:500px;height:20px}}\
+             #b{{position:absolute;left:300px;top:20px;width:50px;height:50px;background:red}}\
+             #f{{position:fixed;left:0;top:80px;width:10px;height:10px;background:blue}}{css}</style>\
+             <div id=w></div><div id=b></div><div id=f></div><script>\
+             b.onclick = (e) => document.title = [e.clientX, e.pageX, scrollX, b.getBoundingClientRect().x];\
+             </script>"
+        );
+        let mut v = view(&html(""));
+        v.mouse_move(Some((100.0, 50.0)));
+        v.wheel(250.0, 0.0);
+        let shot = v.screenshot();
+        assert_eq!([(60, 40), (110, 40), (5, 85), (190, 5)].map(|(x, y)| pixel(&shot, x, y)),
+            [[255, 0, 0], [0, 255, 0], [0, 0, 255], [0, 255, 0]]);
+        let title = |v: &mut WebView| {
+            v.advance(std::time::Duration::from_millis(50));
+            v.title().unwrap_or_default().to_string()
+        };
+        v.click(60.0, 40.0);
+        assert_eq!(title(&mut v), "60,310,250,50");
+        assert_eq!(pixel(&v.screenshot_page(), 5, 85), [0, 0, 255]);
+        assert_eq!(pixel(&v.screenshot(), 60, 40), [255, 0, 0], "it stays scrolled");
+        v.wheel(1e6, 0.0);
+        v.click(10.0, 40.0);
+        assert_eq!(title(&mut v), "10,310,300,0", "as far as the page goes");
+        v.key(Key::Left);
+        v.click(50.0, 40.0);
+        assert_eq!(title(&mut v), "50,310,260,40");
+        v.load_html(&(html("") + "<script>scrollTo(280, 0)</script>"), None);
+        v.click(30.0, 40.0);
+        assert_eq!(title(&mut v), "30,310,280,20");
+        // What is cut off is not scrolled to.
+        v.load_html(&(html("body{overflow-x:hidden}") + "<script>scrollTo(280, 0)</script>"), None);
+        v.wheel(250.0, 0.0);
+        assert_eq!(pixel(&v.screenshot(), 30, 40), [0, 255, 0]);
+    }
+
+    /// E197-M2: the wheel over what only covers a scroller is the page's, and that over a
+    /// frame in one goes to the frame first, then to it.
+    #[test]
+    fn the_wheel_scrolls_what_the_element_is_in() {
+        let mut v = view(
+            "<style>body{margin:0;height:900px}#s{overflow:auto;height:60px}#c{position:absolute;top:0;\
+             width:50px;height:60px}iframe{border:0;height:40px;margin-left:100px}</style>\
+             <div id=s><iframe srcdoc='<body style=height:60px;margin:0>'></iframe><p style='height:500px'></div><div id=c></div>",
+        );
+        let top = |v: &mut WebView| {
+            let doc = v.page().document();
+            let at = v.info().scrollers[0].1;
+            (doc.scroll_offset(at).1, v.scroll())
+        };
+        v.mouse_move(Some((150.0, 20.0)));
+        v.wheel(0.0, 20.0);
+        assert_eq!(top(&mut v), (0.0, 0.0), "the frame");
+        v.wheel(0.0, 20.0);
+        assert_eq!(top(&mut v), (20.0, 0.0), "what the frame is in");
+        v.mouse_move(Some((20.0, 20.0)));
+        v.wheel(0.0, 30.0);
+        assert_eq!(top(&mut v), (20.0, 30.0), "the page");
     }
 
     #[test]
@@ -740,7 +816,7 @@ mod tests {
             view.load_url("data:text/html,two").unwrap();
             view.go_by(-1).unwrap();
             assert_eq!(view.scroll(), 916.0);
-            view.wheel(wheel);
+            view.wheel(0.0, wheel);
             view.advance(Duration::from_millis(600));
             view.advance(Duration::from_millis(16));
             assert_eq!(view.scroll(), if wheel == 0.0 { 1500.0 } else { end });
@@ -964,7 +1040,7 @@ mod touch_tests {
         view.touch(3, TouchPhase::Down, 20.0, 60.0);
         view.touch(3, TouchPhase::Up, 20.0, 60.0);
         assert!(said(&mut view).ends_with("50 30"));
-        view.wheel(100.0);
+        view.wheel(0.0, 100.0);
         assert!(view.zoom().at.1 == 50.0 && view.scroll() > 0.0);
         // Another document is not zoomed, and one may forbid it.
         for (css, extra) in [("touch-action: pan-y", ""), ("", "t.addEventListener('touchstart', (e) => e.preventDefault())")] {

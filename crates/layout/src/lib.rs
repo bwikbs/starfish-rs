@@ -443,6 +443,26 @@ pub struct LayoutDamage<'a> {
     pub styles: &'a [(NodeId, starfish_style::RestyleDamage)],
 }
 
+/// E108-M4: the size of the page `root` lays out, at least the window `min`.
+/// `overflow: hidden` on the root, or on the body when the root has none, is
+/// the window's: what is outside the root box is not scrolled to.
+pub fn page_extent(root: &LayoutBox, styled: &StyledTree, doc: &Document, min: (f32, f32)) -> (f32, f32) {
+    let html = root.style.node();
+    let body = doc.children(html).into_iter().find(|&n| doc.tag_name(n) == Some("body"));
+    let overflow = [Some(html), body].into_iter().flatten().filter_map(|n| styled.get(n));
+    // E142-M5: not the body's when there is containment.
+    let kept = |n: NodeId| styled.get(n).is_some_and(|s| s.contains());
+    let kept = kept(html) || body.is_some_and(kept);
+    let overflow = overflow.take(if kept { 1 } else { 2 });
+    let overflow = overflow.map(|s| s.overflow).find(|o| !o.visible());
+    let cut = |o| matches!(o, starfish_style::Overflow::Hidden | starfish_style::Overflow::Clip);
+    let to = root.page_extent(styled, min);
+    (
+        if overflow.is_some_and(|o| cut(o.x)) { min.0 } else { to.0 },
+        if overflow.is_some_and(|o| cut(o.y)) { min.1.max(root.dimensions().margin_box().height) } else { to.1 },
+    )
+}
+
 /// E146-M3: what to list in [`LayoutDamage::nodes`] for `n`, which was `old`
 /// (`None`: created since). A new `class` or `style` is in the damage of the
 /// styles alone, and where only the child list changed a child stands for it, so

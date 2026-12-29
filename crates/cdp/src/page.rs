@@ -552,10 +552,10 @@ impl Tab {
     fn metrics(&self) -> Json {
         let (w, h) = self.view.size();
         let page = self.view.page_size();
-        let (y, zoom) = (self.view.scroll(), self.view.zoom());
-        let layout = json!({ "pageX": 0, "pageY": y, "clientWidth": w, "clientHeight": h });
+        let (x, y, zoom) = (self.view.scroll_left(), self.view.scroll(), self.view.zoom());
+        let layout = json!({ "pageX": x, "pageY": y, "clientWidth": w, "clientHeight": h });
         let visual = json!({
-            "offsetX": zoom.at.0, "offsetY": zoom.at.1, "pageX": zoom.at.0, "pageY": y + zoom.at.1,
+            "offsetX": zoom.at.0, "offsetY": zoom.at.1, "pageX": x + zoom.at.0, "pageY": y + zoom.at.1,
             "clientWidth": w as f32 / zoom.scale, "clientHeight": h as f32 / zoom.scale,
             "scale": zoom.scale, "zoom": 1,
         });
@@ -578,7 +578,10 @@ impl Tab {
         let button = params["button"].as_str().unwrap_or("none");
         match text(params, "type")? {
             "mouseMoved" => {}
-            "mouseWheel" => self.view.wheel(number(params, "deltaY")? as f32),
+            "mouseWheel" => {
+                let dx = params["deltaX"].as_f64().unwrap_or(0.0) as f32;
+                self.view.wheel(dx, number(params, "deltaY")? as f32);
+            },
             "mousePressed" if button == "left" => self.view.mouse_button(true),
             "mouseReleased" if button == "left" => self.view.mouse_button(false),
             what @ ("mousePressed" | "mouseReleased") if matches!(button, "right" | "middle") => {

@@ -268,7 +268,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let middle = |p: (f32, f32)| ((p.0 + other.0) / 2.0, (p.1 + other.1) / 2.0);
         let by = far(now, other).max(1.0) / far(was, other).max(1.0);
         let rest = self.zoom.pinch(by, middle(was), middle(now), self.size);
-        self.scroll_page(rest.1);
+        self.scroll_page(rest);
         true
     }
 
@@ -286,7 +286,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     fn first_pan(&mut self, i: usize, by: (f32, f32)) -> Pan {
         let (x, y) = self.zoom.point(self.contacts[i].start);
         let y = y + self.scroll;
-        let under: Vec<NodeId> = self.info.scrollers.iter().rev().filter(|(r, _)| super::holds(r, x, y)).map(|s| s.1).collect();
+        let on = self.contacts[i].target;
+        let under = self.info.scrollers.iter().rev().filter(|(r, s)| super::holds(r, x, y) && self.doc.within(on, *s));
+        let under: Vec<NodeId> = under.map(|s| s.1).collect();
         if let Some(n) = under.into_iter().find(|&n| self.doc.scroll_by(n, by.0, by.1)) {
             self.dirty = true;
             return Pan::Scroller(n);
@@ -299,11 +301,12 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
     pub(super) fn pan_page(&mut self, by: (f32, f32)) {
         let at = self.zoom.at;
         let rest = self.zoom.move_to((at.0 + by.0, at.1 + by.1), self.size);
-        self.scroll_page(rest.1);
+        self.scroll_page(rest);
     }
 
-    fn scroll_page(&mut self, dy: f32) {
-        self.scroll = clamp_scroll(self.scroll + dy, self.page.height(), self.size.1);
+    fn scroll_page(&mut self, by: (f32, f32)) {
+        self.scroll = clamp_scroll(self.scroll + by.1, self.page.height(), self.size.1);
+        self.left = clamp_scroll(self.left + by.0, self.width(), self.size.0);
     }
 
     fn finger_up(&mut self, i: usize, at: (f32, f32)) -> Option<Tap> {
@@ -353,7 +356,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
 
     /// The fling's share of a frame. Whatever else the user does stops it.
     fn fling(&mut self, input: &Input) {
-        if input.wheel_y != 0.0 || input.left_down || !input.keys.is_empty() {
+        if (input.wheel_x, input.wheel_y) != (0.0, 0.0) || input.left_down || !input.keys.is_empty() {
             self.stop_fling();
         }
         // (In no time it would go nowhere, as at an end.)
@@ -366,9 +369,9 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let goes = match of {
             Pan::Scroller(n) => self.doc.connected(n) && self.doc.scroll_by(n, dx, dy),
             _ => {
-                let was = (self.scroll, self.zoom);
+                let was = (self.scroll, self.left, self.zoom);
                 self.pan_page((dx, dy));
-                (self.scroll, self.zoom) != was
+                (self.scroll, self.left, self.zoom) != was
             }
         };
         self.dirty |= goes && of != Pan::Page;

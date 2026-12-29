@@ -96,6 +96,12 @@ pub fn run<D: Doc>(
             Key::Left | Key::Right if alt => KeyRepeat::No,
             _ => repeat,
         };
+        let shift = window.is_key_down(Key::LeftShift) || window.is_key_down(Key::RightShift);
+        // E197-M1: with Shift, a wheel that turns one way only scrolls sideways.
+        let wheel = match window.get_scroll_wheel().unwrap_or_default() {
+            (0.0, dy) if shift => (dy, 0.0),
+            wheel => wheel,
+        };
         let input = Input {
             size: (w, h),
             mouse: window.get_mouse_pos(MouseMode::Discard),
@@ -108,14 +114,15 @@ pub fn run<D: Doc>(
             // platform layer that does.
             pen: false,
             touches: Vec::new(),
-            wheel_y: window.get_scroll_wheel().map_or(0.0, |(_, dy)| dy),
+            wheel_x: wheel.0,
+            wheel_y: wheel.1,
             keys: KEYS
                 .iter()
                 .filter(|(k, r, _)| window.is_key_pressed(*k, repeat(*k, *r)))
                 .map(|&(_, _, k)| k)
                 .collect(),
             alt,
-            shift: window.is_key_down(Key::LeftShift) || window.is_key_down(Key::RightShift),
+            shift,
             // The characters are drained even when nothing takes them.
             text: typed_text(&std::mem::take(&mut *chars.borrow_mut())),
             dt: (now - last).as_secs_f32(),

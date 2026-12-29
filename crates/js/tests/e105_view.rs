@@ -75,23 +75,23 @@ fn the_window_scrolls_for_the_user_and_for_scripts() {
     };
     fn s_scroll(asked: &[HostRequest]) -> f32 {
         match asked {
-            [HostRequest::Scroll(y)] => *y,
+            [HostRequest::Scroll(_, y)] => *y,
             _ => panic!("{asked:?}"),
         }
     }
-    let to = |y| vec![HostRequest::Scroll(y)];
+    let to = |y| vec![HostRequest::Scroll(0.0, y)];
     assert_eq!(run(&mut s, "scrollTo(0, 50)"), (to(50.0), vec!["scroll 50 950".into()]));
     assert_eq!(run(&mut s, "scrollBy({ top: 10 })"), (to(60.0), vec!["scroll 60 940".into()]));
     assert_eq!(run(&mut s, "scrollTo(0, 1e6)"), (to(740.0), vec!["scroll 740 260".into()]));
     let code = "document.documentElement.scrollTop = 0; d.scrollIntoView({ block: 'center' })";
     s.evaluate(code, Default::default());
-    assert_eq!(s.take_requests(), [HostRequest::Scroll(0.0), HostRequest::Scroll(740.0)]);
+    assert_eq!(s.take_requests(), [HostRequest::Scroll(0.0, 0.0), HostRequest::Scroll(0.0, 740.0)]);
     frame(&mut s, vp, 740.0, 1040.0);
 
     // The host does not know of the scroll yet: the script's stands.
     s.evaluate("scrollTo(0, 5)", Default::default());
     assert!(frame(&mut s, vp, 740.0, 1040.0).is_empty());
-    assert_eq!(s.take_requests(), [HostRequest::Scroll(5.0)]);
+    assert_eq!(s.take_requests(), [HostRequest::Scroll(0.0, 5.0)]);
 }
 
 #[test]

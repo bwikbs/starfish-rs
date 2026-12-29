@@ -316,6 +316,13 @@ pub(crate) fn page_extent(ctx: &mut Context) -> JsResult<(f32, f32)> {
     with_tree(ctx, |root, styled| root.page_extent(styled, (vp.width, vp.height)))
 }
 
+/// E197-M1: how wide the page is that the window scrolls over.
+pub(crate) fn page_width(ctx: &mut Context) -> JsResult<f32> {
+    let vp = ctx.realm().host_defined().get::<DomState>().map(|s| s.viewport.get());
+    let vp = vp.unwrap_or(800.0.into());
+    with_tree(ctx, |b, styled| starfish_layout::page_extent(b.root, styled, b.doc, (vp.width, vp.height)).0)
+}
+
 /// Can scripts scroll `id`? With `clips`: does it cut off what is outside?
 pub(crate) fn is_scroller(ctx: &mut Context, id: NodeId, clips: bool) -> JsResult<bool> {
     with_tree(ctx, |root, styled| {

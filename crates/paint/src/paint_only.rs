@@ -42,6 +42,7 @@ pub(crate) struct Kept {
     /// E108-M8: how far the window had scrolled, and whether it has boxes that
     /// stay in the window.
     pub scroll: f32,
+    pub left: f32, // E197-M1
     pub follows: bool,
     /// The canvas colour under it.
     pub canvas: Option<tiny_skia::Color>,

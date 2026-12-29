@@ -350,6 +350,11 @@ pub trait Doc {
     fn place_caret(&mut self, node: NodeId, page: (f32, f32)) -> bool;
     /// E105-M4: the Ctrl, Shift and Alt keys held during the events to come.
     fn set_modifiers(&mut self, _held: [bool; 3]) {}
+    /// E197-M1: the same, from the column `x` on: the points and boxes of the document
+    /// are those in the window from then on.
+    fn scroll_x(&mut self, _x: f32) -> bool {
+        false
+    }
     /// E108-M8: the window shows the page from `y` on. Returns whether the page
     /// has to be rendered again for that.
     fn scroll_to(&mut self, _y: f32) -> bool {
@@ -402,6 +407,10 @@ pub trait Doc {
     fn chain(&self, node: NodeId) -> Vec<NodeId> {
         vec![node]
     }
+    /// E197-M2: whether `node` is in `scroller`, and not just painted over it.
+    fn within(&self, _node: NodeId, _scroller: NodeId) -> bool {
+        true
+    }
     /// E177-M1: the events from now on are those of `pointer`; `pointer_only`: the page
     /// cancelled its `pointerdown`.
     fn set_pointer(&mut self, _pointer: Pointer, _pointer_only: bool) {}
@@ -427,9 +436,9 @@ pub trait Doc {
     fn connected(&self, _node: NodeId) -> bool {
         true
     }
-    /// E108-M5: a `wheel` event at `node`, the wheel turned by `dy` px.
+    /// E108-M5: a `wheel` event at `node`, the wheel turned by `by` px.
     /// Returns like `event`.
-    fn wheel(&mut self, _node: NodeId, _client: (f32, f32), _scroll_y: f32, _dy: f32) -> (bool, bool) {
+    fn wheel(&mut self, _node: NodeId, _client: (f32, f32), _scroll_y: f32, _by: (f32, f32)) -> (bool, bool) {
         (false, false)
     }
     /// Scroll the scroll container `node`, clamped. Returns whether its
@@ -642,6 +651,8 @@ pub struct Input {
     pub touches: Vec<Touch>,
     /// Wheel movement in platform units (X11: ±10 per notch, positive = up).
     pub wheel_y: f32,
+    /// E197-M1: the same sideways, positive = left.
+    pub wheel_x: f32,
     /// Keys that went down this frame. The platform decides which of them
     /// auto-repeat (Enter, F5 and Alt+Left / Alt+Right do not).
     pub keys: Vec<Key>,
@@ -763,9 +774,12 @@ pub struct Shell<D, L> {
     band: Range<u32>,
     info: PageInfo,
     scroll: f32,
+    /// E197-M1: how far the page is scrolled sideways.
+    left: f32,
     was_down: bool,
-    /// Offset of the grab point below the thumb's top while it is dragged.
-    drag: Option<f32>,
+    /// Whether the thumb that is dragged is the one at the bottom, and how far the grab
+    /// point is from its start.
+    drag: Option<(bool, f32)>,
     /// E108-M5: the wheel transaction: its target, when and where the wheel
     /// last turned.
     wheel_target: Option<(NodeId, f32, Option<(f32, f32)>)>,
@@ -855,6 +869,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             band: 0..0,
             info: PageInfo::default(),
             scroll: 0.0,
+            left: 0.0,
             was_down: false,
             drag: None,
             wheel_target: None,
@@ -962,6 +977,11 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         (&self.page, &self.info, self.scroll)
     }
 
+    /// E197-M1: the column of the page at the left of the view.
+    pub fn left(&self) -> f32 {
+        self.left.floor()
+    }
+
     /// `Output::frame` of the last frame.
     pub fn pixels(&self) -> &[u32] {
         if self.zoom == Zoom::NONE { &self.buf } else { &self.zoomed.0 }
@@ -1042,7 +1062,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             }
             self.docs += 1;
             self.elapsed = 0.0;
-            self.scroll = 0.0;
+            (self.left, self.scroll) = (0.0, 0.0);
             self.rendered_w = 0;
             // The old document's nodes mean nothing in the new one.
             self.info.hit.clear();
@@ -1292,7 +1312,12 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 (mouse, thumb_rect(self.scroll, self.page.height(), w, h))
             {
                 if mx >= tx as f32 && my >= ty as f32 && my < (ty + th) as f32 {
-                    self.drag = Some(my - ty as f32);
+                    self.drag = Some((false, my - ty as f32));
+                }
+            }
+            if let (Some((mx, my)), Some((ty, tx, _, tw))) = (mouse, thumb_rect(self.left, self.width(), h, w)) {
+                if self.drag.is_none() && my >= ty as f32 && mx >= tx as f32 && mx < (tx + tw) as f32 {
+                    self.drag = Some((true, mx - tx as f32));
                 }
             }
         }
@@ -1462,7 +1487,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                     self.state.by_pointer = false;
                     self.ring = next;
                     self.state.active = None; // E114-M4: the press is left with the focus
-                    self.scroll = scroll_into_view(self.scroll, r.y, r.height, h);
+                    self.show(r, (w, h));
                     if self.doc.text_control(n) == Some(false) {
                         mutated |= self.doc.select_all(next); // E153-M3
                     }
@@ -1813,7 +1838,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                     self.script_focus(f);
                     self.applied.focus = f;
                     if let Some(r) = f.and_then(|n| box_of(&self.info.hit, n)) {
-                        self.scroll = scroll_into_view(self.scroll, r.y, r.height, h);
+                        self.show(r, (w, h));
                     }
                     continue;
                 }
@@ -1832,15 +1857,15 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                         self.ring = f;
                     }
                     if let Some(r) = f.and_then(|n| box_of(&self.info.hit, n)) {
-                        self.scroll = scroll_into_view(self.scroll, r.y, r.height, h);
+                        self.show(r, (w, h));
                     }
                     continue;
                 }
                 // E105-M3b: clamped below, once the page is painted.
-                HostRequest::Scroll(y) => {
+                HostRequest::Scroll(x, y) => {
                     self.restore = None; // E180-M1
                     self.stop_fling();
-                    self.scroll = y;
+                    (self.left, self.scroll) = (x, y);
                     continue;
                 }
                 HostRequest::Written => {
@@ -1912,14 +1937,14 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
 
         // The wheel scrolls the innermost scroller under the pointer that can
         // still move, else the page (E82-M4).
-        let mut wheel = -input.wheel_y / 10.0 * LINE;
+        let mut wheel = (-input.wheel_x / 10.0 * LINE, -input.wheel_y / 10.0 * LINE);
         // E108-M5: a cancelled `wheel` event scrolls nothing. The events of
         // one turn (no pause of 500 ms, the pointer still) go to its first
         // target, and to none once that left the document (UI Events "wheel
         // event transactions").
         let latched = self.wheel_target.filter(|&(_, at, pos)| self.elapsed - at < 0.5 && pos == mouse);
         let target = latched.map_or(over, |(n, ..)| Some(n));
-        if let Some(n) = target.filter(|_| wheel != 0.0) {
+        if let Some(n) = target.filter(|_| wheel != (0.0, 0.0)) {
             self.wheel_target = Some((n, self.elapsed, mouse));
             let (prevented, changed) = match self.doc.connected(n) {
                 true => self.doc.wheel(n, client, self.scroll, wheel),
@@ -1927,19 +1952,18 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             };
             mutated |= changed;
             if prevented {
-                wheel = 0.0;
+                wheel = (0.0, 0.0);
             }
         }
-        if let Some((x, y)) = mouse.filter(|_| wheel != 0.0) {
+        if let Some((x, y)) = mouse.filter(|_| wheel != (0.0, 0.0)) {
             let y = y + self.scroll;
-            let mut under =
-                self.info.scrollers.iter().rev().filter(|(r, _)| {
-                    x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height
-                });
-            if let Some(&(_, n)) = under.find(|&&(_, n)| self.doc.scroll_by(n, 0.0, wheel)) {
+            let within = |s| over.is_some_and(|n| self.doc.within(n, s));
+            let under = self.info.scrollers.iter().rev().filter(|(r, s)| holds(r, x, y) && within(*s));
+            let under: Vec<NodeId> = under.map(|s| s.1).collect();
+            if let Some(n) = under.into_iter().find(|&n| self.doc.scroll_by(n, wheel.0, wheel.1)) {
                 self.doc.scroll_ended(n);
                 mutated = true;
-                wheel = 0.0;
+                wheel = (0.0, 0.0);
             }
         }
 
@@ -2020,14 +2044,15 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         }
 
         let before = self.scroll;
-        self.scroll += wheel;
+        self.scroll += wheel.1;
+        let mut aside = wheel.0;
         // Navigation keys belong to a focused text control, not the page.
         // shortcut: PageUp / PageDown do nothing there; move the caret by pages when
         // a long text is edited so.
         let in_text = self.state.focus.and_then(|f| self.doc.text_control(f));
         let pressed = |k| {
             in_text.is_none()
-                && !(arrow_used && matches!(k, Key::Up | Key::Down))
+                && !(arrow_used && matches!(k, Key::Up | Key::Down | Key::Left | Key::Right))
                 && !taken_keys.contains(&k)
                 && pressed(k)
         };
@@ -2036,6 +2061,13 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         }
         if pressed(Key::Up) {
             self.scroll -= LINE;
+        }
+        // (With Alt they go through the history.)
+        if !input.alt && pressed(Key::Right) {
+            aside += LINE;
+        }
+        if !input.alt && pressed(Key::Left) {
+            aside -= LINE;
         }
         if pressed(Key::PageDown) || (!space_used && pressed(Key::Space)) {
             self.scroll += h as f32 * 0.9;
@@ -2049,14 +2081,19 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         if pressed(Key::End) {
             self.scroll = f32::MAX;
         }
-        if self.zoom != Zoom::NONE && self.scroll != before {
+        if self.zoom != Zoom::NONE && (aside != 0.0 || self.scroll != before) {
             let by = self.scroll - before;
             self.scroll = before;
-            self.pan_page((0.0, by));
+            self.pan_page((aside, by));
+        } else {
+            self.left += aside;
         }
-        if let (Some(grab), Some((_, my))) = (self.drag, input.mouse_clamped) {
-            self.scroll = drag_scroll(my, grab, self.page.height(), h);
+        match (self.drag, input.mouse_clamped) {
+            (Some((false, grab)), Some((_, my))) => self.scroll = drag_scroll(my, grab, self.page.height(), h),
+            (Some((true, grab)), Some((mx, _))) => self.left = drag_scroll(mx, grab, self.width(), w),
+            _ => {}
         }
+        self.left = clamp_scroll(self.left, self.width(), w);
         self.scroll = clamp_scroll(self.scroll, self.page.height(), h);
         // E96-M3: the view left the rasterised rows → rasterise around it.
         let covered = band_covers(&self.band, self.scroll, h, self.page.height());
@@ -2064,7 +2101,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.band = band_around(self.scroll, h);
         }
         // E108-M8: and what stays in the window is painted where it is now.
-        if self.doc.scroll_to(self.scroll.floor()) {
+        if self.doc.scroll_to(self.scroll.floor()) | self.doc.scroll_x(self.left.floor()) {
             let rows = self.band.clone();
             if let Some(info) = self.doc.render_changed_into(w as f32, self.elapsed, rows, &mut self.page) {
                 self.info = info;
@@ -2111,6 +2148,17 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         }
     }
 
+    /// E197-M1: how wide the page is, in whole pixels.
+    fn width(&self) -> u32 {
+        self.info.width as u32
+    }
+
+    /// Scroll the box `r`, as last painted, into the window.
+    fn show(&mut self, r: Rect, (w, h): (usize, usize)) {
+        self.scroll = scroll_into_view(self.scroll, r.y, r.height, h);
+        self.left += scroll_into_view(0.0, r.x, r.width, w);
+    }
+
     /// The window: the page with the overlays the shell draws itself.
     fn compose_window(&mut self, w: usize, h: usize, ring: Option<Rect>, caret: Option<Rect>) {
         blit(&self.page, self.scroll as usize, w, h, &mut self.buf);
@@ -2126,6 +2174,14 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             for row in ty..ty + th {
                 for p in &mut self.buf[row * w + tx..][..tw] {
                     // 50% of 0x404040 over the pixel.
+                    *p = ((*p >> 1) & 0x007F_7F7F) + 0x0020_2020;
+                }
+            }
+        }
+        // E197-M1
+        if let Some((ty, tx, th, tw)) = thumb_rect(self.left, self.width(), h, w) {
+            for row in ty..ty + th {
+                for p in &mut self.buf[row * w + tx..][..tw] {
                     *p = ((*p >> 1) & 0x007F_7F7F) + 0x0020_2020;
                 }
             }
