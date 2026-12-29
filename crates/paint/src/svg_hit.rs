@@ -10,6 +10,7 @@ use starfish_style::{PointerEvents, StyledTree, Visibility};
 use tiny_skia::{FillRule, Mask, Path, Transform};
 
 use crate::display::{self, ClipGeom, SvgFillRule, SvgGeom};
+use crate::native::Slider;
 use crate::{frames, image_store::ImageStore, order, raster, FontDb, Page};
 
 thread_local! {
@@ -222,19 +223,16 @@ impl Page<'_> {
     /// E178-M1: the user moves the thumb of the slider `node` to a point of the page;
     /// `press`: they press there, which moves nothing on the thumb itself. Returns whether
     /// the value changed.
-    // shortcut: from the left to the right only, as sliders are painted; turn it with
-    // `direction` and `writing-mode` when `native.rs` does.
     pub fn slide(&mut self, node: NodeId, at: (f32, f32), press: bool) -> bool {
         let inner = frames::page_point(self, node, at);
         if let Some(out) = frames::with(self, node, |p, n| p.slide(n, inner, press)) {
             return out;
         }
         let Some((content, at)) = self.in_box(node, at) else { return false };
-        // The thumb is 16 px wide (`native.rs`).
-        let way = (content.width - 16.0).max(1.0);
-        let to = (at.0 - content.x - 8.0) / way;
+        let Some(way) = self.slider_way(node) else { return false };
+        let to = way.frac(content, at);
         let (value, min, max) = starfish_layout::range_values(&self.doc, node);
-        if press && (to - starfish_layout::range_fraction(value, min, max)).abs() * way <= 8.0 {
+        if press && (to - starfish_layout::range_fraction(value, min, max)).abs() * way.way(content) <= Slider::THUMB {
             return false;
         }
         let value = self.doc.range_at(node, f64::from(to.clamp(0.0, 1.0)));
@@ -248,8 +246,20 @@ impl Page<'_> {
             return out;
         }
         self.slider(node)?;
+        // The arrows to the sides go where they point.
+        let key = match key {
+            "ArrowLeft" | "ArrowRight" if self.slider_way(node).is_some_and(|w| w.back && !w.vertical) => {
+                if key == "ArrowLeft" { "ArrowRight" } else { "ArrowLeft" }
+            }
+            _ => key,
+        };
         let value = self.doc.range_after(node, key)?;
         Some(self.put_value(node, value))
+    }
+
+    /// Which way the slider `node` of this document goes.
+    pub(crate) fn slider_way(&self, node: NodeId) -> Option<Slider> {
+        Some(Slider::of(self.frame.borrow().as_ref()?.styled.get(node)?))
     }
 
     fn put_value(&mut self, node: NodeId, value: String) -> bool {

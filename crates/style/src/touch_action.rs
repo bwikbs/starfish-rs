@@ -12,6 +12,7 @@ impl TouchAction {
     pub const DOWN: TouchAction = TouchAction(8);
     const PINCH: TouchAction = TouchAction(16);
     const MANIPULATION: TouchAction = TouchAction(31);
+    pub const PAN_X: TouchAction = TouchAction(3);
     pub const PAN_Y: TouchAction = TouchAction(12);
     pub const AUTO: TouchAction = TouchAction(63);
 

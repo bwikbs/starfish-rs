@@ -3,7 +3,7 @@
 use starfish_css::Rgba;
 use starfish_dom::{Document, NodeId};
 use starfish_layout::Rect;
-use starfish_style::BlendMode;
+use starfish_style::{BlendMode, ComputedStyle, Direction};
 
 use crate::display::{emit_shape, to_pixels, PaintCmd, SvgGeom};
 
@@ -210,8 +210,8 @@ impl Look {
     }
 
     /// The bar of a `<input type=range>`, a `<progress>` or a `<meter>`: `fill` up to `to`.
-    pub fn bar(self, r: Rect, to: f32, fill: Rgba, out: &mut Vec<PaintCmd>) {
-        let radius = r.height / 2.0;
+    pub fn bar(self, r: Rect, filled: Rect, fill: Rgba, out: &mut Vec<PaintCmd>) {
+        let radius = r.height.min(r.width) / 2.0;
         round(
             r,
             radius,
@@ -222,12 +222,12 @@ impl Look {
             },
             out,
         );
-        if to > 0.0 {
+        if filled.width > 0.0 && filled.height > 0.0 {
             out.push(PaintCmd::PushClip {
                 rect: r,
                 radius: [radius; 4].into(),
             });
-            round(Rect { width: to, ..r }, 0.0, fill, out);
+            round(filled, 0.0, fill, out);
             out.push(PaintCmd::PopClip);
         }
         let (w, h) = ((r.width - 1.0).max(0.0), (r.height - 1.0).max(0.0));
@@ -236,8 +236,8 @@ impl Look {
             y: r.y + 0.5,
             w,
             h,
-            rx: h / 2.0,
-            ry: h / 2.0,
+            rx: h.min(w) / 2.0,
+            ry: h.min(w) / 2.0,
         };
         emit_shape(
             geom,
@@ -252,32 +252,61 @@ impl Look {
         );
     }
 
-    pub fn range(self, r: Rect, frac: f32, out: &mut Vec<PaintCmd>) {
-        let middle = r.y + r.height / 2.0;
-        let x = 8.0 + frac * (r.width - 16.0).max(0.0);
+    /// A slider in the content box `r`, its thumb `frac` of the way.
+    pub fn range(self, r: Rect, way: Slider, frac: f32, out: &mut Vec<PaintCmd>) {
+        let (cx, cy) = way.thumb(r, frac);
         let fill = if self.disabled { DISABLED } else { self.accent };
-        self.bar(
-            Rect {
-                y: middle - 4.0,
-                height: 8.0,
-                ..r
-            },
-            x,
-            fill,
-            out,
-        );
-        emit_shape(
-            SvgGeom::Ellipse {
-                cx: r.x + x,
-                cy: middle,
-                rx: 8.0,
-                ry: 8.0,
-            },
-            Some(fill),
-            None,
-            0.0,
-            out,
-        );
+        let mut track = match way.vertical {
+            false => Rect { y: cy - 4.0, height: 8.0, ..r },
+            true => Rect { x: cx - 4.0, width: 8.0, ..r },
+        };
+        let whole = track;
+        match way {
+            Slider { vertical: false, back: false } => track.width = cx - r.x,
+            Slider { vertical: true, back: false } => track.height = cy - r.y,
+            Slider { vertical: false, back: true } => (track.x, track.width) = (cx, r.x + r.width - cx),
+            Slider { vertical: true, back: true } => (track.y, track.height) = (cy, r.y + r.height - cy),
+        }
+        self.bar(whole, track, fill, out);
+        emit_shape(SvgGeom::Ellipse { cx, cy, rx: 8.0, ry: 8.0 }, Some(fill), None, 0.0, out);
+    }
+}
+
+/// E178-M1: which way a slider goes: down for a vertical `writing-mode`, back for
+/// `direction: rtl`.
+#[derive(Clone, Copy)]
+pub(crate) struct Slider {
+    pub vertical: bool,
+    pub back: bool,
+}
+
+impl Slider {
+    /// The radius of the thumb.
+    pub const THUMB: f32 = 8.0;
+
+    pub fn of(style: &ComputedStyle) -> Slider {
+        Slider { vertical: style.writing_mode.is_vertical(), back: style.direction == Direction::Rtl }
+    }
+
+    /// How far the thumb can go in the content box `r`.
+    pub fn way(self, r: Rect) -> f32 {
+        (if self.vertical { r.height } else { r.width } - 2.0 * Self::THUMB).max(0.0)
+    }
+
+    /// The middle of the thumb, `frac` (0 to 1) of the way along `r`.
+    pub fn thumb(self, r: Rect, frac: f32) -> (f32, f32) {
+        let along = Self::THUMB + self.way(r) * if self.back { 1.0 - frac } else { frac };
+        match self.vertical {
+            false => (r.x + along, r.y + r.height / 2.0),
+            true => (r.x + r.width / 2.0, r.y + along),
+        }
+    }
+
+    /// The `frac` of a thumb with its middle at `at`; it may be out of 0 to 1.
+    pub fn frac(self, r: Rect, at: (f32, f32)) -> f32 {
+        let along = if self.vertical { at.1 - r.y } else { at.0 - r.x } - Self::THUMB;
+        let frac = along / self.way(r).max(1.0);
+        if self.back { 1.0 - frac } else { frac }
     }
 }
 

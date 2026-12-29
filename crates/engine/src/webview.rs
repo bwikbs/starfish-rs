@@ -909,6 +909,29 @@ mod touch_tests {
     }
 
     #[test]
+    fn sliders_go_the_way_of_the_text() {
+        let mut view = controls(
+            "<input type=range id=r dir=rtl><input type=range id=v style='position:absolute; left:150px; top:0; \
+             width:16px; height:66px; writing-mode:vertical-lr; direction:rtl'>",
+        );
+        view.click(28.0, 8.0);
+        assert_eq!(said(&mut view), "input:80 change:80 click:80");
+        view.key(Key::Left);
+        assert_eq!(said(&mut view), "input:81 change:81");
+        view.mouse_move(Some((158.0, 33.0)));
+        view.mouse_button(true);
+        view.mouse_move(Some((190.0, 33.0)));
+        assert_eq!(said(&mut view), "");
+        view.mouse_move(Some((158.0, 8.0)));
+        view.mouse_button(false);
+        assert_eq!(said(&mut view), "input:100 change:100 click:100");
+        let shot = view.screenshot();
+        let blue = |x, y| shot.pixel(x, y).is_some_and(|c| c.blue() > 200 && c.red() < 100);
+        // The filled part is where the text begins.
+        assert!(blue(110, 8) && !blue(10, 8) && blue(158, 55));
+    }
+
+    #[test]
     fn a_finger_moves_a_slider_and_scrolls_past_it() {
         let mut view = controls("<input type=range id=r>");
         for ((x, y), scrolls) in [((108.0, 8.0), "false"), ((58.0, -40.0), "true")] {

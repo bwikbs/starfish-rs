@@ -469,6 +469,7 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                     // E14-M3: color swatch / range slider (CSS width/height still
                     // overrides via the common path below).
                     Some(crate::form::FormControl::Color) => (50.0, 27.0),
+                    Some(crate::form::FormControl::Range) if style.writing_mode.is_vertical() => (16.0, 129.0), // E178-M1
                     Some(crate::form::FormControl::Range) => (129.0, 16.0),
                     // E39-M1: <progress>/<meter> default to the UA ~160×16 bar
                     // (CSS width/height still overrides via the common path below).
