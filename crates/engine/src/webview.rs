@@ -742,12 +742,16 @@ mod tests {
         }
         assert!(events.iter().any(|e| matches!(e, Event::ScriptError(t) if t.contains("x"))));
     }
+}
 
-    // --- E177: fingers, a pen and the other buttons ---
+/// E177: fingers, a pen and the other buttons.
+#[cfg(all(test, feature = "js"))]
+mod touch_tests {
+    use super::*;
 
     /// A page that logs the pointer, mouse and touch events at `#t`; `extra` is script.
     fn touched(css: &str, extra: &str) -> WebView {
-        let mut view = view("");
+        let mut view = WebView::new(Settings { width: 200, height: 100, ..Default::default() });
         view.set_touch_screen(true);
         view.load_html(&format!(
             "<style>body {{ margin: 0 }} #t {{ height: 80px; {css} }} #long {{ height: 900px }}</style>\
