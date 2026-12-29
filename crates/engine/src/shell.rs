@@ -20,6 +20,8 @@ pub mod popup;
 pub use popup::Composition;
 #[path = "touch.rs"]
 mod touch; // E177-M2
+#[path = "drag.rs"]
+mod drag; // E179-M2
 pub use touch::{Touch, TouchPhase};
 use starfish_paint::SelectOption;
 
@@ -436,6 +438,14 @@ pub trait Doc {
     }
     /// E177-M2: the user is done scrolling `node`.
     fn scroll_ended(&mut self, _node: NodeId) {}
+    /// E179-M2: `Page::drag_source`.
+    fn drag_source(&self, _node: NodeId) -> Option<(NodeId, f32)> {
+        None
+    }
+    /// E179-M2: `Page::drag_event`.
+    fn drag_event(&mut self, _node: NodeId, _ty: &str, _other: Option<NodeId>, _client: (f32, f32), _scroll_y: f32) -> (bool, bool, bool) {
+        (false, false, false)
+    }
     /// E143-M6: run a `javascript:` URL that the document `asker` asked for
     /// (E143-M9: `None`, the user: it does not run). True when the document
     /// changed.
@@ -666,6 +676,8 @@ struct Composed {
     size: (usize, usize),
     ring: Option<Rect>,
     caret: Option<Rect>,
+    /// E179-M2: what is dragged.
+    image: Option<(f32, f32)>,
 }
 
 pub struct Shell<D, L> {
@@ -723,6 +735,7 @@ pub struct Shell<D, L> {
     tap_captor: Option<NodeId>,
     /// E178-M1: the slider the mouse drags, and its value before.
     sliding: Option<(NodeId, String)>,
+    dragging: Option<drag::Drag>, // E179-M2
     /// The element last clicked and the seconds since, for `dblclick`.
     last_click: Option<(NodeId, f32)>,
     /// Documents loaded by scripts since the last user input.
@@ -790,6 +803,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             given_mouse: None,
             tap_captor: None,
             sliding: None,
+            dragging: None,
             last_mouse: None,
             press: None,
             last_click: None,
@@ -960,6 +974,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             self.last_over = Vec::new();
             self.contacts = Vec::new(); // E177-M2
             self.sliding = None;
+            self.dragging = None;
             self.other_press = [None; 2];
             self.press = None;
             self.last_click = None;
@@ -1156,6 +1171,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         // E101-M5: an open `<select>` popup takes the frame's input.
         let (masked, picked) = self.popup_input(input);
         let input = masked.as_ref().unwrap_or(input);
+        let left = self.drag_input(input); // E179-M2
+        let input = left.as_ref().unwrap_or(input);
         let pressed = |k| input.keys.contains(&k);
         self.doc.set_modifiers([input.ctrl, input.shift, input.alt]); // E105-M4
         self.doc.set_pointer(self.pointer, false); // E177-M1
@@ -1234,6 +1251,14 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         if let Some((n, _)) = self.sliding.as_ref().filter(|_| input.left_down && mouse != self.last_mouse) {
             self.slide(*n, client, false);
         }
+        // E179-M2
+        if input.left_down && !clicked {
+            if let Some(at) = mouse {
+                self.drag_starts(at);
+            }
+        } else {
+            self.dragging = None;
+        }
         self.last_mouse = mouse;
 
         // The text control pressed on: the caret goes to the pointer (E84-M5).
@@ -1246,6 +1271,8 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             // hold both when a page styles `label:active`.
             self.state.active = over.map(|n| self.doc.activation_target(n).unwrap_or(n));
             self.press = over;
+            // Before the page moves things around.
+            let source = over.and_then(|n| self.doc.drag_source(n)); // E179-M2
             let (prevented, changed) = over.map_or((false, false), |n| {
                 self.doc.mouse(n, "mousedown", client, self.scroll)
             });
@@ -1262,6 +1289,10 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
                 // E101-M2: the press starts a selection in the document's text.
                 let at = pointed.filter(|_| place.is_none());
                 mutated |= self.select.press(&mut self.doc, over, at, input);
+                if let Some(source) = source {
+                    self.select.stay();
+                    self.dragging = Some(drag::Drag::new(source, client));
+                }
                 self.sliding = over.and_then(|n| Some((n, self.doc.slider(n)?)));
                 if let Some((n, _)) = self.sliding {
                     self.slide(n, client, true);
@@ -1898,7 +1929,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
         let caret = self.caret.filter(|_| caret_on(self.caret_time));
         // E108-M3: the same as the last frame → the buffer stays. An open
         // popup is drawn over it, so what is under it comes back afterwards.
-        let now = Some(Composed { scroll: self.scroll.floor(), size: (w, h), ring, caret });
+        let now = Some(Composed { scroll: self.scroll.floor(), size: (w, h), ring, caret, image: self.image_place() });
         if self.composed != now || self.popup.is_some() {
             self.composed = now.filter(|_| self.popup.is_none());
             self.compose_window(w, h, ring, caret);
@@ -1930,6 +1961,7 @@ impl<D: Doc, L: FnMut(&Url, Option<&Post>) -> Result<D, String>> Shell<D, L> {
             }
         }
         self.draw_popup(w, h); // E101-M5
+        self.draw_image(w, h); // E179-M2
     }
 }
 

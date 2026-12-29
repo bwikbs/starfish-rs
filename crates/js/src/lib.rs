@@ -266,6 +266,8 @@ pub struct EventInit<'a> {
     /// E177-M3: the fingers of a touch event, and whether it can be cancelled.
     pub touches: &'a [TouchPoint],
     pub uncancelable: bool,
+    /// E179-M1: the `dataTransfer` of an event of a drag.
+    pub data: Option<&'a boa_engine::JsObject>,
 }
 
 /// A script context that outlives loading: page listeners stay registered, so
@@ -278,6 +280,7 @@ pub struct ScriptSession {
     messages: inspect::Messages,
     modifiers: [bool; 3], // E105-M4
     related: Option<NodeId>, // E157-M7
+    drag: Option<dom::clipboard::Drag>, // E179-M1
     /// The main button is down.
     /// The buttons of the mouse or the pen that are down (`MouseEvent.buttons`).
     buttons: u16,
@@ -369,6 +372,7 @@ impl ScriptSession {
                 ctx: None,
                 modifiers: [false; 3],
                 related: None,
+                drag: None,
                 buttons: 0,
                 pointer_only: false,
                 pointer: Pointer::default(),
@@ -492,6 +496,7 @@ impl ScriptSession {
             ctx: Some(ctx),
             modifiers: [false; 3],
             related: None,
+            drag: None,
             buttons: 0,
             pointer_only: false,
             pointer: Pointer::default(),
@@ -653,7 +658,8 @@ impl ScriptSession {
         match event_type {
             "mousedown" if !finger => self.buttons |= bit,
             "mouseup" if !finger => self.buttons &= !bit,
-            "mouseup" | "mousecancel" => self.lifted = true,
+            "mouseup" | "mousecancel" if finger => self.lifted = true,
+            "mousecancel" => self.buttons = 0, // E179-M2: a drag took them
             _ => {}
         }
         let buttons = if finger { u16::from(!self.lifted) } else { buttons | self.buttons };

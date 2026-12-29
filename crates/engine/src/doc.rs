@@ -218,6 +218,12 @@ impl Doc for PageDoc {
     fn traverse(&mut self, url: &Url, id: Option<u32>, new: bool) -> (bool, bool) {
         self.page.traverse(url, id, new)
     }
+    fn drag_source(&self, node: NodeId) -> Option<(NodeId, f32)> {
+        self.page.drag_source(node)
+    }
+    fn drag_event(&mut self, node: NodeId, ty: &str, other: Option<NodeId>, client: (f32, f32), scroll_y: f32) -> (bool, bool, bool) {
+        self.page.drag_event(node, ty, other, client, scroll_y)
+    }
     fn takes_space(&self, node: NodeId) -> bool {
         self.page.takes_space(node) // E153-M3
     }

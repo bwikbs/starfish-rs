@@ -261,6 +261,17 @@ impl ScriptSession {
         match *self {}
     }
 
+    pub fn dispatch_drag_event_in_frame(
+        &mut self,
+        _path: &[NodeId],
+        _target: NodeId,
+        _ty: &str,
+        _at: (Xy, Xy),
+        _related: Option<NodeId>,
+    ) -> (EventOutcome, bool) {
+        match *self {}
+    }
+
     pub fn dispatch_clipboard_event(
         &mut self,
         _target: NodeId,

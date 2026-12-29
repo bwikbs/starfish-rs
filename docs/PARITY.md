@@ -309,7 +309,7 @@ probed declarations that failed.
 | X13 | Crypto (`getRandomValues`, `randomUUID`; `subtle` flagged) | yes | partial | — (subtle: B15) | th:webcrypto | th 2/93 | `getRandomValues`, `randomUUID` in every build; `subtle` with feature `webcrypto` (B15); see D27 |
 | X14 | Forms runtime, Selection/editing, Range edge cases, Canvas 2D details | yes | partial | later | th:html_textfieldselection, th:selection, crash:editing, th:2dcontext | th 9/11, th 11/51, crash 119/119, th 589/634 | see H9, D6, D7, D8, D23 |
 | X15 | Inspector / Debugger / Profiler / memory APIs, console | partial | partial | — | — | — | `console.log`/`error`/`assert`/`table` present; `member console.time function`, `member console.trace function`; CDP without Debugger / Profiler (B19) |
-| X16 | Pointer / keyboard / touch / drag events, animation / transition events | yes | partial | E101 | th:touch_events, th:uievents_wheel, crash:pointerevents | th 1/1, th 1/1, crash 0/0 | see V3, V4, V8; `global DragEvent function` |
+| X16 | Pointer / keyboard / touch / drag events, animation / transition events | yes | partial | E101 | th:touch_events, th:uievents_wheel, crash:pointerevents | th 1/1, th 1/1, crash 0/0 | see V3, V4, V8; E179: drag and drop with the mouse, within the page |
 | X17 | ECMAScript engine (Escargot vs Boa) | yes | partial | later | — | — | Boa: `member FinalizationRegistry throws`; modern builtins present (`Promise.withResolvers function`, `Array.prototype.findLast function`) |
 | X18 | JavaScript Intl & locale | yes | partial | later | — | — | with feature `intl` (B16); default build: 40 languages (E172) |
 | X19 | Media additional details (`HTMLMediaElement` runtime) | yes | none | — | th:html_media_muted | th 0/1 | non-goal (playback); see D19 |

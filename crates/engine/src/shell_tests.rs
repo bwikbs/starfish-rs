@@ -1967,10 +1967,11 @@ mod e101_m2_tests {
             <p style='height: 2000px'>tall</p>";
         // A press in a text control places its caret and selects nothing.
         let mut shell = page(body);
+        // (E179-M2: a press on the link would drag that.)
+        mouse(&mut shell, 300.0, 5.0, true);
         mouse(&mut shell, 0.0, 5.0, true);
-        mouse(&mut shell, 399.0, 5.0, true);
         assert_eq!(selected(&shell), "link text tail");
-        mouse(&mut shell, 399.0, 5.0, false);
+        mouse(&mut shell, 0.0, 5.0, false);
         click(&mut shell, (20.0, 30.0));
         assert_eq!(shell.doc.page.selection(), None);
         assert!(shell.info.caret.is_some());

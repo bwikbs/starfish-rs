@@ -48,12 +48,14 @@
   tag(File, 'File');
   expose('File', File);
 
-  // --- FileList (§5): always empty (no file picker) ---
+  // --- FileList (§5): that of an `<input>` is empty (no file picker); `clipboard.js` puts
+  // the files of a `DataTransfer` in `__sf_list` ---
   function FileList() { throw new TypeError('Illegal constructor'); }
   defineProperty(FileList.prototype, 'item', {
-    value: function item(index) { return null; }, writable: true, enumerable: true, configurable: true,
+    value: function item(index) { return (this.__sf_list || [])[index >>> 0] || null; }, writable: true, enumerable: true, configurable: true,
   });
-  getters(FileList, { length() { return 0; } });
+  getters(FileList, { length() { return (this.__sf_list || []).length; } });
+  defineProperty(FileList.prototype, Symbol.iterator, { value: Array.prototype[Symbol.iterator], writable: true, configurable: true });
   tag(FileList, 'FileList');
   expose('FileList', FileList);
   const lists = new WeakMap();

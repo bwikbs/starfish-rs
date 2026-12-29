@@ -36,6 +36,7 @@ mod selection; // E101-M2
 mod shape;
 mod smil; // E100-M3
 mod svg_filter; // E100-M1
+mod drag; // E179-M1
 mod svg_hit; // E156-M3
 mod svg_path;
 mod svg_text; // E160-M3
