@@ -12,6 +12,7 @@ impl TouchAction {
     pub const DOWN: TouchAction = TouchAction(8);
     const PINCH: TouchAction = TouchAction(16);
     const MANIPULATION: TouchAction = TouchAction(31);
+    pub const PAN_Y: TouchAction = TouchAction(12);
     pub const AUTO: TouchAction = TouchAction(63);
 
     pub fn parse(value: &str) -> Option<TouchAction> {

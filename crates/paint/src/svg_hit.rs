@@ -4,6 +4,7 @@
 use std::cell::RefCell;
 
 use starfish_dom::{Document, NodeId};
+use starfish_net::{csp::Asker, Url};
 use starfish_layout::{BoxKind, Rect};
 use starfish_style::{PointerEvents, StyledTree, Visibility};
 use tiny_skia::{FillRule, Mask, Path, Transform};
@@ -169,16 +170,92 @@ impl Page<'_> {
         }) {
             return found; // E99-M5
         }
+        let (content, at) = self.in_box(svg, at)?;
+        let frame = self.frame.borrow();
+        shapes_at(&self.doc, &frame.as_ref()?.styled, &self.fonts, svg, content, at).pop()
+    }
+
+    /// The content box of the replaced element or control `node` as last laid out, and the
+    /// point `at` of the page in the space of that.
+    pub(crate) fn in_box(&self, node: NodeId, at: (f32, f32)) -> Option<(Rect, (f32, f32))> {
         let (geometry, frame) = (self.geometry.borrow(), self.frame.borrow());
         let (root, styled) = (geometry.as_ref()?.root(), &frame.as_ref()?.styled);
         let mut found = None;
         order::each(root, styled, &self.doc, &mut |b, sp| {
-            if b.kind() == BoxKind::Svg && b.style.node() == svg {
+            let its = matches!(b.kind(), BoxKind::Svg | BoxKind::Image | BoxKind::FormControl);
+            if its && b.style.node() == node {
                 found = sp.back(at).map(|at| (b.dimensions().content, at));
             }
             found.is_none()
         });
-        let (content, at) = found?;
-        shapes_at(&self.doc, styled, &self.fonts, svg, content, at).pop()
+        found
+    }
+
+    /// E178-M2: the `<area>` of the image map of `img` at a point of the page.
+    pub fn area_at(&self, img: NodeId, at: (f32, f32)) -> Option<NodeId> {
+        if let Some(found) = frames::peek_node(self, img, |p, n| p.area_at(n, frames::page_point(self, img, at))) {
+            return found;
+        }
+        self.doc.get_attribute(img, "usemap")?;
+        let (content, at) = self.in_box(img, at)?;
+        self.doc.area_at(img, (at.0 - content.x, at.1 - content.y))
+    }
+
+    /// E178-M2: where the `<area>` that `node` is leads, and the document that is in.
+    pub fn area_link(&self, node: NodeId) -> Option<(Url, Option<Asker>)> {
+        if let Some(found) = frames::peek(self, node, |p, n| p.area_link(n)) {
+            return found;
+        }
+        let href = self.doc.get_attribute(node, "href").filter(|_| self.doc.tag_name(node) == Some("area"))?;
+        Some((self.base.join(href).ok()?, self.asker()))
+    }
+
+    /// E178-M1: the value of `node`, if that is a slider the user may move.
+    pub fn slider(&self, node: NodeId) -> Option<String> {
+        if let Some(found) = frames::peek(self, node, |p, n| p.slider(n)) {
+            return found;
+        }
+        let its = self.doc.input_kind(node) == Some("range") && !self.doc.form_disabled(node);
+        its.then(|| self.doc.control_value(node))
+    }
+
+    /// E178-M1: the user moves the thumb of the slider `node` to a point of the page;
+    /// `press`: they press there, which moves nothing on the thumb itself. Returns whether
+    /// the value changed.
+    // shortcut: from the left to the right only, as sliders are painted; turn it with
+    // `direction` and `writing-mode` when `native.rs` does.
+    pub fn slide(&mut self, node: NodeId, at: (f32, f32), press: bool) -> bool {
+        let inner = frames::page_point(self, node, at);
+        if let Some(out) = frames::with(self, node, |p, n| p.slide(n, inner, press)) {
+            return out;
+        }
+        let Some((content, at)) = self.in_box(node, at) else { return false };
+        // The thumb is 16 px wide (`native.rs`).
+        let way = (content.width - 16.0).max(1.0);
+        let to = (at.0 - content.x - 8.0) / way;
+        let (value, min, max) = starfish_layout::range_values(&self.doc, node);
+        if press && (to - starfish_layout::range_fraction(value, min, max)).abs() * way <= 8.0 {
+            return false;
+        }
+        let value = self.doc.range_at(node, f64::from(to.clamp(0.0, 1.0)));
+        self.put_value(node, value)
+    }
+
+    /// E178-M1: the key `key` at `node`. `None`: that is no slider, or the key is not for
+    /// it; else whether the value changed.
+    pub fn slide_by_key(&mut self, node: NodeId, key: &str) -> Option<bool> {
+        if let Some(out) = frames::with(self, node, |p, n| p.slide_by_key(n, key)) {
+            return out;
+        }
+        self.slider(node)?;
+        let value = self.doc.range_after(node, key)?;
+        Some(self.put_value(node, value))
+    }
+
+    fn put_value(&mut self, node: NodeId, value: String) -> bool {
+        self.doc.control_value(node) != value && {
+            self.mutate(|doc| doc.set_control_value(node, &value));
+            true
+        }
     }
 }

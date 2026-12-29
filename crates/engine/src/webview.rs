@@ -870,4 +870,72 @@ mod touch_tests {
         view.advance(Duration::from_millis(16));
         assert_eq!(said(&mut view), "pointerout");
     }
+
+    // --- E178: sliders and image maps ---
+
+    fn controls(html: &str) -> WebView {
+        let mut view = WebView::new(Settings { width: 200, height: 100, ..Default::default() });
+        view.load_html(&format!(
+            "<style>body, input {{ margin: 0 }} input {{ width: 116px }}</style>{html}<div style='height:900px'></div>\
+             <script>let said = []; for (const y of ['input', 'change', 'click']) \
+             addEventListener(y, (e) => said.push(y + ':' + (e.target.value ?? e.target.id)), true)</script>"
+        ), None);
+        view
+    }
+
+    #[test]
+    fn a_slider_follows_the_mouse_and_the_keys() {
+        let mut view = controls("<input type=range id=r step=10>");
+        // The thumb is in the middle, at 58; a press on it moves nothing.
+        view.mouse_move(Some((55.0, 8.0)));
+        view.mouse_button(true);
+        assert_eq!(said(&mut view), "");
+        view.mouse_move(Some((88.0, 8.0)));
+        view.mouse_move(Some((300.0, 90.0)));
+        view.mouse_button(false);
+        assert_eq!(said(&mut view), "input:80 input:100 change:100 click:");
+        // One beside it does.
+        view.click(28.0, 8.0);
+        assert_eq!(said(&mut view), "input:20 change:20 click:20");
+        for key in [Key::Right, Key::Down, Key::PageUp, Key::Home, Key::End] {
+            view.key(key);
+        }
+        let keys = [30, 20, 30, 0, 100].map(|v| format!("input:{v} change:{v}")).join(" ");
+        assert_eq!(said(&mut view), keys);
+        assert_eq!(shown(&mut view, "scrollY"), "0");
+        view.evaluate("r.disabled = true").unwrap();
+        view.click(28.0, 8.0);
+        assert_eq!(shown(&mut view, "r.value"), "100");
+    }
+
+    #[test]
+    fn a_finger_moves_a_slider_and_scrolls_past_it() {
+        let mut view = controls("<input type=range id=r>");
+        for ((x, y), scrolls) in [((108.0, 8.0), "false"), ((58.0, -40.0), "true")] {
+            view.touch(1, TouchPhase::Down, 58.0, 8.0);
+            view.touch(1, TouchPhase::Move, x, y);
+            view.touch(1, TouchPhase::Up, x, y);
+            assert_eq!(shown(&mut view, "r.value"), "100");
+            assert_eq!(shown(&mut view, "scrollY > 0"), scrolls);
+        }
+        view.evaluate("scrollTo(0, 0); r.value = 50; said = []").unwrap();
+        view.touch(1, TouchPhase::Down, 58.0, 8.0);
+        view.touch(1, TouchPhase::Move, 108.0, 8.0);
+        view.touch(1, TouchPhase::Cancel, 108.0, 8.0);
+        assert_eq!(said(&mut view), "input:100 change:100");
+    }
+
+    #[test]
+    fn the_areas_of_an_image_are_links() {
+        let mut view = controls(
+            "<img usemap='#m' width=100 height=50 style='display:block' src=x.png><map name=m>\
+             <area id=c shape=circle coords='20,20,10' href='#c'><area id=p shape=poly coords='50,0,100,0,100,50' href='#p'></map>",
+        );
+        for (x, y, id, hash) in [(20.0, 25.0, "c", "#c"), (90.0, 20.0, "p", "#p"), (55.0, 40.0, "", "#p")] {
+            assert_eq!(shown(&mut view, &format!("document.elementFromPoint({x}, {y}).id")), id);
+            view.click(x, y);
+            assert_eq!(said(&mut view), format!("click:{id}"));
+            assert_eq!(shown(&mut view, "location.hash"), hash);
+        }
+    }
 }

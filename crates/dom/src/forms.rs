@@ -11,6 +11,7 @@
 //!
 //! [`Element::state`]: crate::Element::state
 
+use crate::sanitize::parse_float;
 use crate::{Document, NodeId, NodeKind};
 
 /// What a control holds beyond its attributes. All default: the control
@@ -177,6 +178,43 @@ impl Document {
     /// (a script's `.value =`, the user's typing).
     pub fn set_control_value(&mut self, id: NodeId, value: &str) {
         self.update_control_state(id, |s| s.value = Some(value.to_string()));
+    }
+
+    /// E178-M1: the value of `<input type=range>` `id` when its thumb is at `at` of its way
+    /// (0 to 1).
+    pub fn range_at(&self, id: NodeId, at: f64) -> String {
+        let (min, max) = self.range_ends(id);
+        let value = (min + (max - min) * at).to_string();
+        crate::sanitize::sanitize(self, id, "range", &value).into_owned()
+    }
+
+    /// The least and the greatest value of a slider.
+    fn range_ends(&self, id: NodeId) -> (f64, f64) {
+        let attr = |name| self.get_attribute(id, name).and_then(parse_float);
+        let min = attr("min").unwrap_or(0.0);
+        (min, attr("max").unwrap_or(100.0).max(min))
+    }
+
+    /// E178-M1: the value of the slider `id` after the key `key` (as `KeyboardEvent.key`);
+    /// `None` when the key is not for it.
+    pub fn range_after(&self, id: NodeId, key: &str) -> Option<String> {
+        let (min, max) = self.range_ends(id);
+        let step = match self.get_attribute(id, "step") {
+            Some(s) if s.trim().eq_ignore_ascii_case("any") => (max - min) / 100.0,
+            s => s.and_then(parse_float).filter(|&s| s > 0.0).unwrap_or(1.0),
+        };
+        let page = ((max - min) / 10.0).max(step);
+        let now = parse_float(&self.control_value(id)).unwrap_or(min);
+        let to = match key {
+            "ArrowUp" | "ArrowRight" => now + step,
+            "ArrowDown" | "ArrowLeft" => now - step,
+            "PageUp" => now + page,
+            "PageDown" => now - page,
+            "Home" => min,
+            "End" => max,
+            _ => return None,
+        };
+        Some(crate::sanitize::sanitize(self, id, "range", &to.to_string()).into_owned())
     }
 
     /// Whether checkbox / radio `id` is checked: its dirty checkedness, else

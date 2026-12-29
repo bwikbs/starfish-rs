@@ -1853,7 +1853,9 @@ impl<'a> Page<'a> {
             let part = matches!(d, Display::Inline | Display::TableRow | Display::TableColumn | Display::TableColumnGroup);
             part || d.is_row_group() || d == Display::Contents
         };
-        let mut allowed = TouchAction::AUTO;
+        // E178-M1: a finger moves a slider to the side.
+        let slider = self.doc.input_kind(node) == Some("range");
+        let mut allowed = if slider { TouchAction::PAN_Y } else { TouchAction::AUTO };
         for n in std::iter::successors(Some(node), |&n| self.doc.composed_parent(n)) {
             let Some(style) = styled.get(n) else { continue };
             // Not on inline text and parts of tables.

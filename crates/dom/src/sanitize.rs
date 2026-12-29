@@ -52,7 +52,7 @@ fn valid_or_empty(raw: &str, valid: bool) -> Cow<'_, str> {
 }
 
 /// A valid floating-point number (HTML §2.3.4.3), finite once parsed.
-fn parse_float(s: &str) -> Option<f64> {
+pub(crate) fn parse_float(s: &str) -> Option<f64> {
     let b = s.as_bytes();
     let digits = |mut i: usize| {
         let start = i;
