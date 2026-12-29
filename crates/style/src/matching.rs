@@ -4,6 +4,7 @@ use starfish_css::{
     AttrOp, AttrSelector, Combinator, Compound, Nth, PseudoClass, PseudoElement, RelativeSelector,
     Selector, SelectorPart,
 };
+use crate::validity;
 use starfish_dom::{Document, NodeId};
 
 use std::cell::{Cell, RefCell};
@@ -426,88 +427,15 @@ fn is_text_editable(doc: &Document, el: NodeId) -> bool {
 // `layout`, so the candidate/tag/type checks are replicated inline (mirroring
 // the form-state pseudos above).
 
-/// Whether `el` is a constraint-validation candidate: a non-hidden/non-button
-/// `<input>`, a `<textarea>`, or a `<select>` (E39-M3).
-fn is_validation_candidate(doc: &Document, el: NodeId) -> bool {
-    match doc.tag_name(el) {
-        Some("textarea" | "select") => true,
-        Some("input") => !matches!(
-            input_type(doc, el).as_deref(),
-            Some("hidden" | "button" | "submit" | "reset" | "image")
-        ),
-        _ => doc.is_form_custom(el), // E154-M3
-    }
-}
-
-/// The control's current value as a string (E39-M3), from its state (E114-M1);
-/// a `<select>`'s is its selected option's (E114-M2).
-// shortcut: a `required` select misses its value when the selected option's
-// value is empty, not only when it is the placeholder label option; check that
-// option if a page selects an empty-valued option that is not the first.
-fn control_value(doc: &Document, el: NodeId) -> String {
-    match doc.tag_name(el) {
-        Some("select") => doc.select_value(el),
-        _ => doc.control_value(el),
-    }
-}
-
-/// Basic `type=email` validity: a single `@` with non-empty local + domain.
-fn email_ok(v: &str) -> bool {
-    match v.split_once('@') {
-        Some((local, domain)) => !local.is_empty() && !domain.is_empty() && !domain.contains('@'),
-        None => false,
-    }
-}
-
-/// Basic `type=url` validity: contains `://`, or starts with a scheme (`a-z`
-/// letters followed by `:`).
-fn url_ok(v: &str) -> bool {
-    if v.contains("://") {
-        return true;
-    }
-    match v.split_once(':') {
-        Some((scheme, _)) => {
-            !scheme.is_empty() && scheme.chars().all(|c| c.is_ascii_alphabetic())
-        }
-        None => false,
-    }
-}
-
-/// The `(min, max)` numeric range limits, if any are present and parse (E39-M3).
-fn range_limits(doc: &Document, el: NodeId) -> (Option<f64>, Option<f64>) {
-    let parse = |name: &str| {
-        doc.get_attribute(el, name)
-            .and_then(|s| s.trim().parse::<f64>().ok())
-    };
-    (parse("min"), parse("max"))
-}
-
-/// Whether control `el` is `required` and has no value: a checkbox is not checked, no
-/// radio of a group with a required one is.
-fn value_missing(doc: &Document, el: NodeId, value: &str) -> bool {
-    let required = |n| doc.get_attribute(n, "required").is_some();
-    match doc.input_kind(el) {
-        Some("checkbox") => required(el) && !doc.checkedness(el),
-        Some("radio") => {
-            let group = doc.radio_group(el);
-            group.iter().any(|r| required(*r)) && !group.iter().any(|r| doc.checkedness(*r))
-        }
-        _ => required(el) && value.trim().is_empty(),
-    }
-}
-
 /// E154-M3: whether other elements make `el` invalid; `None`: it is of no such kind.
 pub(crate) fn invalid_around(doc: &Document, el: NodeId) -> Option<bool> {
-    let radio = || (doc.input_kind(el) == Some("radio")).then(|| value_missing(doc, el, ""));
+    let radio = || (doc.input_kind(el) == Some("radio")).then(|| validity::invalid(doc, el));
     holds_invalid(doc, el).or_else(radio)
 }
 
 /// E154-M3: a form or fieldset holds a control that is not valid; `None`: not one of them.
 fn holds_invalid(doc: &Document, el: NodeId) -> Option<bool> {
-    let bad = |&n: &NodeId| {
-        let barred = doc.form_disabled(n) || doc.get_attribute(n, "readonly").is_some();
-        !barred && is_validation_candidate(doc, n) && is_invalid_control(doc, n)
-    };
+    let bad = |&n: &NodeId| validity::invalid(doc, n);
     match doc.tag_name(el) {
         Some("form") => Some(doc.form_controls(el).iter().any(bad)),
         Some("fieldset") => {
@@ -522,125 +450,6 @@ fn holds_invalid(doc: &Document, el: NodeId) -> Option<bool> {
         }
         _ => None,
     }
-}
-
-/// Whether a validation candidate is currently INVALID (E39-M3): empty while
-/// `required`; or malformed `type=email`/`url`; or a numeric value outside
-/// `min`/`max`.
-fn is_invalid_control(doc: &Document, el: NodeId) -> bool {
-    if let Some(custom) = doc.custom_state(el) {
-        return custom.invalid; // E154-M3
-    }
-    let value = control_value(doc, el);
-    if value_missing(doc, el, &value) {
-        return true;
-    }
-    // Type-specific format checks (only when non-empty).
-    if !value.is_empty() {
-        match input_type(doc, el).as_deref() {
-            Some("email") if !email_ok(&value) => return true,
-            Some("url") if !url_ok(&value) => return true,
-            _ => {}
-        }
-        // Range overflow/underflow.
-        if let Ok(n) = value.trim().parse::<f64>() {
-            let (min, max) = range_limits(doc, el);
-            if min.is_some_and(|m| n < m) || max.is_some_and(|m| n > m) {
-                return true;
-            }
-        }
-    }
-    false
-}
-
-/// Whether `el` has a range constraint and a numeric value (E39-M3). Returns the
-/// numeric value plus its in-range flag, or `None` when no range applies.
-fn range_state(doc: &Document, el: NodeId) -> Option<bool> {
-    let (min, max) = range_limits(doc, el);
-    if min.is_none() && max.is_none() {
-        return None;
-    }
-    let n = control_value(doc, el).trim().parse::<f64>().ok()?;
-    let in_range = !(min.is_some_and(|m| n < m) || max.is_some_and(|m| n > m));
-    Some(in_range)
-}
-
-// E58-M3: per-flag constraint-validation result, computed from the E39-M3
-// helpers above so the JS Constraint Validation API and the CSS `:valid`/
-// `:invalid` pseudo-classes share one source of truth. `valid` excludes
-// `customError` (the JS layer ORs in its own custom-message flag).
-/// The constraint-validation flags for a control (E58-M3).
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub struct Validity {
-    pub value_missing: bool,
-    pub type_mismatch: bool,
-    pub range_underflow: bool,
-    pub range_overflow: bool,
-    pub pattern_mismatch: bool,
-    /// True when `el` is a validation candidate (so the JS `validity` getter and
-    /// `willValidate` can short-circuit non-candidates).
-    pub candidate: bool,
-}
-
-impl Validity {
-    /// Whether the control is valid (no built-in error flag set). Does NOT
-    /// account for a JS custom error (the caller ORs that in).
-    pub fn is_valid(&self) -> bool {
-        !(self.value_missing
-            || self.type_mismatch
-            || self.range_underflow
-            || self.range_overflow
-            || self.pattern_mismatch)
-    }
-}
-
-/// Whether `pattern` definitely does NOT match `value`, for the simple literal
-/// patterns supported in this MVP (E58-M3). Patterns containing regex
-/// metacharacters are treated as a match (no false positives) since there is no
-/// regex engine in the style crate. An empty value never mismatches.
-fn pattern_mismatch(pattern: &str, value: &str) -> bool {
-    if value.is_empty() {
-        return false;
-    }
-    let has_meta = pattern
-        .chars()
-        .any(|c| "\\^$.|?*+()[]{}".contains(c));
-    !has_meta && pattern != value
-}
-
-/// The per-flag constraint validity of `el` (E58-M3). Computed entirely from the
-/// E39-M3 candidate/value/range/format helpers so it matches `:valid`/`:invalid`.
-/// Non-candidates report all flags false (and `candidate=false`).
-pub fn validity(doc: &Document, el: NodeId) -> Validity {
-    let mut v = Validity::default();
-    if !is_validation_candidate(doc, el) {
-        return v;
-    }
-    v.candidate = true;
-    let value = control_value(doc, el);
-    v.value_missing = value_missing(doc, el, &value);
-    if !value.is_empty() {
-        match input_type(doc, el).as_deref() {
-            Some("email") if !email_ok(&value) => v.type_mismatch = true,
-            Some("url") if !url_ok(&value) => v.type_mismatch = true,
-            _ => {}
-        }
-        if let Ok(n) = value.trim().parse::<f64>() {
-            let (min, max) = range_limits(doc, el);
-            if min.is_some_and(|m| n < m) {
-                v.range_underflow = true;
-            }
-            if max.is_some_and(|m| n > m) {
-                v.range_overflow = true;
-            }
-        }
-        if let Some(p) = doc.get_attribute(el, "pattern") {
-            if pattern_mismatch(p, &value) {
-                v.pattern_mismatch = true;
-            }
-        }
-    }
-    v
 }
 
 /// Whether `el` satisfies the pseudo-class `p`.
@@ -718,33 +527,29 @@ fn pseudo_matches(doc: &Document, el: NodeId, p: &PseudoClass, hm: Option<&HasMe
             (is_form_control(doc, el) || doc.is_form_custom(el) || matches!(tag, Some("option" | "optgroup" | "fieldset")))
                 && !doc.form_disabled(el)
         }
-        PseudoClass::Required => {
-            // E136-M5: only where the attribute applies.
-            let applies = match input_type(doc, el).as_deref() {
-                Some(ty) => !matches!(
-                    ty,
-                    "hidden" | "range" | "color" | "submit" | "image" | "reset" | "button"
-                ),
-                None => matches!(tag, Some("select" | "textarea")),
-            };
-            applies && has("required")
-        }
+        PseudoClass::Required => validity::required(doc, el),
         // E108-M5: a disabled control is read-only too.
         PseudoClass::ReadOnly => is_text_editable(doc, el) && (has("readonly") || doc.form_disabled(el)),
         PseudoClass::ReadWrite => is_text_editable(doc, el) && !has("readonly") && !doc.form_disabled(el),
         // E39-M3: constraint-validation pseudo-classes (own-attribute based).
         // shortcut: a radio's match changes with the rest of its group, as `:indeterminate`.
         PseudoClass::Valid | PseudoClass::Invalid => {
-            let invalid = holds_invalid(doc, el).or_else(|| is_validation_candidate(doc, el).then(|| is_invalid_control(doc, el)));
+            let invalid = holds_invalid(doc, el).or_else(|| validity::will_validate(doc, el).then(|| validity::invalid(doc, el)));
             invalid == Some(*p == PseudoClass::Invalid)
         }
         PseudoClass::InRange => {
-            is_validation_candidate(doc, el) && range_state(doc, el) == Some(true)
+            validity::will_validate(doc, el) && validity::in_range(doc, el) == Some(true)
         }
         PseudoClass::OutOfRange => {
-            is_validation_candidate(doc, el) && range_state(doc, el) == Some(false)
+            validity::will_validate(doc, el) && validity::in_range(doc, el) == Some(false)
         }
-        PseudoClass::Optional => is_validation_candidate(doc, el) && !has("required"),
+        PseudoClass::Optional => {
+            let kind = match doc.input_kind(el) {
+                Some(kind) => !matches!(kind, "hidden" | "button" | "submit" | "reset" | "image"),
+                None => matches!(tag, Some("textarea" | "select")) || doc.is_form_custom(el),
+            };
+            kind && !has("required")
+        }
         // E36-M3: open flag lives on the Document, set by show/togglePopover.
         PseudoClass::PopoverOpen => doc.is_popover_open(el),
         PseudoClass::Modal => doc.is_modal(el), // E108-M5

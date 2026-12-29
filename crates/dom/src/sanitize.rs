@@ -4,9 +4,9 @@
 //! default value; a dirty value is stored sanitized when a script sets it
 //! (`Document::set_sanitized_value`) or the type changes, and the user's
 //! typing is kept as typed (a number being typed, `1e`, is no number yet).
+//! E196-M1: `.value` reads that by `Document::api_value`.
 // shortcut: a dirty value is not sanitized again when `multiple`, `min`,
-// `max` or `step` change, and `.value` reads the user's typing unsanitized;
-// when paint keeps the text being typed apart from the value (E114-M4).
+// `max` or `step` change.
 
 use std::borrow::Cow;
 
@@ -198,6 +198,45 @@ fn date_prefix(s: &str) -> Option<&str> {
     (1..=days_in_month(year, month))
         .contains(&day)
         .then_some(rest)
+}
+
+/// Days from 1970-01-01 to a date.
+fn days(year: u32, month: u32, day: u32) -> f64 {
+    let y = f64::from(year) - 1.0;
+    let before: u32 = (1..month).map(|m| days_in_month(year, m)).sum();
+    y * 365.0 + (y / 4.0).floor() - (y / 100.0).floor() + (y / 400.0).floor() - 719_162.0 + f64::from(before + day - 1)
+}
+
+/// E196-M1: `s`, a value of input type `kind`, as a number: ms, or months since 1970.
+pub fn input_number(kind: &str, s: &str) -> Option<f64> {
+    const DAY: f64 = 864e5;
+    let date = |s: &str| {
+        date_prefix(s).filter(|rest| rest.is_empty())?;
+        let (year, month, day) = month_prefix(s)?;
+        Some(days(year, month, number_at(&day[1..], 2, false)?.0) * DAY)
+    };
+    let time = |s: &str| {
+        let (h, m, sec, frac) = parse_time(s)?;
+        let ms: f64 = format!("0.{frac}0").parse().ok()?;
+        Some(f64::from(h * 3600 + m * 60 + sec) * 1e3 + (ms * 1e3).round())
+    };
+    match kind {
+        "number" | "range" => parse_float(s),
+        "date" => date(s),
+        "month" => month_prefix(s).filter(|m| m.2.is_empty()).map(|(y, m, _)| (f64::from(y) - 1970.0) * 12.0 + f64::from(m) - 1.0),
+        "week" if valid_week(s) => {
+            let (year, rest) = number_at(s, 4, true)?;
+            // Week 1 has 4 January; 1970-01-01 was a Thursday.
+            let fourth = days(year, 1, 4);
+            Some((fourth - (fourth + 3.0).rem_euclid(7.0) + 7.0 * (rest[2..].parse::<f64>().ok()? - 1.0)) * DAY)
+        }
+        "time" => time(s),
+        "datetime-local" => {
+            let (day, at) = s.split_once(['T', ' '])?;
+            Some(date(day)? + time(at)?)
+        }
+        _ => None,
+    }
 }
 
 /// A valid week string `YYYY-Www`: week 53 only in a year that has it.

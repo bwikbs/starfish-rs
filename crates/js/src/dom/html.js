@@ -901,6 +901,21 @@
       },
     });
   }
+  // E196-M2: one live object for each control.
+  const VALIDITY = new WeakMap();
+  for (const k of ['Button', 'FieldSet', 'Input', 'Object', 'Output', 'Select', 'TextArea']) {
+    const { get } = first('HTML' + k + 'Element', 'validity');
+    accessor(g['HTML' + k + 'Element'].prototype, 'validity', function () {
+      let v = VALIDITY.get(this);
+      if (!v) {
+        const now = get.call(this);
+        v = Object.create(g.ValidityState.prototype);
+        for (const flag of Object.keys(now)) define(v, flag, { get: () => get.call(this)[flag], enumerable: true });
+        VALIDITY.set(this, v);
+      }
+      return v;
+    });
+  }
   const LABELABLE = 'button,input:not([type=hidden i]),meter,output,progress,select,textarea';
   const controlOf = (l) => {
     const id = getAttribute.call(l, 'for');

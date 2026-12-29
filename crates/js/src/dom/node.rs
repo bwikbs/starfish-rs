@@ -379,7 +379,7 @@ fn get_value(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsV
             .control_value(h.id)
             .replace("\r\n", "\n")
             .replace('\r', "\n"),
-        (_, Some("value")) => doc.control_value(h.id),
+        (_, Some("value")) => doc.api_value(h.id), // E196-M1
         (_, Some("default/on")) => attr.unwrap_or("on").to_string(),
         // shortcut: no file is ever chosen, so no `C:\fakepath\` name; when
         // the engine gets a file picker.
@@ -1261,56 +1261,76 @@ fn custom_validity_msg(ctx: &mut Context, id: NodeId) -> String {
 fn get_validity(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let v = starfish_style::validity(&h.shared.borrow(), h.id);
-    let custom = !custom_validity_msg(ctx, h.id).is_empty();
-    let valid = v.is_valid() && !custom;
     let mut init = ObjectInitializer::new(ctx);
-    let flag = |init: &mut ObjectInitializer<'_>, name: &str, b: bool| {
-        init.property(js_string!(name), b, boa_engine::property::Attribute::all());
-    };
-    flag(&mut init, "valueMissing", v.value_missing);
-    flag(&mut init, "typeMismatch", v.type_mismatch);
-    flag(&mut init, "rangeUnderflow", v.range_underflow);
-    flag(&mut init, "rangeOverflow", v.range_overflow);
-    flag(&mut init, "patternMismatch", v.pattern_mismatch);
-    flag(&mut init, "customError", custom);
-    // MVP: not yet implemented → always false.
-    flag(&mut init, "stepMismatch", false);
-    flag(&mut init, "tooLong", false);
-    flag(&mut init, "tooShort", false);
-    flag(&mut init, "badInput", false);
-    flag(&mut init, "valid", valid);
+    for (name, flag) in [
+        ("valueMissing", v.value_missing),
+        ("typeMismatch", v.type_mismatch),
+        ("patternMismatch", v.pattern_mismatch),
+        ("tooLong", v.too_long),
+        ("tooShort", v.too_short),
+        ("rangeUnderflow", v.range_underflow),
+        ("rangeOverflow", v.range_overflow),
+        ("stepMismatch", v.step_mismatch),
+        ("badInput", v.bad_input),
+        ("customError", v.custom_error),
+        ("valid", v.is_valid()),
+    ] {
+        init.property(js_string!(name), flag, boa_engine::property::Attribute::all());
+    }
     Ok(init.build().into())
 }
 
-/// `el.validationMessage` → the custom error message (empty when valid/none).
+/// `el.validationMessage`: the page's own, or what is wrong, in the words of Chrome.
 fn get_validation_message(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    Ok(JsString::from(custom_validity_msg(ctx, h.id)).into())
+    let (will, v, tag, kind) = {
+        let doc = h.shared.borrow();
+        let kind = doc.input_kind(h.id).unwrap_or_default();
+        (starfish_style::will_validate(&doc, h.id), starfish_style::validity(&doc, h.id), doc.tag_name(h.id).map(str::to_string), kind)
+    };
+    let message = match () {
+        _ if !will || v.is_valid() => "",
+        _ if v.custom_error => return Ok(JsString::from(custom_validity_msg(ctx, h.id)).into()),
+        _ if v.bad_input => "Please enter a number.",
+        _ if v.value_missing => match kind {
+            "checkbox" => "Please check this box if you want to proceed.",
+            "radio" => "Please select one of these options.",
+            "file" => "Please select a file.",
+            _ if tag.as_deref() == Some("select") => "Please select an item in the list.",
+            _ => "Please fill out this field.",
+        },
+        _ if v.type_mismatch && kind == "email" => "Please enter an email address.",
+        _ if v.type_mismatch => "Please enter a URL.",
+        _ if v.pattern_mismatch => "Please match the requested format.",
+        _ if v.too_long => "Please shorten this text.",
+        _ if v.too_short => "Please lengthen this text.",
+        _ if v.range_underflow => "The value is too small.",
+        _ if v.range_overflow => "The value is too large.",
+        _ => "Please enter a valid value.",
+    };
+    Ok(JsString::from(message).into())
 }
 
-/// `el.willValidate` → true for a non-disabled, non-readonly candidate control.
+/// `el.willValidate`.
 fn get_will_validate(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let doc = h.shared.borrow();
-    let will = starfish_style::validity(&doc, h.id).candidate
-        && doc.get_attribute(h.id, "disabled").is_none()
-        && doc.get_attribute(h.id, "readonly").is_none();
+    let will = starfish_style::will_validate(&h.shared.borrow(), h.id);
     Ok(will.into())
 }
 
 /// `el.checkValidity()` / `el.reportValidity()` → true when the control is
 /// valid (no built-in error flag and no custom error). No UI bubble.
-fn check_validity(this: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+fn check_validity(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
-    let built_in_valid = starfish_style::validity(&h.shared.borrow(), h.id).is_valid();
-    let custom = !custom_validity_msg(ctx, h.id).is_empty();
-    Ok((built_in_valid && !custom).into())
+    let doc = h.shared.borrow();
+    Ok((!starfish_style::will_validate(&doc, h.id) || starfish_style::validity(&doc, h.id).is_valid()).into())
 }
 
 /// `el.setCustomValidity(msg)` → store (or clear, when empty) the custom error.
 fn set_custom_validity(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let h = NodeHandle::from_this(this)?;
     let msg = arg_str(args, 0, ctx)?;
+    h.shared.borrow_mut().update_control_state(h.id, |s| s.error = !msg.is_empty()); // E196-M1
     if let Some(state) = ctx.realm().host_defined().get::<super::DomState>() {
         let mut table = state.custom_validity.borrow_mut();
         if msg.is_empty() {

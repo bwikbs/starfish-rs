@@ -316,7 +316,7 @@ pub fn entries_by_control(
             (_, Some("hidden")) if name.eq_ignore_ascii_case("_charset_") => {
                 out.push((n, name, Some("UTF-8".into())));
             }
-            _ => out.push((n, name, Some(doc.control_value(n)))),
+            _ => out.push((n, name, Some(doc.api_value(n)))), // E196-M1
         }
         let dirname = attr("dirname");
         let text = matches!(kind, Some("hidden" | "text" | "search" | "tel" | "url" | "email"));

@@ -17,6 +17,7 @@ mod grid;
 mod hints;
 mod interpolate;
 mod matching;
+mod validity;
 mod media;
 mod properties;
 mod restyle_mutation;
@@ -86,7 +87,7 @@ pub use restyle_mutation::{prepare_restyle, restyle_mutation}; // E103-M2
 pub use matching::{language, matches, with_scope};
 pub use memory::sheets_memory; // E104-M2
 pub use selection::selection_colors; // E101-M2
-pub use matching::{validity, Validity}; // E58-M3
+pub use validity::{validity, will_validate, Validity}; // E58-M3
 pub use properties::declaration_valid; // E107-M7
 pub use grammar::positions_text; // E149-M4
 pub use media::media_matches;
