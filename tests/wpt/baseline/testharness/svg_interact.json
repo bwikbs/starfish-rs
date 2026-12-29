@@ -1,1 +1,20 @@
-[]
+[
+  {
+    "kind": "testharness",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "The default value of tabIndex attribute must be 0 for elements that are focusable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The default value of tabIndex attribute must be -1 for elements that are not focusable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/svg/interact/scripted/focus-tabindex-default-value.svg"
+  }
+]

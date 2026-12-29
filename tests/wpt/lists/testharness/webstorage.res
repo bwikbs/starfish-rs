@@ -36,4 +36,4 @@ http://web-platform.test:8000/webstorage/event_session_url.html
 http://web-platform.test:8000/webstorage/event_setattribute.html
 http://web-platform.test:8000/webstorage/event_constructor.window.html
 http://web-platform.test:8000/webstorage/event_initstorageevent.window.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/webstorage/localstorage-share-data-unrelated-origins.html
+http://web-platform.test:8000/webstorage/localstorage-share-data-unrelated-origins.html

@@ -1,1 +1,106 @@
-[]
+[
+  {
+    "kind": "testharness",
+    "ms": 713,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Sync request denied at preflight because of non-CORS-safelisted method",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/xhr/access-control-preflight-sync-method-denied.htm"
+  },
+  {
+    "kind": "testharness",
+    "ms": 717,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Async request denied at preflight",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/xhr/access-control-preflight-async-method-denied.htm"
+  },
+  {
+    "kind": "testharness",
+    "ms": 712,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Sync PUT request denied at preflight",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/xhr/access-control-preflight-sync-not-supported.htm"
+  },
+  {
+    "kind": "testharness",
+    "ms": 727,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Async PUT request denied at preflight",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/xhr/access-control-preflight-async-not-supported.htm"
+  },
+  {
+    "kind": "testharness",
+    "ms": 716,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Async request denied at preflight",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/xhr/access-control-preflight-async-header-denied.htm"
+  },
+  {
+    "kind": "testharness",
+    "ms": 711,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Sync request denied at preflight",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/xhr/access-control-preflight-sync-header-denied.htm"
+  },
+  {
+    "kind": "testharness",
+    "ms": 372,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Preflighted async request with custom header",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/xhr/access-control-preflight-headers-async.htm"
+  },
+  {
+    "kind": "testharness",
+    "ms": 387,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Preflighted sync request with custom header",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/xhr/access-control-preflight-headers-sync.htm"
+  }
+]

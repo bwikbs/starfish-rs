@@ -1,18 +1,18 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/css_css-borders.res
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-borders/border-image-width-interpolation-math-functions.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-animation.html
+http://web-platform.test:8000/css/css-borders/border-image-width-interpolation-math-functions.html
+http://web-platform.test:8000/css/css-borders/border-shape/border-shape-animation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-circle-hit-test-overflow-clip-margin.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-circle-hit-test-overflow-clip.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-circle-hit-test-siblings.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-circle-hit-test.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-hit-test-overflow.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-ignore-radius-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-overflow-clip-margin-hit-test-ref-boxes.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-overflow-clip-margin-hit-test.html
+http://web-platform.test:8000/css/css-borders/border-shape/border-shape-overflow-clip-margin-hit-test-ref-boxes.html
+http://web-platform.test:8000/css/css-borders/border-shape/border-shape-overflow-clip-margin-hit-test.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-replaced-hit-test.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-stacking-context-hit-test.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-width-hairline.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/border-width-rounding.tentative.html
+http://web-platform.test:8000/css/css-borders/border-width-rounding.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-block-start-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-block-start-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-block-start-writing-modes.html
@@ -20,7 +20,7 @@
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-hittest.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-interpolation.html
+http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-interpolation.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-outside-left.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-outside-right.html

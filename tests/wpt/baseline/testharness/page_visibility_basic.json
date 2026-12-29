@@ -1,1 +1,136 @@
-[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"document.hidden is defined and not null.","pass":true},{"message":null,"name":"document.visibilityState is defined and not null.","pass":true},{"message":null,"name":"document.hidden is defined.","pass":true},{"message":null,"name":"document.visibilityState is defined.","pass":true}],"url":"http://web-platform.test:8000/page-visibility/test_attributes_exist.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"document.hidden is defined and not null.","pass":true},{"message":null,"name":"document.visibilityState is defined and not null.","pass":true},{"message":null,"name":"Page Visibility API Child Document Test","pass":true},{"message":null,"name":"document.hidden is defined for frame with no style attribute.","pass":true},{"message":null,"name":"document.visibilityState is defined for frame with no style attribute.","pass":true},{"message":null,"name":"document.visibilityState for frame with no style attribute == visible","pass":true},{"message":null,"name":"Page Visibility API Child Document Test 1","pass":true},{"message":null,"name":"document.hidden is defined for frame with 'display:none' style.","pass":true},{"message":null,"name":"document.visibilityState is defined for frame with 'display:none' style.","pass":true},{"message":null,"name":"document.visibilityState for frame with 'display:none' style == visible","pass":true},{"message":null,"name":"Page Visibility API Child Document Test 2","pass":true},{"message":null,"name":"document.hidden is defined for frame with 'visibility:hidden' style.","pass":true},{"message":null,"name":"document.visibilityState is defined for frame with 'visibility:hidden' style.","pass":true},{"message":null,"name":"document.visibilityState for frame with 'visibility:hidden' style == visible","pass":true}],"url":"http://web-platform.test:8000/page-visibility/test_child_document.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"document.hidden is defined and not null.","pass":true},{"message":null,"name":"document.visibilityState is defined and not null.","pass":true},{"message":null,"name":"document.hidden is read only.","pass":true},{"message":null,"name":"document.visibilityState is read only.","pass":true}],"url":"http://web-platform.test:8000/page-visibility/test_read_only.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "document.hidden is defined and not null.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.visibilityState is defined and not null.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.hidden is defined.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.visibilityState is defined.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/page-visibility/test_attributes_exist.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 469,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "document.hidden is defined and not null.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.visibilityState is defined and not null.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Page Visibility API Child Document Test",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.hidden is defined for frame with no style attribute.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.visibilityState is defined for frame with no style attribute.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.visibilityState for frame with no style attribute == visible",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Page Visibility API Child Document Test 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.hidden is defined for frame with 'display:none' style.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.visibilityState is defined for frame with 'display:none' style.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.visibilityState for frame with 'display:none' style == visible",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Page Visibility API Child Document Test 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.hidden is defined for frame with 'visibility:hidden' style.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.visibilityState is defined for frame with 'visibility:hidden' style.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.visibilityState for frame with 'visibility:hidden' style == visible",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/page-visibility/test_child_document.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "document.hidden is defined and not null.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.visibilityState is defined and not null.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.hidden is read only.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "document.visibilityState is read only.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/page-visibility/test_read_only.html"
+  }
+]

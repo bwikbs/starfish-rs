@@ -5,7 +5,7 @@ http://web-platform.test:8000/css/css-nesting/implicit-nesting-ident.html
 http://web-platform.test:8000/css/css-nesting/implicit-nesting-ident-recovery.html
 http://web-platform.test:8000/css/css-nesting/invalidation-001.html
 http://web-platform.test:8000/css/css-nesting/invalidation-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-nesting/invalidation-003.html
+http://web-platform.test:8000/css/css-nesting/invalidation-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-nesting/invalidation-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-nesting/invalid-inner-rules.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-nesting/mixed-declarations-rules.html

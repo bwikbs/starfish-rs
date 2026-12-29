@@ -1,1 +1,15 @@
-[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Test PermissionStatus's name attribute.","pass":false}],"url":"http://web-platform.test:8000/permissions/permissionsstatus-name.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of undefined (reading 'query')\"",
+        "name": "Test PermissionStatus's name attribute.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/permissions/permissionsstatus-name.html"
+  }
+]

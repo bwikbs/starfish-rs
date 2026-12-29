@@ -1,1 +1,16 @@
-[{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/content-security-policy/svg/svg-inline-without-scripting.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/content-security-policy/generic/image-document-ignores-csp-for-loading-main-image.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 115,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/content-security-policy/svg/svg-inline-without-scripting.html"
+  }
+]

@@ -1,7 +1,3622 @@
 [
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 819,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-content> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-content> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-content> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-content> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-content> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-content> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-content> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-content> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-content> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-content> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-content> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-content> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-content> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-content> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-content> from [initial] to [baseline] at (-0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-content> from [initial] to [baseline] at (0) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-content> from [initial] to [baseline] at (0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-content> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-content> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-content> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-content> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-content> from [initial] to [baseline] at (-0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-content> from [initial] to [baseline] at (0) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-content> from [initial] to [baseline] at (0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-content> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-content> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-content> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-content> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-content> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-content> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-content> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-content> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-content> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-content> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-content> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-content> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-content> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-content> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-content> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-content> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-content> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-content> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-items> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-items> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-items> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-items> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-items> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-items> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-items> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-items> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-items> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-items> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-items> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-items> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-items> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-items> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-items> from [initial] to [baseline] at (-0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-items> from [initial] to [baseline] at (0) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-items> from [initial] to [baseline] at (0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-items> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-items> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-items> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-items> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-items> from [initial] to [baseline] at (-0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-items> from [initial] to [baseline] at (0) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-items> from [initial] to [baseline] at (0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-items> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-items> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-items> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-items> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-items> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-items> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-items> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-items> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-items> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-items> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-items> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-items> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-items> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-items> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-items> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-items> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-items> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-items> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-self> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-self> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-self> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-self> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-self> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-self> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <align-self> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-self> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-self> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-self> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-self> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-self> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-self> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <align-self> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-self> from [initial] to [baseline] at (-0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-self> from [initial] to [baseline] at (0) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-self> from [initial] to [baseline] at (0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-self> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-self> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-self> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <align-self> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-self> from [initial] to [baseline] at (-0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-self> from [initial] to [baseline] at (0) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-self> from [initial] to [baseline] at (0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-self> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-self> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-self> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <align-self> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-self> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-self> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-self> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-self> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-self> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-self> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <align-self> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-self> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-self> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-self> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-self> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-self> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-self> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <align-self> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/animation/align-no-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 595,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [50px] from add [100px] to add [200px] at (-0.3) should be [120px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [50px] from add [100px] to add [200px] at (0) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [50px] from add [100px] to add [200px] at (0.5) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [50px] from add [100px] to add [200px] at (1) should be [250px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [50px] from add [100px] to add [200px] at (1.5) should be [300px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [50px] from add [100px] to add [200px] at (-0.3) should be [120px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [50px] from add [100px] to add [200px] at (0) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [50px] from add [100px] to add [200px] at (0.5) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [50px] from add [100px] to add [200px] at (1) should be [250px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [50px] from add [100px] to add [200px] at (1.5) should be [300px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [100px] from add [10px] to add [2px] at (-0.5) should be [114px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [100px] from add [10px] to add [2px] at (0) should be [110px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [100px] from add [10px] to add [2px] at (0.5) should be [106px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [100px] from add [10px] to add [2px] at (1) should be [102px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [100px] from add [10px] to add [2px] at (1.5) should be [98px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [100px] from add [10px] to add [2px] at (-0.5) should be [114px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [100px] from add [10px] to add [2px] at (0) should be [110px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [100px] from add [10px] to add [2px] at (0.5) should be [106px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [100px] from add [10px] to add [2px] at (1) should be [102px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [100px] from add [10px] to add [2px] at (1.5) should be [98px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [50px] from add [100px] to replace [200px] at (-0.3) should be [135px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [50px] from add [100px] to replace [200px] at (0) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [50px] from add [100px] to replace [200px] at (0.5) should be [175px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [50px] from add [100px] to replace [200px] at (1) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [50px] from add [100px] to replace [200px] at (1.5) should be [225px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [50px] from add [100px] to replace [200px] at (-0.3) should be [135px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [50px] from add [100px] to replace [200px] at (0) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [50px] from add [100px] to replace [200px] at (0.5) should be [175px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [50px] from add [100px] to replace [200px] at (1) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [50px] from add [100px] to replace [200px] at (1.5) should be [225px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [100px] from add [100px] to add [normal] at (-0.3) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [100px] from add [100px] to add [normal] at (0) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [100px] from add [100px] to add [normal] at (0.5) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [100px] from add [100px] to add [normal] at (1) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <column-gap> underlying [100px] from add [100px] to add [normal] at (1.5) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [100px] from add [100px] to add [normal] at (-0.3) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [100px] from add [100px] to add [normal] at (0) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [100px] from add [100px] to add [normal] at (0.5) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [100px] from add [100px] to add [normal] at (1) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <column-gap> underlying [100px] from add [100px] to add [normal] at (1.5) should be [normal]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/animation/column-gap-composition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 997,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from neutral to [40px] at (-0.3) should be [1px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from neutral to [40px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from neutral to [40px] at (0.3) should be [19px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from neutral to [40px] at (0.6) should be [28px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from neutral to [40px] at (1) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from neutral to [40px] at (1.5) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from neutral to [40px] at (-0.3) should be [1px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from neutral to [40px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from neutral to [40px] at (0.3) should be [19px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from neutral to [40px] at (0.6) should be [28px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from neutral to [40px] at (1) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from neutral to [40px] at (1.5) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from neutral to [40px] at (-0.3) should be [1px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from neutral to [40px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from neutral to [40px] at (0.3) should be [19px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from neutral to [40px] at (0.6) should be [28px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from neutral to [40px] at (1) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from neutral to [40px] at (1.5) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from neutral to [40px] at (-0.3) should be [1px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from neutral to [40px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from neutral to [40px] at (0.3) should be [19px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from neutral to [40px] at (0.6) should be [28px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from neutral to [40px] at (1) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from neutral to [40px] at (1.5) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [initial] to [20px] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [initial] to [20px] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [initial] to [20px] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [initial] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [initial] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [initial] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [initial] to [20px] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [initial] to [20px] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [initial] to [20px] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [initial] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [initial] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [initial] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [initial] to [20px] at (-0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [initial] to [20px] at (0) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [initial] to [20px] at (0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [initial] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [initial] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [initial] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [initial] to [20px] at (-0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [initial] to [20px] at (0) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [initial] to [20px] at (0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [initial] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [initial] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [initial] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [initial] to [20px] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [initial] to [20px] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [initial] to [20px] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [initial] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [initial] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [initial] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [initial] to [20px] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [initial] to [20px] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [initial] to [20px] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [initial] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [initial] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [initial] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [inherit] to [20px] at (-0.3) should be [111px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [inherit] to [20px] at (0) should be [90px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [inherit] to [20px] at (0.3) should be [69px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [inherit] to [20px] at (0.6) should be [48px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [inherit] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [inherit] to [20px] at (1.5) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [inherit] to [20px] at (-0.3) should be [111px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [inherit] to [20px] at (0) should be [90px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [inherit] to [20px] at (0.3) should be [69px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [inherit] to [20px] at (0.6) should be [48px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [inherit] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [inherit] to [20px] at (1.5) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [inherit] to [20px] at (-0.3) should be [111px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [inherit] to [20px] at (0) should be [90px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [inherit] to [20px] at (0.3) should be [69px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [inherit] to [20px] at (0.6) should be [48px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [inherit] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [inherit] to [20px] at (1.5) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [inherit] to [20px] at (-0.3) should be [111px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [inherit] to [20px] at (0) should be [90px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [inherit] to [20px] at (0.3) should be [69px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [inherit] to [20px] at (0.6) should be [48px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [inherit] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [inherit] to [20px] at (1.5) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [unset] to [20px] at (-0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [unset] to [20px] at (0) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [unset] to [20px] at (0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [unset] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [unset] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [unset] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [unset] to [20px] at (-0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [unset] to [20px] at (0) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [unset] to [20px] at (0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [unset] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [unset] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [unset] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [unset] to [20px] at (-0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [unset] to [20px] at (0) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [unset] to [20px] at (0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [unset] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [unset] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [unset] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [unset] to [20px] at (-0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [unset] to [20px] at (0) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [unset] to [20px] at (0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [unset] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [unset] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [unset] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [unset] to [20px] at (-0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [unset] to [20px] at (0) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [unset] to [20px] at (0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [unset] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [unset] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [unset] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [unset] to [20px] at (-0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [unset] to [20px] at (0) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [unset] to [20px] at (0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [unset] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [unset] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [unset] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [normal] to [20px] at (-0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [normal] to [20px] at (0) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [normal] to [20px] at (0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [normal] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [normal] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [normal] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <column-gap> from [normal] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [normal] to [20px] at (-0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [normal] to [20px] at (0) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [normal] to [20px] at (0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [normal] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [normal] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [normal] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <column-gap> from [normal] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [normal] to [20px] at (-0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [normal] to [20px] at (0) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [normal] to [20px] at (0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [normal] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [normal] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [normal] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [normal] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [normal] to [20px] at (-0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [normal] to [20px] at (0) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [normal] to [20px] at (0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [normal] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [normal] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [normal] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [normal] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [normal] to [20px] at (-0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [normal] to [20px] at (0) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [normal] to [20px] at (0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [normal] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [normal] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [normal] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [normal] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [normal] to [20px] at (-0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [normal] to [20px] at (0) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [normal] to [20px] at (0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [normal] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [normal] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [normal] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [normal] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [0px] to [100px] at (-0.3) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [0px] to [100px] at (0) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [0px] to [100px] at (0.3) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [0px] to [100px] at (0.6) should be [60px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [0px] to [100px] at (1) should be [100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <column-gap> from [0px] to [100px] at (1.5) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [0px] to [100px] at (-0.3) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [0px] to [100px] at (0) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [0px] to [100px] at (0.3) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [0px] to [100px] at (0.6) should be [60px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [0px] to [100px] at (1) should be [100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <column-gap> from [0px] to [100px] at (1.5) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [0px] to [100px] at (-0.3) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [0px] to [100px] at (0) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [0px] to [100px] at (0.3) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [0px] to [100px] at (0.6) should be [60px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [0px] to [100px] at (1) should be [100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <column-gap> from [0px] to [100px] at (1.5) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [0px] to [100px] at (-0.3) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [0px] to [100px] at (0) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [0px] to [100px] at (0.3) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [0px] to [100px] at (0.6) should be [60px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [0px] to [100px] at (1) should be [100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <column-gap> from [0px] to [100px] at (1.5) should be [150px]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/animation/column-gap-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 718,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <justify-items> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <justify-items> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <justify-items> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <justify-items> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <justify-items> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <justify-items> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <justify-items> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <justify-items> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <justify-items> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <justify-items> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <justify-items> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <justify-items> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <justify-items> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <justify-items> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <justify-items> from [initial] to [baseline] at (-0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <justify-items> from [initial] to [baseline] at (0) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <justify-items> from [initial] to [baseline] at (0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <justify-items> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <justify-items> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <justify-items> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <justify-items> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <justify-items> from [initial] to [baseline] at (-0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <justify-items> from [initial] to [baseline] at (0) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <justify-items> from [initial] to [baseline] at (0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <justify-items> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <justify-items> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <justify-items> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <justify-items> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <justify-items> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <justify-items> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <justify-items> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <justify-items> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <justify-items> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <justify-items> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <justify-items> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <justify-items> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <justify-items> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <justify-items> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <justify-items> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <justify-items> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <justify-items> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <justify-items> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <justify-self> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <justify-self> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <justify-self> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <justify-self> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <justify-self> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <justify-self> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <justify-self> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <justify-self> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <justify-self> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <justify-self> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <justify-self> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <justify-self> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <justify-self> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <justify-self> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <justify-self> from [initial] to [baseline] at (-0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <justify-self> from [initial] to [baseline] at (0) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <justify-self> from [initial] to [baseline] at (0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <justify-self> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <justify-self> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <justify-self> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <justify-self> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <justify-self> from [initial] to [baseline] at (-0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <justify-self> from [initial] to [baseline] at (0) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <justify-self> from [initial] to [baseline] at (0.3) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <justify-self> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <justify-self> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <justify-self> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <justify-self> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <justify-self> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <justify-self> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <justify-self> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <justify-self> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <justify-self> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <justify-self> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <justify-self> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <justify-self> from [initial] to [baseline] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <justify-self> from [initial] to [baseline] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <justify-self> from [initial] to [baseline] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <justify-self> from [initial] to [baseline] at (0.5) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <justify-self> from [initial] to [baseline] at (0.6) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <justify-self> from [initial] to [baseline] at (1) should be [baseline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <justify-self> from [initial] to [baseline] at (1.5) should be [baseline]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/animation/justify-no-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 356,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [50px] from add [100px] to add [200px] at (-0.3) should be [120px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [50px] from add [100px] to add [200px] at (0) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [50px] from add [100px] to add [200px] at (0.5) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [50px] from add [100px] to add [200px] at (1) should be [250px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [50px] from add [100px] to add [200px] at (1.5) should be [300px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [50px] from add [100px] to add [200px] at (-0.3) should be [120px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [50px] from add [100px] to add [200px] at (0) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [50px] from add [100px] to add [200px] at (0.5) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [50px] from add [100px] to add [200px] at (1) should be [250px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [50px] from add [100px] to add [200px] at (1.5) should be [300px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [100px] from add [10px] to add [2px] at (-0.5) should be [114px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [100px] from add [10px] to add [2px] at (0) should be [110px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [100px] from add [10px] to add [2px] at (0.5) should be [106px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [100px] from add [10px] to add [2px] at (1) should be [102px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [100px] from add [10px] to add [2px] at (1.5) should be [98px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [100px] from add [10px] to add [2px] at (-0.5) should be [114px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [100px] from add [10px] to add [2px] at (0) should be [110px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [100px] from add [10px] to add [2px] at (0.5) should be [106px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [100px] from add [10px] to add [2px] at (1) should be [102px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [100px] from add [10px] to add [2px] at (1.5) should be [98px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [50px] from add [100px] to replace [200px] at (-0.3) should be [135px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [50px] from add [100px] to replace [200px] at (0) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [50px] from add [100px] to replace [200px] at (0.5) should be [175px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [50px] from add [100px] to replace [200px] at (1) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [50px] from add [100px] to replace [200px] at (1.5) should be [225px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [50px] from add [100px] to replace [200px] at (-0.3) should be [135px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [50px] from add [100px] to replace [200px] at (0) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [50px] from add [100px] to replace [200px] at (0.5) should be [175px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [50px] from add [100px] to replace [200px] at (1) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [50px] from add [100px] to replace [200px] at (1.5) should be [225px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [100px] from add [100px] to add [normal] at (-0.3) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [100px] from add [100px] to add [normal] at (0) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [100px] from add [100px] to add [normal] at (0.5) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [100px] from add [100px] to add [normal] at (1) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <row-gap> underlying [100px] from add [100px] to add [normal] at (1.5) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [100px] from add [100px] to add [normal] at (-0.3) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [100px] from add [100px] to add [normal] at (0) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [100px] from add [100px] to add [normal] at (0.5) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [100px] from add [100px] to add [normal] at (1) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <row-gap> underlying [100px] from add [100px] to add [normal] at (1.5) should be [normal]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/animation/row-gap-composition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 1099,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from neutral to [40px] at (-0.3) should be [1px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from neutral to [40px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from neutral to [40px] at (0.3) should be [19px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from neutral to [40px] at (0.6) should be [28px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from neutral to [40px] at (1) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from neutral to [40px] at (1.5) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from neutral to [40px] at (-0.3) should be [1px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from neutral to [40px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from neutral to [40px] at (0.3) should be [19px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from neutral to [40px] at (0.6) should be [28px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from neutral to [40px] at (1) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from neutral to [40px] at (1.5) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from neutral to [40px] at (-0.3) should be [1px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from neutral to [40px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from neutral to [40px] at (0.3) should be [19px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from neutral to [40px] at (0.6) should be [28px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from neutral to [40px] at (1) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from neutral to [40px] at (1.5) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from neutral to [40px] at (-0.3) should be [1px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from neutral to [40px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from neutral to [40px] at (0.3) should be [19px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from neutral to [40px] at (0.6) should be [28px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from neutral to [40px] at (1) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from neutral to [40px] at (1.5) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [initial] to [20px] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [initial] to [20px] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [initial] to [20px] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [initial] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [initial] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [initial] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [initial] to [20px] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [initial] to [20px] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [initial] to [20px] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [initial] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [initial] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [initial] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [initial] to [20px] at (-0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [initial] to [20px] at (0) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [initial] to [20px] at (0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [initial] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [initial] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [initial] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [initial] to [20px] at (-0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [initial] to [20px] at (0) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [initial] to [20px] at (0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [initial] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [initial] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [initial] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [initial] to [20px] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [initial] to [20px] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [initial] to [20px] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [initial] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [initial] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [initial] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [initial] to [20px] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [initial] to [20px] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [initial] to [20px] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [initial] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [initial] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [initial] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [inherit] to [20px] at (-0.3) should be [111px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [inherit] to [20px] at (0) should be [90px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [inherit] to [20px] at (0.3) should be [69px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [inherit] to [20px] at (0.6) should be [48px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [inherit] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [inherit] to [20px] at (1.5) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [inherit] to [20px] at (-0.3) should be [111px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [inherit] to [20px] at (0) should be [90px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [inherit] to [20px] at (0.3) should be [69px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [inherit] to [20px] at (0.6) should be [48px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [inherit] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [inherit] to [20px] at (1.5) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [inherit] to [20px] at (-0.3) should be [111px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [inherit] to [20px] at (0) should be [90px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [inherit] to [20px] at (0.3) should be [69px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [inherit] to [20px] at (0.6) should be [48px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [inherit] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [inherit] to [20px] at (1.5) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [inherit] to [20px] at (-0.3) should be [111px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [inherit] to [20px] at (0) should be [90px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [inherit] to [20px] at (0.3) should be [69px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [inherit] to [20px] at (0.6) should be [48px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [inherit] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [inherit] to [20px] at (1.5) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [unset] to [20px] at (-0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [unset] to [20px] at (0) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [unset] to [20px] at (0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [unset] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [unset] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [unset] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [unset] to [20px] at (-0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [unset] to [20px] at (0) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [unset] to [20px] at (0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [unset] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [unset] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [unset] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [unset] to [20px] at (-0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [unset] to [20px] at (0) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [unset] to [20px] at (0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [unset] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [unset] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [unset] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [unset] to [20px] at (-0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [unset] to [20px] at (0) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [unset] to [20px] at (0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [unset] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [unset] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [unset] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [unset] to [20px] at (-0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [unset] to [20px] at (0) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [unset] to [20px] at (0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [unset] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [unset] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [unset] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [unset] to [20px] at (-0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [unset] to [20px] at (0) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [unset] to [20px] at (0.3) should be [unset]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [unset] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [unset] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [unset] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [normal] to [20px] at (-0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [normal] to [20px] at (0) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [normal] to [20px] at (0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [normal] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [normal] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [normal] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <row-gap> from [normal] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [normal] to [20px] at (-0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [normal] to [20px] at (0) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [normal] to [20px] at (0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [normal] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [normal] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [normal] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <row-gap> from [normal] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [normal] to [20px] at (-0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [normal] to [20px] at (0) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [normal] to [20px] at (0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [normal] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [normal] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [normal] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [normal] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [normal] to [20px] at (-0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [normal] to [20px] at (0) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [normal] to [20px] at (0.3) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [normal] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [normal] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [normal] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [normal] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [normal] to [20px] at (-0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [normal] to [20px] at (0) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [normal] to [20px] at (0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [normal] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [normal] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [normal] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [normal] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [normal] to [20px] at (-0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [normal] to [20px] at (0) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [normal] to [20px] at (0.3) should be [normal]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [normal] to [20px] at (0.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [normal] to [20px] at (0.6) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [normal] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [normal] to [20px] at (1.5) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [0px] to [100px] at (-0.3) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [0px] to [100px] at (0) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [0px] to [100px] at (0.3) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [0px] to [100px] at (0.6) should be [60px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [0px] to [100px] at (1) should be [100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <row-gap> from [0px] to [100px] at (1.5) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [0px] to [100px] at (-0.3) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [0px] to [100px] at (0) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [0px] to [100px] at (0.3) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [0px] to [100px] at (0.6) should be [60px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [0px] to [100px] at (1) should be [100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <row-gap> from [0px] to [100px] at (1.5) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [0px] to [100px] at (-0.3) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [0px] to [100px] at (0) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [0px] to [100px] at (0.3) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [0px] to [100px] at (0.6) should be [60px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [0px] to [100px] at (1) should be [100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <row-gap> from [0px] to [100px] at (1.5) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [0px] to [100px] at (-0.3) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [0px] to [100px] at (0) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [0px] to [100px] at (0.3) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [0px] to [100px] at (0.6) should be [60px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [0px] to [100px] at (1) should be [100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <row-gap> from [0px] to [100px] at (1.5) should be [150px]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/animation/row-gap-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 339,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".wrapper 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".wrapper 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".wrapper 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".wrapper 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".wrapper 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".wrapper 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".wrapper 7",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-flexbox-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 293,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".wrapper 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".wrapper 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".wrapper 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".wrapper 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".wrapper 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".wrapper 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".wrapper 7",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-grid-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 289,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".wrapper 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".wrapper 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".wrapper 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-inline-block-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 488,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".item 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".item 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".item 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".item 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/content-distribution/default-overflow-alignment-single-axis-scroll-container.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 453,
     "outcome": "pass",
     "subtests": [
       {
@@ -209,7 +3824,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 168,
+    "ms": 332,
     "outcome": "pass",
     "subtests": [
       {
@@ -422,7 +4037,151 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 375,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Checking place-content: normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe center",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 301,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check place-content: initial - align-content expanded value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check place-content: initial - justify-content expanded value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Verify fallback values are invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Verify 'left' and 'right' values are invalid for block/cross axis alignment",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Verify <baseline-position> values are invalid for the justify-content property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Verify numeric values are invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Verify 'auto' values are invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Verify self-position values are invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Verify empty declaration is invalid",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 500,
     "outcome": "pass",
     "subtests": [
       {
@@ -575,7 +4334,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 223,
+    "ms": 478,
     "outcome": "pass",
     "subtests": [
       {
@@ -743,7 +4502,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check place-items: initial - align-items expanded value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check place-items: initial - justify-items expanded value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/default-alignment/place-items-shorthand-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 330,
     "outcome": "pass",
     "subtests": [
       {
@@ -771,7 +4548,286 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "column-gap is interpolable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/column-gap-animation-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 473,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "column-gap: normal is not interpolable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/column-gap-animation-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 273,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Default column-gap is not interpolable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/column-gap-animation-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 427,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "gap is interpolable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/gap-animation-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "gap: normal is not interpolable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/gap-animation-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 276,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Default gap is not interpolable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/gap-animation-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 455,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "gap is interpolable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/gap-animation-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 286,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "colum-gap:normal computes to normal on multicol elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "row-gap:normal computes to normal on multicol elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "colum-gap:normal computes to normal on grid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "row-gap:normal computes to normal on grid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "colum-gap:normal (main axis) computes to normal on flexbox",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "row-gap:normal (cross axis) computes to normal on flexbox",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/gap-normal-computed-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 293,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['gap'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['gap'] = \"10px\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['gap'] = \"normal normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['gap'] = \"10px 10px\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['column-gap'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['column-gap'] = \"10px\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['row-gap'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['row-gap'] = \"10px\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'row-gap: normal; column-gap: normal;' is serialized to 'gap: normal;'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getPropertyValue for 'row-gap: normal; column-gap: normal;' returns 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'row-gap: 10px; column-gap: 10px;' is serialized to 'gap: 10px;'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getPropertyValue for 'row-gap: 10px; column-gap: 10px;' returns '10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'row-gap: 10px; column-gap: normal;' is serialized to 'gap: 10px normal;'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getPropertyValue for 'row-gap: 10px; column-gap: normal;' returns '10px normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'column-gap: normal; row-gap: 10px;' is serialized to 'gap: 10px normal;'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getPropertyValue for 'column-gap: normal; row-gap: 10px;' returns '10px normal'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/gap-parsing-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 269,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "grid-row-gap is a legacy name alias for row-gap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid-column-gap is a legacy name alias for column-gap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid-gap is a legacy name alias for gap",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/legacy-gap-aliases-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 479,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "row-gap is interpolable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/row-gap-animation-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 459,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "row-gap: normal is not interpolable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/row-gap-animation-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 284,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Default row-gap is not interpolable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/row-gap-animation-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -804,7 +4860,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -842,7 +4898,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 454,
     "outcome": "pass",
     "subtests": [
       {
@@ -870,7 +4926,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 469,
     "outcome": "pass",
     "subtests": [
       {
@@ -938,7 +4994,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -991,7 +5047,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -1024,7 +5080,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 418,
     "outcome": "pass",
     "subtests": [
       {
@@ -1062,7 +5118,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 197,
+    "ms": 292,
     "outcome": "pass",
     "subtests": [
       {
@@ -1090,7 +5146,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -1158,7 +5214,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [
       {
@@ -1211,7 +5267,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 252,
     "outcome": "pass",
     "subtests": [
       {
@@ -1239,7 +5295,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 392,
     "outcome": "pass",
     "subtests": [
       {
@@ -1272,7 +5328,178 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 296,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['justify-content'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-content'] = \"space-between\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-content'] = \"space-around\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-content'] = \"space-evenly\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-content'] = \"stretch\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-content'] = \"center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-content'] = \"start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-content'] = \"end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-content'] = \"flex-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-content'] = \"flex-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-content'] = \"unsafe end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-content'] = \"safe flex-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-content'] = \"left\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-content'] = \"unsafe right\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/justify-content-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 458,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"baseline last\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"center baseline\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"first\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"flex-start flex-end\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"last\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"legacy center\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"legacy left\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"legacy\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"normal baseline\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"right legacy\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"safe\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"self-end unsafe\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"space-around\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"space-between\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"space-evenly\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"start safe\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"unsafe\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/justify-self-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 447,
     "outcome": "pass",
     "subtests": [
       {
@@ -1300,7 +5527,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -1333,7 +5560,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 437,
     "outcome": "pass",
     "subtests": [
       {
@@ -1481,7 +5708,163 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: legacy",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: auto safe",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: auto left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: normal unsafe",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: normal stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: first baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: last baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: baseline last",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: baseline first",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: stretch unsafe",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: stretch right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: unsafe unsafe",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: unsafe safe",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: center start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: unsafe stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: safe stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: baseline safe",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: unsafe baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: unsafe safe left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: unsafe left safe",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: left safe unsafe safe",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: start safe",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking invalid combination - justify-self: safe",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/self-alignment/parse-justify-self-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check place-self: initial - align-self expanded value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check place-self: initial - justify-self expanded value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/self-alignment/place-self-shorthand-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {

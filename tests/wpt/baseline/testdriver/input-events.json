@@ -1,20 +1,20 @@
 [
   {
     "kind": "testdriver",
-    "ms": 147,
-    "outcome": "fail",
+    "ms": 522,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected (object) null but got (undefined) undefined",
+        "message": null,
         "name": "Input event data for inputType insertFromPaste should not be set for contenteditable",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/input-events/contenteditable-insertfrompaste-type-inputevent-data.html"
   },
   {
     "kind": "testdriver",
-    "ms": 223,
+    "ms": 816,
     "outcome": "fail",
     "subtests": [
       {
@@ -27,57 +27,57 @@
   },
   {
     "kind": "testdriver",
-    "ms": 132,
-    "outcome": "fail",
+    "ms": 524,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"beforeinput\"] length 1, got [] length 0",
+        "message": null,
         "name": "Number input should not fire input and change event if the beforeinput event is default prevented",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/input-events/input-events-arrow-key-on-number-input-prevent-default.html"
   },
   {
     "kind": "testdriver",
-    "ms": 127,
-    "outcome": "fail",
+    "ms": 524,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_array_equals: lengths differ, expected array [\"beforeinput\", \"input\", \"change\"] length 3, got [] length 0",
+        "message": null,
         "name": "Number input should fire beforeinput event before the input and change event",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/input-events/input-events-arrow-key-on-number-input.html"
   },
   {
     "kind": "testdriver",
-    "ms": 1278,
-    "outcome": "timeout",
+    "ms": 745,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "Test timed out",
+        "message": null,
         "name": "Event order and data on textarea.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "Event order and dataTransfer on contenteditable.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "preventDefault() should prevent DOM modification but allow clipboard updates.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/input-events/input-events-cut-paste.html"
   },
   {
     "kind": "testdriver",
-    "ms": 147,
-    "outcome": "fail",
+    "ms": 661,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -85,9 +85,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: Ctrl+Backspace with caret should report deleteWordBackward expected \"deleteWordBackward\" but got \"deleteContentBackward\"",
+        "message": null,
         "name": "Ctrl+Backspace with caret should report deleteWordBackward",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -95,9 +95,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: Ctrl+Delete with caret should report deleteWordForward expected \"deleteWordForward\" but got \"deleteContentForward\"",
+        "message": null,
         "name": "Ctrl+Delete with caret should report deleteWordForward",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -114,21 +114,21 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1183,
+    "ms": 1820,
     "outcome": "timeout",
     "subtests": [
       {
-        "message": "assert_equals: expected \"deleteWordBackward\" but got \"deleteContentBackward\"",
+        "message": null,
         "name": "getTargetRanges() returns correct range and cleared after dispatch.",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": "Test timed out",
         "name": "Actions other than deletion should have current selection as target ranges.",
         "pass": false
       },
       {
-        "message": "Test timed out",
+        "message": "NOTRUN",
         "name": "Textarea should have empty target range.",
         "pass": false
       }
@@ -137,7 +137,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 217,
+    "ms": 697,
     "outcome": "fail",
     "subtests": [
       {
@@ -150,7 +150,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 131,
+    "ms": 483,
     "outcome": "fail",
     "subtests": [
       {
@@ -163,7 +163,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 131,
+    "ms": 516,
     "outcome": "fail",
     "subtests": [
       {
@@ -176,7 +176,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 278,
+    "ms": 898,
     "outcome": "fail",
     "subtests": [
       {
@@ -240,7 +240,7 @@
         "pass": false
       },
       {
-        "message": "assert_equals: expected 20 but got 14",
+        "message": "assert_equals: expected \"plain-keydown-B\" but got \"plain-keydown-b\"",
         "name": "InputEvents have correct data/order when typing on textarea and contenteditable",
         "pass": false
       }
@@ -249,7 +249,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1411,
+    "ms": 1922,
     "outcome": "timeout",
     "subtests": [
       {
@@ -262,39 +262,39 @@
   },
   {
     "kind": "testdriver",
-    "ms": 147,
-    "outcome": "fail",
+    "ms": 498,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"Copying and pasting first line including interchange newline\\n\" but got \"\"",
+        "message": null,
         "name": "Input event data for inputType insertFromPaste should be set",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/input-events/textarea-insertfrompaste-type-inputevent-data-withnewline-atend.html"
   },
   {
     "kind": "testdriver",
-    "ms": 137,
-    "outcome": "fail",
+    "ms": 426,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"\\nat the start should set the event.data with the selected part for inputType\" but got \"\"",
+        "message": null,
         "name": "Input event data for inputType insertFromPaste should be set",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/input-events/textarea-insertfrompaste-type-inputevent-data-withnewline-atstart.html"
   },
   {
     "kind": "testdriver",
-    "ms": 132,
-    "outcome": "fail",
+    "ms": 669,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"Copying\" but got \"\"",
+        "message": null,
         "name": "Input event data for inputType insertFromPaste should be set",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/input-events/textarea-insertfrompaste-type-inputevent-data.html"

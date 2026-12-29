@@ -1,1 +1,16 @@
-[{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/resize-observer/devicepixel2.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 1772,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/resize-observer/devicepixel2.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 825,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/resize-observer/iframe-same-origin.html"
+  }
+]

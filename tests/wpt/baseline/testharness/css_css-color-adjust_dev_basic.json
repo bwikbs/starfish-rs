@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 112,
+    "ms": 628,
     "outcome": "pass",
     "subtests": [
       {
@@ -86,5 +86,123 @@
       }
     ],
     "url": "http://web-platform.test:8000/css/css-color-adjust/parsing/color-scheme-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 387,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"light\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"dark\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"light dark\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"dark light\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"only light\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"light only\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"light dark only\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"light light\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"dark dark\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"light purple\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"purple dark interesting\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"light none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"inherit\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"initial\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"unset\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"revert\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"only light dark\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"only light light\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"only light purple\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['color-scheme'] = \"only none\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-color-adjust/parsing/color-scheme-valid.html"
   }
 ]

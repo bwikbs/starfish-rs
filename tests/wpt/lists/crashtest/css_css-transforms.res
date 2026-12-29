@@ -10,7 +10,7 @@ http://web-platform.test:8000/css/css-transforms/crashtests/preserve3d-containin
 http://web-platform.test:8000/css/css-transforms/crashtests/preserve3d-inline-hit-test.html
 http://web-platform.test:8000/css/css-transforms/crashtests/preserve3d-scene-001.html
 http://web-platform.test:8000/css/css-transforms/crashtests/preserve3d-scene-002.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transforms/crashtests/preserve3d-svg-foreign-object-hit-test.svg
+http://web-platform.test:8000/css/css-transforms/crashtests/preserve3d-svg-foreign-object-hit-test.svg
 http://web-platform.test:8000/css/css-transforms/crashtests/transform-marquee-resize-div-image-001.html
 http://web-platform.test:8000/css/css-transforms/crashtests/uninvertible-transform-and-script-queries.html
 http://web-platform.test:8000/css/css-transforms/crashtests/w-crossing-zero-001.html

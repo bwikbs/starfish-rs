@@ -1,1 +1,16 @@
-[{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-font-loading/fontfaceset-loading-worker-crash.html"}]
+[
+  {
+    "kind": "crashtest",
+    "ms": 356,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontfaceset-loading-worker-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 524,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontfaceset-worker-fontface-crash.html"
+  }
+]

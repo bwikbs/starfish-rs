@@ -1,112 +1,112 @@
 [
   {
     "kind": "reftest",
-    "ms": 120,
+    "ms": 474,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/auto-direction-dynamic.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/date-time-with-trusted-types.html"
   },
   {
     "kind": "reftest",
-    "ms": 121,
+    "ms": 308,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/dynamic-value-update.html"
   },
   {
     "kind": "reftest",
-    "ms": 242,
+    "ms": 516,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/input-text-overflow-ellipsis-scroll.html"
   },
   {
     "kind": "reftest",
-    "ms": 137,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/placeholder-update.html"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 378,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/range-list-added-repaint.html"
   },
   {
     "kind": "reftest",
-    "ms": 139,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/range-list-change-repaint.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/range-list-duplicate-id-repaint.html"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 293,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/range-list-nonexistent.html"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/range-option-add-repaint.html"
   },
   {
     "kind": "reftest",
-    "ms": 124,
+    "ms": 459,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/range-option-remove-repaint.html"
   },
   {
     "kind": "reftest",
-    "ms": 128,
+    "ms": 298,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/range-option-value-change-repaint.html"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 282,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/range-setattribute-value.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/range-tick-marks-04.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/range-tick-marks-05.html"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 304,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/forms/the-input-element/type-change-to-password.html"

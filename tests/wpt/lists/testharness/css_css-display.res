@@ -1,5 +1,5 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/css_css-display.res
-# [auto-fail] http://web-platform.test:8000/css/css-display/display-contents-blockify-dynamic.html
+http://web-platform.test:8000/css/css-display/display-contents-blockify-dynamic.html
 http://web-platform.test:8000/css/css-display/display-contents-computed-style.html
 http://web-platform.test:8000/css/css-display/display-contents-focusable-001.html
 http://web-platform.test:8000/css/css-display/display-contents-parsing-001.html
@@ -19,7 +19,7 @@ http://web-platform.test:8000/css/css-display/inheritance.html
 http://web-platform.test:8000/css/css-display/textarea-display.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-display/accessibility/display-contents-role-and-label.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-display/animations/display-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-display/animations/display-interpolation.tentative.html
+http://web-platform.test:8000/css/css-display/animations/display-interpolation.tentative.html
 http://web-platform.test:8000/css/css-display/focus/display-contents-focus.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-display/parsing/display-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-display/parsing/display-invalid.html

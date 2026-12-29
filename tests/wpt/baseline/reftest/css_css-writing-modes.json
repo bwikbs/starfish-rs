@@ -1,471 +1,3180 @@
 [
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-border-offset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-border-offset-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-icb-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 115,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-icb-vlr-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-icb-vlr-011.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 119,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-icb-vlr-013.xht"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-icb-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-icb-vrl-004.xht"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-icb-vrl-010.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-icb-vrl-012.xht"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-vlr-border-001.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-vlr-padding-001.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/astral-bidi/adlam.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-015.xht"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/astral-bidi/cypriot.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-017.xht"
   },
   {
     "kind": "reftest",
-    "ms": 59,
-    "outcome": "fail",
+    "ms": 109,
+    "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/available-size-011.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-027.xht"
   },
   {
     "kind": "reftest",
-    "ms": 268,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-dynamic-iframe-001.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-029.xht"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-009.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-039.xht"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-normal-009.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-041.xht"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-table-001.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-051.xht"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-unset-009.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-053.xht"
   },
   {
     "kind": "reftest",
-    "ms": 179,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/direction-propagation-body-contain-root.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-063.xht"
   },
   {
     "kind": "reftest",
-    "ms": 169,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-rtl-001.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-075.xht"
   },
   {
     "kind": "reftest",
-    "ms": 221,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-rtl-002.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-077.xht"
   },
   {
     "kind": "reftest",
-    "ms": 159,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-vrl-001.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-087.xht"
   },
   {
     "kind": "reftest",
-    "ms": 158,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-vrl-rtl-001.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-089.xht"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/forms/number-input-vertical-overflow.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-103.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-105.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-109.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 123,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-119.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-121.xht"
   },
   {
     "kind": "reftest",
     "ms": 120,
     "outcome": "pass",
     "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-125.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 122,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-135.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-137.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-141.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-151.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-153.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-157.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 120,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-167.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-169.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-173.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-185.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-189.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-199.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 117,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-201.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-205.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-215.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-217.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-221.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-014.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-016.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-020.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-026.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-028.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-038.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-040.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-044.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-050.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-052.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-056.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-062.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 123,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-068.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-074.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-076.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-080.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-086.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-088.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-102.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-104.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-108.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 113,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-118.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-120.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-124.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-134.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-136.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-140.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-150.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-152.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-156.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-166.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-168.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 115,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-172.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-184.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-188.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-198.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-200.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-204.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-216.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-replaced-vrl-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-vlr-border-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-vlr-padding-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/abs-pos-with-replaced-child.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/astral-bidi/adlam.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/astral-bidi/cypriot.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/available-size-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/available-size-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/available-size-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/available-size-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/available-size-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/available-size-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/available-size-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/available-size-011.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/available-size-015.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/available-size-016.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/available-size-017.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/available-size-019.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/baseline-inline-non-replaced-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/baseline-inline-non-replaced-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/baseline-inline-non-replaced-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/baseline-inline-non-replaced-005.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/baseline-inline-replaced-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/baseline-inline-replaced-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/baseline-with-orthogonal-flow-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 351,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-dynamic-iframe-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-embed-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-embed-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-embed-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-embed-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-embed-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-embed-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-embed-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-embed-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 119,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-embed-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-embed-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-embed-011.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 144,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 134,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 121,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 143,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-011.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-override-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-override-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-override-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-override-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-override-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-override-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-isolate-override-012.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-normal-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 119,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-normal-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-normal-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-normal-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-normal-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-normal-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-normal-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 119,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-normal-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 124,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-normal-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-normal-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-normal-011.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-override-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-override-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 113,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-override-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-override-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-override-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 119,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-override-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-override-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-override-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-override-012.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-plaintext-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-plaintext-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 120,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-plaintext-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 115,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-plaintext-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-plaintext-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-plaintext-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-plaintext-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-plaintext-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-plaintext-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-plaintext-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-plaintext-011.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-table-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-unset-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-unset-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-unset-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-unset-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-unset-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 113,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-unset-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-unset-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-unset-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-unset-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/bidi-unset-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-embed-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-embed-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-embed-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-htb-001.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 115,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vlr-010.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 117,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vlr-014.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 113,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vlr-015.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vlr-016.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vlr-018.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 117,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vlr-020.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vlr-022.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vlr-023.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vrl-005.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vrl-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vrl-009.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vrl-011.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vrl-012.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vrl-013.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vrl-017.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-flow-direction-vrl-019.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-override-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-override-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-override-isolate-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-override-isolate-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-plaintext-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/block-plaintext-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/border-vlr-007.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/border-vrl-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/ch-units-vrl-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/ch-units-vrl-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/ch-units-vrl-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/ch-units-vrl-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/ch-units-vrl-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/ch-units-vrl-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/ch-units-vrl-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/ch-units-vrl-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/clip-rect-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/clip-rect-vlr-005.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/clip-rect-vlr-007.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/clip-rect-vlr-009.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/clip-rect-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/clip-rect-vrl-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 81,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/clip-rect-vrl-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/clip-rect-vrl-008.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/contiguous-floated-table-vlr-007.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/contiguous-floated-table-vlr-009.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/contiguous-floated-table-vrl-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/contiguous-floated-table-vrl-008.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/direction-propagation-body-contain-root.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/direction-vlr-005.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/direction-vrl-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 315,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-rtl-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-rtl-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 335,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-vrl-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-vrl-rtl-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/flexbox_align-items-stretch-writing-modes.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-clear-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-clear-vlr-005.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-clear-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-clear-vrl-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-contiguous-vlr-011.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-contiguous-vlr-013.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-contiguous-vrl-010.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-contiguous-vrl-012.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-in-htb-in-vrl.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-lft-orthog-vlr-in-htb-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 74,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-lft-orthog-vrl-in-htb-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-rgt-orthog-vlr-in-htb-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-rgt-orthog-vrl-in-htb-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-shrink-to-fit-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 81,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-shrink-to-fit-vlr-005.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-shrink-to-fit-vlr-007.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-shrink-to-fit-vlr-009.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-shrink-to-fit-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-shrink-to-fit-vrl-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-shrink-to-fit-vrl-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-shrink-to-fit-vrl-008.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-shrink-to-fit-vrl-vlr-016.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-vlr-005.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-vlr-007.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-vrl-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/float-vrl-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 180,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/forms/button-appearance-native-horizontal.optional.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 164,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/forms/button-appearance-native-vertical.optional.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 180,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/forms/button-appearance-none-horizontal.optional.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 155,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/forms/button-appearance-none-vertical.optional.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 80,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/forms/number-input-vertical-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 156,
+    "outcome": "pass",
+    "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/forms/progress-appearance-native-horizontal-rtl.optional.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 103,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/forms/radio-appearance-native-vertical-lr-baseline.optional.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 96,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/forms/radio-appearance-native-vertical-rl-baseline.optional.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/inline-box-orthogonal-child-with-margins.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 54,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/inline-replaced-vlr-003.xht"
-  },
-  {
-    "kind": "reftest",
-    "ms": 49,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/inline-replaced-vrl-002.xht"
-  },
-  {
-    "kind": "reftest",
-    "ms": 47,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/margin-collapse-vlr-017.xht"
-  },
-  {
-    "kind": "reftest",
-    "ms": 62,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/margin-collapse-vrl-034.xht"
-  },
-  {
-    "kind": "reftest",
-    "ms": 64,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/mongolian-orientation-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 54,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/mongolian-orientation-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 60,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/mongolian-span-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 58,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-cell-001.html"
+    "url": "http://web-platform.test:8000/css/css-writing-modes/forms/range-input-appearance-native-horizontal-rtl.optional.html"
   },
   {
     "kind": "reftest",
     "ms": 153,
     "outcome": "pass",
     "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/forms/range-input-appearance-native-horizontal.optional.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 201,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/forms/range-input-appearance-native-vertical-rtl.optional.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 120,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/forms/range-input-appearance-native-vertical.optional.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/forms/range-input-vertical-ltr-painting.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/forms/range-input-vertical-rtl-painting.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/height-width-inline-non-replaced-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/height-width-inline-non-replaced-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/horizontal-rule-vlr-005.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 78,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/horizontal-rule-vrl-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/inline-block-alignment-orthogonal-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/inline-block-alignment-orthogonal-vlr-005.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 78,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/inline-block-alignment-orthogonal-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/inline-block-alignment-orthogonal-vrl-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/inline-box-border-vlr-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/inline-box-orthogonal-child-with-margins.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/inline-replaced-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 115,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/inline-replaced-vlr-005.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/inline-replaced-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/inline-replaced-vrl-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-htb-001.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-vlr-010.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-vlr-013.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-vlr-014.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-vlr-018.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-vlr-020.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-vrl-005.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-vrl-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-vrl-009.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-vrl-011.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-vrl-012.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-vrl-017.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-direction-vrl-019.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-height-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-height-vlr-005.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-height-vlr-007.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-height-vlr-009.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-height-vlr-021.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-height-vlr-023.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-height-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-height-vrl-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-height-vrl-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/line-box-height-vrl-008.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/logical-props-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/logical-props-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/logical-props-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/logical-props-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/margin-collapse-vlr-011.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/margin-collapse-vlr-017.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/margin-collapse-vlr-023.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/margin-collapse-vrl-010.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 80,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/margin-collapse-vrl-016.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/margin-collapse-vrl-022.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/margin-collapse-vrl-034.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/margin-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/margin-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/mongolian-orientation-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 115,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/mongolian-orientation-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/mongolian-span-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/nested-orthogonal-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 79,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-cell-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 366,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-child-with-border.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 301,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-child-with-padding.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-containing-block-height-changes.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 321,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-dynamic-size-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/outline-inline-block-vrl-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/padding-vlr-005.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/padding-vrl-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/percent-margin-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/percent-margin-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/percent-padding-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/percent-padding-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/percentage-padding-in-shrink-to-fit.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/replaced-content-image-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/scrollbar-vertical-rl.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-htb-in-vlr-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-htb-in-vlr-010.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 78,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-htb-in-vlr-011.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-htb-in-vlr-012.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 121,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-htb-in-vlr-016.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 66,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-htb-in-vlr-018.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-htb-in-vlr-022.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-htb-in-vlr-023.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-htb-in-vlr-024.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-htb-in-vrl-016.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 78,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-prct-htb-in-vlr-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-prct-htb-in-vlr-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-prct-htb-in-vlr-008.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-prct-vlr-in-htb-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-prct-vlr-in-htb-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 123,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-prct-vlr-in-htb-007.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-prct-vlr-in-htb-008.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 138,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-prct-vrl-in-htb-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-prct-vrl-in-htb-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-prct-vrl-in-htb-007.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 120,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-prct-vrl-in-htb-008.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vlr-in-htb-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vlr-in-htb-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vlr-in-htb-008.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vlr-in-htb-009.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vlr-in-htb-011.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vlr-in-htb-012.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vlr-in-htb-015.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vlr-in-htb-018.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vlr-in-htb-020.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vlr-in-htb-021.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vlr-in-htb-023.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vlr-in-htb-024.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vrl-in-htb-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vrl-in-htb-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vrl-in-htb-008.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vrl-in-htb-009.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vrl-in-htb-011.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vrl-in-htb-012.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 80,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vrl-in-htb-015.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 79,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vrl-in-htb-018.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vrl-in-htb-020.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vrl-in-htb-021.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vrl-in-htb-023.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 79,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-orthog-vrl-in-htb-024.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/sizing-percentages-replaced-orthogonal-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/slr-alongside-vlr-floats.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 67,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/srl-alongside-vrl-floats.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/svg-aliasing-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/svg-aliasing-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/table-cell-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/tcy-white-space-processing-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 117,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-align-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-align-vlr-007.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 137,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-align-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-align-vrl-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 125,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-align-vrl-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 150,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-compression-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 529,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-decorations-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 120,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-gen-con-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-inherit-all-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 63,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-inherit-all-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-shadow.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-sideways-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-sideways-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 182,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-value-digits2-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 175,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-value-digits3-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 191,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-value-digits4-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 178,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-value-none-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-indent-vlr-003.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-indent-vlr-007.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-indent-vrl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 135,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-indent-vrl-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-orientation-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-orientation-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-orientation-initial.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 142,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-orientation-mixed-srl-016.xht"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-orientation-upright-directionality-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 69,
+    "ms": 134,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-orientation-upright-srl-018.xht"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/text-shadow-orientation-upright-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/three-levels-of-orthogonal-flows.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/two-levels-of-orthogonal-flows-fixed.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/two-levels-of-orthogonal-flows.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/vlr-text-orientation-sideways-alongside-vlr-floats.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/vrl-text-orientation-sideways-alongside-vrl-floats.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 110,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-040.html"
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 101,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-044.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-048.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-052.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-contain-root.html"
   },
   {
     "kind": "reftest",
-    "ms": 174,
+    "ms": 369,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-dynamic-change-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 168,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-dynamic-change-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/writing-mode-horizontal-001l.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/writing-mode-horizontal-001r.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-writing-modes/writing-mode-initial.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/writing-mode-vertical-lr-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/writing-mode-vertical-rl-001.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/writing-mode-vertical-rl-002.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/writing-mode-vertical-rl-003.htm"
   }
 ]

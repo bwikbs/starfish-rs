@@ -4,7 +4,7 @@
 # [auto-fail] http://web-platform.test:8000/css/selectors/attribute-selectors/attribute-case/cssom.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/attribute-selectors/attribute-case/semantics.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/attribute-selectors/attribute-case/syntax.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/attribute-selectors/style-attribute-selector.html
+http://web-platform.test:8000/css/selectors/attribute-selectors/style-attribute-selector.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/child-indexed-pseudo-class.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/dir-pseudo-on-bdi-element.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/dir-pseudo-on-input-element.html
@@ -13,8 +13,8 @@ http://web-platform.test:8000/css/selectors/dir-selector-querySelector.html
 http://web-platform.test:8000/css/selectors/first-child.html
 http://web-platform.test:8000/css/selectors/first-of-type.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-display-none-001.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/focus-in-focus-event-001.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/focus-in-focusin-event-001.html
+http://web-platform.test:8000/css/selectors/focus-in-focus-event-001.html
+http://web-platform.test:8000/css/selectors/focus-in-focusin-event-001.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-001.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-002.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-003.html
@@ -23,12 +23,12 @@ http://web-platform.test:8000/css/selectors/first-of-type.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-006.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-007.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-008.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-009.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-010.html
+http://web-platform.test:8000/css/selectors/focus-visible-009.html
+http://web-platform.test:8000/css/selectors/focus-visible-010.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-011.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-012.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-013.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-014.html
+http://web-platform.test:8000/css/selectors/focus-visible-014.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-015.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-016.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-017-2.html
@@ -36,16 +36,16 @@ http://web-platform.test:8000/css/selectors/first-of-type.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-018-2.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-018.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-019.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-020.html
+http://web-platform.test:8000/css/selectors/focus-visible-020.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-021.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-022.tentative.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-023.html
+http://web-platform.test:8000/css/selectors/focus-visible-023.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-024.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-025.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-026.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-027.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-028.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-script-focus-001.html
+http://web-platform.test:8000/css/selectors/focus-visible-script-focus-001.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-script-focus-002.tentative.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-script-focus-003.tentative.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-script-focus-004.html
@@ -68,104 +68,104 @@ http://web-platform.test:8000/css/selectors/first-of-type.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-visible-script-focus-020.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-within-009.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-within-display-none-001.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/focus-within-focus-move.html
+http://web-platform.test:8000/css/selectors/focus-within-focus-move.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-within-removal.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/focus-within-toplayer-001.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/has-argument-with-explicit-scope.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/has-basic.html
+http://web-platform.test:8000/css/selectors/has-argument-with-explicit-scope.html
+http://web-platform.test:8000/css/selectors/has-basic.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/has-focus-display-change.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/hash-collision-cssom.html
+http://web-platform.test:8000/css/selectors/hash-collision-cssom.html
 http://web-platform.test:8000/css/selectors/hash-collision.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/has-matches-to-uninserted-elements.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/has-relative-argument.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/has-specificity.html
+http://web-platform.test:8000/css/selectors/has-matches-to-uninserted-elements.html
+http://web-platform.test:8000/css/selectors/has-relative-argument.html
+http://web-platform.test:8000/css/selectors/has-specificity.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/heading.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/heading-prefixed.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/hover-002.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/hover-toplayer-001.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/any-link-pseudo.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/attribute.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/attribute-or-elemental-selectors-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/child-indexed-pseudo-classes-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/defined.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/defined-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/empty-pseudo-in-has-display-none.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/empty-pseudo-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/any-link-pseudo.html
+http://web-platform.test:8000/css/selectors/invalidation/attribute.html
+http://web-platform.test:8000/css/selectors/invalidation/attribute-or-elemental-selectors-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/child-indexed-pseudo-classes-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/defined.html
+http://web-platform.test:8000/css/selectors/invalidation/defined-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/empty-pseudo-in-has-display-none.html
+http://web-platform.test:8000/css/selectors/invalidation/empty-pseudo-in-has.html
 http://web-platform.test:8000/css/selectors/invalidation/enabled-disabled.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/first-child-last-child.html
+http://web-platform.test:8000/css/selectors/invalidation/first-child-last-child.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/fullscreen-pseudo-class-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-complexity.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-css-nesting-shared.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-in-adjacent-position.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-in-ancestor-position.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-in-is-non-subject-compound.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-in-parent-position.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-in-sibling-position.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-invalidation-after-removing-non-first-element.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-invalidation-first-in-sibling-chain.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-invalidation-for-wiping-an-element.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-pseudoclass-only.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-sibling.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-sibling-insertion-removal.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-side-effect.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-unstyled.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-with-is-child-combinator.html
+http://web-platform.test:8000/css/selectors/invalidation/has-complexity.html
+http://web-platform.test:8000/css/selectors/invalidation/has-css-nesting-shared.html
+http://web-platform.test:8000/css/selectors/invalidation/has-in-adjacent-position.html
+http://web-platform.test:8000/css/selectors/invalidation/has-in-ancestor-position.html
+http://web-platform.test:8000/css/selectors/invalidation/has-in-is-non-subject-compound.html
+http://web-platform.test:8000/css/selectors/invalidation/has-in-parent-position.html
+http://web-platform.test:8000/css/selectors/invalidation/has-in-sibling-position.html
+http://web-platform.test:8000/css/selectors/invalidation/has-invalidation-after-removing-non-first-element.html
+http://web-platform.test:8000/css/selectors/invalidation/has-invalidation-first-in-sibling-chain.html
+http://web-platform.test:8000/css/selectors/invalidation/has-invalidation-for-wiping-an-element.html
+http://web-platform.test:8000/css/selectors/invalidation/has-pseudoclass-only.html
+http://web-platform.test:8000/css/selectors/invalidation/has-sibling.html
+http://web-platform.test:8000/css/selectors/invalidation/has-sibling-insertion-removal.html
+http://web-platform.test:8000/css/selectors/invalidation/has-side-effect.html
+http://web-platform.test:8000/css/selectors/invalidation/has-unstyled.html
+http://web-platform.test:8000/css/selectors/invalidation/has-with-is-child-combinator.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-with-nesting-parent-containing-complex.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-with-nesting-parent-containing-hover.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-with-not.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-with-nth-child.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/has-with-pseudo-class.html
+http://web-platform.test:8000/css/selectors/invalidation/has-with-not.html
+http://web-platform.test:8000/css/selectors/invalidation/has-with-nth-child.html
+http://web-platform.test:8000/css/selectors/invalidation/has-with-pseudo-class.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/heading-pseudo-class-in-has.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/heading-pseudo-class-in-has-with-headingoffset.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/heading-pseudo-class-in-has-with-slot-reassignment.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/host-context-pseudo-class-in-has.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/host-has-shadow-tree-element-at-nonsubject-position.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/host-has-shadow-tree-element-at-subject-position.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/host-pseudo-class-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/input-in-range-in-has-with-readonly.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/input-pseudo-classes-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/insert-sibling-001.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/insert-sibling-002.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/insert-sibling-003.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/insert-sibling-004.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/is.html
+http://web-platform.test:8000/css/selectors/invalidation/host-pseudo-class-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/input-in-range-in-has-with-readonly.html
+http://web-platform.test:8000/css/selectors/invalidation/input-pseudo-classes-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/insert-sibling-001.html
+http://web-platform.test:8000/css/selectors/invalidation/insert-sibling-002.html
+http://web-platform.test:8000/css/selectors/invalidation/insert-sibling-003.html
+http://web-platform.test:8000/css/selectors/invalidation/insert-sibling-004.html
+http://web-platform.test:8000/css/selectors/invalidation/is.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/is-pseudo-containing-complex-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/is-pseudo-containing-sibling-relationship-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo-and-never-matching.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo.html
+http://web-platform.test:8000/css/selectors/invalidation/is-pseudo-containing-sibling-relationship-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo-and-never-matching.html
+http://web-platform.test:8000/css/selectors/invalidation/is-where-pseudo-containing-hard-pseudo.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/link-pseudo-class-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/link-pseudo-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/location-pseudo-classes-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/link-pseudo-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/location-pseudo-classes-in-has.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/media-loading-pseudo-classes-in-has.sub.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/media-pseudo-classes-in-has.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/modal-pseudo-class-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/not-001.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/not-002.html
+http://web-platform.test:8000/css/selectors/invalidation/not-001.html
+http://web-platform.test:8000/css/selectors/invalidation/not-002.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/not-pseudo-containing-complex-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/not-pseudo-containing-sibling-relationship-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/nth-child-whole-subtree.html
+http://web-platform.test:8000/css/selectors/invalidation/not-pseudo-containing-sibling-relationship-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/nth-child-whole-subtree.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/open-pseudo-class-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/option-disabled-when-ancestor-changes.html
+http://web-platform.test:8000/css/selectors/invalidation/option-disabled-when-ancestor-changes.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/part-dir.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/part-lang.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/placeholder-shown.html
+http://web-platform.test:8000/css/selectors/invalidation/placeholder-shown.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/quirks-mode-stylesheet-dynamic-add-001.html
 http://web-platform.test:8000/css/selectors/invalidation/selectorText-dynamic-001.html
 http://web-platform.test:8000/css/selectors/invalidation/sheet-going-away-001.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/sibling.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/state-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/subject-has-invalidation-with-display-none-anchor-element.html
+http://web-platform.test:8000/css/selectors/invalidation/sibling.html
+http://web-platform.test:8000/css/selectors/invalidation/state-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/subject-has-invalidation-with-display-none-anchor-element.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/target-pseudo-in-has.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/typed-child-indexed-pseudo-classes-in-has.html
+http://web-platform.test:8000/css/selectors/invalidation/typed-child-indexed-pseudo-classes-in-has.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/user-action-pseudo-classes-in-has.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/user-valid-user-invalid.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/invalidation/where.html
+http://web-platform.test:8000/css/selectors/invalidation/where.html
 http://web-platform.test:8000/css/selectors/is-nested.html
 http://web-platform.test:8000/css/selectors/is-specificity.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/is-specificity-shadow.html
+http://web-platform.test:8000/css/selectors/is-specificity-shadow.html
 http://web-platform.test:8000/css/selectors/is-where-basic.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/is-where-error-recovery.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/is-where-not.html
+http://web-platform.test:8000/css/selectors/is-where-not.html
 http://web-platform.test:8000/css/selectors/is-where-pseudo-classes.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/is-where-shadow.html
 http://web-platform.test:8000/css/selectors/last-child.html
@@ -178,8 +178,8 @@ http://web-platform.test:8000/css/selectors/last-of-type.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/media/sound-state.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/missing-right-token.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/modal-pseudo-class.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/not-complex.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/not-specificity.html
+http://web-platform.test:8000/css/selectors/not-complex.html
+http://web-platform.test:8000/css/selectors/not-specificity.html
 http://web-platform.test:8000/css/selectors/nth-last-child-invalid.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/nth-of-type-namespace.html
 http://web-platform.test:8000/css/selectors/only-child.html
@@ -188,26 +188,26 @@ http://web-platform.test:8000/css/selectors/only-of-type.html
 http://web-platform.test:8000/css/selectors/parsing/invalid-pseudos.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-anplusb.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-attribute.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-child.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-class.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-descendant.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-focus-visible.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-has-disallow-nesting-has-inside-has.html
+http://web-platform.test:8000/css/selectors/parsing/parse-child.html
+http://web-platform.test:8000/css/selectors/parsing/parse-class.html
+http://web-platform.test:8000/css/selectors/parsing/parse-descendant.html
+http://web-platform.test:8000/css/selectors/parsing/parse-focus-visible.html
+http://web-platform.test:8000/css/selectors/parsing/parse-has-disallow-nesting-has-inside-has.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-has-forgiving-selector.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-has.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-has-slotted.tentative.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-heading.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-id.html
+http://web-platform.test:8000/css/selectors/parsing/parse-id.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-is.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-is-where.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-not.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-part.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-sibling.html
+http://web-platform.test:8000/css/selectors/parsing/parse-sibling.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-slotted.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-state.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-universal.html
+http://web-platform.test:8000/css/selectors/parsing/parse-universal.html
 # [auto-fail] http://web-platform.test:8000/css/selectors/parsing/parse-where.html
-# [auto-fail] http://web-platform.test:8000/css/selectors/placeholder-shown.html
+http://web-platform.test:8000/css/selectors/placeholder-shown.html
 http://web-platform.test:8000/css/selectors/pseudo-enabled-disabled.html
 http://web-platform.test:8000/css/selectors/query/query-is.html
 http://web-platform.test:8000/css/selectors/query/query-where.html

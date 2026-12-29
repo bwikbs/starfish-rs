@@ -1,1 +1,30 @@
-[{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"https://web-platform.test:8443/fetch/api/crashtests/aborted-fetch-response.https.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/fetch/api/crashtests/request.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/fetch/api/response/many-empty-chunks-crash.html"}]
+[
+  {
+    "kind": "crashtest",
+    "ms": 309,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/fetch/api/crashtests/aborted-fetch-response.https.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/fetch/api/crashtests/body-window-destroy.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/fetch/api/crashtests/request.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 1208,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/fetch/api/response/many-empty-chunks-crash.html"
+  }
+]

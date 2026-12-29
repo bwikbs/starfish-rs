@@ -29,7 +29,7 @@ http://web-platform.test:8000/css/css-shapes/shape-outside/formatting-context/sh
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-box-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-box-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-box-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-box-009.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-box-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-content-box-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-content-box-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-content-box-003.html
@@ -100,7 +100,7 @@ http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-ima
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-017.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-017.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-018.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-019.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-020.html
@@ -112,19 +112,19 @@ http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-ima
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-027.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-028.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-029.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-030.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-031.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-030.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-031.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-032.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-033.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-034.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-035.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-036.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-036.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-037.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-038.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-038.html
 http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-041.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-042.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-042.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-043.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-044.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-044.html
 http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-047.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-048.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-049.html
@@ -135,7 +135,7 @@ http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circ
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-054.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-055.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-056.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-013.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-016.html
@@ -145,7 +145,7 @@ http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circ
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-020.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-021.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-022.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-023.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-023.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-024.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-025.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-030.html
@@ -154,14 +154,14 @@ http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circ
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-033.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-034.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-035.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-036.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-036.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-037.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-038.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-038.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-039.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-040.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-041.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-041.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-042.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-043.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-043.html
 http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-044.html
 http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-045.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-046.html
@@ -170,7 +170,7 @@ http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/elli
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-049.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-050.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-051.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-052.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-052.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-012.html
@@ -194,7 +194,7 @@ http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/elli
 http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-refcrash.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/path/shape-outside-path-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/path/shape-outside-path-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/path/shape-outside-path-002.html
+http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/path/shape-outside-path-002.html
 http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/path/shape-outside-path-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-008.html
@@ -221,11 +221,11 @@ http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/path
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/shape/shape-outside-shape-002.html
 http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/shape/shape-outside-shape-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/shape-outside/values/shape-outside-inset-0010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-003.html
+http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-001.html
+http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-002.html
+http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-007.html
+http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-005.html
+http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-006.html
+http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-008.html

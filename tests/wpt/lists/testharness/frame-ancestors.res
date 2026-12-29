@@ -26,11 +26,11 @@ http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ance
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-same-star-allow.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-same-url-allow.html
 # [auto-fail] http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-nested-same-in-same-url-block.html
-# [auto-fail] http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-none-block.html
+http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-none-block.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-overrides-xfo.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-self-allow.html
-# [auto-fail] http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-self-block.html
-# [auto-fail] http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-star-allow-crossorigin.html
+http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-self-block.html
+http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-star-allow-crossorigin.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-star-allow-sameorigin.html
 http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-url-allow.sub.html
-# [auto-fail] http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-url-block.html
+http://web-platform.test:8000/content-security-policy/frame-ancestors/frame-ancestors-url-block.html

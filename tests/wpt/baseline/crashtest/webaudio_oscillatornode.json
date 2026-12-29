@@ -1,1 +1,9 @@
-[{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/webaudio/the-audio-api/the-oscillatornode-interface/crashtests/stop-before-start.html"}]
+[
+  {
+    "kind": "crashtest",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webaudio/the-audio-api/the-oscillatornode-interface/crashtests/stop-before-start.html"
+  }
+]

@@ -1,525 +1,889 @@
 [
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-media-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 134,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-media-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-media-content-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-media-content-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 468,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/at-media-dynamic-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-media-whitespace-optional-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 115,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-media-whitespace-optional-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 129,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 38,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 110,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/at-supports-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/at-supports-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/at-supports-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/at-supports-012.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 136,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/at-supports-013.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 137,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/at-supports-015.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 119,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 120,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 119,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-023.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-024.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 119,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-025.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 129,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-026.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-027.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-028.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-029.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 119,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-030.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-031.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-032.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 149,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-033.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-034.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-035.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-036.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 119,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-037.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-038.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 129,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-039.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-043.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 119,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/at-supports-048.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-content-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-content-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/at-supports-font-format-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/at-supports-selector-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 138,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/at-supports-selector-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 134,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/at-supports-selector-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/at-supports-selector-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 213,
+    "ms": 123,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/at-supports-selector-detecting-invalid-in-logical-combinations.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 151,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/at-supports-selector-placeholder.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 492,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/change-display-in-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/chrome-legacy-skip-recalc.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 807,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-for-cue.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 123,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-units-rule-cache.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 730,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-units-selection-pseudo.html"
   },
   {
     "kind": "reftest",
-    "ms": 144,
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-units-sharing-via-rule-node.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 521,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/counters-in-container-dynamic.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 131,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/counters-in-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 566,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/container-queries/dialog-backdrop-remove.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/display-in-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 436,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/fieldset-legend-change.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 138,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/flex-basis-with-container-type.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 164,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/container-queries/inner-first-line-non-matching.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 182,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/multicol-inside-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 445,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-containment-abspos-dynamic.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-containment-abspos.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-containment-baseline.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 484,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-containment-fixedpos-dynamic.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 147,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/no-layout-containment-fixedpos.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 616,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/resize-while-content-visibility-hidden.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 130,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scrollbar-container-units-block.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/container-queries/scrollbar-container-units-inline.html"
   },
   {
     "kind": "reftest",
-    "ms": 180,
+    "ms": 561,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/container-queries/size-container-popover-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 124,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/container-queries/size-container-with-quotes.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 130,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/svg-foreignobject-no-size-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/svg-g-no-size-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 413,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/table-inside-container-changing-display.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 597,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/top-layer-dialog-backdrop.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 124,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 127,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-004.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 129,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-006.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 135,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-007.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-008.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-009.xht"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-010.xht"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 131,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-011.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-012.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-013.xht"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 135,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-014.xht"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-015.xht"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-016.xht"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-017.xht"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-018.xht"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 123,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-019.xht"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-020.xht"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 147,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-021.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 133,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-022.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 122,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-023.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 122,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-024.xht"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-025.xht"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-026.xht"
   },
   {
     "kind": "reftest",
-    "ms": 38,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-029.xht"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-030.xht"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 121,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-031.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 141,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-032.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 131,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-033.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 117,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-034.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-035.xht"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-037.xht"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 119,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-038.xht"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 128,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-039.xht"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 136,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-040.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 135,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-041.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 122,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-042.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 121,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-043.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 123,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-conditional/css-supports-044.xht"
+  },
+  {
+    "kind": "reftest",
+    "ms": 133,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-conditional/css-supports-046.xht"

@@ -1,7 +1,1201 @@
 [
   {
     "kind": "testharness",
-    "ms": 243,
+    "ms": 457,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Logical properties can be transitioned",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Logical properties in transitions respect the writing-mode",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Logical properties in transitions respect the direction",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Declaration order is respected within declaration blocks",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Logical properties are able to override physical properties in declaration blocks",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Declaration order is respected amongst logical properties within declaration blocks",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Physical properties and logical properties can be mixed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Declaration order is respected on each keyframe individually",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Transitions update when the writing-mode is changed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Filling transitions update when the writing-mode is changed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The number of interpolating properties can be increased when the writing-mode is changed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The number of interpolating properties can be decreased when the writing-mode is changed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Transitions update when the writing-mode is changed through a CSS variable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Transitions update when the direction is changed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Transitions from logical to physical update when the direction is changed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Transitions from physical to logical update when the direction is changed",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/animation-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 500,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <caption-side> from [initial] to [bottom] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <caption-side> from [initial] to [bottom] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <caption-side> from [initial] to [bottom] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <caption-side> from [initial] to [bottom] at (0.5) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <caption-side> from [initial] to [bottom] at (0.6) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <caption-side> from [initial] to [bottom] at (1) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <caption-side> from [initial] to [bottom] at (1.5) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <caption-side> from [initial] to [bottom] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <caption-side> from [initial] to [bottom] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <caption-side> from [initial] to [bottom] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <caption-side> from [initial] to [bottom] at (0.5) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <caption-side> from [initial] to [bottom] at (0.6) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <caption-side> from [initial] to [bottom] at (1) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <caption-side> from [initial] to [bottom] at (1.5) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <caption-side> from [initial] to [bottom] at (-0.3) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <caption-side> from [initial] to [bottom] at (0) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <caption-side> from [initial] to [bottom] at (0.3) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <caption-side> from [initial] to [bottom] at (0.5) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <caption-side> from [initial] to [bottom] at (0.6) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <caption-side> from [initial] to [bottom] at (1) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <caption-side> from [initial] to [bottom] at (1.5) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <caption-side> from [initial] to [bottom] at (-0.3) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <caption-side> from [initial] to [bottom] at (0) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <caption-side> from [initial] to [bottom] at (0.3) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <caption-side> from [initial] to [bottom] at (0.5) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <caption-side> from [initial] to [bottom] at (0.6) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <caption-side> from [initial] to [bottom] at (1) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <caption-side> from [initial] to [bottom] at (1.5) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <caption-side> from [initial] to [bottom] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <caption-side> from [initial] to [bottom] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <caption-side> from [initial] to [bottom] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <caption-side> from [initial] to [bottom] at (0.5) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <caption-side> from [initial] to [bottom] at (0.6) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <caption-side> from [initial] to [bottom] at (1) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <caption-side> from [initial] to [bottom] at (1.5) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <caption-side> from [initial] to [bottom] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <caption-side> from [initial] to [bottom] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <caption-side> from [initial] to [bottom] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <caption-side> from [initial] to [bottom] at (0.5) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <caption-side> from [initial] to [bottom] at (0.6) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <caption-side> from [initial] to [bottom] at (1) should be [bottom]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <caption-side> from [initial] to [bottom] at (1.5) should be [bottom]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/animations/caption-side-no-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 503,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <float> from [left] to [right] at (-0.3) should be [left]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <float> from [left] to [right] at (0) should be [left]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <float> from [left] to [right] at (0.3) should be [left]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <float> from [left] to [right] at (0.5) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <float> from [left] to [right] at (0.6) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <float> from [left] to [right] at (1) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <float> from [left] to [right] at (1.5) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <float> from [left] to [right] at (-0.3) should be [left]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <float> from [left] to [right] at (0) should be [left]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <float> from [left] to [right] at (0.3) should be [left]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <float> from [left] to [right] at (0.5) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <float> from [left] to [right] at (0.6) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <float> from [left] to [right] at (1) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <float> from [left] to [right] at (1.5) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <float> from [left] to [right] at (-0.3) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <float> from [left] to [right] at (0) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <float> from [left] to [right] at (0.3) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <float> from [left] to [right] at (0.5) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <float> from [left] to [right] at (0.6) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <float> from [left] to [right] at (1) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <float> from [left] to [right] at (1.5) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <float> from [left] to [right] at (-0.3) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <float> from [left] to [right] at (0) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <float> from [left] to [right] at (0.3) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <float> from [left] to [right] at (0.5) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <float> from [left] to [right] at (0.6) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <float> from [left] to [right] at (1) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <float> from [left] to [right] at (1.5) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <float> from [left] to [right] at (-0.3) should be [left]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <float> from [left] to [right] at (0) should be [left]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <float> from [left] to [right] at (0.3) should be [left]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <float> from [left] to [right] at (0.5) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <float> from [left] to [right] at (0.6) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <float> from [left] to [right] at (1) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <float> from [left] to [right] at (1.5) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <float> from [left] to [right] at (-0.3) should be [left]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <float> from [left] to [right] at (0) should be [left]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <float> from [left] to [right] at (0.3) should be [left]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <float> from [left] to [right] at (0.5) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <float> from [left] to [right] at (0.6) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <float> from [left] to [right] at (1) should be [right]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <float> from [left] to [right] at (1.5) should be [right]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/animations/float-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 445,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions: property <margin-block> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <margin-block> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <margin-block> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <margin-block> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <margin-block> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <margin-block> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <margin-block> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <margin-block> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <margin-block> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <margin-block> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <margin-block> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <margin-block> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <margin-block> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <margin-block> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <margin-block> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <margin-block> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <margin-block> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <margin-block> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <margin-block> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <margin-block> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <margin-block> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <margin-block> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <margin-block> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <margin-block> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/animations/margin-block-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 314,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions: property <margin-inline> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <margin-inline> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <margin-inline> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <margin-inline> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <margin-inline> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <margin-inline> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <margin-inline> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <margin-inline> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <margin-inline> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <margin-inline> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <margin-inline> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <margin-inline> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <margin-inline> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <margin-inline> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <margin-inline> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <margin-inline> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <margin-inline> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <margin-inline> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <margin-inline> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <margin-inline> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <margin-inline> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <margin-inline> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <margin-inline> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <margin-inline> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/animations/margin-inline-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 485,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions: property <padding-block> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <padding-block> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <padding-block> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <padding-block> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <padding-block> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <padding-block> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <padding-block> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <padding-block> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <padding-block> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <padding-block> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <padding-block> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <padding-block> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <padding-block> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <padding-block> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <padding-block> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <padding-block> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <padding-block> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <padding-block> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <padding-block> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <padding-block> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <padding-block> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <padding-block> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <padding-block> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <padding-block> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/animations/padding-block-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 377,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions: property <padding-inline> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <padding-inline> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <padding-inline> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <padding-inline> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <padding-inline> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <padding-inline> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <padding-inline> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <padding-inline> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <padding-inline> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <padding-inline> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <padding-inline> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <padding-inline> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <padding-inline> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <padding-inline> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <padding-inline> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <padding-inline> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <padding-inline> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <padding-inline> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <padding-inline> from [10px] to [20px] at (-0.3) should be [7px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <padding-inline> from [10px] to [20px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <padding-inline> from [10px] to [20px] at (0.3) should be [13px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <padding-inline> from [10px] to [20px] at (0.6) should be [16px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <padding-inline> from [10px] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <padding-inline> from [10px] to [20px] at (1.5) should be [25px]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/animations/padding-inline-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 487,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "border-block-end-color",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border-block-end-style",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border-block-end-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border-block-start-color",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border-block-start-style",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border-block-start-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border-inline-end-color",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border-inline-end-style",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border-inline-end-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border-inline-start-color",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border-inline-start-style",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border-inline-start-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "inset-block-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "inset-block-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "inset-inline-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "inset-inline-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "margin-block-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "margin-block-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "margin-inline-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "margin-inline-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "padding-block-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "padding-block-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "padding-inline-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "padding-inline-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "block-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "inline-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "max-block-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "max-inline-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "min-block-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "min-inline-size",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/getComputedStyle-listing.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 418,
     "outcome": "pass",
     "subtests": [
       {
@@ -29,7 +1223,184 @@
   },
   {
     "kind": "testharness",
-    "ms": 182,
+    "ms": 416,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".block 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".block 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".block 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".override 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".override 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".tablecell 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".tablecell 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".tablecell 8",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/logicalprops-block-size.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 423,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".block 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".block 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".block 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".override 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".override 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".tablecell 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".tablecell 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".tablecell 8",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/logicalprops-inline-size.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 323,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property block-size value 'auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property block-size value '10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property block-size value '20%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property block-size value 'calc(0.5em + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property block-size value 'calc(-0.5em + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property block-size value 'min-content'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property block-size value 'max-content'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/parsing/block-size-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"10px\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"20%\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"calc(2em + 3ex)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"min-content\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['block-size'] = \"max-content\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/parsing/block-size-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 390,
     "outcome": "pass",
     "subtests": [
       {
@@ -77,7 +1448,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 404,
     "outcome": "pass",
     "subtests": [
       {
@@ -160,7 +1531,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 288,
     "outcome": "pass",
     "subtests": [
       {
@@ -203,7 +1574,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -276,7 +1647,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -314,7 +1685,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 202,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -387,7 +1758,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -425,7 +1796,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 413,
     "outcome": "pass",
     "subtests": [
       {
@@ -488,7 +1859,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [
       {
@@ -531,7 +1902,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -589,7 +1960,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 238,
+    "ms": 416,
     "outcome": "pass",
     "subtests": [
       {
@@ -637,7 +2008,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -720,7 +2091,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 207,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -763,7 +2134,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -836,7 +2207,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 257,
     "outcome": "pass",
     "subtests": [
       {
@@ -874,7 +2245,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 421,
     "outcome": "pass",
     "subtests": [
       {
@@ -947,7 +2318,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -985,7 +2356,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 182,
+    "ms": 315,
     "outcome": "pass",
     "subtests": [
       {
@@ -1048,7 +2419,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 388,
     "outcome": "pass",
     "subtests": [
       {
@@ -1091,7 +2462,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 238,
+    "ms": 407,
     "outcome": "pass",
     "subtests": [
       {
@@ -1149,7 +2520,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -1192,7 +2563,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 288,
     "outcome": "pass",
     "subtests": [
       {
@@ -1250,7 +2621,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 233,
+    "ms": 375,
     "outcome": "pass",
     "subtests": [
       {
@@ -1288,7 +2659,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 182,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1356,7 +2727,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1399,7 +2770,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -1467,7 +2838,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 207,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -1535,7 +2906,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 233,
+    "ms": 407,
     "outcome": "pass",
     "subtests": [
       {
@@ -1583,7 +2954,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -1606,7 +2977,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 212,
+    "ms": 400,
     "outcome": "pass",
     "subtests": [
       {
@@ -1714,7 +3085,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -1762,7 +3133,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -1830,7 +3201,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -1873,7 +3244,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 420,
     "outcome": "pass",
     "subtests": [
       {
@@ -1941,7 +3312,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 377,
     "outcome": "pass",
     "subtests": [
       {
@@ -2019,7 +3390,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -2067,7 +3438,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 233,
+    "ms": 267,
     "outcome": "pass",
     "subtests": [
       {
@@ -2125,7 +3496,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 233,
+    "ms": 262,
     "outcome": "pass",
     "subtests": [
       {
@@ -2163,7 +3534,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 385,
     "outcome": "pass",
     "subtests": [
       {
@@ -2211,7 +3582,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 207,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -2269,7 +3640,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -2307,7 +3678,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 222,
+    "ms": 358,
     "outcome": "pass",
     "subtests": [
       {
@@ -2360,7 +3731,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 381,
     "outcome": "pass",
     "subtests": [
       {
@@ -2418,7 +3789,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [
       {
@@ -2456,7 +3827,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 197,
+    "ms": 299,
     "outcome": "pass",
     "subtests": [
       {
@@ -2509,7 +3880,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -2567,7 +3938,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 384,
     "outcome": "pass",
     "subtests": [
       {
@@ -2605,7 +3976,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 345,
     "outcome": "pass",
     "subtests": [
       {
@@ -2693,7 +4064,100 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 319,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['padding-block-start'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-block-start'] = \"-10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-block-end'] = \"1px 2px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-block-end'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-block-end'] = \"10\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-block-end'] = \"1px, 2px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-inline-start'] = \"20% calc(10px - 0.5em)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-inline-start'] = \"2px auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-inline-end'] = \"-20%\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-inline-end'] = \"10px, auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-block'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-block'] = \"20% -10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-block'] = \"auto, -10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-block'] = \"20%, calc(10px - 0.5em)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-inline'] = \"10px auto 20px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-inline'] = \"1px 2px 3px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['padding-inline'] = \"-20% calc(20% + 10px)\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 332,
     "outcome": "pass",
     "subtests": [
       {
@@ -2761,7 +4225,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {

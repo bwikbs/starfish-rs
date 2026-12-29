@@ -1,1 +1,44 @@
-[{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-font-loading/fontfaceset-clear-css-connected-2.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-font-loading/fontfaceset-delete-css-connected-2.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 383,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontface-descriptor-updates.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 519,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontface-from-arraybuffer.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 427,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontface-override-descriptors.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 550,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontface-size-adjust-descriptor.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 357,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontfaceset-clear-css-connected-2.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 359,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontfaceset-delete-css-connected-2.html"
+  }
+]

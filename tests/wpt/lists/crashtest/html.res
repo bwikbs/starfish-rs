@@ -3,19 +3,19 @@ http://web-platform.test:8000/html/browsers/browsing-the-web/navigating-across-d
 http://web-platform.test:8000/html/browsers/history/the-location-interface/cross-origin-location-stringify-crash.sub.html
 https://web-platform.test:8443/html/browsers/origin/origin-keyed-agent-clusters/popups-crash.https.html
 http://web-platform.test:8000/html/canvas/canvas-sibling-index-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/fullscreen-child-crash.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/fullscreen-crash.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/onpaint-invalidation-crash.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/onpaint-outside-invalidation-crash.tentative.html
+http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/fullscreen-child-crash.tentative.html
+http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/fullscreen-crash.tentative.html
+http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/onpaint-invalidation-crash.tentative.html
+http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/onpaint-outside-invalidation-crash.tentative.html
 http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/position-anchor-crash.tentative.html
 http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/ruby-canvas-crash.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/scroller-crash.tentative.html
+http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/scroller-crash.tentative.html
 http://web-platform.test:8000/html/canvas/element/manual/drawing-paths-to-the-canvas/fill-path-with-uninvertible-transform-crash.html
 http://web-platform.test:8000/html/canvas/element/manual/filters/svg-filter-crash.html
 http://web-platform.test:8000/html/canvas/element/manual/wide-gamut-canvas/imagedata-no-color-settings-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/manual/the-offscreen-canvas/offscreencanvas-worker-font-load-crash.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/the-offscreen-canvas/offscreencanvas-worker-font-load-crash.html
 http://web-platform.test:8000/html/canvas/offscreen/manual/the-offscreen-canvas/offscreencanvas.transfercontrol.to.offscreen-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/set-proprietary-font-names-001-crash.html
+http://web-platform.test:8000/html/canvas/offscreen/set-proprietary-font-names-001-crash.html
 http://web-platform.test:8000/html/canvas/text-metrics-for-unpaintable-crash.html
 http://web-platform.test:8000/html/dom/elements/the-innertext-and-outertext-properties/innertext-domnoderemoved-crash.html
 http://web-platform.test:8000/html/editing/dnd/crashtests/DataTransfer-getData-RefCell-already-borrowed.html
@@ -26,7 +26,7 @@ http://web-platform.test:8000/html/obsolete/requirements-for-implementations/the
 http://web-platform.test:8000/html/obsolete/requirements-for-implementations/the-marquee-element-0/crashtests/marquee-with-table.html
 http://web-platform.test:8000/html/obsolete/requirements-for-implementations/the-marquee-element-0/marquee-adopt-to-inactive-document-crash.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/form-controls/select-fixedpos-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/crashtests/fieldset-middleclick.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/crashtests/fieldset-middleclick.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-crash.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-dynamic-oof-container-crash.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/insert-legend-in-multicol-fieldset-crash.html
@@ -54,7 +54,7 @@ http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/crashtests/track-element-src-aborted-load-onerror-crash.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-audio-element/audio-appendChild-to-inactive-document-crash.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-audio-element/audio-play-in-inactive-document-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/embedded-content/the-audio-element/audio-with-replaced-after-pseudo-crash.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-audio-element/audio-with-replaced-after-pseudo-crash.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-embed-element/embed-named-attribute-detached-context-crash.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/hittest-detached-iframe-crash.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/iframe-document-move-crash.html
@@ -89,17 +89,17 @@ http://web-platform.test:8000/html/semantics/forms/the-input-element/time-datali
 http://web-platform.test:8000/html/semantics/forms/the-input-element/type-change-file-to-text-crash.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/nested-select-crash.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-highlight-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-listitems-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-listitems-hr-crash.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-listitems-crash.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-listitems-hr-crash.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-optgroup-crash.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/selected-option-parser-crash.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/selectedcontent-in-option-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/forms/the-select-element/multiple-pickers-crash.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/multiple-pickers-crash.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-add-optgroup-before-argument-is-select-crash.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-add-option-crash.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-attribute-crash.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-in-table-crash.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/html/semantics/forms/the-select-element/select-root-crash.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/select-root-crash.html
 http://web-platform.test:8000/html/semantics/forms/the-textarea-element/text-area-disconnected-firefox-bug-1933919-crash.html
 http://web-platform.test:8000/html/semantics/forms/the-textarea-element/textarea-selection-range-intersects-character-crash.html
 http://web-platform.test:8000/html/semantics/forms/the-textarea-element/textarea-splittext-with-range-crash.html
@@ -129,7 +129,7 @@ http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-ele
 http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/dialog-setup-cleanup-crash.html
 http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/dialog-showModal-inert-crash.html
 http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/showmodal-in-shadow-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/showmodal-shadow-sibling-frame-crash.html
+http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/showmodal-shadow-sibling-frame-crash.html
 http://web-platform.test:8000/html/semantics/interactive-elements/the-summary-element/display-table-with-rt-crash.html
 http://web-platform.test:8000/html/semantics/permission-element/geolocation-element/iframe-use-after-free-crash.html
 http://web-platform.test:8000/html/semantics/popovers/chrome-392042073-crash.html
@@ -151,7 +151,7 @@ http://web-platform.test:8000/html/semantics/scripting-1/the-template-element/te
 http://web-platform.test:8000/html/semantics/scripting-1/the-template-element/template-element/template-content-move-to-inactive-document-crash.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-template-element/template-element/template-element-clone-into-inactive-document-crash.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-template-element/template-element/template-set-inner-html-in-inactive-document-crash.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/html/semantics/scripting-1/the-template-element/template-table-crash.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-template-element/template-table-crash.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-a-element/a-click-handler-with-null-browsing-context-crash.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-ruby-element/rt-without-ruby-crash.html
 http://web-platform.test:8000/html/semantics/the-button-element/command-and-commandfor/command-close-target-non-dialog-crash.html

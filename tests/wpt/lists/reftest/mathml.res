@@ -1,13 +1,13 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/reftest_lists/mathml.res
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/direction/direction-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/direction/direction-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/direction/direction-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/direction/direction-010.html
+http://web-platform.test:8000/mathml/presentation-markup/direction/direction-007.html
+http://web-platform.test:8000/mathml/presentation-markup/direction/direction-008.html
+http://web-platform.test:8000/mathml/presentation-markup/direction/direction-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/direction/direction-mpadded.html
 http://web-platform.test:8000/mathml/presentation-markup/direction/direction-overall-002.html
 http://web-platform.test:8000/mathml/presentation-markup/direction/direction-overall-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/direction/direction-overall.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/direction/direction-token.html
+http://web-platform.test:8000/mathml/presentation-markup/direction/direction-token.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-bar-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-bar-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-bar-003.html
@@ -45,7 +45,7 @@ http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-linethic
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/mpadded/mpadded-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/mpadded/mpadded-013.html
 http://web-platform.test:8000/mathml/presentation-markup/mpadded/mpadded-percentage-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/mrow/dynamic-mrow-like-001.html
+http://web-platform.test:8000/mathml/presentation-markup/mrow/dynamic-mrow-like-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/mrow/legacy-mfenced-element-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/mrow/legacy-mrow-like-elements-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/mrow/mrow-painting-order.html
@@ -74,30 +74,30 @@ http://web-platform.test:8000/mathml/presentation-markup/operators/embellished-o
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/embellished-operator-dynamic-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-boolean-attributes-case-insensitive.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/mo-dynamic-mozilla-347348.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-form-dynamic-002.html
+http://web-platform.test:8000/mathml/presentation-markup/operators/mo-form-dynamic-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-form-dynamic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-form-fallback.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-form-minus-plus.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-form.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-invisibleoperators-2.html
+http://web-platform.test:8000/mathml/presentation-markup/operators/mo-invisibleoperators-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-invisibleoperators.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/mo-lspace-rspace-2.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/mo-lspace-rspace-3.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/mo-lspace-rspace-4.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-lspace-rspace-dynamic.html
+http://web-platform.test:8000/mathml/presentation-markup/operators/mo-lspace-rspace-dynamic.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/mo-lspace-rspace.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-movablelimits-and-embellished-operator.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-movablelimits-default.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-movablelimits-dynamic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-movablelimits-from-in-flow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-movablelimits.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-not-in-dictionary-lspace-rspace.html
+http://web-platform.test:8000/mathml/presentation-markup/operators/mo-not-in-dictionary-lspace-rspace.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-not-in-dictionary-movablelimits.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-paint-lspace-rspace.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/mo-single-char-and-children.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/munderover-accent-dynamic-001.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/munderover-accentunder-dynamic-001.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/non-spacing-accent-1.xhtml
+http://web-platform.test:8000/mathml/presentation-markup/operators/non-spacing-accent-1.xhtml
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/op-dict-1.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/op-dict-12.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/op-dict-13.html
@@ -109,10 +109,10 @@ http://web-platform.test:8000/mathml/presentation-markup/operators/op-dict-6.htm
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/op-dict-7.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/op-dict-8.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/op-dict-9.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-arabic-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-arabic-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-empty-and-three-chars.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/painting-stretchy-operator-001.html
+http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-arabic-001.html
+http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-arabic-002.html
+http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-empty-and-three-chars.html
+http://web-platform.test:8000/mathml/presentation-markup/operators/painting-stretchy-operator-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/operators/painting-stretchy-operator-002.html
 http://web-platform.test:8000/mathml/presentation-markup/operators/stretchy-underbar-1.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/radicals/dynamic-radical-paint-invalidation-001.html
@@ -180,8 +180,8 @@ http://web-platform.test:8000/mathml/presentation-markup/tables/dynamic-columnsp
 http://web-platform.test:8000/mathml/presentation-markup/tables/dynamic-rowspan-mozilla-370692.xhtml
 http://web-platform.test:8000/mathml/presentation-markup/tokens/dynamic-mi-mozilla-409125.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/tokens/dynamic-mi-mozilla-414123.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/tokens/dynamic-mtext-like-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/tokens/dynamic-mtext-like-002.html
+http://web-platform.test:8000/mathml/presentation-markup/tokens/dynamic-mtext-like-001.html
+http://web-platform.test:8000/mathml/presentation-markup/tokens/dynamic-mtext-like-002.html
 http://web-platform.test:8000/mathml/presentation-markup/tokens/mi-mathvariant-1.xhtml
 http://web-platform.test:8000/mathml/presentation-markup/tokens/mi-mathvariant-2.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/tokens/ms-001.html
@@ -200,7 +200,7 @@ http://web-platform.test:8000/mathml/relations/css-styling/color-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/displaystyle-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/displaystyle-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/displaystyle-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/dynamic-dir-1.html
+http://web-platform.test:8000/mathml/relations/css-styling/dynamic-dir-1.html
 http://web-platform.test:8000/mathml/relations/css-styling/first-line-first-letter-pseudo-elements-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/first-line-first-letter-pseudo-elements-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/css-styling/first-line-first-letter-pseudo-elements-003.html
@@ -264,8 +264,8 @@ http://web-platform.test:8000/mathml/relations/html5-tree/dynamic-href-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/html5-tree/href-click-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/html5-tree/integration-point-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/html5-tree/integration-point-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/html5-tree/integration-point-3.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/mathml/relations/html5-tree/link-color-001.html
+http://web-platform.test:8000/mathml/relations/html5-tree/integration-point-3.html
+http://web-platform.test:8000/mathml/relations/html5-tree/link-color-001.html
 http://web-platform.test:8000/mathml/relations/html5-tree/link-color-002.html
 http://web-platform.test:8000/mathml/relations/html5-tree/maction-click.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/html5-tree/required-extensions-2.html
@@ -273,6 +273,6 @@ http://web-platform.test:8000/mathml/relations/html5-tree/maction-click.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/html5-tree/unique-identifier-1.html
 http://web-platform.test:8000/mathml/relations/html5-tree/unique-identifier-3.html
 http://web-platform.test:8000/mathml/relations/text-and-math/mi-automatic-italic-with-default-font.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/text-and-math/mo-glyph-height-with-default-font.html
+http://web-platform.test:8000/mathml/relations/text-and-math/mo-glyph-height-with-default-font.html
 http://web-platform.test:8000/mathml/relations/text-and-math/non-mathml-children-in-annotation.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/relations/text-and-math/use-typo-metrics-1.html
+http://web-platform.test:8000/mathml/relations/text-and-math/use-typo-metrics-1.html

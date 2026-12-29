@@ -63,15 +63,15 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/abspos/stretch-intrinsic-size-vrl-vrl.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/abspos/table-align-self-stretch.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/abspos/table-justify-self-stretch.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-align/animation/align-no-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-align/animation/column-gap-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-align/animation/column-gap-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-align/animation/justify-no-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-align/animation/row-gap-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-align/animation/row-gap-interpolation.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-flexbox-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-grid-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-inline-block-001.html
+http://web-platform.test:8000/css/css-align/animation/align-no-interpolation.html
+http://web-platform.test:8000/css/css-align/animation/column-gap-composition.html
+http://web-platform.test:8000/css/css-align/animation/column-gap-interpolation.html
+http://web-platform.test:8000/css/css-align/animation/justify-no-interpolation.html
+http://web-platform.test:8000/css/css-align/animation/row-gap-composition.html
+http://web-platform.test:8000/css/css-align/animation/row-gap-interpolation.html
+http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-flexbox-001.html
+http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-grid-001.html
+http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-inline-block-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/blocks/align-content-block-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/blocks/align-content-block-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/blocks/align-content-block-004.html
@@ -108,7 +108,7 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/blocks/safe-justify-self-htb.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/blocks/safe-justify-self-vlr.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/blocks/safe-justify-self-vrl.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/content-distribution/default-overflow-alignment-single-axis-scroll-container.html
+http://web-platform.test:8000/css/css-align/content-distribution/default-overflow-alignment-single-axis-scroll-container.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/content-distribution/parse-align-content-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/content-distribution/parse-align-content-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/content-distribution/parse-align-content-003.html
@@ -119,10 +119,10 @@ http://web-platform.test:8000/css/css-align/content-distribution/parse-align-con
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/content-distribution/parse-justify-content-003.html
 http://web-platform.test:8000/css/css-align/content-distribution/parse-justify-content-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/content-distribution/parse-justify-content-005.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-001.html
+http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-004.html
+http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-003.html
+http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-005.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-006.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/default-alignment/justify-items-legacy-001.html
@@ -139,29 +139,29 @@ http://web-platform.test:8000/css/css-align/default-alignment/parse-justify-item
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/default-alignment/parse-justify-items-006.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/default-alignment/place-items-shorthand-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/default-alignment/place-items-shorthand-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/default-alignment/place-items-shorthand-003.html
+http://web-platform.test:8000/css/css-align/default-alignment/place-items-shorthand-003.html
 http://web-platform.test:8000/css/css-align/default-alignment/place-items-shorthand-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/default-alignment/place-items-shorthand-005.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/default-alignment/place-items-shorthand-006.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/default-alignment/shorthand-serialization-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/column-gap-animation-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/column-gap-animation-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/column-gap-animation-003.html
+http://web-platform.test:8000/css/css-align/gaps/column-gap-animation-001.html
+http://web-platform.test:8000/css/css-align/gaps/column-gap-animation-002.html
+http://web-platform.test:8000/css/css-align/gaps/column-gap-animation-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/column-gap-parsing-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/gap-animation-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/gap-animation-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/gap-animation-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/gap-animation-004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/gap-normal-computed-001.html
+http://web-platform.test:8000/css/css-align/gaps/gap-animation-001.html
+http://web-platform.test:8000/css/css-align/gaps/gap-animation-002.html
+http://web-platform.test:8000/css/css-align/gaps/gap-animation-003.html
+http://web-platform.test:8000/css/css-align/gaps/gap-animation-004.html
+http://web-platform.test:8000/css/css-align/gaps/gap-normal-computed-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/gap-parsing-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/gap-parsing-002.html
+http://web-platform.test:8000/css/css-align/gaps/gap-parsing-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/grid-column-gap-parsing-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/grid-gap-parsing-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/grid-row-gap-parsing-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/legacy-gap-aliases-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/row-gap-animation-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/row-gap-animation-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/row-gap-animation-003.html
+http://web-platform.test:8000/css/css-align/gaps/legacy-gap-aliases-001.html
+http://web-platform.test:8000/css/css-align/gaps/row-gap-animation-001.html
+http://web-platform.test:8000/css/css-align/gaps/row-gap-animation-002.html
+http://web-platform.test:8000/css/css-align/gaps/row-gap-animation-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/gaps/row-gap-parsing-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/inheritance.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/multicol/align-content-multicol.html
@@ -193,12 +193,12 @@ http://web-platform.test:8000/css/css-align/parsing/grid-row-gap-invalid.html
 http://web-platform.test:8000/css/css-align/parsing/grid-row-gap-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/justify-content-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-align/parsing/justify-content-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/justify-content-valid.html
+http://web-platform.test:8000/css/css-align/parsing/justify-content-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/justify-items-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-align/parsing/justify-items-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/justify-items-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/justify-self-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/justify-self-invalid.html
+http://web-platform.test:8000/css/css-align/parsing/justify-self-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/justify-self-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/parsing/place-content-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-align/parsing/place-content-invalid.html
@@ -223,11 +223,11 @@ http://web-platform.test:8000/css/css-align/self-alignment/parse-align-self-004.
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/self-alignment/parse-justify-self-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/self-alignment/parse-justify-self-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/self-alignment/parse-justify-self-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/self-alignment/parse-justify-self-004.html
+http://web-platform.test:8000/css/css-align/self-alignment/parse-justify-self-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/self-alignment/parse-justify-self-005.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/self-alignment/place-self-shorthand-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/self-alignment/place-self-shorthand-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/self-alignment/place-self-shorthand-003.html
+http://web-platform.test:8000/css/css-align/self-alignment/place-self-shorthand-003.html
 http://web-platform.test:8000/css/css-align/self-alignment/place-self-shorthand-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/self-alignment/place-self-shorthand-005.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-align/self-alignment/place-self-shorthand-006.html

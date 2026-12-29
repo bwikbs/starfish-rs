@@ -1,24 +1,24 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/reftest_lists/css_css-lists.res
 http://web-platform.test:8000/css/css-lists/add-inline-child-after-marker-001.html
 http://web-platform.test:8000/css/css-lists/add-inline-child-after-marker-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/change-list-descendant-display.html
+http://web-platform.test:8000/css/css-lists/change-list-descendant-display.html
 http://web-platform.test:8000/css/css-lists/change-list-style-position-001.html
 http://web-platform.test:8000/css/css-lists/change-list-style-position-002.html
 http://web-platform.test:8000/css/css-lists/change-list-style-position-003.html
 http://web-platform.test:8000/css/css-lists/change-list-style-type-001.html
 http://web-platform.test:8000/css/css-lists/change-list-style-type-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-armenian.html
+http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-armenian.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-circle.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-decimal-leading-zero.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-decimal.html
+http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-decimal-leading-zero.html
+http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-decimal.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-disc.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-georgian.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-lower-greek.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-lower-latin.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-lower-roman.html
+http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-georgian.html
+http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-lower-greek.html
+http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-lower-latin.html
+http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-lower-roman.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-square.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-upper-latin.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-upper-roman.html
+http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-upper-latin.html
+http://web-platform.test:8000/css/css-lists/content-property/marker-text-matches-upper-roman.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-003.html
@@ -49,7 +49,7 @@ http://web-platform.test:8000/css/css-lists/counter-reset-inside-display-content
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-reset-reversed-siblings-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-reset-reversed-siblings-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-reset-reversed-with-regular.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-set-001.html
+http://web-platform.test:8000/css/css-lists/counter-set-001.html
 http://web-platform.test:8000/css/css-lists/counter-set-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-slot-order-scoping.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counter-slot-order.html
@@ -58,7 +58,7 @@ http://web-platform.test:8000/css/css-lists/counter-set-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counters-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counters-004.html
 http://web-platform.test:8000/css/css-lists/counters-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counters-006.html
+http://web-platform.test:8000/css/css-lists/counters-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counters-scope-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counters-scope-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/counters-scope-003.html
@@ -88,11 +88,11 @@ http://web-platform.test:8000/css/css-lists/li-list-item-counter-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-list-item-counter-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-list-item-counter-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-list-item-counter-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-counter-reset-001.html
+http://web-platform.test:8000/css/css-lists/li-value-counter-reset-001.html
 http://web-platform.test:8000/css/css-lists/li-value-counter-reset-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-003.html
+http://web-platform.test:8000/css/css-lists/li-value-reversed-001.html
+http://web-platform.test:8000/css/css-lists/li-value-reversed-002.html
+http://web-platform.test:8000/css/css-lists/li-value-reversed-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-006a.html
@@ -109,7 +109,7 @@ http://web-platform.test:8000/css/css-lists/li-value-reversed-007b.html
 http://web-platform.test:8000/css/css-lists/li-value-reversed-010.html
 http://web-platform.test:8000/css/css-lists/li-value-reversed-011.html
 http://web-platform.test:8000/css/css-lists/li-value-reversed-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-013.html
+http://web-platform.test:8000/css/css-lists/li-value-reversed-013.html
 http://web-platform.test:8000/css/css-lists/li-value-reversed-014.html
 http://web-platform.test:8000/css/css-lists/li-value-reversed-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-016.html
@@ -118,7 +118,7 @@ http://web-platform.test:8000/css/css-lists/li-value-reversed-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-019.html
 http://web-platform.test:8000/css/css-lists/li-value-reversed-020.html
 http://web-platform.test:8000/css/css-lists/li-value-reversed-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-022.html
+http://web-platform.test:8000/css/css-lists/li-value-reversed-022.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-023.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-024.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-025.html
@@ -127,7 +127,7 @@ http://web-platform.test:8000/css/css-lists/li-value-reversed-021.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-028.html
 http://web-platform.test:8000/css/css-lists/li-value-reversed-029.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-value-reversed-030.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/li-with-height-001.html
+http://web-platform.test:8000/css/css-lists/li-with-height-001.html
 http://web-platform.test:8000/css/css-lists/li-with-overflow-hidden-change-list-style-position-001.html
 http://web-platform.test:8000/css/css-lists/list-and-block-in-inline.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-and-flex-001.html
@@ -141,19 +141,19 @@ http://web-platform.test:8000/css/css-lists/list-style-image-gradients-dynamic.h
 http://web-platform.test:8000/css/css-lists/list-style-image-gradients.html
 http://web-platform.test:8000/css/css-lists/list-style-image-zoom-dynamic.html
 http://web-platform.test:8000/css/css-lists/list-style-position-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-style-type-decimal-line-height.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-style-type-decimal-vertical-lr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-style-type-decimal-vertical-rl.html
+http://web-platform.test:8000/css/css-lists/list-style-type-decimal-line-height.html
+http://web-platform.test:8000/css/css-lists/list-style-type-decimal-vertical-lr.html
+http://web-platform.test:8000/css/css-lists/list-style-type-decimal-vertical-rl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-style-type-string-001a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-style-type-string-001b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-style-type-string-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-style-type-string-003.html
+http://web-platform.test:8000/css/css-lists/list-style-type-string-003.html
 http://web-platform.test:8000/css/css-lists/list-style-type-string-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-style-type-string-005a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-style-type-string-005b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-style-type-string-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-style-type-string-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/list-type-none-style-image.html
+http://web-platform.test:8000/css/css-lists/list-style-type-string-006.html
+http://web-platform.test:8000/css/css-lists/list-style-type-string-007.html
+http://web-platform.test:8000/css/css-lists/list-type-none-style-image.html
 http://web-platform.test:8000/css/css-lists/list-with-image-display-changed-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/marker-counter.html
 http://web-platform.test:8000/css/css-lists/marker-dynamic-content-change.html
@@ -162,6 +162,6 @@ http://web-platform.test:8000/css/css-lists/marker-quotes.html
 http://web-platform.test:8000/css/css-lists/nested-marker-dynamic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/nested-marker-styling.html
 http://web-platform.test:8000/css/css-lists/nested-marker.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/css/css-lists/ol-change-display-type.html
+http://web-platform.test:8000/css/css-lists/ol-change-display-type.html
 http://web-platform.test:8000/css/css-lists/outside-marker-covered-by-relpos-block-link.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-lists/pseudo-element-remove-update.html
+http://web-platform.test:8000/css/css-lists/pseudo-element-remove-update.html

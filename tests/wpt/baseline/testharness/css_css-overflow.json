@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 138,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +27,38 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 448,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "overflow-x matches overflow-inline, and overflow-y matches overflow-block when the element has a horizontal writing mode",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow-y matches overflow-inline, and overflow-x matches overflow-block when the element has a vertical writing mode",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/logical-overflow-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Scrollable container with orthogonal writing-mode child with inline-end margin",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/orthogonal-flow-with-inline-end-margin.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 445,
     "outcome": "pass",
     "subtests": [
       {
@@ -40,7 +71,38 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 432,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Ensure elements in overflow-clip-margin are returned from elementFromPoint",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-hit-testing.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 271,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scroll size should match that of size specified by overflow: clip",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scroll size should take into account border size and overflow-clip-margin",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-scroll-size.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -53,7 +115,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 256,
     "outcome": "pass",
     "subtests": [
       {
@@ -81,7 +143,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 131,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -94,7 +156,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -107,7 +169,221 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 356,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "overflow: auto auto works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: auto hidden works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: auto scroll works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: auto visible works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: hidden auto works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: hidden hidden works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: hidden scroll works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: hidden visible works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: scroll auto works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: scroll hidden works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: scroll scroll works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: scroll visible works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: visible auto works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: visible hidden works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: visible scroll works",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow: visible visible works",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/overflow-shorthand-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "overflow - horizontal writing mode",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overflow - vertical writing mode",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/overflow-shorthand-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 419,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value '0px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value '10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'content-box'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'content-box 0px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'content-box 10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value '10px content-box'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'padding-box'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'padding-box 0px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'padding-box 10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value '10px padding-box'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'border-box'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'border-box 0px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'border-box 10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value '10px border-box'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'calc(100px - 50px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'calc(100px - 100px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'calc(0.5em + 100px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'padding-box calc(0.5em + 100px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'padding-box calc(100px - 100px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-clip-margin value 'border-box calc(0.5em + 100px)'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/overflow-clip-margin-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -145,7 +421,105 @@
   },
   {
     "kind": "testharness",
-    "ms": 131,
+    "ms": 438,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['overflow'] = \"visible\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow'] = \"hidden\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow'] = \"clip\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow'] = \"scroll\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow'] = \"visible visible\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow'] = \"hidden visible\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow'] = \"clip clip\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow'] = \"scroll auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow'] = \"auto auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow-x'] = \"visible\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow-x'] = \"scroll\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow-y'] = \"clip\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow-y'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow-block'] = \"hidden\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow-block'] = \"clip\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow-inline'] = \"scroll\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['overflow-inline'] = \"visible\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/overflow-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 371,
     "outcome": "pass",
     "subtests": [
       {
@@ -178,7 +552,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -226,7 +600,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 249,
     "outcome": "fail",
     "subtests": [
       {
@@ -269,7 +643,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 250,
     "outcome": "fail",
     "subtests": [
       {
@@ -302,7 +676,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 387,
     "outcome": "pass",
     "subtests": [
       {
@@ -335,7 +709,81 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 305,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['-webkit-line-clamp'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['-webkit-line-clamp'] = \"1\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['-webkit-line-clamp'] = \"6\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/webkit-line-clamp-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "::before should not pick up style from ::scroll-button(*) rule",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-button-universal-before.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "horizontal-tb block-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb block-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr block-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr block-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl block-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl block-end",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scroll-overflow-padding-block-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 234,
     "outcome": "pass",
     "subtests": [
       {
@@ -348,7 +796,93 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflow: auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflow: scroll",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflow: hidden",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflow: clip",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflow: visible",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflowX: visible, overflowY: clip",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflowX: visible, overflowY: hidden",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflowX: visible, overflowY: auto",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-height-with-flex-item-margin-inline-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 382,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".scroller 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".scroller 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".scroller 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".scroller 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".scroller 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".scroller 6",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-padding-inline.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 294,
     "outcome": "fail",
     "subtests": [
       {
@@ -361,7 +895,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -384,7 +918,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 272,
     "outcome": "pass",
     "subtests": [
       {
@@ -407,7 +941,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 422,
     "outcome": "pass",
     "subtests": [
       {
@@ -430,7 +964,267 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".container 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container 2",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-006.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".container 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container 2",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-007.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".container 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container 2",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-008.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".container 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container 2",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-010.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check scrollWidth before and after transform chage",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight before and after transform chage",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth and scrollHeight before and after transform chage",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check scrollWidth before and after transform chage",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight before and after transform chage",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth and scrollHeight before and after transform chage",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check scrollWidth before and after transform chage",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight before and after transform chage",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth and scrollHeight before and after transform chage",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 367,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check scrollWidth before and after removeChild() and transform chage",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight before and after removeChild() and transform chage",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth and scrollHeight before and after removeChild() and transform chage",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-006.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflow: auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflow: scroll",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflow: hidden",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflow: clip",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflow: visible",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflowX: visible, overflowY: clip",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflowX: visible, overflowY: hidden",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflowX: visible, overflowY: auto",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-with-flex-item-margin-inline-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflow: auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflow: scroll",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflow: hidden",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflow: clip",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflow: visible",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflowX: visible, overflowY: clip",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflowX: visible, overflowY: hidden",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollWidth with overflowX: visible, overflowY: auto",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-with-grid-item-margin-inline-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -443,7 +1237,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 126,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -461,7 +1255,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -474,7 +1268,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -487,7 +1281,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 136,
+    "ms": 285,
     "outcome": "fail",
     "subtests": [
       {
@@ -500,7 +1294,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {

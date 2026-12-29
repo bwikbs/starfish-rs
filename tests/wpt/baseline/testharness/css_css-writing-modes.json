@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -44,7 +44,198 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 367,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "input[type=text] in vertical-lr: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=text] in vertical-rl: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=text] in horizontal-tb: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=password] in vertical-lr: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=password] in vertical-rl: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=password] in horizontal-tb: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=search] in vertical-lr: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=search] in vertical-rl: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=search] in horizontal-tb: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=number] in vertical-lr: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=number] in vertical-rl: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=number] in horizontal-tb: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=email] in vertical-lr: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=email] in vertical-rl: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=email] in horizontal-tb: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=tel] in vertical-lr: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=tel] in vertical-rl: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=tel] in horizontal-tb: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=url] in vertical-lr: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=url] in vertical-rl: typing characters in input should not change location of elements within container.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input[type=url] in horizontal-tb: typing characters in input should not change location of elements within container.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/forms/text-input-baseline.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "3: Shrink-to-fit inline-block with a child of orthogonal block with borders",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001c.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "7: Shrink-to-fit inline-block with a child of orthogonal block with borders in inline-block",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001g.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 337,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "11: Shrink-to-fit float with a child of orthogonal block with borders",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001k.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 448,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "15: Shrink-to-fit float with a child of orthogonal block with borders in inline-block",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001o.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 271,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "19: Shrink-to-fit table-cell with a child of orthogonal block with borders",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001s.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "23: Shrink-to-fit table-cell with a child of orthogonal block with borders in inline-block",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001w.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -62,7 +253,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -80,7 +271,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -98,7 +289,425 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property text-orientation value 'mixed'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-orientation value 'upright'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-orientation value 'sideways'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/parsing/text-orientation-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-orientation'] = \"mixed\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-orientation'] = \"upright\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-orientation'] = \"sideways\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/parsing/text-orientation-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property unicode-bidi value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property unicode-bidi value 'embed'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property unicode-bidi value 'isolate'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property unicode-bidi value 'bidi-override'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property unicode-bidi value 'isolate-override'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property unicode-bidi value 'plaintext'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/parsing/unicode-bidi-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['unicode-bidi'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['unicode-bidi'] = \"embed\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['unicode-bidi'] = \"isolate\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['unicode-bidi'] = \"bidi-override\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['unicode-bidi'] = \"isolate-override\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['unicode-bidi'] = \"plaintext\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/parsing/unicode-bidi-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property writing-mode value 'horizontal-tb'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property writing-mode value 'vertical-rl'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property writing-mode value 'vertical-lr'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/parsing/writing-mode-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['writing-mode'] = \"horizontal-tb\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['writing-mode'] = \"vertical-rl\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['writing-mode'] = \"vertical-lr\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/parsing/writing-mode-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: foo` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: all none` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: none digits` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits bar` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits 4 none` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits2` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits 1` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits +5` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits 2.00` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits 2e0` is not `digits 2` but `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits +2e0` is not `digits 2` but `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits 3e+0` is not `digits 3` but `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits 3e-0` is not `digits 3` but `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits +4e+0` is not `digits 4` but `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits +4e-0` is not `digits 4` but `none`",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-parsing-invalid-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits calc(0 + 1)` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits calc(2 + 3)` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits calc(4 - 3)` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits calc(10 - 3)` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits calc(3 * 1.0)` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits calc(2.0 * 2)` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits calc(2 / 1.0)` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits calc(4.0 / 2)` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits calc(2e0 * 2e+0)` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits calc(2e2 * 2e-2)` is `none`",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed value for `text-combine-upright: digits calc(4e+2 / +2e2)` is `none`",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-parsing-invalid-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "text-orientation initial value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "text-orientation: upright",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "text-orientation: sideways",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "text-orientation should inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "text-orientation: mixed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "text-orientation: initial",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "text-orientation: inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "text-orientation: foo",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/text-orientation-parsing-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 361,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initial value of unicode-bidi",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "unicode-bidi: embed; unicode-bidi: normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "unicode-bidi: embed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "unicode-bidi: bidi-override",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "unicode-bidi should not inherit",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/unicode-bidi-parsing-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 279,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "unicode-bidi: isolate",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "unicode-bidi: isolate-override",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "unicode-bidi: plaintext",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/unicode-bidi-parsing-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 234,
     "outcome": "pass",
     "subtests": [
       {
@@ -111,7 +720,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 235,
     "outcome": "pass",
     "subtests": [
       {
@@ -121,5 +730,81 @@
       }
     ],
     "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-computed-direction-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 274,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check computed writing-mode for body element.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check computed writing-mode for html root element.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check computed writing-mode for body element when style no longer applies.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-computed-root.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "writing-mode initial value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "writing-mode: vertical-rl",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "writing-mode: vertical-lr",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "writing-mode should inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "writing-mode: horizontal-tb",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "writing-mode: initial",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "writing-mode: inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "writing-mode: horizontal-tb; writing-mode: inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "writing-mode: foo",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-writing-modes/writing-mode-parsing-001.html"
   }
 ]

@@ -1,5 +1,5 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/crashtest_lists/dom.res
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/dom/abort/abort-signal-any-crash.html
+http://web-platform.test:8000/dom/abort/abort-signal-any-crash.html
 http://web-platform.test:8000/dom/abort/crashtests/any-on-abort.html
 http://web-platform.test:8000/dom/abort/crashtests/timeout-close.html
 http://web-platform.test:8000/dom/collections/childnodes-messagechannel-crash.html
@@ -18,7 +18,7 @@ http://web-platform.test:8000/dom/nodes/moveBefore/chrome-338071841-crash.html
 http://web-platform.test:8000/dom/nodes/moveBefore/chrome-433696404-crash.html
 http://web-platform.test:8000/dom/nodes/moveBefore/input-moveBefore-crash.html
 http://web-platform.test:8000/dom/nodes/node-appendchild-crash.html
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/dom/nodes/replaceWith-document-element-crash.html
+http://web-platform.test:8000/dom/nodes/replaceWith-document-element-crash.html
 http://web-platform.test:8000/dom/ranges/Range-compareBoundaryPoints-crash.html
 http://web-platform.test:8000/dom/ranges/crashtests/Range-setEnd-to-node-removed-by-extractContents.html
 http://web-platform.test:8000/dom/svg-insert-crash.html

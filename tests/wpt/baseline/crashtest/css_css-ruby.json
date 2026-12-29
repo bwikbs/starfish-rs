@@ -1,1 +1,30 @@
-[{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-ruby/break-within-bases/break-spaces-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-ruby/ruby-body-element-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-ruby/ruby-dynamic-removal-004-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-ruby/ruby-inlinize-fieldset-crash.html"}]
+[
+  {
+    "kind": "crashtest",
+    "ms": 41,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/break-within-bases/break-spaces-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/ruby-body-element-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/ruby-dynamic-removal-004-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 41,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/ruby-inlinize-fieldset-crash.html"
+  }
+]

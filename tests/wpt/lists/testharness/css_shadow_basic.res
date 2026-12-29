@@ -1,11 +1,11 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/css_shadow_basic.res
-# [auto-fail] http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-dynamic-remove-style-detached.html
+http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-dynamic-remove-style-detached.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/font-face-001.html
-# [auto-fail] http://web-platform.test:8000/css/css-shadow/font-face-002.html
-# [auto-fail] http://web-platform.test:8000/css/css-shadow/font-face-003.html
-# [auto-fail] http://web-platform.test:8000/css/css-shadow/font-face-004.html
+http://web-platform.test:8000/css/css-shadow/font-face-002.html
+http://web-platform.test:8000/css/css-shadow/font-face-003.html
+http://web-platform.test:8000/css/css-shadow/font-face-004.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/font-face-005.html
-# [auto-fail] http://web-platform.test:8000/css/css-shadow/font-face-006.html
+http://web-platform.test:8000/css/css-shadow/font-face-006.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/font-face-007.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/font-face-008.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/font-face-009.html
@@ -15,18 +15,18 @@
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/has-slotted-query-selector.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/host-context-parsing.html
 http://web-platform.test:8000/css/css-shadow/host-descendant-invalidation.html
-# [auto-fail] http://web-platform.test:8000/css/css-shadow/host-dom-001.html
+http://web-platform.test:8000/css/css-shadow/host-dom-001.html
 http://web-platform.test:8000/css/css-shadow/host-functional-descendant-invalidation.html
 http://web-platform.test:8000/css/css-shadow/host-in-host-context-selector.html
-# [auto-fail] http://web-platform.test:8000/css/css-shadow/host-in-host-selector.html
+http://web-platform.test:8000/css/css-shadow/host-in-host-selector.html
 http://web-platform.test:8000/css/css-shadow/host-is-featureless.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/host-parsing.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/idlharness.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/keyframes-001.html
-# [auto-fail] http://web-platform.test:8000/css/css-shadow/keyframes-002.html
+http://web-platform.test:8000/css/css-shadow/keyframes-002.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/keyframes-003.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/keyframes-004.html
-# [auto-fail] http://web-platform.test:8000/css/css-shadow/keyframes-005.html
+http://web-platform.test:8000/css/css-shadow/keyframes-005.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/keyframes-006.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/part/all-hosts.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/part/both-part-and-exportparts.html
@@ -56,7 +56,7 @@ http://web-platform.test:8000/css/css-shadow/part/host-stylesheet.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/part/multiple-parts.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/part/multiple-scopes.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/part/part-mutation-pseudo.html
-# [auto-fail] http://web-platform.test:8000/css/css-shadow/part/part-name-idl.html
+http://web-platform.test:8000/css/css-shadow/part/part-name-idl.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/part/precedence-part-vs-part.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/part/pseudo-classes-after-part.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/part/pseudo-elements-after-part.html
@@ -70,14 +70,14 @@ http://web-platform.test:8000/css/css-shadow/part/simple-important-inline.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/part/simple-inline.html
 # [auto-fail] http://web-platform.test:8000/css/css-shadow/part/style-sharing.html
 http://web-platform.test:8000/css/css-shadow/scope-pseudo-in-shadow.html
-# [auto-fail] http://web-platform.test:8000/css/css-shadow/shadow-cascade-order-001.html
+http://web-platform.test:8000/css/css-shadow/shadow-cascade-order-001.html
 http://web-platform.test:8000/css/css-shadow/shadow-host-removal-invalidation.html
 http://web-platform.test:8000/css/css-shadow/shadow-host-style-sharing.html
 http://web-platform.test:8000/css/css-shadow/shadow-multiple-links.html
-# [auto-fail] http://web-platform.test:8000/css/css-shadow/shadow-reassign-dynamic-003.html
+http://web-platform.test:8000/css/css-shadow/shadow-reassign-dynamic-003.html
 http://web-platform.test:8000/css/css-shadow/shadow-shared-style-cache-001.html
 http://web-platform.test:8000/css/css-shadow/slot-non-html-display-value.html
-# [auto-fail] http://web-platform.test:8000/css/css-shadow/slotted-invalidation.html
+http://web-platform.test:8000/css/css-shadow/slotted-invalidation.html
 http://web-platform.test:8000/css/css-shadow/slotted-link.html
 http://web-platform.test:8000/css/css-shadow/slotted-matches.html
 http://web-platform.test:8000/css/css-shadow/slotted-nested.html

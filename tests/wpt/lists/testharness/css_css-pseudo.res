@@ -34,20 +34,20 @@ http://web-platform.test:8000/css/css-pseudo/chrome-486467574.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/input-element-pseudo-open-click.optional.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/input-element-pseudo-open.optional.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/marker-animate.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/marker-computed-content.html
+http://web-platform.test:8000/css/css-pseudo/marker-computed-content.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-pseudo/marker-computed-size.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/marker-default-styles.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/marker-display-computed.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-pseudo/marker-hit-testing.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/marker-intrinsic-contribution-001.html
+http://web-platform.test:8000/css/css-pseudo/marker-intrinsic-contribution-001.html
 # [vacuous-pass:MARKER_PSEUDO_UNIMPLEMENTED] http://web-platform.test:8000/css/css-pseudo/marker-reverted-styles.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/marker-variable-computed-style.html
+http://web-platform.test:8000/css/css-pseudo/marker-variable-computed-style.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/parsing/highlight-pseudos-search-text.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/parsing/highlight-pseudos.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/parsing/marker-supported-properties-in-animation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/parsing/marker-supported-properties.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/parsing/tree-abiding-pseudo-elements.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/placeholder-inherit.html
+http://web-platform.test:8000/css/css-pseudo/placeholder-inherit.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/pseudo-element-removal.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-pseudo/pseudo-replaced-elements.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-pseudo/selection-universal-shadow-dom.html

@@ -6,7 +6,7 @@ https://web-platform.test:8443/mediacapture-streams/GUM-api.https.html
 # [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-echoCancellation-all.https.html
 # [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-echoCancellation-boolean.https.html
 # [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-echoCancellation-remote-only.https.html
-# [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-empty-option-param.https.html
+https://web-platform.test:8443/mediacapture-streams/GUM-empty-option-param.https.html
 # [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-impossible-constraint.https.html
 # [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-invalid-facing-mode.https.html
 # [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-non-applicable-constraint.https.html
@@ -15,7 +15,7 @@ https://web-platform.test:8443/mediacapture-streams/GUM-api.https.html
 # [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-required-constraint-with-ideal-value.https.html
 # [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/GUM-trivial-constraint.https.html
 https://web-platform.test:8443/mediacapture-streams/GUM-unknownkey-option-param.https.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/mediacapture-streams/MediaDevices-SecureContext.html
+http://web-platform.test:8000/mediacapture-streams/MediaDevices-SecureContext.html
 # [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaDevices-after-discard.https.html
 https://web-platform.test:8443/mediacapture-streams/MediaDevices-enumerateDevices-not-allowed-camera.https.html
 # [auto-fail:SUBTESTS_FAILED] https://web-platform.test:8443/mediacapture-streams/MediaDevices-enumerateDevices-not-allowed-mic.https.html

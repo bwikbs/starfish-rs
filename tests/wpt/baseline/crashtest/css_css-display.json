@@ -1,1 +1,16 @@
-[{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-display/display-contents-001-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-display/display-none-root-hit-test-crash.html"}]
+[
+  {
+    "kind": "crashtest",
+    "ms": 225,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-display/display-contents-001-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 234,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-display/display-none-root-hit-test-crash.html"
+  }
+]

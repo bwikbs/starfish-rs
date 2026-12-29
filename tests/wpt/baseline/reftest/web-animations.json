@@ -1,1 +1,114 @@
-[{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/web-animations/animation-model/keyframe-effects/effect-value-opacity-replaced-effect.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 2238,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/animation-model/keyframe-effects/effect-value-opacity-replaced-effect-in-shadow-root.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1944,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/animation-model/keyframe-effects/effect-value-opacity-replaced-effect.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 2063,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/animation-model/keyframe-effects/transform-and-opacity-on-inline-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 2080,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/animation-model/side-effects-of-animations-none.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 2239,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/responsive/background-color-animation-plus-opacity.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 954,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/responsive/multiple-properties-delayed-important.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 761,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/responsive/neutral-keyframe.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1219,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/responsive/opacity-with-delayed-important.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1063,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/responsive/toggle-animated-iframe-visibility.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 870,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/responsive/tramsform-with-delayed-important.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1454,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/timing-model/animations/document-timeline-animation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1187,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/timing-model/animations/infinite-duration-animation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 948,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/timing-model/animations/reverse-running-animation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1055,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/timing-model/animations/sync-start-times.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 820,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/timing-model/animations/update-playback-rate-fast.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 774,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/web-animations/timing-model/animations/update-playback-rate-zero.html"
+  }
+]

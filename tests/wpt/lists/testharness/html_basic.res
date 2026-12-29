@@ -28,7 +28,7 @@ http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-t
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-entry-document-sync-call.window.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/url-fragment.window.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/origin-check-in-document-open-same-origin-domain.sub.html
-# [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/origin-check-in-document-open-basic.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/opening-the-input-stream/origin-check-in-document-open-basic.html
 http://web-platform.test:8000/html/webappapis/animation-frames/same-dispatch-time.html
 http://web-platform.test:8000/html/webappapis/animation-frames/cancel-invoked.html
 http://web-platform.test:8000/html/webappapis/animation-frames/callback-multicalls.html
@@ -97,7 +97,7 @@ http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/exec
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/078.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/077.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/076.html
-# [auto-fail] http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/075.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/075.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/069.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/067.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/066.html
@@ -131,7 +131,7 @@ http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/exec
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/021.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/020.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/019.html
-# [auto-fail] http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/018.html
+http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/018.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/017.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/016.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-script-element/execution-timing/015a.html
@@ -183,8 +183,8 @@ http://web-platform.test:8000/html/semantics/forms/the-option-element/option-tex
 http://web-platform.test:8000/html/semantics/forms/the-option-element/option-index.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-named-getter.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-remove.html
-# [auto-fail] http://web-platform.test:8000/html/semantics/forms/the-select-element/common-HTMLOptionsCollection-namedItem.html
-# [auto-fail] http://web-platform.test:8000/html/semantics/forms/the-select-element/common-HTMLOptionsCollection-add.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/common-HTMLOptionsCollection-namedItem.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/common-HTMLOptionsCollection-add.html
 http://web-platform.test:8000/html/semantics/forms/the-option-element/option-text-label.html
 http://web-platform.test:8000/html/semantics/forms/the-option-element/option-label.html
 http://web-platform.test:8000/html/semantics/forms/the-option-element/option-text-recurse.html
@@ -193,9 +193,9 @@ http://web-platform.test:8000/html/semantics/forms/the-option-element/option-val
 http://web-platform.test:8000/html/semantics/forms/the-option-element/option-text-backslash.html
 http://web-platform.test:8000/html/semantics/forms/the-option-element/option-selected.html
 http://web-platform.test:8000/html/semantics/forms/the-option-element/option-form.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/forms/the-input-element/email.html
+http://web-platform.test:8000/html/semantics/forms/the-input-element/email.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/clone.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/forms/the-input-element/valueMode.html
+http://web-platform.test:8000/html/semantics/forms/the-input-element/valueMode.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/input-value-invalidstateerr.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/forms/the-input-element/files.html
 http://web-platform.test:8000/html/semantics/forms/attributes-common-to-form-controls/dirname-ltr.html
@@ -208,8 +208,8 @@ http://web-platform.test:8000/html/interaction/focus/sequential-focus-navigation
 http://web-platform.test:8000/html/semantics/forms/the-input-element/range.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/range-2.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/required_attribute.html
-# [auto-fail] http://web-platform.test:8000/html/semantics/forms/the-input-element/pattern_attribute.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/forms/the-input-element/text.html
+http://web-platform.test:8000/html/semantics/forms/the-input-element/pattern_attribute.html
+http://web-platform.test:8000/html/semantics/forms/the-input-element/text.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/telephone.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/password.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/url.html
@@ -267,12 +267,12 @@ http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toDataURL.arguments.2.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toDataURL.arguments.1.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toBlob.jpeg.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toBlob.null.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toBlob.png.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toBlob.null.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toBlob.png.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toDataURL.bogustype.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toDataURL.jpeg.alpha.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toDataURL.jpeg.primarycolours.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toDataURL.jpeg.quality.basic.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toDataURL.jpeg.quality.basic.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toDataURL.jpeg.quality.notnumber.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toDataURL.jpeg.quality.outsiderange.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/toDataURL.jpg.html
@@ -304,10 +304,10 @@ http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.image.fillStyle.redirect.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.image.strokeStyle.cross.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.pattern.image.strokeStyle.redirect.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.reset.cross.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.reset.redirect.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.resize.cross.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.resize.redirect.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.reset.cross.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.reset.redirect.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.resize.cross.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/security.resize.redirect.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/size.attributes.style.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/fallback.nested.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-canvas-element/fallback.multiple.html
@@ -390,7 +390,7 @@ http://web-platform.test:8000/html/semantics/embedded-content/media-elements/tra
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/src_reflects_attribute_not_source_elements.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/readyState_initial.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/preload_reflects_none_autoplay.html
-# [auto-fail] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/playing-the-media-resource/playbackRate.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/playing-the-media-resource/playbackRate.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/offsets-into-the-media-resource/duration.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/networkState_initial.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/loading-the-media-resource/resource-selection-invoke-set-src-in-namespace.html
@@ -440,9 +440,9 @@ http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/
 http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_href_empty.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_about_blank.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_srcdoc.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_href_specified.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_href_specified.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_multiple.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_href_invalid.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base_href_invalid.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base-data.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/semantics/document-metadata/the-base-element/base-javascript.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-vspace-hspace-s.html
@@ -458,7 +458,7 @@ http://web-platform.test:8000/html/infrastructure/conformance-requirements/exten
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/infrastructure/safe-passing-of-structured-data/messagechannel.any.html
 # [auto-fail:SUBTESTS_FAILED] createImageBitmap() of an undrawn canvas rejects with InvalidStateError, ImageBitmap is not transferable and OffscreenCanvas is not implemented, so the eight ImageBitmap/OffscreenCanvas subtests fail: http://web-platform.test:8000/html/infrastructure/safe-passing-of-structured-data/transfer-errors.window.html
 http://web-platform.test:8000/html/interaction/focus/focus-management/focus-event-targets-simple.html
-# [auto-fail] http://web-platform.test:8000/html/interaction/focus/focus-management/focus-events.html
+http://web-platform.test:8000/html/interaction/focus/focus-management/focus-events.html
 # [auto-fail] http://web-platform.test:8000/html/editing/editing-0/making-entire-documents-editable-the-designmode-idl-attribute/user-interaction-editing-designMode.html
 http://web-platform.test:8000/html/editing/activation/click.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/the-lang-attribute-007.html
@@ -468,7 +468,7 @@ http://web-platform.test:8000/html/dom/elements/global-attributes/the-lang-attri
 http://web-platform.test:8000/html/dom/elements/global-attributes/the-lang-attribute-003.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/the-lang-attribute-002.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/the-lang-attribute-001.html
-# [auto-fail] http://web-platform.test:8000/html/dom/elements/global-attributes/id-name-specialcase.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/id-name-specialcase.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/id-name.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/id-attribute.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dataset-prototype.html
@@ -533,13 +533,13 @@ http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/script_001.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/iframe_009.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/iframe_008.html
-# [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/iframe_007.html
-# [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/iframe_006.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/iframe_007.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/iframe_006.html
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/iframe_004.html
-# [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/iframe_003.html
-# [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/iframe_002.html
-# [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/iframe_001.html
-# [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/document.write-02.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/iframe_003.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/iframe_002.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/iframe_001.html
+http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/document.write-02.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/051.html
 # [auto-fail] http://web-platform.test:8000/html/editing/dnd/selection/048.xhtml
 # [auto-fail] http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/047.html
@@ -564,7 +564,7 @@ http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/006.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/002.html
 http://web-platform.test:8000/html/webappapis/dynamic-markup-insertion/document-write/001.html
-# [auto-fail] http://web-platform.test:8000/html/dom/documents/resource-metadata-management/document-readyState.html
+http://web-platform.test:8000/html/dom/documents/resource-metadata-management/document-readyState.html
 http://web-platform.test:8000/html/dom/documents/resource-metadata-management/document-cookie.html
 http://web-platform.test:8000/html/dom/documents/resource-metadata-management/document-compatmode-03.html
 http://web-platform.test:8000/html/dom/documents/resource-metadata-management/document-compatmode-02.html
@@ -588,7 +588,7 @@ http://web-platform.test:8000/html/browsers/the-window-object/window-aliases.htm
 http://web-platform.test:8000/html/browsers/the-window-object/accessing-other-browsing-contexts/iterator.html
 https://web-platform.test:8443/html/browsers/offline/browser-state/navigator_online_online.https.html
 http://web-platform.test:8000/html/browsers/history/the-location-interface/security_location_0.htm
-# [auto-fail] http://web-platform.test:8000/html/browsers/history/the-location-interface/location-protocol-setter-with-colon.sub.html
+http://web-platform.test:8000/html/browsers/history/the-location-interface/location-protocol-setter-with-colon.sub.html
 # [auto-fail] http://web-platform.test:8000/html/browsers/history/the-location-interface/location_replace.html
 http://web-platform.test:8000/html/browsers/history/the-location-interface/location_reload.html
 http://web-platform.test:8000/html/browsers/history/the-location-interface/location_protocol.html
@@ -608,11 +608,11 @@ http://web-platform.test:8000/html/browsers/history/the-history-interface/histor
 http://web-platform.test:8000/html/browsers/history/the-history-interface/history_pushstate.html
 http://web-platform.test:8000/html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/pushstate.html
 http://web-platform.test:8000/html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/pushstate-base.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/pushstate-whitespace.html
+http://web-platform.test:8000/html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/pushstate-whitespace.html
 http://web-platform.test:8000/html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/replacestate.html
 http://web-platform.test:8000/html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/replacestate-base.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/replacestate-whitespace.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/browsers/history/the-history-interface/history_pushstate_url.html
+http://web-platform.test:8000/html/browsers/history/the-history-interface/pushstate-replacestate-empty-string/replacestate-whitespace.html
+http://web-platform.test:8000/html/browsers/history/the-history-interface/history_pushstate_url.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/html/browsers/history/the-history-interface/history_pushstate_url_rewriting.html
 http://web-platform.test:8000/html/browsers/history/the-history-interface/history_go_plus.html
 http://web-platform.test:8000/html/browsers/history/the-history-interface/history_go_minus.html

@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 202,
+    "ms": 337,
     "outcome": "pass",
     "subtests": [
       {
@@ -19,7 +19,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4336,
+    "ms": 626,
     "outcome": "fail",
     "subtests": [
       {
@@ -57,7 +57,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4404,
+    "ms": 566,
     "outcome": "fail",
     "subtests": [
       {
@@ -70,7 +70,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 521,
+    "ms": 556,
     "outcome": "pass",
     "subtests": [
       {
@@ -83,7 +83,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 334,
+    "ms": 358,
     "outcome": "timeout",
     "subtests": [
       {
@@ -101,7 +101,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4340,
+    "ms": 478,
     "outcome": "pass",
     "subtests": [
       {
@@ -124,7 +124,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4436,
+    "ms": 5077,
     "outcome": "pass",
     "subtests": [
       {
@@ -137,7 +137,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4253,
+    "ms": 474,
     "outcome": "pass",
     "subtests": [
       {
@@ -160,7 +160,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -188,16 +188,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 275,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot read properties of undefined (reading 'open')",
         "name": "WebAssembly.Module cloning via IndexedDB: basic case",
         "pass": false
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot read properties of undefined (reading 'open')",
         "name": "WebAssembly.Module cloning via the IndexedDB: is interleaved correctly",
         "pass": false
       }
@@ -206,7 +206,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4248,
+    "ms": 691,
     "outcome": "fail",
     "subtests": [
       {
@@ -224,7 +224,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 371,
     "outcome": "fail",
     "subtests": [
       {
@@ -242,7 +242,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4297,
+    "ms": 508,
     "outcome": "fail",
     "subtests": [
       {
@@ -260,7 +260,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 308,
+    "ms": 354,
     "outcome": "timeout",
     "subtests": [
       {
@@ -273,7 +273,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 288,
+    "ms": 429,
     "outcome": "pass",
     "subtests": [
       {
@@ -286,7 +286,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4288,
+    "ms": 484,
     "outcome": "pass",
     "subtests": [
       {
@@ -299,7 +299,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 341,
     "outcome": "fail",
     "subtests": [
       {
@@ -312,7 +312,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 268,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [
       {
@@ -325,7 +325,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4874,
+    "ms": 898,
     "outcome": "fail",
     "subtests": [
       {
@@ -344,7 +344,7 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: cannot convert 'null' or 'undefined' to object\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot set properties of null (setting 'onload')\"",
         "name": "postMessaging to a same-origin opened window allows them to instantiate",
         "pass": false
       }
@@ -353,7 +353,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 314,
     "outcome": "fail",
     "subtests": [
       {
@@ -391,7 +391,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4359,
+    "ms": 626,
     "outcome": "fail",
     "subtests": [
       {
@@ -424,7 +424,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 259,
     "outcome": "fail",
     "subtests": [
       {
@@ -437,7 +437,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 260,
     "outcome": "fail",
     "subtests": [
       {
@@ -450,7 +450,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 244,
     "outcome": "fail",
     "subtests": [
       {
@@ -473,7 +473,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 243,
+    "ms": 326,
     "outcome": "fail",
     "subtests": [
       {
@@ -496,11 +496,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 182,
+    "ms": 316,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot read properties of undefined (reading 'getRegistration')",
         "name": "WebAssembly.Module cannot cross agent clusters, service worker edition",
         "pass": false
       }

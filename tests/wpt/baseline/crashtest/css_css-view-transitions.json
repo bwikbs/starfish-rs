@@ -1,1 +1,205 @@
-[{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/empty-render-target-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/get-computed-style-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/navigation/opt-in-without-frame-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/remove-root-element-firefox-bug-1982469-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/root-element-cv-hidden-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/root-preserve3d-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/root-replace-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/display-inline.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/display-none-animation-on-group.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/scroll-marker.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/table-root-transition-crash.html"}]
+[
+  {
+    "kind": "crashtest",
+    "ms": 224,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/document-element-detached-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 371,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/empty-render-target-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 361,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/first-line-reparent-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/get-computed-style-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 392,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/iframe-transition-destroyed-document-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 361,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/list-style-position-style-change-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 224,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/navigation/opt-in-without-frame-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/remove-root-element-firefox-bug-1982469-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/root-element-cv-hidden-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 219,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/root-element-display-none-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 366,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/root-element-display-none-during-transition-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/root-preserve3d-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/root-reconstruct-frame-tree-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/root-replace-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/container-query.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 355,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/display-change-after-capture.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 223,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/display-change-contents-after-capture.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 230,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/display-inline.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 214,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/display-none-animation-on-group.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 232,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/first-letter-pseudo.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/implicit-stacking-context.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 213,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/mask-image.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 220,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/participating-scope.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 198,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/replace-html.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 224,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/scroll-marker.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 224,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/shadow-dom.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 208,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/shuffle.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 209,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/crashtests/zindex-part.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 205,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/table-root-transition-crash.html"
+  }
+]

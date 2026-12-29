@@ -78,7 +78,7 @@ http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/post
 http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/message-event.html
 http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/return-value.worker.html
 http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/second-argument-null-in-array.html
-# [auto-fail] http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/second-argument-null.html
+http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/second-argument-null.html
 http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/second-argument-undefined.html
 http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/setting-postMessage.html
 http://web-platform.test:8000/workers/interfaces/DedicatedWorkerGlobalScope/postMessage/structured-clone-imagedata.html

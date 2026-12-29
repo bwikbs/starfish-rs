@@ -1,7 +1,45 @@
 [
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 314,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Allow @-rule with block inside style rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Allow @-rule with semi-colon inside style rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Allow @-rule with block inside page rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Allow @-rule with semi-colon inside page rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Allow @-rule with block inside font-face rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Allow @-rule with semi-colon inside font-face rule",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/at-rule-in-declaration-list.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 506,
     "outcome": "fail",
     "subtests": [
       {
@@ -14,7 +52,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 526,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +65,98 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 357,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page utf-16, CSS bomless utf-16",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-utf16-css-bomless-utf16.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 536,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page utf-16, CSS bomless utf-16be",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-utf16-css-bomless-utf16be.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 362,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page utf-16, CSS no decl (ASCII only)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-utf16-css-no-decl-ascii-only.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 312,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page utf-16, CSS no decl",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-utf16-css-no-decl.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 402,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page windows-1251, @charset windows-1250, charset attribute windows-1253",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-windows-1251-css-at-charset-1250-charset-attribute-windows-1253.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 423,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page windows-1251, CSS @charset bogus, charset attribute windows-1250",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-windows-1251-css-at-charset-bogus-charset-attribute-windows-1250.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 361,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page windows-1251, @charset bogus",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-windows-1251-css-at-charset-bogus.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 335,
     "outcome": "pass",
     "subtests": [
       {
@@ -40,7 +169,85 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 509,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page windows-1251, CSS @charset utf-16",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-windows-1251-css-at-charset-utf16.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 291,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page windows-1251, CSS @charset utf-16be",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-windows-1251-css-at-charset-utf16be.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 337,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page windows-1251, CSS @charset windows-1250 in utf-16",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-windows-1251-css-at-charset-windows-1250-in-utf16.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 286,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page windows-1251, CSS @charset windows-1250 in utf-16be",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-windows-1251-css-at-charset-windows-1250-in-utf16be.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 297,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page windows-1251, CSS HTTP bogus, @charset windows-1250",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-windows-1251-css-http-bogus-at-charset-windows-1250.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 438,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page windows-1251, CSS HTTP bogus",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-windows-1251-css-http-bogus.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 378,
     "outcome": "pass",
     "subtests": [
       {
@@ -53,7 +260,84 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 335,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page windows-1251, CSS no decl",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-windows-1251-css-no-decl.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 491,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page windows-1251, CSS UTF-8 BOM",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-windows-1251-css-utf8-bom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS charset: page windows-1252, CSS-HTTP windows-1251, CSS UTF-8 BOM",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/charset/page-windows-1252-http-windows-1251-css-utf8-bom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 513,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "decimal point between digits is valid in a number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "decimal point before digits is valid in a number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "decimal point after digits is invalid in a number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "decimal point between digits is valid in a dimension",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "decimal point before digits is valid in a dimension",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "decimal point after digits is invalid in a dimension",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/decimal-points-in-numbers.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 481,
     "outcome": "pass",
     "subtests": [
       {
@@ -106,7 +390,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 420,
     "outcome": "pass",
     "subtests": [
       {
@@ -154,7 +438,218 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 386,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "\"0\" becomes \"0\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"1\" becomes \"1\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"2\" becomes \"2\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"3\" becomes \"3\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"4\" becomes \"4\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"5\" becomes \"5\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"6\" becomes \"6\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"7\" becomes \"7\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"8\" becomes \"8\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"9\" becomes \"9\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0001\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0002\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0003\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0004\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0005\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0006\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0007\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\b\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo \" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u000e\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u000f\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0010\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0011\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0012\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0013\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0014\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0015\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0016\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0017\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0018\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u0019\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u001a\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u001b\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u001c\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u001d\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u001e\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\u001f\" becomes \"parse error\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "\"foo\" becomes \"parse error\"",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/inclusive-ranges.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 466,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Rules must be the same after serialization round-trip, even with escaped characters",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-syntax/serialize-escape-identifiers.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 457,
     "outcome": "pass",
     "subtests": [
       {
@@ -167,7 +662,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 428,
     "outcome": "pass",
     "subtests": [
       {
@@ -185,7 +680,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 112,
+    "ms": 480,
     "outcome": "pass",
     "subtests": [
       {
@@ -198,7 +693,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 484,
     "outcome": "fail",
     "subtests": [
       {
@@ -211,7 +706,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {

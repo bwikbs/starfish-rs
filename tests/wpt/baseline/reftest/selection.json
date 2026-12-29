@@ -1,1 +1,23 @@
-[{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/caret/collapse-pre-linestart-1.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/caret/collapse-pre-linestart-2.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 796,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/caret/collapse-pre-linestart-1.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 901,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/caret/collapse-pre-linestart-2.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 698,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/caret/editing-host-has-only-invisible-br.html"
+  }
+]

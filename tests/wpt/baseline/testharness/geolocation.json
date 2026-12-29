@@ -1,1 +1,30 @@
-[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"When in a non-secure context, getCurrentPosition()'s errorCallback is asynchronously called.","pass":false},{"message":null,"name":"When in a non-secure context, watchPosition()'s errorCallback is asynchronously called.","pass":false},{"message":null,"name":"When in a non-secure context, the getCurrentPosition() errorCallBack gets a GeolocationPositionError with the correct error code.","pass":false},{"message":null,"name":"When in a non-secure context, the watchPosition() errorCallBack gets a GeolocationPositionError with the correct error code.","pass":false}],"url":"http://web-platform.test:8000/geolocation/non-secure-contexts.http.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of undefined (reading 'getCurrentPosition')\"",
+        "name": "When in a non-secure context, getCurrentPosition()'s errorCallback is asynchronously called.",
+        "pass": false
+      },
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of undefined (reading 'watchPosition')\"",
+        "name": "When in a non-secure context, watchPosition()'s errorCallback is asynchronously called.",
+        "pass": false
+      },
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of undefined (reading 'getCurrentPosition')\"",
+        "name": "When in a non-secure context, the getCurrentPosition() errorCallBack gets a GeolocationPositionError with the correct error code.",
+        "pass": false
+      },
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of undefined (reading 'watchPosition')\"",
+        "name": "When in a non-secure context, the watchPosition() errorCallBack gets a GeolocationPositionError with the correct error code.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/geolocation/non-secure-contexts.http.html"
+  }
+]

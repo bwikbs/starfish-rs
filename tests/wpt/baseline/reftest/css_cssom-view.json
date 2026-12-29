@@ -1,1 +1,72 @@
-[{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/cssom-view/add-background-attachment-fixed-during-smooth-scroll.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/cssom-view/cssom-getBoundingClientRect-vertical-rl.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/cssom-view/getClientRects-inline.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/cssom-view/long_scroll_composited.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/cssom-view/offsetTopLeft-inline.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/cssom-view/scrollTop-display-change.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/cssom-view/scrollingElement-quirks-dynamic-001.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/cssom-view/scrollingElement-quirks-dynamic-002.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/cssom-view/window-scrollBy-display-change.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 750,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/cssom-view/add-background-attachment-fixed-during-smooth-scroll.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 354,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/cssom-view/cssom-getBoundingClientRect-vertical-rl.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 331,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/cssom-view/getClientRects-inline.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 436,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/cssom-view/long_scroll_composited.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 422,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/cssom-view/offsetTopLeft-inline.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 516,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollTo-zoom.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 337,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollTop-display-change.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollingElement-quirks-dynamic-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 442,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollingElement-quirks-dynamic-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 457,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/cssom-view/window-scrollBy-display-change.html"
+  }
+]

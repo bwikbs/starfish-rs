@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -54,7 +54,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4369,
+    "ms": 532,
     "outcome": "pass",
     "subtests": [
       {
@@ -107,7 +107,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 299,
+    "ms": 660,
     "outcome": "pass",
     "subtests": [
       {
@@ -1175,7 +1175,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4624,
+    "ms": 869,
     "outcome": "pass",
     "subtests": [
       {
@@ -2243,7 +2243,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 197,
+    "ms": 543,
     "outcome": "pass",
     "subtests": [
       {
@@ -2536,7 +2536,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4595,
+    "ms": 711,
     "outcome": "fail",
     "subtests": [
       {
@@ -2829,7 +2829,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 302,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -2852,7 +2852,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4511,
+    "ms": 614,
     "outcome": "pass",
     "subtests": [
       {
@@ -2875,7 +2875,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 411,
     "outcome": "pass",
     "subtests": [
       {
@@ -2903,7 +2903,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4324,
+    "ms": 489,
     "outcome": "pass",
     "subtests": [
       {
@@ -2931,7 +2931,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 203,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -3249,7 +3249,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4453,
+    "ms": 869,
     "outcome": "pass",
     "subtests": [
       {
@@ -3567,11 +3567,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 316,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/exports.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/exports.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "Exported names from a WebAssembly module",
         "pass": false
       }
@@ -3580,11 +3580,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 4483,
+    "ms": 580,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/exports.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/exports.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "Exported names from a WebAssembly module",
         "pass": false
       }
@@ -3593,16 +3593,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 315,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "Local mutable global exports should be live bindings",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "Dep module mutable global exports should be live bindings",
         "pass": false
       }
@@ -3611,16 +3611,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 4406,
+    "ms": 483,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "Local mutable global exports should be live bindings",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "Dep module mutable global exports should be live bindings",
         "pass": false
       }
@@ -3629,31 +3629,31 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 385,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly module global values should be unwrapped when importing in ESM integration",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly mutable global values should be unwrapped when importing in ESM integration",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly local global values should be unwrapped when exporting in ESM integration",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly module globals from imported WebAssembly modules should be unwrapped",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly should properly handle all global types",
         "pass": false
       }
@@ -3662,31 +3662,31 @@
   },
   {
     "kind": "testharness",
-    "ms": 4510,
+    "ms": 571,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly module global values should be unwrapped when importing in ESM integration",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly mutable global values should be unwrapped when importing in ESM integration",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly local global values should be unwrapped when exporting in ESM integration",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly module globals from imported WebAssembly modules should be unwrapped",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/globals.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly should properly handle all global types",
         "pass": false
       }
@@ -3695,11 +3695,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 315,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/js-wasm-cycle.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/js-wasm-cycle.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "Check bindings in JavaScript and WebAssembly cycle (JS higher)",
         "pass": false
       }
@@ -3708,11 +3708,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 4444,
+    "ms": 478,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/js-wasm-cycle.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/js-wasm-cycle.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "Check bindings in JavaScript and WebAssembly cycle (JS higher)",
         "pass": false
       }
@@ -3721,31 +3721,31 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 335,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly modules should export shared mutable globals with correct initial values",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "Wasm-to-Wasm mutable global sharing is live",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "Multiple JavaScript imports return the same WebAssembly module instance",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "v128 globals should work correctly in WebAssembly-to-WebAssembly imports",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "v128 global mutations should work correctly between WebAssembly modules",
         "pass": false
       }
@@ -3754,31 +3754,31 @@
   },
   {
     "kind": "testharness",
-    "ms": 4323,
+    "ms": 756,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly modules should export shared mutable globals with correct initial values",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "Wasm-to-Wasm mutable global sharing is live",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "Multiple JavaScript imports return the same WebAssembly module instance",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "v128 globals should work correctly in WebAssembly-to-WebAssembly imports",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "v128 global mutations should work correctly between WebAssembly modules",
         "pass": false
       }
@@ -3787,11 +3787,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 280,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly.namespaceInstance() should return the underlying instance with shared state",
         "pass": false
       },
@@ -3801,7 +3801,7 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/exports.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/exports.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly.namespaceInstance() should work correctly with multiple modules",
         "pass": false
       }
@@ -3810,11 +3810,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 4310,
+    "ms": 737,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly.namespaceInstance() should return the underlying instance with shared state",
         "pass": false
       },
@@ -3824,7 +3824,7 @@
         "pass": true
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/exports.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/exports.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "WebAssembly.namespaceInstance() should work correctly with multiple modules",
         "pass": false
       }
@@ -3833,31 +3833,31 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 295,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/invalid-import-name.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
+        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/invalid-import-name.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
         "name": "wasm: reserved import names should cause WebAssembly.LinkError",
         "pass": false
       },
       {
-        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/invalid-import-name-wasm-js.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
+        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/invalid-import-name-wasm-js.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
         "name": "wasm-js: reserved import names should cause WebAssembly.LinkError",
         "pass": false
       },
       {
-        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/invalid-export-name.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
+        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/invalid-export-name.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
         "name": "wasm: reserved export names should cause WebAssembly.LinkError",
         "pass": false
       },
       {
-        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/invalid-export-name-wasm-js.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
+        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/invalid-export-name-wasm-js.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
         "name": "wasm-js: reserved export names should cause WebAssembly.LinkError",
         "pass": false
       },
       {
-        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/invalid-import-module.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
+        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/invalid-import-module.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
         "name": "wasm-js: reserved module names should cause WebAssembly.LinkError",
         "pass": false
       }
@@ -3866,31 +3866,31 @@
   },
   {
     "kind": "testharness",
-    "ms": 4324,
+    "ms": 529,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/invalid-import-name.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
+        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/invalid-import-name.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
         "name": "wasm: reserved import names should cause WebAssembly.LinkError",
         "pass": false
       },
       {
-        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/invalid-import-name-wasm-js.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
+        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/invalid-import-name-wasm-js.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
         "name": "wasm-js: reserved import names should cause WebAssembly.LinkError",
         "pass": false
       },
       {
-        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/invalid-export-name.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
+        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/invalid-export-name.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
         "name": "wasm: reserved export names should cause WebAssembly.LinkError",
         "pass": false
       },
       {
-        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/invalid-export-name-wasm-js.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
+        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/invalid-export-name-wasm-js.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
         "name": "wasm-js: reserved export names should cause WebAssembly.LinkError",
         "pass": false
       },
       {
-        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/invalid-import-module.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
+        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/invalid-import-module.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function (message) { return construct(Error, arguments, new.target || C); }\" (\"LinkError\")",
         "name": "wasm-js: reserved module names should cause WebAssembly.LinkError",
         "pass": false
       }
@@ -3899,11 +3899,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 377,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/resolve-export.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function SyntaxError() { [native code] }\" (\"SyntaxError\")",
+        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/resolve-export.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function SyntaxError() { [native code] }\" (\"SyntaxError\")",
         "name": "ResolveExport on invalid re-export from WebAssembly",
         "pass": false
       }
@@ -3912,11 +3912,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 4433,
+    "ms": 630,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/resolve-export.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function SyntaxError() { [native code] }\" (\"SyntaxError\")",
+        "message": "promise_rejects_js: function \"function() { throw e; }\" threw object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/resolve-export.wasm: \"application/wasm\" is not its MIME type\" (\"TypeError\") expected instance of function \"function SyntaxError() { [native code] }\" (\"SyntaxError\")",
         "name": "ResolveExport on invalid re-export from WebAssembly",
         "pass": false
       }
@@ -3925,7 +3925,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 194,
+    "ms": 301,
     "outcome": "fail",
     "subtests": [
       {
@@ -3948,7 +3948,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4285,
+    "ms": 595,
     "outcome": "fail",
     "subtests": [
       {
@@ -3971,7 +3971,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 245,
     "outcome": "fail",
     "subtests": [
       {
@@ -3994,7 +3994,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4293,
+    "ms": 539,
     "outcome": "fail",
     "subtests": [
       {
@@ -4017,7 +4017,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 249,
     "outcome": "fail",
     "subtests": [
       {
@@ -4035,7 +4035,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4378,
+    "ms": 610,
     "outcome": "fail",
     "subtests": [
       {
@@ -4053,11 +4053,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 275,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/js-string-builtins.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/js-string-builtins.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "String builtins should be supported in imports in ESM integration",
         "pass": false
       }
@@ -4066,11 +4066,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 4318,
+    "ms": 482,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/js-string-builtins.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/js-string-builtins.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "String builtins should be supported in imports in ESM integration",
         "pass": false
       }
@@ -4079,11 +4079,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 285,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/js-string-constants.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/js-string-constants.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "String constants from wasm:js/string-constants should be supported in ESM integration",
         "pass": false
       }
@@ -4092,11 +4092,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 4367,
+    "ms": 605,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/js-string-constants.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/js-string-constants.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "String constants from wasm:js/string-constants should be supported in ESM integration",
         "pass": false
       }
@@ -4105,11 +4105,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 238,
+    "ms": 257,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "v128 global exports should cause TDZ errors",
         "pass": false
       }
@@ -4118,11 +4118,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 4313,
+    "ms": 498,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/mutable-global-export.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "v128 global exports should cause TDZ errors",
         "pass": false
       }
@@ -4131,11 +4131,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 213,
+    "ms": 402,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/wasm-import-from-wasm.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/wasm-import-from-wasm.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "Check import and export between WebAssembly modules",
         "pass": false
       }
@@ -4144,11 +4144,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 4326,
+    "ms": 562,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8740/wasm/jsapi/esm-integration/resources/wasm-import-from-wasm.wasm: \"application/wasm\" is not its MIME type\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: failed to load module http://web-platform.test:8300/wasm/jsapi/esm-integration/resources/wasm-import-from-wasm.wasm: \"application/wasm\" is not its MIME type\"",
         "name": "Check import and export between WebAssembly modules",
         "pass": false
       }
@@ -4157,7 +4157,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 243,
+    "ms": 255,
     "outcome": "fail",
     "subtests": [
       {
@@ -4190,7 +4190,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4311,
+    "ms": 519,
     "outcome": "fail",
     "subtests": [
       {
@@ -4223,16 +4223,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 223,
+    "ms": 382,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot convert undefined or null to object",
         "name": "name",
         "pass": false
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot convert undefined or null to object",
         "name": "length",
         "pass": false
       },
@@ -4242,7 +4242,7 @@
         "pass": true
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Calling",
         "pass": false
       },
@@ -4252,7 +4252,7 @@
         "pass": true
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Invalid exception argument",
         "pass": false
       }
@@ -4261,16 +4261,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 4316,
+    "ms": 503,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot convert undefined or null to object",
         "name": "name",
         "pass": false
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot convert undefined or null to object",
         "name": "length",
         "pass": false
       },
@@ -4280,7 +4280,7 @@
         "pass": true
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Calling",
         "pass": false
       },
@@ -4290,7 +4290,7 @@
         "pass": true
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Invalid exception argument",
         "pass": false
       }
@@ -4299,31 +4299,31 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 351,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Missing arguments",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Invalid exception argument",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Index out of bounds",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Getting out-of-range argument",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "getArg",
         "pass": false
       }
@@ -4332,31 +4332,31 @@
   },
   {
     "kind": "testharness",
-    "ms": 4316,
+    "ms": 743,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Missing arguments",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Invalid exception argument",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Index out of bounds",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Getting out-of-range argument",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "getArg",
         "pass": false
       }
@@ -4365,11 +4365,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 212,
+    "ms": 276,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Identity check",
         "pass": false
       }
@@ -4378,11 +4378,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 4329,
+    "ms": 504,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Identity check",
         "pass": false
       }
@@ -4391,21 +4391,21 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 276,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Missing arguments",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Invalid exception argument",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "is",
         "pass": false
       }
@@ -4414,21 +4414,21 @@
   },
   {
     "kind": "testharness",
-    "ms": 4322,
+    "ms": 580,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Missing arguments",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Invalid exception argument",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "is",
         "pass": false
       }
@@ -4437,16 +4437,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 286,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Object.prototype.toString on an Exception",
         "pass": false
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot read properties of undefined (reading 'prototype')",
         "name": "@@toStringTag exists on the prototype with the appropriate descriptor",
         "pass": false
       }
@@ -4455,16 +4455,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 4320,
+    "ms": 513,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Object.prototype.toString on an Exception",
         "pass": false
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot read properties of undefined (reading 'prototype')",
         "name": "@@toStringTag exists on the prototype with the appropriate descriptor",
         "pass": false
       }
@@ -4473,16 +4473,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 372,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Function is not a constructor",
         "name": "test calling function",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Function is not a constructor",
         "name": "test constructing function",
         "pass": false
       }
@@ -4491,16 +4491,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 4358,
+    "ms": 520,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Function is not a constructor",
         "name": "test calling function",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Function is not a constructor",
         "name": "test constructing function",
         "pass": false
       }
@@ -4509,7 +4509,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 315,
     "outcome": "fail",
     "subtests": [
       {
@@ -4572,7 +4572,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4358,
+    "ms": 514,
     "outcome": "fail",
     "subtests": [
       {
@@ -4635,11 +4635,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 346,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Function is not a constructor",
         "name": "Test insertion into table",
         "pass": false
       }
@@ -4648,11 +4648,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 4309,
+    "ms": 565,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Function is not a constructor",
         "name": "Test insertion into table",
         "pass": false
       }
@@ -4661,16 +4661,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 350,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Function is not a constructor",
         "name": "Check empty results and parameters",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Function is not a constructor",
         "name": "Check all types",
         "pass": false
       }
@@ -4679,16 +4679,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 4292,
+    "ms": 478,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Function is not a constructor",
         "name": "Check empty results and parameters",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Function is not a constructor",
         "name": "Check all types",
         "pass": false
       }
@@ -4697,7 +4697,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 871,
+    "ms": 570,
     "outcome": "error",
     "subtests": [
       {
@@ -4715,11 +4715,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 638,
+    "ms": 532,
     "outcome": "error",
     "subtests": [
       {
-        "message": "not a callable function",
+        "message": "Cannot set properties of null (setting 'onload')",
         "name": "Sanity check: this all works as expected synchronously",
         "pass": false
       },
@@ -4729,7 +4729,7 @@
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "Cannot set properties of null (setting 'onload')",
         "name": "Sanity check: this all works as expected synchronously",
         "pass": false
       },
@@ -4743,16 +4743,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 820,
+    "ms": 458,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_equals: expected \"http://web-platform.test:8740/wasm/jsapi/functions/resources/incumbent-incumbent.html\" but got \"http://web-platform.test:8740/wasm/jsapi/functions/incumbent.html\"",
+        "message": "assert_equals: expected \"http://web-platform.test:8300/wasm/jsapi/functions/resources/incumbent-incumbent.html\" but got \"http://web-platform.test:8300/wasm/jsapi/functions/incumbent.html\"",
         "name": "Sanity check: this all works as expected synchronously",
         "pass": false
       },
       {
-        "message": "assert_equals: expected \"http://web-platform.test:8740/wasm/jsapi/functions/resources/incumbent-incumbent.html\" but got \"http://web-platform.test:8740/wasm/jsapi/functions/incumbent.html\"",
+        "message": "assert_equals: expected \"http://web-platform.test:8300/wasm/jsapi/functions/resources/incumbent-incumbent.html\" but got \"http://web-platform.test:8300/wasm/jsapi/functions/incumbent.html\"",
         "name": "Start function",
         "pass": false
       }
@@ -4761,49 +4761,49 @@
   },
   {
     "kind": "testharness",
-    "ms": 248,
+    "ms": 422,
     "outcome": "error",
     "subtests": [],
     "url": "http://web-platform.test:8000/wasm/jsapi/gc/casts.tentative.any.html"
   },
   {
     "kind": "testharness",
-    "ms": 4414,
+    "ms": 483,
     "outcome": "error",
     "subtests": [],
     "url": "http://web-platform.test:8000/wasm/jsapi/gc/casts.tentative.any.worker.html"
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 250,
     "outcome": "error",
     "subtests": [],
     "url": "http://web-platform.test:8000/wasm/jsapi/gc/exported-object.tentative.any.html"
   },
   {
     "kind": "testharness",
-    "ms": 4330,
+    "ms": 595,
     "outcome": "error",
     "subtests": [],
     "url": "http://web-platform.test:8000/wasm/jsapi/gc/exported-object.tentative.any.worker.html"
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 306,
     "outcome": "error",
     "subtests": [],
     "url": "http://web-platform.test:8000/wasm/jsapi/gc/i31.tentative.any.html"
   },
   {
     "kind": "testharness",
-    "ms": 4323,
+    "ms": 488,
     "outcome": "error",
     "subtests": [],
     "url": "http://web-platform.test:8000/wasm/jsapi/gc/i31.tentative.any.worker.html"
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -5111,7 +5111,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4377,
+    "ms": 844,
     "outcome": "pass",
     "subtests": [
       {
@@ -5419,7 +5419,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -5437,7 +5437,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4251,
+    "ms": 569,
     "outcome": "pass",
     "subtests": [
       {
@@ -5455,56 +5455,56 @@
   },
   {
     "kind": "testharness",
-    "ms": 136,
+    "ms": 255,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "i32, mutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "i32, immutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "i64, mutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "i64, immutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "f32, mutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "f32, immutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "f64, mutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "f64, immutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "externref, mutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "externref, immutable",
         "pass": false
       },
@@ -5519,7 +5519,7 @@
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "key ordering",
         "pass": false
       }
@@ -5528,56 +5528,56 @@
   },
   {
     "kind": "testharness",
-    "ms": 4262,
+    "ms": 637,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "i32, mutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "i32, immutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "i64, mutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "i64, immutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "f32, mutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "f32, immutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "f64, mutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "f64, immutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "externref, mutable",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "externref, immutable",
         "pass": false
       },
@@ -5592,7 +5592,7 @@
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "myglobal.type is not a function",
         "name": "key ordering",
         "pass": false
       }
@@ -5601,7 +5601,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -5949,7 +5949,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4299,
+    "ms": 616,
     "outcome": "pass",
     "subtests": [
       {
@@ -6297,7 +6297,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -6315,7 +6315,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4255,
+    "ms": 559,
     "outcome": "pass",
     "subtests": [
       {
@@ -6333,7 +6333,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 248,
+    "ms": 621,
     "outcome": "fail",
     "subtests": [
       {
@@ -6796,7 +6796,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4400,
+    "ms": 752,
     "outcome": "fail",
     "subtests": [
       {
@@ -7259,7 +7259,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -7797,7 +7797,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4328,
+    "ms": 712,
     "outcome": "pass",
     "subtests": [
       {
@@ -8335,7 +8335,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 422,
     "outcome": "pass",
     "subtests": [
       {
@@ -8348,7 +8348,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4260,
+    "ms": 483,
     "outcome": "pass",
     "subtests": [
       {
@@ -8361,7 +8361,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 163,
+    "ms": 352,
     "outcome": "pass",
     "subtests": [
       {
@@ -8514,7 +8514,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4312,
+    "ms": 576,
     "outcome": "fail",
     "subtests": [
       {
@@ -8667,7 +8667,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -8695,7 +8695,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4264,
+    "ms": 666,
     "outcome": "pass",
     "subtests": [
       {
@@ -8723,7 +8723,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -8741,7 +8741,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4267,
+    "ms": 524,
     "outcome": "pass",
     "subtests": [
       {
@@ -8759,7 +8759,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -9127,7 +9127,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4294,
+    "ms": 584,
     "outcome": "pass",
     "subtests": [
       {
@@ -9495,21 +9495,21 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 366,
     "outcome": "error",
     "subtests": [],
     "url": "http://web-platform.test:8000/wasm/jsapi/js-string/basic.any.html"
   },
   {
     "kind": "testharness",
-    "ms": 4261,
+    "ms": 513,
     "outcome": "error",
     "subtests": [],
     "url": "http://web-platform.test:8000/wasm/jsapi/js-string/basic.any.worker.html"
   },
   {
     "kind": "testharness",
-    "ms": 787,
+    "ms": 1322,
     "outcome": "fail",
     "subtests": [
       {
@@ -9717,7 +9717,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 5789,
+    "ms": 2457,
     "outcome": "fail",
     "subtests": [
       {
@@ -9925,7 +9925,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 249,
     "outcome": "fail",
     "subtests": [
       {
@@ -9938,7 +9938,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4291,
+    "ms": 524,
     "outcome": "fail",
     "subtests": [
       {
@@ -9951,7 +9951,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 270,
     "outcome": "error",
     "subtests": [
       {
@@ -9960,42 +9960,42 @@
         "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": "WebAssembly.promising is not a function",
         "name": "Promising function always entered",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a callable function\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.promising is not a function\"",
         "name": "Always get a Promise",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "Suspend once",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "Suspend/resume in a loop",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "Suspending with mismatched args and via Proxy",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "Make sure we actually suspend",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "Do suspend even if the import's return value is not a Promise by wrapping it with Promise.resolve",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Tag is not a constructor\"",
         "name": "Catch rejected promise",
         "pass": false
       },
@@ -10010,12 +10010,12 @@
         "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": "WebAssembly.promising is not a function",
         "name": "Promising with no return",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "Suspend two modules",
         "pass": false
       }
@@ -10024,7 +10024,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4291,
+    "ms": 631,
     "outcome": "fail",
     "subtests": [
       {
@@ -10033,42 +10033,42 @@
         "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": "WebAssembly.promising is not a function",
         "name": "Promising function always entered",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a callable function\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.promising is not a function\"",
         "name": "Always get a Promise",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "Suspend once",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "Suspend/resume in a loop",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "Suspending with mismatched args and via Proxy",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "Make sure we actually suspend",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "Do suspend even if the import's return value is not a Promise by wrapping it with Promise.resolve",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Tag is not a constructor\"",
         "name": "Catch rejected promise",
         "pass": false
       },
@@ -10083,12 +10083,12 @@
         "pass": true
       },
       {
-        "message": "not a callable function",
+        "message": "WebAssembly.promising is not a function",
         "name": "Promising with no return",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "Suspend two modules",
         "pass": false
       }
@@ -10097,21 +10097,21 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 260,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Suspending is not a constructor",
         "name": "catch SuspendError",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "throw on reentrance",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Suspending is not a constructor",
         "name": "unwrapped export",
         "pass": false
       }
@@ -10120,21 +10120,21 @@
   },
   {
     "kind": "testharness",
-    "ms": 4259,
+    "ms": 503,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Suspending is not a constructor",
         "name": "catch SuspendError",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "throw on reentrance",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Suspending is not a constructor",
         "name": "unwrapped export",
         "pass": false
       }
@@ -10143,31 +10143,31 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 337,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Throw after the first suspension",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Tag is not a constructor\"",
         "name": "Throw before suspending",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Tag is not a constructor\"",
         "name": "Throw and propagate via Promise",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a callable function\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.promising is not a function\"",
         "name": "Stack overflow",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "Try to suspend JS",
         "pass": false
       }
@@ -10176,31 +10176,31 @@
   },
   {
     "kind": "testharness",
-    "ms": 4253,
+    "ms": 621,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Throw after the first suspension",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Tag is not a constructor\"",
         "name": "Throw before suspending",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Tag is not a constructor\"",
         "name": "Throw and propagate via Promise",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a callable function\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.promising is not a function\"",
         "name": "Stack overflow",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: not a constructor\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: WebAssembly.Suspending is not a constructor\"",
         "name": "Try to suspend JS",
         "pass": false
       }
@@ -10209,7 +10209,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -10237,7 +10237,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4256,
+    "ms": 575,
     "outcome": "pass",
     "subtests": [
       {
@@ -10265,7 +10265,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 270,
     "outcome": "fail",
     "subtests": [
       {
@@ -10288,7 +10288,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4247,
+    "ms": 549,
     "outcome": "fail",
     "subtests": [
       {
@@ -10311,7 +10311,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 269,
     "outcome": "fail",
     "subtests": [
       {
@@ -10334,7 +10334,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4252,
+    "ms": 630,
     "outcome": "fail",
     "subtests": [
       {
@@ -10357,7 +10357,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 386,
     "outcome": "pass",
     "subtests": [
       {
@@ -10485,7 +10485,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4272,
+    "ms": 569,
     "outcome": "pass",
     "subtests": [
       {
@@ -10613,7 +10613,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 295,
     "outcome": "fail",
     "subtests": [
       {
@@ -10716,7 +10716,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4254,
+    "ms": 698,
     "outcome": "fail",
     "subtests": [
       {
@@ -10819,7 +10819,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 146,
+    "ms": 270,
     "outcome": "fail",
     "subtests": [
       {
@@ -10832,7 +10832,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4254,
+    "ms": 516,
     "outcome": "fail",
     "subtests": [
       {
@@ -10845,7 +10845,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 290,
     "outcome": "fail",
     "subtests": [
       {
@@ -10854,7 +10854,7 @@
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "memory.toFixedLengthBuffer is not a function",
         "name": "toFixedLengthBuffer caching behavior",
         "pass": false
       }
@@ -10863,7 +10863,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4254,
+    "ms": 524,
     "outcome": "fail",
     "subtests": [
       {
@@ -10872,7 +10872,7 @@
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "memory.toFixedLengthBuffer is not a function",
         "name": "toFixedLengthBuffer caching behavior",
         "pass": false
       }
@@ -10881,7 +10881,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 260,
     "outcome": "fail",
     "subtests": [
       {
@@ -10904,7 +10904,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4259,
+    "ms": 519,
     "outcome": "fail",
     "subtests": [
       {
@@ -10927,7 +10927,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 143,
+    "ms": 321,
     "outcome": "fail",
     "subtests": [
       {
@@ -10936,22 +10936,22 @@
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "memory.toResizableBuffer is not a function",
         "name": "toResizableBuffer caching behavior",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "memory.toResizableBuffer is not a function",
         "name": "toResizableBuffer max size",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "memory.toResizableBuffer is not a function",
         "name": "Resizing a Memory's resizable buffer",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "memory.toResizableBuffer is not a function",
         "name": "Resizable buffers from Memory cannot be detached by JS",
         "pass": false
       }
@@ -10960,7 +10960,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4263,
+    "ms": 539,
     "outcome": "fail",
     "subtests": [
       {
@@ -10969,22 +10969,22 @@
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "memory.toResizableBuffer is not a function",
         "name": "toResizableBuffer caching behavior",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "memory.toResizableBuffer is not a function",
         "name": "toResizableBuffer max size",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "memory.toResizableBuffer is not a function",
         "name": "Resizing a Memory's resizable buffer",
         "pass": false
       },
       {
-        "message": "not a callable function",
+        "message": "memory.toResizableBuffer is not a function",
         "name": "Resizable buffers from Memory cannot be detached by JS",
         "pass": false
       }
@@ -10993,7 +10993,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 138,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -11011,7 +11011,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4235,
+    "ms": 509,
     "outcome": "pass",
     "subtests": [
       {
@@ -11029,7 +11029,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 418,
     "outcome": "fail",
     "subtests": [
       {
@@ -11067,7 +11067,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4252,
+    "ms": 469,
     "outcome": "fail",
     "subtests": [
       {
@@ -11105,7 +11105,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -11163,7 +11163,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4255,
+    "ms": 499,
     "outcome": "pass",
     "subtests": [
       {
@@ -11221,7 +11221,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 146,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -11274,7 +11274,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4261,
+    "ms": 596,
     "outcome": "pass",
     "subtests": [
       {
@@ -11327,7 +11327,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -11390,7 +11390,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4261,
+    "ms": 509,
     "outcome": "pass",
     "subtests": [
       {
@@ -11453,7 +11453,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 448,
     "outcome": "pass",
     "subtests": [
       {
@@ -11516,7 +11516,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4258,
+    "ms": 549,
     "outcome": "pass",
     "subtests": [
       {
@@ -11579,7 +11579,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 148,
+    "ms": 356,
     "outcome": "fail",
     "subtests": [
       {
@@ -11598,7 +11598,7 @@
         "pass": false
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot convert undefined or null to object",
         "name": "AbstractModuleSourceProto toStringTag brand check",
         "pass": false
       }
@@ -11607,7 +11607,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4259,
+    "ms": 595,
     "outcome": "fail",
     "subtests": [
       {
@@ -11626,7 +11626,7 @@
         "pass": false
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot convert undefined or null to object",
         "name": "AbstractModuleSourceProto toStringTag brand check",
         "pass": false
       }
@@ -11635,7 +11635,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -11653,7 +11653,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4256,
+    "ms": 575,
     "outcome": "pass",
     "subtests": [
       {
@@ -11671,7 +11671,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 471,
+    "ms": 488,
     "outcome": "fail",
     "subtests": [
       {
@@ -12279,7 +12279,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 371,
     "outcome": "pass",
     "subtests": [
       {
@@ -12312,7 +12312,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4256,
+    "ms": 499,
     "outcome": "pass",
     "subtests": [
       {
@@ -12345,7 +12345,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 289,
     "outcome": "fail",
     "subtests": [
       {
@@ -12368,7 +12368,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4246,
+    "ms": 498,
     "outcome": "fail",
     "subtests": [
       {
@@ -12391,7 +12391,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -12559,7 +12559,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4274,
+    "ms": 558,
     "outcome": "pass",
     "subtests": [
       {
@@ -12727,7 +12727,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 153,
+    "ms": 340,
     "outcome": "pass",
     "subtests": [
       {
@@ -12895,7 +12895,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4274,
+    "ms": 585,
     "outcome": "pass",
     "subtests": [
       {
@@ -13063,7 +13063,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -13161,7 +13161,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4269,
+    "ms": 660,
     "outcome": "pass",
     "subtests": [
       {
@@ -13259,7 +13259,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 136,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -13287,7 +13287,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4247,
+    "ms": 469,
     "outcome": "pass",
     "subtests": [
       {
@@ -13315,7 +13315,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -13333,7 +13333,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4240,
+    "ms": 503,
     "outcome": "pass",
     "subtests": [
       {
@@ -13351,7 +13351,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 254,
     "outcome": "fail",
     "subtests": [
       {
@@ -13379,7 +13379,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4245,
+    "ms": 478,
     "outcome": "fail",
     "subtests": [
       {
@@ -13407,16 +13407,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 249,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot convert undefined or null to object",
         "name": "name",
         "pass": false
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot convert undefined or null to object",
         "name": "length",
         "pass": false
       },
@@ -13445,16 +13445,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 4250,
+    "ms": 525,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot convert undefined or null to object",
         "name": "name",
         "pass": false
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot convert undefined or null to object",
         "name": "length",
         "pass": false
       },
@@ -13483,16 +13483,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 311,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Object.prototype.toString on a Tag",
         "pass": false
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot read properties of undefined (reading 'prototype')",
         "name": "@@toStringTag exists on the prototype with the appropriate descriptor",
         "pass": false
       }
@@ -13501,16 +13501,16 @@
   },
   {
     "kind": "testharness",
-    "ms": 4246,
+    "ms": 490,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "Object.prototype.toString on a Tag",
         "pass": false
       },
       {
-        "message": "cannot convert 'null' or 'undefined' to object",
+        "message": "Cannot read properties of undefined (reading 'prototype')",
         "name": "@@toStringTag exists on the prototype with the appropriate descriptor",
         "pass": false
       }
@@ -13519,21 +13519,21 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 255,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "[]",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "[i32 i64]",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "[i32 i64 f32 f64]",
         "pass": false
       }
@@ -13542,21 +13542,21 @@
   },
   {
     "kind": "testharness",
-    "ms": 4241,
+    "ms": 554,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "[]",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "[i32 i64]",
         "pass": false
       },
       {
-        "message": "not a constructor",
+        "message": "WebAssembly.Tag is not a constructor",
         "name": "[i32 i64 f32 f64]",
         "pass": false
       }

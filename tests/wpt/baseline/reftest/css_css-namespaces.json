@@ -1,56 +1,154 @@
 [
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 158,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-namespaces/prefix-001.xml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-namespaces/prefix-002.xml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 128,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-namespaces/prefix-003.xml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 168,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-namespaces/prefix-004.xml"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 121,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-namespaces/prefix-005.xml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 184,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-namespaces/prefix-006.xml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 117,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-namespaces/scope-001.xml"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-namespaces/scope-002.xml"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 182,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-namespaces/syntax-001.xml"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 184,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-namespaces/syntax-002.xml"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 133,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-namespaces/syntax-003.xml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-namespaces/syntax-004.xml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 168,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-namespaces/syntax-005.xml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 123,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-namespaces/syntax-006.xml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 147,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-namespaces/syntax-007.xml"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-namespaces/syntax-008.xml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-namespaces/syntax-009.xml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-namespaces/syntax-010.xml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-namespaces/syntax-011.xml"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-namespaces/syntax-012.xml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 133,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-namespaces/syntax-014.xml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-namespaces/syntax-015.xml"

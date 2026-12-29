@@ -1,1 +1,37 @@
-[{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"https://web-platform.test:8443/web-locks/crashtests/iframe-append-2.https.html"}]
+[
+  {
+    "kind": "crashtest",
+    "ms": 580,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/web-locks/crashtests/after-worker-termination.https.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 443,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/web-locks/crashtests/iframe-append-2.https.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 402,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/web-locks/crashtests/iframe-append.https.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 387,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/web-locks/crashtests/settle-after-steal.https.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 443,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/web-locks/crashtests/worker-termination.https.html"
+  }
+]

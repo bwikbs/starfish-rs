@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 188,
+    "ms": 454,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,66 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 356,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Use of SVGAnimatedEnumeration within SVGClipPathElement",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/svg/types/scripted/SVGAnimatedEnumeration-SVGClipPathElement.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Test SVGAnimatedEnumeration",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test SVGOrient",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test grad units",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test turn units",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test auto-start-reverse",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/svg/types/scripted/SVGAnimatedEnumeration-SVGMarkerElement.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 468,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "SVGAnimatedEnumeration interface - utilizing the clipPathUnits property of SVGClipPathElement",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/svg/types/scripted/SVGAnimatedEnumeration.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +86,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -40,7 +99,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [
       {
@@ -53,7 +112,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -66,7 +125,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {

@@ -1,7 +1,21 @@
 [
   {
     "kind": "reftest",
-    "ms": 379,
+    "ms": 261,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/scroll-animations/animation-trigger/animation-trigger-fill-mode-both.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1071,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/scroll-animations/css/animation-inactive-outside-range-test.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1529,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/scroll-animations/scroll-timelines/custom-property.html"

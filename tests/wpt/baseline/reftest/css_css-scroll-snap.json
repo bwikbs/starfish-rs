@@ -1,1 +1,30 @@
-[{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-scroll-snap/scroll-snap-root-003.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 157,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scroll-snap/large-scroll-margin-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 168,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scroll-snap/scroll-snap-root-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 506,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scroll-snap/scroll-target-align-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 130,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scroll-snap/snap-after-initial-layout/writing-mode-horizontal-tb.html"
+  }
+]

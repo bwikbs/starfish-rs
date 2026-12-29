@@ -1,14 +1,14 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/css_css-box.res
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/margin-bottom-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-box/animation/margin-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/margin-left-composition.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/margin-right-composition.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/margin-top-composition.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/padding-bottom-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-box/animation/padding-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/padding-left-composition.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/padding-right-composition.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-box/animation/padding-top-composition.html
+http://web-platform.test:8000/css/css-box/animation/margin-bottom-composition.html
+http://web-platform.test:8000/css/css-box/animation/margin-interpolation.html
+http://web-platform.test:8000/css/css-box/animation/margin-left-composition.html
+http://web-platform.test:8000/css/css-box/animation/margin-right-composition.html
+http://web-platform.test:8000/css/css-box/animation/margin-top-composition.html
+http://web-platform.test:8000/css/css-box/animation/padding-bottom-composition.html
+http://web-platform.test:8000/css/css-box/animation/padding-interpolation.html
+http://web-platform.test:8000/css/css-box/animation/padding-left-composition.html
+http://web-platform.test:8000/css/css-box/animation/padding-right-composition.html
+http://web-platform.test:8000/css/css-box/animation/padding-top-composition.html
 http://web-platform.test:8000/css/css-box/box-chrome-crash-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-box/inheritance.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-box/margin-trim/block-container-block-end-last-child-with-border.html

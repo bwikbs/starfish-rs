@@ -19,8 +19,8 @@ http://web-platform.test:8000/css/css-anchor-position/chrome-1512373-crash.html
 http://web-platform.test:8000/css/css-anchor-position/chrome-336164421-crash.html
 http://web-platform.test:8000/css/css-anchor-position/chrome-336322507-crash.html
 http://web-platform.test:8000/css/css-anchor-position/chrome-365594098-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-anchor-position/chrome-377324991-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-anchor-position/chrome-379758203-crash.html
+http://web-platform.test:8000/css/css-anchor-position/chrome-377324991-crash.html
+http://web-platform.test:8000/css/css-anchor-position/chrome-379758203-crash.html
 http://web-platform.test:8000/css/css-anchor-position/chrome-380321441-crash.html
 http://web-platform.test:8000/css/css-anchor-position/chrome-40286059-crash.html
 http://web-platform.test:8000/css/css-anchor-position/chrome-419501749-crash.html
@@ -29,7 +29,7 @@ http://web-platform.test:8000/css/css-anchor-position/chrome-436621815-crash.htm
 http://web-platform.test:8000/css/css-anchor-position/chrome-445458885-crash.html
 http://web-platform.test:8000/css/css-anchor-position/grid-anchor-center-crash.html
 http://web-platform.test:8000/css/css-anchor-position/iframe-anchor-name-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-anchor-position/inline-grid-try-fallbacks-crash.html
+http://web-platform.test:8000/css/css-anchor-position/inline-grid-try-fallbacks-crash.html
 http://web-platform.test:8000/css/css-anchor-position/long-anchor-chain-crash.html
 http://web-platform.test:8000/css/css-anchor-position/position-try-display-none-hang-crash.html
 http://web-platform.test:8000/css/css-anchor-position/position-try-fallbacks-crash.html

@@ -1,1 +1,171 @@
-[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"'ontouchstart' in [object Window]","pass":true},{"message":null,"name":"'ontouchstart' in [object HTMLElement]","pass":true},{"message":null,"name":"'ontouchstart' in [object SVGElement]","pass":true},{"message":null,"name":"'ontouchstart' in [object Document]","pass":true},{"message":null,"name":"'ontouchmove' in [object Window]","pass":true},{"message":null,"name":"'ontouchmove' in [object HTMLElement]","pass":true},{"message":null,"name":"'ontouchmove' in [object SVGElement]","pass":true},{"message":null,"name":"'ontouchmove' in [object Document]","pass":true},{"message":null,"name":"'ontouchend' in [object Window]","pass":true},{"message":null,"name":"'ontouchend' in [object HTMLElement]","pass":true},{"message":null,"name":"'ontouchend' in [object SVGElement]","pass":true},{"message":null,"name":"'ontouchend' in [object Document]","pass":true},{"message":null,"name":"'ontouchcancel' in [object Window]","pass":true},{"message":null,"name":"'ontouchcancel' in [object HTMLElement]","pass":true},{"message":null,"name":"'ontouchcancel' in [object SVGElement]","pass":true},{"message":null,"name":"'ontouchcancel' in [object Document]","pass":true}],"url":"http://web-platform.test:8000/touch-events/expose-legacy-touch-event-apis.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "'ontouchstart' in [object Window]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchstart' in [object HTMLElement]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchstart' in [object SVGElement]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchstart' in [object Document]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchmove' in [object Window]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchmove' in [object HTMLElement]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchmove' in [object SVGElement]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchmove' in [object Document]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchend' in [object Window]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchend' in [object HTMLElement]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchend' in [object SVGElement]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchend' in [object Document]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchcancel' in [object Window]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchcancel' in [object HTMLElement]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchcancel' in [object SVGElement]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "'ontouchcancel' in [object Document]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/touch-events/expose-legacy-touch-event-apis.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Touch::webkitRadiusX",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Touch::webkitRadiusY",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Touch::webkitRotationAngle",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Touch::webkitForce",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "TouchList::identifiedTouch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "TouchEvent::initTouchEvent",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document::createTouch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document::createTouchList",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/touch-events/historical.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 301,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Touch constructor with insufficient properties",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Touch constructor with non-EventTarget target",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Touch constructor exists and creates a Touch object with minimum properties",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Touch constructor exists and creates a Touch object with requested properties",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "TouchEvent constructor exists and creates a TouchEvent object with requested properties",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/touch-events/touch-touchevent-constructor.html"
+  }
+]

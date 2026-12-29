@@ -1,7 +1,7 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/css_css-color-4_dev_basic.res
-# [auto-fail] http://web-platform.test:8000/css/css-color/animation/color-composition.html
+http://web-platform.test:8000/css/css-color/animation/color-composition.html
 # [auto-fail] http://web-platform.test:8000/css/css-color/animation/color-interpolation.html
-# [auto-fail] http://web-platform.test:8000/css/css-color/animation/opacity-interpolation.html
+http://web-platform.test:8000/css/css-color/animation/opacity-interpolation.html
 http://web-platform.test:8000/css/css-color/color-initial-canvastext.html
 http://web-platform.test:8000/css/css-color/color-mix-currentcolor-visited-getcomputedstyle.html
 http://web-platform.test:8000/css/css-color/color-mix-missing-components.html
@@ -22,7 +22,7 @@ http://web-platform.test:8000/css/css-color/parsing/color-computed-hex-color.htm
 http://web-platform.test:8000/css/css-color/parsing/color-computed.html
 # [auto-fail] http://web-platform.test:8000/css/css-color/parsing/color-computed-hwb.html
 # [auto-fail] http://web-platform.test:8000/css/css-color/parsing/color-computed-lab.html
-# [auto-fail] http://web-platform.test:8000/css/css-color/parsing/color-computed-named-color.html
+http://web-platform.test:8000/css/css-color/parsing/color-computed-named-color.html
 # [auto-fail] http://web-platform.test:8000/css/css-color/parsing/color-computed-relative-color.html
 # [auto-fail] http://web-platform.test:8000/css/css-color/parsing/color-computed-rgb.html
 http://web-platform.test:8000/css/css-color/parsing/color-invalid-color-function.html
@@ -57,5 +57,5 @@ http://web-platform.test:8000/css/css-color/parsing/opacity-invalid.html
 # [auto-fail] http://web-platform.test:8000/css/css-color/relative-color-with-zoom.html
 # [auto-fail] http://web-platform.test:8000/css/css-color/relative-currentcolor-visited-getcomputedstyle.html
 # [auto-fail] http://web-platform.test:8000/css/css-color/system-color-compute.html
-# [auto-fail] http://web-platform.test:8000/css/css-color/system-color-consistency.html
+http://web-platform.test:8000/css/css-color/system-color-consistency.html
 # [auto-fail] http://web-platform.test:8000/css/css-color/system-color-support.html

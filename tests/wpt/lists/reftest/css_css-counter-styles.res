@@ -22,8 +22,8 @@ http://web-platform.test:8000/css/css-counter-styles/armenian/css3-counter-style
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cjk-heavenly-stem/css3-counter-styles-204.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cjk-heavenly-stem/css3-counter-styles-205.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cjk-heavenly-stem/css3-counter-styles-206.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-name-case-sensitive.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/access-from-shadow-dom.html
+http://web-platform.test:8000/css/css-counter-styles/counter-name-case-sensitive.html
+http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/access-from-shadow-dom.html
 http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/broken-symbols.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/dependent-builtin.html
 http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/descriptor-calc.html
@@ -38,11 +38,11 @@ http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/descr
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/descriptor-range-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/descriptor-range.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/descriptor-suffix-invalid.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/descriptor-suffix.html
+http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/descriptor-suffix.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/descriptor-symbols-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/descriptor-symbols.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/disclosure-styles.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/empty-string-symbol.html
+http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/empty-string-symbol.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/fallbacks-in-shadow-dom.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/name-case-sensitivity.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/override-in-shadow-dom.html
@@ -54,7 +54,7 @@ http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/symbo
 http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-additive-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-additive.html
 http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-alphabetic-invalid.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-alphabetic.html
+http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-alphabetic.html
 http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-cyclic-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-cyclic.html
 http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-extends-fixed.html
@@ -63,29 +63,29 @@ http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/syste
 http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-fixed-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-fixed.html
 http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-numeric-invalid.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-numeric.html
+http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-numeric.html
 http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-symbolic-invalid.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-symbolic.html
+http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-symbolic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/counter-suffix.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-additive-symbols-setter-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-additive-symbols-setter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-fallback-setter-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-fallback-setter.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-name-setter-invalid.html
+http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-name-setter-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-name-setter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-negative-setter-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-negative-setter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-pad-setter-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-pad-setter.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-prefix-suffix-setter-invalid.html
+http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-prefix-suffix-setter-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-prefix-suffix-setter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-range-setter-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-range-setter.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-symbols-setter-invalid.html
+http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-symbols-setter-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-symbols-setter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-system-setter-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-system-setter-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-system-setter-invalid.html
+http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-system-setter-invalid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/devanagari/css3-counter-styles-119.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/devanagari/css3-counter-styles-120.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/devanagari/css3-counter-styles-121.html
@@ -161,10 +161,10 @@ http://web-platform.test:8000/css/css-counter-styles/georgian/css3-counter-style
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/lao/css3-counter-styles-131.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/lao/css3-counter-styles-132.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/lao/css3-counter-styles-133.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/lower-armenian/css3-counter-styles-111.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/lower-armenian/css3-counter-styles-112.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/lower-armenian/css3-counter-styles-114.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/lower-armenian/css3-counter-styles-115.html
+http://web-platform.test:8000/css/css-counter-styles/lower-armenian/css3-counter-styles-111.html
+http://web-platform.test:8000/css/css-counter-styles/lower-armenian/css3-counter-styles-112.html
+http://web-platform.test:8000/css/css-counter-styles/lower-armenian/css3-counter-styles-114.html
+http://web-platform.test:8000/css/css-counter-styles/lower-armenian/css3-counter-styles-115.html
 http://web-platform.test:8000/css/css-counter-styles/lower-greek/css3-counter-styles-027.html
 http://web-platform.test:8000/css/css-counter-styles/lower-greek/css3-counter-styles-028.html
 http://web-platform.test:8000/css/css-counter-styles/lower-greek/css3-counter-styles-029.html
@@ -225,10 +225,10 @@ http://web-platform.test:8000/css/css-counter-styles/lower-roman/css3-counter-st
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/trad-chinese-informal/css3-counter-styles-083.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/trad-chinese-informal/css3-counter-styles-084.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/trad-chinese-informal/css3-counter-styles-085.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/upper-armenian/css3-counter-styles-107.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/upper-armenian/css3-counter-styles-108.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/upper-armenian/css3-counter-styles-109.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-counter-styles/upper-armenian/css3-counter-styles-110.html
+http://web-platform.test:8000/css/css-counter-styles/upper-armenian/css3-counter-styles-107.html
+http://web-platform.test:8000/css/css-counter-styles/upper-armenian/css3-counter-styles-108.html
+http://web-platform.test:8000/css/css-counter-styles/upper-armenian/css3-counter-styles-109.html
+http://web-platform.test:8000/css/css-counter-styles/upper-armenian/css3-counter-styles-110.html
 http://web-platform.test:8000/css/css-counter-styles/upper-roman/css3-counter-styles-023.html
 http://web-platform.test:8000/css/css-counter-styles/upper-roman/css3-counter-styles-024.html
 http://web-platform.test:8000/css/css-counter-styles/upper-roman/css3-counter-styles-024a.html

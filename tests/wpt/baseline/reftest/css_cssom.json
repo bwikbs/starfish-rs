@@ -1,56 +1,70 @@
 [
   {
     "kind": "reftest",
-    "ms": 238,
+    "ms": 373,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/cssom/CSSStyleSheet-constructable-concat.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 635,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/CSSStyleSheet-constructable-insertRule-base-uri.html"
   },
   {
     "kind": "reftest",
-    "ms": 198,
+    "ms": 597,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/HTMLLinkElement-disabled-alternate.html"
   },
   {
     "kind": "reftest",
-    "ms": 162,
+    "ms": 481,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/adoptedstylesheets-adopt-style.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 178,
+    "ms": 488,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/cssom/all-initial-csstext.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 662,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/insertRule-from-script.html"
   },
   {
     "kind": "reftest",
-    "ms": 165,
+    "ms": 356,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/medialist-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 162,
+    "ms": 398,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/selectorText-modification-restyle-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 154,
+    "ms": 421,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/style-attr-clone.html"
   },
   {
     "kind": "reftest",
-    "ms": 147,
+    "ms": 323,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom/stylesheet-replacedata-dynamic.html"

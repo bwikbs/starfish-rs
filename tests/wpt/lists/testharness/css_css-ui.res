@@ -5,29 +5,29 @@ http://web-platform.test:8000/css/css-ui/parsing/outline-width-valid.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-ui/accent-color-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/accent-color-parsing.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-ui/animation/accent-color-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-ui/animation/appearance-no-interpolation.html
+http://web-platform.test:8000/css/css-ui/animation/appearance-no-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/animation/caret-animation-parsing.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-ui/animation/caret-color-composition.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-ui/animation/caret-color-interpolation.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-ui/animation/cursor-no-interpolation.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-ui/animation/outline-color-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-ui/animation/outline-offset-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-ui/animation/outline-offset-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-ui/animation/outline-width-composition.html
+http://web-platform.test:8000/css/css-ui/animation/cursor-no-interpolation.html
+http://web-platform.test:8000/css/css-ui/animation/outline-color-interpolation.html
+http://web-platform.test:8000/css/css-ui/animation/outline-offset-composition.html
+http://web-platform.test:8000/css/css-ui/animation/outline-offset-interpolation.html
+http://web-platform.test:8000/css/css-ui/animation/outline-width-composition.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-ui/animation/outline-width-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/appearance-cssom-001.html?exclude=Invalid
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/appearance-cssom-001.html?include=Invalid
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/appearance-initial-value-001.html
 http://web-platform.test:8000/css/css-ui/appearance-parsing.html
 http://web-platform.test:8000/css/css-ui/appearance-property.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/appearance-serialization.html
+http://web-platform.test:8000/css/css-ui/appearance-serialization.html
 # [vacuous-pass:BOM_INJECTION_CORRUPTS_PAGE] http://web-platform.test:8000/css/css-ui/box-sizing-027.html
 http://web-platform.test:8000/css/css-ui/button-author-level-padding-applies.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/caret-color-009.html
+http://web-platform.test:8000/css/css-ui/caret-color-009.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/caret-color-013.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/caret-color-018.html
+http://web-platform.test:8000/css/css-ui/caret-color-018.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-ui/caret-color-019.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-ui/caret-color-020.html
+http://web-platform.test:8000/css/css-ui/caret-color-020.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/caret-color-021.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/caret-shape-parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/cursor-calc-hotspot.html
@@ -35,7 +35,7 @@ http://web-platform.test:8000/css/css-ui/button-author-level-padding-applies.htm
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/inheritance.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-ui/input-security-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/input-security-parsing.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/interactivity-inert-all.html
+http://web-platform.test:8000/css/css-ui/interactivity-inert-all.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/interactivity-inert-animated.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/interactivity-inert-click.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/interactivity-inert-find.html
@@ -43,9 +43,9 @@ http://web-platform.test:8000/css/css-ui/button-author-level-padding-applies.htm
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/interactivity-inert-fullscreen-ua.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/interactivity-inert-html-attribute-ua.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/interactivity-inert-modal-dialog-ua.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/outline-017.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/outline-018.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/outline-width-rounding.tentative.html
+http://web-platform.test:8000/css/css-ui/outline-017.html
+http://web-platform.test:8000/css/css-ui/outline-018.html
+http://web-platform.test:8000/css/css-ui/outline-width-rounding.tentative.html
 http://web-platform.test:8000/css/css-ui/parsing/box-sizing-computed.html
 http://web-platform.test:8000/css/css-ui/parsing/box-sizing-invalid.html
 http://web-platform.test:8000/css/css-ui/parsing/box-sizing-valid.html
@@ -58,7 +58,7 @@ http://web-platform.test:8000/css/css-ui/parsing/box-sizing-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/cursor-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/field-sizing-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/parsing/field-sizing-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/field-sizing-valid.html
+http://web-platform.test:8000/css/css-ui/parsing/field-sizing-valid.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-ui/parsing/interactivity-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/interactivity.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/outline-color-computed.html
@@ -72,19 +72,19 @@ http://web-platform.test:8000/css/css-ui/parsing/outline-shorthand.html
 http://web-platform.test:8000/css/css-ui/parsing/outline-style-computed.html
 http://web-platform.test:8000/css/css-ui/parsing/outline-style-invalid.html
 http://web-platform.test:8000/css/css-ui/parsing/outline-style-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/outline-valid.html
+http://web-platform.test:8000/css/css-ui/parsing/outline-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/resize-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/parsing/resize-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/resize-valid.html
+http://web-platform.test:8000/css/css-ui/parsing/resize-valid.html
 http://web-platform.test:8000/css/css-ui/parsing/text-overflow-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/parsing/text-overflow-invalid.html
 http://web-platform.test:8000/css/css-ui/parsing/text-overflow-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/user-select-computed-contain.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/user-select-computed.html
+http://web-platform.test:8000/css/css-ui/parsing/user-select-computed-contain.html
+http://web-platform.test:8000/css/css-ui/parsing/user-select-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/parsing/user-select-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/user-select-valid-contain.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/user-select-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/webkit-appearance-alias.html
+http://web-platform.test:8000/css/css-ui/parsing/user-select-valid-contain.html
+http://web-platform.test:8000/css/css-ui/parsing/user-select-valid.html
+http://web-platform.test:8000/css/css-ui/parsing/webkit-appearance-alias.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/resize-iframe-3d-transform.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/resize-interactive.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/resize-textarea-relative-to-right-001.tentative.html
@@ -107,9 +107,9 @@ http://web-platform.test:8000/css/css-ui/text-overflow-ellipsis-hyphen.html
 http://web-platform.test:8000/css/css-ui/text-overflow-ellipsis-self-painting.html
 http://web-platform.test:8000/css/css-ui/text-overflow-ellipsis-width-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/user-select-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/user-select-inheritance.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/user-select-none-in-editable.html
+http://web-platform.test:8000/css/css-ui/user-select-inheritance.html
+http://web-platform.test:8000/css/css-ui/user-select-none-in-editable.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/user-select-none-on-input.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/webkit-appearance-parsing.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/webkit-appearance-property.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/webkit-appearance-serialization.html
+http://web-platform.test:8000/css/css-ui/webkit-appearance-parsing.html
+http://web-platform.test:8000/css/css-ui/webkit-appearance-property.html
+http://web-platform.test:8000/css/css-ui/webkit-appearance-serialization.html

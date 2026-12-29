@@ -1,5 +1,5 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/crashtest_lists/css_css-conditional.res
-# [auto-fail:SIGNAL_CRASH] http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/br-crash.html
+http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/br-crash.html
 http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/canvas-as-container-crash.html
 http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/chrome-bug-1289718-000-crash.html
 http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/chrome-bug-1289718-001-crash.html
@@ -10,7 +10,7 @@ http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/c
 http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/chrome-bug-346264227-crash.html
 http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/chrome-bug-372358471-crash.html
 http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/chrome-bug-385317081-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/chrome-bug-439886903-crash.html
+http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/chrome-bug-439886903-crash.html
 http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/chrome-bug-491994185-crash.html
 http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/chrome-custom-highlight-crash.html
 http://web-platform.test:8000/css/css-conditional/container-queries/crashtests/chrome-layout-root-crash.html

@@ -1,1 +1,86 @@
-[{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/webvtt/rendering/cues-with-video/processing-model/embedded_style_media_queries.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/webvtt/rendering/cues-with-video/processing-model/embedded_style_media_queries_resized.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 1397,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webvtt/rendering/cues-with-video/processing-model/audio_has_no_subtitles.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1137,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webvtt/rendering/cues-with-video/processing-model/dom_override_remove_cue_while_paused.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1300,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webvtt/rendering/cues-with-video/processing-model/embedded_style_cascade_priority.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1198,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webvtt/rendering/cues-with-video/processing-model/embedded_style_cascade_priority_layer.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1486,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webvtt/rendering/cues-with-video/processing-model/embedded_style_imports_blocked.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1437,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webvtt/rendering/cues-with-video/processing-model/embedded_style_invalid_format.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1574,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webvtt/rendering/cues-with-video/processing-model/embedded_style_media_queries.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 2804,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webvtt/rendering/cues-with-video/processing-model/embedded_style_media_queries_resized.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 2224,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webvtt/rendering/cues-with-video/processing-model/embedded_style_multiple_tracks.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1159,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webvtt/rendering/cues-with-video/processing-model/embedded_style_selectors.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1445,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webvtt/rendering/cues-with-video/processing-model/embedded_style_urls.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1715,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webvtt/rendering/cues-with-video/processing-model/evil/non-standard-pseudo-elements.html"
+  }
+]

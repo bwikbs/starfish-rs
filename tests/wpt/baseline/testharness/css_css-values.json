@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -144,7 +144,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -202,7 +202,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 369,
     "outcome": "pass",
     "subtests": [
       {
@@ -245,7 +245,109 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Values and Units Test: attr() security limitations",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/attr-security-animation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 281,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "testing background-position: calc(2px + 3px) calc(4px + 5px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing background-position: calc(18px - 7px) calc(19px - 7px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing background-position: calc(4 * 5px) calc(6px * 4)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing background-position: calc(100px / 4) calc(119px / 7)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing background-position: calc(6px + 21%) calc(7em + 22%)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing background-position: calc(-8px + 23%) calc(-9em + 24%)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/calc-background-position-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 396,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "testing background-position: calc(2px + 3px) calc(4px + 5px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing background-position: calc(18px - 7px) calc(19px - 7px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing background-position: calc(4 * 5px) calc(6px * 4)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing background-position: calc(100px / 4) calc(119px / 7)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing background-position: calc(6px + 21%) calc(7em + 22%)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing background-position: calc(-8px + 23%) calc(-9em + 24%)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/calc-background-position-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 336,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "calc() in color functions",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/calc-in-color-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 392,
     "outcome": "fail",
     "subtests": [
       {
@@ -288,7 +390,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -326,7 +428,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 255,
     "outcome": "fail",
     "subtests": [
       {
@@ -335,7 +437,7 @@
         "pass": false
       },
       {
-        "message": "assert_equals: expected \"\" but got \"calc-mix( )\"",
+        "message": "assert_equals: expected \"\" but got \"calc-mix()\"",
         "name": "e.style['scale'] = \"calc-mix( )\" should not set the property value",
         "pass": false
       },
@@ -345,12 +447,12 @@
         "pass": false
       },
       {
-        "message": "assert_equals: expected \"\" but got \"calc-mix(1, )\"",
+        "message": "assert_equals: expected \"\" but got \"calc-mix(1,)\"",
         "name": "e.style['scale'] = \"calc-mix(1, )\" should not set the property value",
         "pass": false
       },
       {
-        "message": "assert_equals: expected \"\" but got \"calc-mix(0,1,)\"",
+        "message": "assert_equals: expected \"\" but got \"calc-mix(0, 1,)\"",
         "name": "e.style['scale'] = \"calc-mix(0,1,)\" should not set the property value",
         "pass": false
       },
@@ -424,7 +526,196 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 305,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['left'] = \"calc(20px + calc(80px))\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['left'] = \"calc(calc(100px))\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['left'] = \"calc(calc(2) * calc(50px))\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['left'] = \"calc(calc(150px*2/3))\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['left'] = \"calc(calc(2 * calc(calc(3)) + 4) * 10px)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['left'] = \"calc(50px + calc(40%))\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['border'] = \"calc(calc(10px)) solid pink\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested calcs should work with layout",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/calc-nesting.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 284,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "testing rgb(calc(5% + 15%), calc(40% / 2), calc(5% * 4))",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/calc-rgb-percent-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 355,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "testing calc(1vh + 2px + 3%)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(4px + 1vh)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(5px + 6em + 1vh)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(-8px + 9em + 1vh)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(1pc + 1in + 1vh + 10%)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(25.4q + 1vh + 12%)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(1em + 1.27cm + 13% + 3em)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(15vw + 16vmin - 17vh)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(9pt + calc(9rem + 10px))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(5pt + 5em + 4pt + 3em)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(4vmin + 0pt + 3pc)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(4vmin + 0pt)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(100% - 100% + 1em)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(100% + 1em - 100%)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(1vh - 7px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(5ex - 9ex)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(-80px + 25.4mm)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(2 * (10px + 1rem))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(2 * (10px - 1rem))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc((10px + 1rem) / 2)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(2 * (min(10px, 20%) + max(1rem, 2%)))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc((min(10px, 20%) + max(1rem, 2%)) * 2)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(1vmin - 14%)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "testing calc(4 * 3px + 4pc / 8)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/calc-serialization-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -437,7 +728,493 @@
   },
   {
     "kind": "testharness",
-    "ms": 202,
+    "ms": 412,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <interpolate-size> from [numeric-only] to [allow-keywords] at (-0.3) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.3) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.5) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.6) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <interpolate-size> from [numeric-only] to [allow-keywords] at (1) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <interpolate-size> from [numeric-only] to [allow-keywords] at (1.5) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <interpolate-size> from [numeric-only] to [allow-keywords] at (-0.3) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.3) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.5) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.6) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <interpolate-size> from [numeric-only] to [allow-keywords] at (1) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <interpolate-size> from [numeric-only] to [allow-keywords] at (1.5) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <interpolate-size> from [numeric-only] to [allow-keywords] at (-0.3) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.3) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.5) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.6) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <interpolate-size> from [numeric-only] to [allow-keywords] at (1) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <interpolate-size> from [numeric-only] to [allow-keywords] at (1.5) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <interpolate-size> from [numeric-only] to [allow-keywords] at (-0.3) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.3) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.5) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.6) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <interpolate-size> from [numeric-only] to [allow-keywords] at (1) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <interpolate-size> from [numeric-only] to [allow-keywords] at (1.5) should be [allow-keywords]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <interpolate-size> from [numeric-only] to [allow-keywords] at (-0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.6) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <interpolate-size> from [numeric-only] to [allow-keywords] at (1) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <interpolate-size> from [numeric-only] to [allow-keywords] at (1.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <interpolate-size> from [numeric-only] to [allow-keywords] at (-0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <interpolate-size> from [numeric-only] to [allow-keywords] at (0.6) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <interpolate-size> from [numeric-only] to [allow-keywords] at (1) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <interpolate-size> from [numeric-only] to [allow-keywords] at (1.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <interpolate-size> from [allow-keywords] to [numeric-only] at (-0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.6) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <interpolate-size> from [allow-keywords] to [numeric-only] at (1) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <interpolate-size> from [allow-keywords] to [numeric-only] at (1.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <interpolate-size> from [allow-keywords] to [numeric-only] at (-0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.6) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <interpolate-size> from [allow-keywords] to [numeric-only] at (1) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <interpolate-size> from [allow-keywords] to [numeric-only] at (1.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <interpolate-size> from [allow-keywords] to [numeric-only] at (-0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.6) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <interpolate-size> from [allow-keywords] to [numeric-only] at (1) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <interpolate-size> from [allow-keywords] to [numeric-only] at (1.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <interpolate-size> from [allow-keywords] to [numeric-only] at (-0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.6) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <interpolate-size> from [allow-keywords] to [numeric-only] at (1) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <interpolate-size> from [allow-keywords] to [numeric-only] at (1.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <interpolate-size> from [allow-keywords] to [numeric-only] at (-0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.6) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <interpolate-size> from [allow-keywords] to [numeric-only] at (1) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <interpolate-size> from [allow-keywords] to [numeric-only] at (1.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <interpolate-size> from [allow-keywords] to [numeric-only] at (-0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.3) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.5) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <interpolate-size> from [allow-keywords] to [numeric-only] at (0.6) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <interpolate-size> from [allow-keywords] to [numeric-only] at (1) should be [numeric-only]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <interpolate-size> from [allow-keywords] to [numeric-only] at (1.5) should be [numeric-only]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/calc-size/animation/interpolate-size-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 397,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "unitless_zero_in_calc_is_a_numeric_type_not_length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "0px_in_calc",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "addition_of_length_and_number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "addition_of_number_and_length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "subtraction_of_length_and_number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "subtraction_of_number_and_length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiplication_of_length_and_number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiplication_of_number_and_length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiplication_of_length_and_length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "division_by_non_number",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/calc-unit-analysis.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 299,
     "outcome": "fail",
     "subtests": [
       {
@@ -475,7 +1252,205 @@
   },
   {
     "kind": "testharness",
-    "ms": 218,
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "ch in a normal div should be recalculated after loading a web font",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ch in display:contents should be recalculated after loading a web font",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ch in display:none should be recalculated after loading a web font",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/ch-recalc-on-font-load.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 296,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp( )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(,)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(1px, )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(, 1px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(1px, 1px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(1px, , 1px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(, 1px, 1px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(1px, 1px, )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(1px, 1px, 1px, )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(1px 1px 1px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(0, 10rem, 100%)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(none, none, none)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(none, none + none, none)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(none, none + 1, none)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(-none, 1px, 1px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(10px, none * none, 20px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(10px, 2px * none, 20px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(10px, 2px + none, 20px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(10px + none, 10px / 2px + none, 20px / none)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(10px, -none, 20px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(10px, 15px, abs(none) * 1px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['letter-spacing'] = \"clamp(10px, 15px, abs(none * 1px))\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/clamp-length-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 361,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Integer interpolation should be rounded towards positive infinity",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/integer_interpolation_round_half_001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Integer interpolation should be rounded towards positive infinity",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/integer_interpolation_round_half_002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 366,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Integer interpolation should be rounded towards positive infinity",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/integer_interpolation_round_half_towards_positive_infinity_order.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 251,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Integer interpolation should be rounded towards positive infinity",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/integer_interpolation_round_half_towards_positive_infinity_z_index.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -1453,7 +2428,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -1721,7 +2696,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 335,
     "outcome": "pass",
     "subtests": [
       {
@@ -1919,7 +2894,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 351,
     "outcome": "fail",
     "subtests": [
       {
@@ -1977,7 +2952,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 253,
+    "ms": 351,
     "outcome": "fail",
     "subtests": [
       {
@@ -2385,7 +3360,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 362,
     "outcome": "pass",
     "subtests": [
       {
@@ -2633,7 +3608,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -2891,7 +3866,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 146,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -2999,7 +3974,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 473,
     "outcome": "fail",
     "subtests": [
       {
@@ -3292,7 +4267,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 305,
     "outcome": "fail",
     "subtests": [
       {
@@ -3420,7 +4395,85 @@
   },
   {
     "kind": "testharness",
-    "ms": 182,
+    "ms": 419,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "min(1) should be used-value-equivalent to 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "max(1) should be used-value-equivalent to 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "min(0.2, max(0.1, 0.15)) should be used-value-equivalent to 0.15",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "max(0.1, min(0.2, 0.15)) should be used-value-equivalent to 0.15",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "calc(min(0.1, 0.2) + 0.05) should be used-value-equivalent to 0.15",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "calc(min(0.1, 0.2) - 0.05) should be used-value-equivalent to 0.05",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "calc(min(0.1, 0.2) * 2) should be used-value-equivalent to 0.2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "calc(min(0.1, 0.2) / 2) should be used-value-equivalent to 0.05",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "calc(max(0.1, 0.2) + 0.05) should be used-value-equivalent to 0.25",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "calc(max(0.1, 0.2) - 0.05) should be used-value-equivalent to 0.15",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "calc(max(0.1, 0.2) * 2) should be used-value-equivalent to 0.4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "calc(max(0.1, 0.2) / 2) should be used-value-equivalent to 0.1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "calc(min(0.1, 0.2) + max(0.1, 0.05)) should be used-value-equivalent to 0.2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "calc(min(0.1, 0.2) - max(0.1, 0.05)) should be used-value-equivalent to 0",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/minmax-number-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 284,
     "outcome": "pass",
     "subtests": [
       {
@@ -3668,7 +4721,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [
       {
@@ -3876,7 +4929,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 251,
     "outcome": "pass",
     "subtests": [
       {
@@ -3954,7 +5007,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -4202,7 +5255,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 266,
     "outcome": "fail",
     "subtests": [
       {
@@ -4385,7 +5438,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 182,
+    "ms": 365,
     "outcome": "pass",
     "subtests": [
       {
@@ -4513,7 +5566,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [
       {
@@ -4781,7 +5834,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 182,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -4899,7 +5952,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 260,
     "outcome": "fail",
     "subtests": [
       {
@@ -4967,7 +6020,88 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 346,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (width: random(--foo, 10px, 30px))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (height: random(10px, 30px))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "random() should be disallowed in @container style() query",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "random() in var() should be disallowed in @container style() query",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "comparing custom property to random() should be disallowed in @container style() query range",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "comparing custom property with random() value should be disallowed in @container style() query range",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "comparing two random() values should be disallowed in @container style() query range",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "comparing three random() values should be disallowed in @container style() query range",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "comparing custom properties to random() should be disallowed in @container style() query range",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/random-in-container-query.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 234,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Should be parseable: '(width > random(10px, 30px))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Should be unknown: '(width > random(10px, 30px))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Should be parseable: '(width > random(--foo, 10px, 30px))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Should be unknown: '(width > random(--foo, 10px, 30px))'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/random-in-media.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -5170,7 +6304,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -5183,7 +6317,644 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 269,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round( )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(,)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1, )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(, 1)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1 + )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1 - )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1 * )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1 / )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1 2)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(nearest, 1 2)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1, nearest, 12)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1, nearest)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(nearest, 1, nearest)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1, , 2)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod( )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(,)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(1, )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(, 1)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(1 + )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(1 - )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(1 * )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(1 / )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(1 2)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(1, , 2)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem()\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem( )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(,)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(1, )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(, 1)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(1 + )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(1 - )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(1 * )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(1 / )\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(1 2)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(1, , 2)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(0px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(0s)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(0deg)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(0Hz)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(0dpi)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(0fr)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1, 1%)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1, 0px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1, 0s)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1, 0deg)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1, 0Hz)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1, 0dpi)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"round(1, 0fr)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(0px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(0s)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(0deg)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(0Hz)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(0dpi)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(0fr)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(1, 1%)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(1, 0px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(1, 0s)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(1, 0deg)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(1, 0Hz)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(1, 0dpi)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"mod(1, 0fr)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(0px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(0s)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(0deg)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(0Hz)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(0dpi)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(0fr)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(1, 1%)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(1, 0px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(1, 0s)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(1, 0deg)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(1, 0Hz)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(1, 0dpi)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['opacity'] = \"rem(1, 0fr)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"round(0px)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(round(0px))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"round(0px, 0s)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(round(0px, 0s))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"round(0px, 0deg)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(round(0px, 0deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"round(0px, 0Hz)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(round(0px, 0Hz))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"round(0px, 0dpi)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(round(0px, 0dpi))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"round(0px, 0fr)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(round(0px, 0fr))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"mod(0px, 0s)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(mod(0px, 0s))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"mod(0px, 0deg)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(mod(0px, 0deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"mod(0px, 0Hz)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(mod(0px, 0Hz))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"mod(0px, 0dpi)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(mod(0px, 0dpi))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"mod(0px, 0fr)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(mod(0px, 0fr))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"rem(0px, 0s)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(rem(0px, 0s))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"rem(0px, 0deg)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(rem(0px, 0deg))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"rem(0px, 0Hz)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(rem(0px, 0Hz))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"rem(0px, 0dpi)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(rem(0px, 0dpi))\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"rem(0px, 0fr)\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['height'] = \"calc(rem(0px, 0fr))\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/round-mod-rem-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 381,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Should be parseable: '(width > calc(0px * sibling-index()))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Should be unknown: '(width > calc(0px * sibling-index()))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Should be parseable: '(width > calc(0px * sibling-count()))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Should be unknown: '(width > calc(0px * sibling-count()))'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/tree-counting/sibling-function-media-query.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 321,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check that a 0.1px change in root font-size affect rem units.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/update-subpixel-rem-unit.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "cross-origin(anonymous) in @font-face src",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "referrer-policy(no-referrer) in @font-face src",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "integrity() in @font-face src",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple modifiers in @font-face src",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "modifiers with format() in @font-face src",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "unknown modifier in @font-face src",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "duplicate cross-origin in @font-face src",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "duplicate unknown modifier in @font-face src",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/urls/url-request-modifiers-font-face-parsing.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -5381,7 +7152,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 248,
+    "ms": 422,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "viewport relative units in scaled viewport",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/viewport-relative-lengths-scaled-viewport.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 296,
     "outcome": "fail",
     "subtests": [
       {
@@ -5394,7 +7178,943 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 346,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "vw length applied to width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to min-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to min-width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to min-height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to min-height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to max-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to max-width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to max-height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to max-height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to margin-top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to margin-top: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to padding-top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to padding-top: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to border-top-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to border-top-width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to font-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to font-size: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to line-height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to line-height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to border-spacing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to border-spacing: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to top: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to right: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to bottom: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to left: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to letter-spacing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to letter-spacing: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to text-indent",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to text-indent: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to vertical-align",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to vertical-align: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to word-spacing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vw length applied to word-spacing: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to min-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to min-width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to min-height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to min-height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to max-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to max-width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to max-height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to max-height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to margin-top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to margin-top: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to padding-top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to padding-top: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to border-top-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to border-top-width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to font-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to font-size: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to line-height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to line-height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to border-spacing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to border-spacing: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to top: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to right: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to bottom: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to left: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to letter-spacing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to letter-spacing: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to text-indent",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to text-indent: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to vertical-align",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to vertical-align: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to word-spacing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vh length applied to word-spacing: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to min-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to min-width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to min-height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to min-height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to max-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to max-width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to max-height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to max-height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to margin-top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to margin-top: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to padding-top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to padding-top: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to border-top-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to border-top-width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to font-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to font-size: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to line-height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to line-height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to border-spacing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to border-spacing: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to top: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to right: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to bottom: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to left: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to letter-spacing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to letter-spacing: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to text-indent",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to text-indent: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to vertical-align",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to vertical-align: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to word-spacing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmin length applied to word-spacing: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to min-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to min-width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to min-height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to min-height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to max-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to max-width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to max-height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to max-height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to margin-top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to margin-top: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to padding-top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to padding-top: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to border-top-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to border-top-width: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to font-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to font-size: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to line-height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to line-height: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to border-spacing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to border-spacing: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to top: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to right: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to bottom: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to left: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to letter-spacing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to letter-spacing: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to text-indent",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to text-indent: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to vertical-align",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to vertical-align: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to word-spacing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vmax length applied to word-spacing: getComputedStyle returns a non-zero px-based value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/viewport-units-css2-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 443,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100vw is 100px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100vi is 100px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100vmax is 100px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100svw is 100px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100svi is 100px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100svmax is 100px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100lvw is 100px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100lvi is 100px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100lvmax is 100px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100dvw is 100px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100dvi is 100px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100dvmax is 100px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100vh is 50px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100vb is 50px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100vmin is 50px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100svh is 50px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100svb is 50px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100svmin is 50px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100lvh is 50px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100lvb is 50px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100lvmin is 50px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100dvh is 50px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100dvb is 50px at 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Interpolation from 0px to 100dvmin is 50px at 50%",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/viewport-units-keyframes.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -5404,5 +8124,18 @@
       }
     ],
     "url": "http://web-platform.test:8000/css/css-values/viewport-units-modify.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Values and Units Test: Viewport units and scrollbars",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-values/viewport-units-scroll-no-cycles-001.tentative.html"
   }
 ]

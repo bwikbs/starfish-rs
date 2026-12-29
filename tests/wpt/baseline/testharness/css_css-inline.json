@@ -1,1 +1,1346 @@
-[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"did not crash","pass":true}],"url":"http://web-platform.test:8000/css/css-inline/inline-crash-chrome-001.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"e.style['line-height'] = \"auto\" should not set the property value","pass":true},{"message":null,"name":"e.style['line-height'] = \"-2\" should not set the property value","pass":false},{"message":null,"name":"e.style['line-height'] = \"-10px\" should not set the property value","pass":false},{"message":null,"name":"e.style['line-height'] = \"-200%\" should not set the property value","pass":false},{"message":null,"name":"e.style['line-height'] = \"2 10px\" should not set the property value","pass":true},{"message":null,"name":"e.style['line-height'] = \"200% 3\" should not set the property value","pass":true},{"message":null,"name":"e.style['line-height'] = \"auto 10px\" should not set the property value","pass":true},{"message":null,"name":"e.style['line-height'] = \"3 auto\" should not set the property value","pass":true}],"url":"http://web-platform.test:8000/css/css-inline/parsing/line-height-invalid.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"e.style['line-height'] = \"normal\" should set the property value","pass":true},{"message":null,"name":"e.style['line-height'] = \"0\" should set the property value","pass":true},{"message":null,"name":"e.style['line-height'] = \"2\" should set the property value","pass":true},{"message":null,"name":"e.style['line-height'] = \"0px\" should set the property value","pass":true},{"message":null,"name":"e.style['line-height'] = \"10px\" should set the property value","pass":true},{"message":null,"name":"e.style['line-height'] = \"0%\" should set the property value","pass":true},{"message":null,"name":"e.style['line-height'] = \"200%\" should set the property value","pass":true},{"message":null,"name":"e.style['line-height'] = \"calc(200% + 10px)\" should set the property value","pass":true}],"url":"http://web-platform.test:8000/css/css-inline/parsing/line-height-valid.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 753,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <alignment-baseline> from [initial] to [central] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <alignment-baseline> from [initial] to [central] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <alignment-baseline> from [initial] to [central] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <alignment-baseline> from [initial] to [central] at (0.5) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <alignment-baseline> from [initial] to [central] at (0.6) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <alignment-baseline> from [initial] to [central] at (1) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <alignment-baseline> from [initial] to [central] at (1.5) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <alignment-baseline> from [initial] to [central] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <alignment-baseline> from [initial] to [central] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <alignment-baseline> from [initial] to [central] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <alignment-baseline> from [initial] to [central] at (0.5) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <alignment-baseline> from [initial] to [central] at (0.6) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <alignment-baseline> from [initial] to [central] at (1) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <alignment-baseline> from [initial] to [central] at (1.5) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <alignment-baseline> from [initial] to [central] at (-0.3) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <alignment-baseline> from [initial] to [central] at (0) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <alignment-baseline> from [initial] to [central] at (0.3) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <alignment-baseline> from [initial] to [central] at (0.5) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <alignment-baseline> from [initial] to [central] at (0.6) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <alignment-baseline> from [initial] to [central] at (1) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <alignment-baseline> from [initial] to [central] at (1.5) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <alignment-baseline> from [initial] to [central] at (-0.3) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <alignment-baseline> from [initial] to [central] at (0) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <alignment-baseline> from [initial] to [central] at (0.3) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <alignment-baseline> from [initial] to [central] at (0.5) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <alignment-baseline> from [initial] to [central] at (0.6) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <alignment-baseline> from [initial] to [central] at (1) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <alignment-baseline> from [initial] to [central] at (1.5) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <alignment-baseline> from [initial] to [central] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <alignment-baseline> from [initial] to [central] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <alignment-baseline> from [initial] to [central] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <alignment-baseline> from [initial] to [central] at (0.5) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <alignment-baseline> from [initial] to [central] at (0.6) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <alignment-baseline> from [initial] to [central] at (1) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <alignment-baseline> from [initial] to [central] at (1.5) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <alignment-baseline> from [initial] to [central] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <alignment-baseline> from [initial] to [central] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <alignment-baseline> from [initial] to [central] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <alignment-baseline> from [initial] to [central] at (0.5) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <alignment-baseline> from [initial] to [central] at (0.6) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <alignment-baseline> from [initial] to [central] at (1) should be [central]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <alignment-baseline> from [initial] to [central] at (1.5) should be [central]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/animation/alignment-baseline-no-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 538,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [50px] from add [100px] to add [200px] at (-0.3) should be [120px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [50px] from add [100px] to add [200px] at (0) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [50px] from add [100px] to add [200px] at (0.5) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [50px] from add [100px] to add [200px] at (1) should be [250px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [50px] from add [100px] to add [200px] at (1.5) should be [300px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [50px] from add [100px] to add [200px] at (-0.3) should be [120px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [50px] from add [100px] to add [200px] at (0) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [50px] from add [100px] to add [200px] at (0.5) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [50px] from add [100px] to add [200px] at (1) should be [250px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [50px] from add [100px] to add [200px] at (1.5) should be [300px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [100px] from add [10px] to add [2px] at (-0.5) should be [114px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [100px] from add [10px] to add [2px] at (0) should be [110px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [100px] from add [10px] to add [2px] at (0.5) should be [106px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [100px] from add [10px] to add [2px] at (1) should be [102px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [100px] from add [10px] to add [2px] at (1.5) should be [98px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [100px] from add [10px] to add [2px] at (-0.5) should be [114px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [100px] from add [10px] to add [2px] at (0) should be [110px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [100px] from add [10px] to add [2px] at (0.5) should be [106px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [100px] from add [10px] to add [2px] at (1) should be [102px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [100px] from add [10px] to add [2px] at (1.5) should be [98px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [50px] from add [100px] to replace [200px] at (-0.3) should be [135px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [50px] from add [100px] to replace [200px] at (0) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [50px] from add [100px] to replace [200px] at (0.5) should be [175px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [50px] from add [100px] to replace [200px] at (1) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <baseline-shift> underlying [50px] from add [100px] to replace [200px] at (1.5) should be [225px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [50px] from add [100px] to replace [200px] at (-0.3) should be [135px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [50px] from add [100px] to replace [200px] at (0) should be [150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [50px] from add [100px] to replace [200px] at (0.5) should be [175px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [50px] from add [100px] to replace [200px] at (1) should be [200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <baseline-shift> underlying [50px] from add [100px] to replace [200px] at (1.5) should be [225px]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/animation/baseline-shift-composition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 636,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <dominant-baseline> from [initial] to [middle] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <dominant-baseline> from [initial] to [middle] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <dominant-baseline> from [initial] to [middle] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <dominant-baseline> from [initial] to [middle] at (0.5) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <dominant-baseline> from [initial] to [middle] at (0.6) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <dominant-baseline> from [initial] to [middle] at (1) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <dominant-baseline> from [initial] to [middle] at (1.5) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <dominant-baseline> from [initial] to [middle] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <dominant-baseline> from [initial] to [middle] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <dominant-baseline> from [initial] to [middle] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <dominant-baseline> from [initial] to [middle] at (0.5) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <dominant-baseline> from [initial] to [middle] at (0.6) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <dominant-baseline> from [initial] to [middle] at (1) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <dominant-baseline> from [initial] to [middle] at (1.5) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <dominant-baseline> from [initial] to [middle] at (-0.3) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <dominant-baseline> from [initial] to [middle] at (0) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <dominant-baseline> from [initial] to [middle] at (0.3) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <dominant-baseline> from [initial] to [middle] at (0.5) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <dominant-baseline> from [initial] to [middle] at (0.6) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <dominant-baseline> from [initial] to [middle] at (1) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <dominant-baseline> from [initial] to [middle] at (1.5) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <dominant-baseline> from [initial] to [middle] at (-0.3) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <dominant-baseline> from [initial] to [middle] at (0) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <dominant-baseline> from [initial] to [middle] at (0.3) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <dominant-baseline> from [initial] to [middle] at (0.5) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <dominant-baseline> from [initial] to [middle] at (0.6) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <dominant-baseline> from [initial] to [middle] at (1) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <dominant-baseline> from [initial] to [middle] at (1.5) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <dominant-baseline> from [initial] to [middle] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <dominant-baseline> from [initial] to [middle] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <dominant-baseline> from [initial] to [middle] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <dominant-baseline> from [initial] to [middle] at (0.5) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <dominant-baseline> from [initial] to [middle] at (0.6) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <dominant-baseline> from [initial] to [middle] at (1) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <dominant-baseline> from [initial] to [middle] at (1.5) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <dominant-baseline> from [initial] to [middle] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <dominant-baseline> from [initial] to [middle] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <dominant-baseline> from [initial] to [middle] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <dominant-baseline> from [initial] to [middle] at (0.5) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <dominant-baseline> from [initial] to [middle] at (0.6) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <dominant-baseline> from [initial] to [middle] at (1) should be [middle]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <dominant-baseline> from [initial] to [middle] at (1.5) should be [middle]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/animation/dominant-baseline-no-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 547,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <initial-letter> from [initial] to [123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <initial-letter> from [initial] to [123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <initial-letter> from [initial] to [123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <initial-letter> from [initial] to [123] at (0.5) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <initial-letter> from [initial] to [123] at (0.6) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <initial-letter> from [initial] to [123] at (1) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <initial-letter> from [initial] to [123] at (1.5) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <initial-letter> from [initial] to [123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <initial-letter> from [initial] to [123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <initial-letter> from [initial] to [123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <initial-letter> from [initial] to [123] at (0.5) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <initial-letter> from [initial] to [123] at (0.6) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <initial-letter> from [initial] to [123] at (1) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <initial-letter> from [initial] to [123] at (1.5) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <initial-letter> from [initial] to [123] at (-0.3) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <initial-letter> from [initial] to [123] at (0) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <initial-letter> from [initial] to [123] at (0.3) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <initial-letter> from [initial] to [123] at (0.5) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <initial-letter> from [initial] to [123] at (0.6) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <initial-letter> from [initial] to [123] at (1) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <initial-letter> from [initial] to [123] at (1.5) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <initial-letter> from [initial] to [123] at (-0.3) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <initial-letter> from [initial] to [123] at (0) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <initial-letter> from [initial] to [123] at (0.3) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <initial-letter> from [initial] to [123] at (0.5) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <initial-letter> from [initial] to [123] at (0.6) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <initial-letter> from [initial] to [123] at (1) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <initial-letter> from [initial] to [123] at (1.5) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <initial-letter> from [initial] to [123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <initial-letter> from [initial] to [123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <initial-letter> from [initial] to [123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <initial-letter> from [initial] to [123] at (0.5) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <initial-letter> from [initial] to [123] at (0.6) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <initial-letter> from [initial] to [123] at (1) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <initial-letter> from [initial] to [123] at (1.5) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <initial-letter> from [initial] to [123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <initial-letter> from [initial] to [123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <initial-letter> from [initial] to [123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <initial-letter> from [initial] to [123] at (0.5) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <initial-letter> from [initial] to [123] at (0.6) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <initial-letter> from [initial] to [123] at (1) should be [123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <initial-letter> from [initial] to [123] at (1.5) should be [123]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/animation/initial-letter-no-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 541,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "baseline-shift: sub is below baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "baseline-shift: super is above baseline",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/baseline-shift/baseline-shift-sub-super-svg.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 760,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".target > * 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 8",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 9",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 10",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 11",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 12",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-001.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 556,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <baseline-source> from [initial] to [last] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <baseline-source> from [initial] to [last] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <baseline-source> from [initial] to [last] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <baseline-source> from [initial] to [last] at (0.5) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <baseline-source> from [initial] to [last] at (0.6) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <baseline-source> from [initial] to [last] at (1) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <baseline-source> from [initial] to [last] at (1.5) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <baseline-source> from [initial] to [last] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <baseline-source> from [initial] to [last] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <baseline-source> from [initial] to [last] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <baseline-source> from [initial] to [last] at (0.5) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <baseline-source> from [initial] to [last] at (0.6) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <baseline-source> from [initial] to [last] at (1) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <baseline-source> from [initial] to [last] at (1.5) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <baseline-source> from [initial] to [last] at (-0.3) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <baseline-source> from [initial] to [last] at (0) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <baseline-source> from [initial] to [last] at (0.3) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <baseline-source> from [initial] to [last] at (0.5) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <baseline-source> from [initial] to [last] at (0.6) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <baseline-source> from [initial] to [last] at (1) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <baseline-source> from [initial] to [last] at (1.5) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <baseline-source> from [initial] to [last] at (-0.3) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <baseline-source> from [initial] to [last] at (0) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <baseline-source> from [initial] to [last] at (0.3) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <baseline-source> from [initial] to [last] at (0.5) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <baseline-source> from [initial] to [last] at (0.6) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <baseline-source> from [initial] to [last] at (1) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <baseline-source> from [initial] to [last] at (1.5) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <baseline-source> from [initial] to [last] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <baseline-source> from [initial] to [last] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <baseline-source> from [initial] to [last] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <baseline-source> from [initial] to [last] at (0.5) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <baseline-source> from [initial] to [last] at (0.6) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <baseline-source> from [initial] to [last] at (1) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <baseline-source> from [initial] to [last] at (1.5) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <baseline-source> from [initial] to [last] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <baseline-source> from [initial] to [last] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <baseline-source> from [initial] to [last] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <baseline-source> from [initial] to [last] at (0.5) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <baseline-source> from [initial] to [last] at (0.6) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <baseline-source> from [initial] to [last] at (1) should be [last]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <baseline-source> from [initial] to [last] at (1.5) should be [last]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-no-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 444,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "baseline-source-vertical-align",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-vertical-align.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 429,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "did not crash",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/inline-crash-chrome-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 466,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property dominant-baseline value 'auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property dominant-baseline value 'text-bottom'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property dominant-baseline value 'alphabetic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property dominant-baseline value 'ideographic'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property dominant-baseline value 'middle'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property dominant-baseline value 'central'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property dominant-baseline value 'mathematical'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property dominant-baseline value 'hanging'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property dominant-baseline value 'text-top'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/parsing/dominant-baseline-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 615,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['dominant-baseline'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['dominant-baseline'] = \"text-bottom\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['dominant-baseline'] = \"alphabetic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['dominant-baseline'] = \"ideographic\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['dominant-baseline'] = \"middle\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['dominant-baseline'] = \"central\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['dominant-baseline'] = \"mathematical\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['dominant-baseline'] = \"hanging\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['dominant-baseline'] = \"text-top\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/parsing/dominant-baseline-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 508,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['line-height'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"\" but got \"-2\"",
+        "name": "e.style['line-height'] = \"-2\" should not set the property value",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"\" but got \"-10px\"",
+        "name": "e.style['line-height'] = \"-10px\" should not set the property value",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"\" but got \"-200%\"",
+        "name": "e.style['line-height'] = \"-200%\" should not set the property value",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "e.style['line-height'] = \"2 10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-height'] = \"200% 3\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-height'] = \"auto 10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-height'] = \"3 auto\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/parsing/line-height-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 396,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['line-height'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-height'] = \"0\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-height'] = \"2\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-height'] = \"0px\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-height'] = \"10px\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-height'] = \"0%\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-height'] = \"200%\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['line-height'] = \"calc(200% + 10px)\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/parsing/line-height-valid.html"
+  }
+]

@@ -1,7 +1,7 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/crashtest_lists/css_css-tables.res
 http://web-platform.test:8000/css/css-tables/absolute-crash.html
 http://web-platform.test:8000/css/css-tables/colspan-zero-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-tables/crashtests/atomic-item-crash.html
+http://web-platform.test:8000/css/css-tables/crashtests/atomic-item-crash.html
 http://web-platform.test:8000/css/css-tables/crashtests/caption-repaint-crash.html
 http://web-platform.test:8000/css/css-tables/crashtests/caption-with-multicol-table-cell.html
 http://web-platform.test:8000/css/css-tables/crashtests/cell-contents-with-negative-outer-size.html
