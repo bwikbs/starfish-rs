@@ -22,6 +22,9 @@ pub enum Edit<'a> {
     DeleteBackward,
     /// Delete: the selected range, else the character after the caret.
     DeleteForward,
+    /// E193-M1: Ctrl+Backspace, Ctrl+Delete: the same, but to the end of a word.
+    DeleteWordBackward,
+    DeleteWordForward,
     /// Enter: split the caret's block (a bare line becomes a `<div>` first).
     InsertParagraph,
     /// Shift+Enter: a `<br>`.
@@ -46,6 +49,8 @@ impl<'a> Edit<'a> {
             Edit::InsertText(t) => ("insertText", Some(t)),
             Edit::DeleteBackward => ("deleteContentBackward", None),
             Edit::DeleteForward => ("deleteContentForward", None),
+            Edit::DeleteWordBackward => ("deleteWordBackward", None),
+            Edit::DeleteWordForward => ("deleteWordForward", None),
             Edit::InsertParagraph => ("insertParagraph", None),
             Edit::InsertLineBreak => ("insertLineBreak", None),
             Edit::Format("b") => ("formatBold", None),
@@ -340,6 +345,37 @@ fn step(doc: &Document, host: NodeId, p: Position, forward: bool) -> Option<Posi
     })
 }
 
+/// E193-M1: what is a word with its neighbours: letters and digits, white space, the rest.
+pub fn word_class(c: char) -> u8 {
+    match c {
+        c if c.is_alphanumeric() || c == '_' => 0,
+        c if c.is_whitespace() => 1,
+        _ => 2,
+    }
+}
+
+/// The end of the word from `p` on, or its start before `p`; the white space on the way is
+/// passed. No further than the next block or element without text.
+// shortcut: by character class: a Chinese or a Japanese sentence is one word, and a
+// character of two UTF-16 units is of no class; ask `unicode-segmentation` when one is.
+fn step_word(doc: &Document, host: NodeId, p: Position, forward: bool) -> Option<Position> {
+    let (mut at, mut class) = (p, 1);
+    while let Some(to) = step(doc, host, at, forward) {
+        let i = if forward { (to.offset as usize).checked_sub(1) } else { Some(to.offset as usize) };
+        let c = i.and_then(|i| units(doc, to.node).get(i).copied());
+        let same_block = block_of(doc, host, at.node) == block_of(doc, host, to.node);
+        let Some(c) = c.filter(|_| same_block) else {
+            return Some(if at == p { to } else { at });
+        };
+        let next = word_class(char::from_u32(c.into()).unwrap_or('.'));
+        if class != 1 && next != class {
+            break;
+        }
+        (at, class) = (to, next);
+    }
+    (at != p).then_some(at)
+}
+
 /// E189-M2: where Delete at `p` deletes to. The `<br>` (or newline) that ends a
 /// line before a block shows nothing: with it go the edges of the block.
 fn step_forward(doc: &Document, host: NodeId, p: Position) -> Option<Position> {
@@ -482,8 +518,25 @@ fn delete_shown(doc: &mut Document, host: NodeId, s: Position, e: Position, ws: 
         Some(blanks(doc, host, p, ws, i == 3))
     };
     let (left, right) = (around(doc, s, 3), around(doc, e, 2));
+    let one_block = block_of(doc, host, s.node) == block_of(doc, host, e.node);
     let mut p = delete_joining(doc, host, s, e, ws);
     let same = s.node == e.node;
+    let emptied = |doc: &Document| text(doc, e.node) == Some("") && inside(doc, e.node, host);
+    // E193-M1: the text went from between two spaces in other nodes: both still show.
+    if same && ws_of(3).is_some() && emptied(doc) {
+        let block = block_of(doc, host, e.node);
+        let order = preorder(doc, block, false);
+        let k = order.iter().position(|&n| n == e.node).unwrap_or(0);
+        let leaf = |n: &&NodeId| is_leaf(doc, **n);
+        let (before, after) = (order[..k].iter().rev().find(leaf).copied(), order[k..].iter().find(leaf).copied());
+        if let (Some(b), Some(a)) = (before, after) {
+            let u = units(doc, b);
+            let one_line = block_of(doc, host, b) == block && block_of(doc, host, a) == block;
+            if one_line && u.last().is_some_and(|&c| is_blank(c)) && units(doc, a).first().is_some_and(|&c| is_blank(c)) {
+                splice(doc, b, u.len() - 1, u.len(), "\u{a0}");
+            }
+        }
+    }
     if let Some(left) = left.filter(|_| inside(doc, s.node, host)) {
         let q = put_text(doc, host, s, "", left, right.filter(|_| same).unwrap_or_default());
         if units(doc, q.node).last() == Some(&NBSP) {
@@ -493,6 +546,9 @@ fn delete_shown(doc: &mut Document, host: NodeId, s: Position, e: Position, ws: 
     }
     if let Some(right) = right.filter(|_| !same && inside(doc, e.node, host)) {
         put_text(doc, host, pos(e.node, 0), "", (0, 0), right);
+    }
+    if !same && one_block && emptied(doc) {
+        drop_empty(doc, e.node, p.node);
     }
     let blank = ws.is_none() || ws_of(3).is_some();
     open_line(doc, host, p, blank, ws.as_ref().is_some_and(|w| keeps_newlines(&w[3])))
@@ -1114,6 +1170,10 @@ pub fn target_range(doc: &Document, hint: Option<NodeId>, input_type: &str) -> O
     if s != e || !input_type.starts_with("delete") {
         return Some((s, e));
     }
+    if input_type.starts_with("deleteWord") {
+        let to = step_word(doc, host, s, input_type.ends_with("Forward")).unwrap_or(s);
+        return Some(if input_type.ends_with("Forward") { (s, to) } else { (to, s) });
+    }
     Some(match input_type.ends_with("Forward") {
         true => (s, step(doc, host, s, true).unwrap_or(s)),
         false => (step(doc, host, s, false).unwrap_or(s), s),
@@ -1125,7 +1185,7 @@ pub fn target_range(doc: &Document, hint: Option<NodeId>, input_type: &str) -> O
 /// white space next to it (E189-M1).
 pub fn white_space_of(doc: &Document, hint: Option<NodeId>, edit: Edit<'_>) -> Option<[NodeId; 4]> {
     let line = matches!(edit, Edit::InsertLineBreak | Edit::InsertParagraph);
-    if !line && !matches!(edit, Edit::DeleteBackward | Edit::DeleteForward | Edit::InsertText(_) | Edit::InsertNodes(..)) {
+    if !line && !matches!(edit, Edit::DeleteBackward | Edit::DeleteForward | Edit::DeleteWordBackward | Edit::DeleteWordForward | Edit::InsertText(_) | Edit::InsertNodes(..)) {
         return None;
     }
     let host = target(doc, hint)?.0;
@@ -1138,7 +1198,8 @@ pub fn white_space_of(doc: &Document, hint: Option<NodeId>, edit: Edit<'_>) -> O
     let space = |c: Option<&u16>| c.is_some_and(|&c| c == NBSP || is_blank(c));
     let near = space(units(doc, s.node).get(..s.offset as usize).and_then(|u| u.last())) || space(units(doc, e.node).get(e.offset as usize));
     let typed = matches!(edit, Edit::InsertText(t) if t.contains([' ', '\n']));
-    (sb != eb || near || typed || line).then_some([sb, eb, of(e.node)?, of(s.node)?])
+    let emptied = s.node == e.node && s.offset == 0 && e.offset > 0 && e.offset as usize == units(doc, e.node).len();
+    (sb != eb || near || typed || line || emptied).then_some([sb, eb, of(e.node)?, of(s.node)?])
 }
 
 /// [`apply`], with the `white-space` of [`white_space_of`].
@@ -1168,6 +1229,10 @@ fn apply_noted(doc: &mut Document, hint: Option<NodeId>, edit: Edit<'_>, ws: &Wh
         return false;
     };
     let caret = match edit {
+        Edit::DeleteWordBackward | Edit::DeleteWordForward => match target_range(doc, hint, edit.input_type().0) {
+            Some((s, e)) if s != e => delete_shown(doc, host, s, e, ws),
+            _ => return false,
+        },
         Edit::InsertText(t) if t.is_empty() && start == end => return false,
         Edit::InsertText(t) => {
             let p = if start == end { start } else { delete_shown(doc, host, start, end, ws) };
@@ -1248,15 +1313,16 @@ pub fn next_position(doc: &Document, p: Position, forward: bool) -> Option<Posit
     step(doc, editing_host(doc, p.node)?, p, forward)
 }
 
-/// Move the caret one character (a selected range collapses to that end, or with
+/// Move the caret one character, or with `word` (E193-M2) to the end of one (a selected range collapses to that end, or with
 /// `extend` (E157-M5) its focus moves). Returns whether the selection changed.
-pub fn move_caret(doc: &mut Document, hint: Option<NodeId>, forward: bool, extend: bool) -> bool {
+pub fn move_caret(doc: &mut Document, hint: Option<NodeId>, forward: bool, extend: bool, word: bool) -> bool {
     let Some((host, start, end)) = target(doc, hint) else {
         return false;
     };
     let back = doc.selection().is_some_and(|s| s.focus == start);
     let (anchor, focus) = if back { (end, start) } else { (start, end) };
     let to = match (extend || start == end, forward) {
+        _ if word => step_word(doc, host, focus, forward).unwrap_or(focus),
         (true, _) => step(doc, host, focus, forward).unwrap_or(focus),
         (false, true) => end,
         (false, false) => start,
@@ -1612,7 +1678,7 @@ mod e101_tests {
         let (mut doc, h) = host("a<b>\u{1F600}</b><p>c</p>");
         caret(&mut doc, 0, 0);
         let mut seen = Vec::new();
-        while move_caret(&mut doc, None, true, false) {
+        while move_caret(&mut doc, None, true, false, false) {
             seen.push(show(&doc, h));
         }
         let all = [
@@ -1622,18 +1688,18 @@ mod e101_tests {
             "a<b>😀</b><p>c|</p>",
         ];
         assert_eq!(seen, all);
-        while move_caret(&mut doc, None, false, false) {
+        while move_caret(&mut doc, None, false, false, false) {
             seen.pop();
             seen.push(show(&doc, h));
         }
         assert_eq!(seen.last().unwrap(), "|a<b>😀</b><p>c</p>");
         // A range collapses to the end the arrow points at.
         range(&mut doc, (0, 0), (2, 1));
-        assert!(move_caret(&mut doc, None, true, false));
+        assert!(move_caret(&mut doc, None, true, false, false));
         assert_eq!(show(&doc, h), "a<b>😀</b><p>c|</p>");
         // E157-M5: with Shift the focus moves.
         let anchor = doc.selection().unwrap().anchor;
-        assert!(move_caret(&mut doc, None, false, true) && move_caret(&mut doc, None, false, true));
+        assert!(move_caret(&mut doc, None, false, true, false) && move_caret(&mut doc, None, false, true, false));
         let sel = doc.selection().unwrap();
         assert!(sel.anchor == anchor && sel.focus.offset == 2 && sel.focus.node != anchor.node);
     }

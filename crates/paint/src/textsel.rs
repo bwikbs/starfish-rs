@@ -64,6 +64,20 @@ impl<'a> Page<'a> {
         value.chars().skip(start).take(end - start).collect()
     }
 
+    /// E193-M1: whether something is selected in the text control `node`, or in the document.
+    pub fn has_selection(&self, node: NodeId) -> bool {
+        if let Some(out) = frames::peek(self, node, |p, n| p.has_selection(n)) {
+            return out;
+        }
+        match text_value(&self.doc, node) {
+            Some(value) => {
+                let (start, end, _) = sel_at(&self.doc, node, &value);
+                start < end
+            }
+            None => self.doc.selection().is_some_and(|s| s.anchor != s.focus),
+        }
+    }
+
     /// E191-M3: the selected text as it reads on the page.
     fn rendered_selection(&self) -> String {
         let frame = self.frame.borrow();
