@@ -335,6 +335,7 @@ fn host_interface(ty: &str) -> &'static str {
         "wheel" => "WheelEvent",
         "touchstart" | "touchmove" | "touchend" | "touchcancel" => "TouchEvent", // E177-M3
         "submit" => "SubmitEvent",
+        "drag" | "dragstart" | "dragenter" | "dragleave" | "dragover" | "drop" | "dragend" => "DragEvent", // E179-M1
         _ => "Event",
     }
 }
@@ -918,7 +919,7 @@ fn dispatch_host_event(
     }
     // E105-M4
     let interface = host_interface(ty);
-    if matches!(interface, "MouseEvent" | "PointerEvent" | "KeyboardEvent" | "TouchEvent") {
+    if matches!(interface, "MouseEvent" | "PointerEvent" | "KeyboardEvent" | "TouchEvent" | "DragEvent") {
         for (k, held) in ["ctrlKey", "shiftKey", "altKey"].into_iter().zip(init.modifiers) {
             props.push((JsString::from(k), held.into()));
         }
@@ -935,6 +936,9 @@ fn dispatch_host_event(
     // Of a pointer, or of none (Pointer Events).
     if ty == "click" && !init.strings.iter().any(|(k, _)| *k == "pointerType") {
         props.push((js_string!("pointerId"), (-1).into()));
+    }
+    if let Some(data) = init.data {
+        props.push((js_string!("dataTransfer"), data.clone().into())); // E179-M1
     }
     // E177-M3
     if interface == "TouchEvent" {

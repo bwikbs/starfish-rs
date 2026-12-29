@@ -16,7 +16,8 @@ use boa_engine::{
 use starfish_dom::{NodeId, TextSelection};
 
 use super::{type_err, wrap_node, DomState, NodeHandle};
-use crate::{EventOutcome, ScriptError, ScriptSession};
+use crate::worker::clone::{self, Cloned};
+use crate::{EventInit, EventOutcome, ScriptError, ScriptSession};
 
 /// The clipboard as scripts and a window shell use it: plain text in, plain
 /// text out. `&self`: the shell and the page's script context share one.
@@ -42,13 +43,15 @@ impl Clipboard for MemoryClipboard {
     }
 }
 
-/// Realm state: the clipboard `navigator.clipboard` talks to and the shim's
-/// `fire(target, type, text)`.
+/// Realm state: the clipboard `navigator.clipboard` talks to and the shim's functions.
 #[derive(Trace, Finalize, JsData)]
 struct State {
     #[unsafe_ignore_trace]
     clipboard: RefCell<Rc<dyn Clipboard>>,
     fire: JsObject,
+    /// E179-M1: those around an event of a drag.
+    open: JsObject,
+    close: JsObject,
 }
 
 const SHIM: &str = include_str!("clipboard.js");
@@ -70,10 +73,15 @@ fn try_install(ctx: &mut Context) -> JsResult<()> {
         .function(NativeFunction::from_fn_ptr(read), js_string!("read"), 0)
         .function(NativeFunction::from_fn_ptr(write), js_string!("write"), 1)
         .build();
-    let fire = shim.call(&JsValue::undefined(), &[native.into()], ctx)?;
-    let fire = fire.as_object().ok_or_else(|| type_err("clipboard shim returned no function"))?;
+    let made = shim.call(&JsValue::undefined(), &[native.into()], ctx)?;
+    let made = made.as_object().ok_or_else(|| type_err("clipboard shim returned no functions"))?;
+    let mut function = |name: JsString| {
+        let f = made.get(name, ctx)?.as_object();
+        f.ok_or_else(|| type_err("clipboard shim returned no functions"))
+    };
+    let (fire, open, close) = (function(js_string!("fire"))?, function(js_string!("open"))?, function(js_string!("close"))?);
     let clipboard: Rc<dyn Clipboard> = Rc::new(MemoryClipboard::default());
-    let state = State { clipboard: RefCell::new(clipboard), fire: fire.clone() };
+    let state = State { clipboard: RefCell::new(clipboard), fire, open, close };
     ctx.realm().host_defined_mut().insert(state);
     Ok(())
 }
@@ -149,7 +157,100 @@ fn fire(target: NodeId, ty: &str, text: &str, ctx: &mut Context) -> JsResult<(bo
     Ok((prevented, left))
 }
 
+/// E179-M1: what the user drags, between two events of that: copied out of the realm of
+/// each, as the next one may be in a frame of another origin.
+pub(crate) struct Drag {
+    data: Cloned,
+    /// What a drop would do now (`dropEffect`).
+    effect: String,
+}
+
+/// The `dataTransfer` of the event `ty` at `target` (`close` it after that).
+fn open(target: NodeId, ty: &str, drag: Option<&Drag>, ctx: &mut Context) -> JsResult<JsObject> {
+    let open = ctx.realm().host_defined().get::<State>().map(|s| s.open.clone());
+    let open = open.ok_or_else(|| type_err("no clipboard shim"))?;
+    let (data, effect) = match drag {
+        Some(d) => (clone::read(&d.data, ctx)?, d.effect.as_str()),
+        None => (JsValue::null(), "none"),
+    };
+    let args = [JsString::from(ty).into(), wrap_node(target, ctx)?.into(), data, JsString::from(effect).into()];
+    let made = open.call(&JsValue::undefined(), &args, ctx)?;
+    made.as_object().ok_or_else(|| type_err("no DataTransfer"))
+}
+
+/// The event is over, its default action `prevented`. Whether an image of what is dragged
+/// is wanted, after a `dragstart`.
+fn close(target: NodeId, ty: &str, dt: JsObject, prevented: bool, drag: &mut Option<Drag>, ctx: &mut Context) -> JsResult<bool> {
+    let close = ctx.realm().host_defined().get::<State>().map(|s| s.close.clone());
+    let close = close.ok_or_else(|| type_err("no clipboard shim"))?;
+    let effect = drag.as_ref().map_or("none", |d| d.effect.as_str());
+    let args = [JsString::from(ty).into(), wrap_node(target, ctx)?.into(), dt.into(), JsString::from(effect).into(), prevented.into()];
+    let left = close.call(&JsValue::undefined(), &args, ctx)?;
+    match (left.as_object(), drag) {
+        (Some(data), drag) => {
+            let plain = data.get(js_string!("plain"), ctx)?.to_boolean();
+            *drag = Some(Drag { data: clone::write(&left, ctx)?, effect: "none".into() });
+            Ok(!plain)
+        }
+        (None, Some(drag)) => {
+            drag.effect = left.to_string(ctx)?.to_std_string_escaped();
+            Ok(false)
+        }
+        _ => Ok(false),
+    }
+}
+
 impl ScriptSession {
+    /// E179-M1: an event of a drag, `dragstart` first, at `target` in the frame at `path`,
+    /// `related` being the other element of a move from one to the other. Also returns
+    /// whether a drop would be taken there now, or for `dragstart` whether the page leaves
+    /// it to the shell to show what is dragged.
+    pub fn dispatch_drag_event_in_frame(
+        &mut self,
+        path: &[NodeId],
+        target: NodeId,
+        ty: &str,
+        (client, page): ((f64, f64), (f64, f64)),
+        related: Option<NodeId>,
+    ) -> (EventOutcome, bool) {
+        let mut out = EventOutcome::default();
+        if ty == "dragstart" {
+            self.drag = None;
+        } else if self.drag.is_none() {
+            return (out, false);
+        }
+        let mut dt = None;
+        let drag = self.drag.take();
+        self.in_frame(path, &mut out, |ctx| dt = open(target, ty, drag.as_ref(), ctx).ok());
+        self.drag = drag;
+        let Some(dt) = dt else { return (out, false) };
+        let down = f64::from(!matches!(ty, "drop" | "dragend"));
+        let numbers = [
+            ("clientX", client.0),
+            ("clientY", client.1),
+            ("pageX", page.0),
+            ("pageY", page.1),
+            ("screenX", client.0),
+            ("screenY", client.1),
+            ("x", client.0),
+            ("y", client.1),
+            ("buttons", down),
+            ("which", 1.0),
+        ];
+        let numbers = numbers.map(|(k, v)| (k, v.floor()));
+        self.related = related;
+        let init = EventInit { numbers: &numbers, data: Some(&dt), uncancelable: matches!(ty, "dragleave" | "dragend"), ..Default::default() };
+        out.and(self.dispatch_event_in_frame(path, target, ty, init));
+        self.related = None;
+        let (mut drag, mut shown, prevented) = (self.drag.take(), false, out.default_prevented);
+        self.in_frame(path, &mut out, |ctx| {
+            shown = close(target, ty, dt, prevented, &mut drag, ctx).unwrap_or(false);
+        });
+        let takes = drag.as_ref().is_some_and(|d| d.effect != "none");
+        self.drag = drag.filter(|_| ty != "dragend");
+        (out, if ty == "dragstart" { shown } else { takes })
+    }
+
     /// The clipboard `navigator.clipboard.readText()` / `writeText()` use
     /// from now on (until then: a [`MemoryClipboard`] of the page's own).
     // shortcut: the page's own realm — the realms of its frames keep their

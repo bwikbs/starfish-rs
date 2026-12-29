@@ -1,10 +1,10 @@
 // E101-M3: the text-control selection API (HTML §4.10.20), `DataTransfer`
-// (text formats only), `navigator.clipboard` (`readText` / `writeText`) and
+// (E179-M1), `navigator.clipboard` (`readText` / `writeText`) and
 // the host's `copy` / `cut` / `paste` dispatch, over the natives of
 // `clipboard.rs`: `sel(el)` (`[start, end, direction]` or null when none
 // was set), `setSel(el, start, end, direction)`, `read()` / `write(text)`
-// (the host clipboard). Returns the function the host fires clipboard
-// events with.
+// (the host clipboard). Returns the functions the host fires clipboard events (`fire`)
+// and those of a drag (`open` before, `close` after) with.
 (function (native) {
   'use strict';
   const g = globalThis;
@@ -143,13 +143,14 @@
   install(g.HTMLInputElement);
   install(g.HTMLTextAreaElement);
 
-  // --- DataTransfer ---
-  // shortcut: string formats only — `items` / `files` are absent and
-  // `setDragImage` does nothing; add them with drag and drop / file paste.
+  // --- DataTransfer (HTML §6.11.3), E179-M1 ---
 
-  const DATA = new WeakMap();
-  const data = (o) => {
-    const d = DATA.get(o);
+  const { File, FileList } = g;
+  const { freeze, create } = Object;
+  const iterator = Array.prototype[Symbol.iterator];
+  const DATA = new WeakMap(), LISTS = new WeakMap(), ITEMS = new WeakMap();
+  const of = (map, o) => {
+    const d = map.get(o);
     if (!d) throw new TypeError('Illegal invocation');
     return d;
   };
@@ -157,28 +158,183 @@
     f = String(f).toLowerCase();
     return f === 'text' ? 'text/plain' : f === 'url' ? 'text/uri-list' : f;
   };
+  const need = (args, n, what) => {
+    if (args.length < n) throw new TypeError("Failed to execute '" + what + "': " + n + ' argument(s) required');
+  };
+  // The entries of a list as its indexed properties.
+  const fill = (list, values) => {
+    for (let i = values.length; i in list; i++) delete list[i];
+    values.forEach((value, i) => defineProperty(list, i, { value, enumerable: true, configurable: true }));
+  };
+  // The items of `d` are others now.
+  const changed = (d) => {
+    d.types = null;
+    const files = d.mode === 'protected' ? [] : d.items.filter((i) => i.kind === 'file').map((i) => i.data);
+    defineProperty(d.files, '__sf_list', { value: files, configurable: true });
+    fill(d.files, files);
+    fill(d.list, d.items.map((i) => i.object));
+  };
+  // What can be read: `rw` all, and written; `ro` all; `protected` only what there is.
+  // Its event over, a `DataTransfer` of a drag is `off`: empty.
+  const readable = (d) => d.mode === 'rw' || d.mode === 'ro';
+  const put = (d, kind, type, data) => {
+    const item = { d, kind, type, data, object: create(DataTransferItem.prototype) };
+    ITEMS.set(item.object, item);
+    d.items.push(item);
+    changed(d);
+    return item.object;
+  };
+  const drop = (d, gone) => {
+    const left = d.items.filter((i) => !gone(i));
+    if (left.length === d.items.length) return;
+    d.items = left;
+    changed(d);
+  };
+  const same = (type) => (i) => i.kind === 'string' && i.type === type;
+  const EFFECTS = ['none', 'copy', 'link', 'move'];
+  const ALLOWED = ['none', 'copy', 'copyLink', 'copyMove', 'link', 'linkMove', 'move', 'all', 'uninitialized'];
+
   class DataTransfer {
     constructor() {
-      DATA.set(this, new Map());
-      this.dropEffect = 'none';
-      this.effectAllowed = 'none';
+      const d = { mode: 'rw', items: [], effect: 'none', allowed: 'none', files: create(FileList.prototype), list: create(DataTransferItemList.prototype) };
+      DATA.set(this, d);
+      LISTS.set(d.list, d);
+      changed(d);
     }
-    get types() { return Object.freeze([...data(this).keys()]); }
+    get dropEffect() { return of(DATA, this).effect; }
+    set dropEffect(v) { if (EFFECTS.includes(v = String(v))) of(DATA, this).effect = v; }
+    get effectAllowed() { return of(DATA, this).allowed; }
+    set effectAllowed(v) {
+      const d = of(DATA, this);
+      if (d.mode === 'rw' && ALLOWED.includes(v = String(v))) d.allowed = v;
+    }
+    get items() { return of(DATA, this).list; }
+    get files() { return of(DATA, this).files; }
+    get types() {
+      const d = of(DATA, this);
+      if (d.types) return d.types;
+      const types = d.items.filter((i) => i.kind === 'string').map((i) => i.type);
+      if (types.length < d.items.length) types.push('Files');
+      return (d.types = freeze(types));
+    }
     getData(f) {
-      if (arguments.length < 1) throw new TypeError("Failed to execute 'getData': 1 argument required");
-      return data(this).get(format(f)) || '';
+      need(arguments, 1, 'getData');
+      const d = of(DATA, this), item = readable(d) && d.items.find(same(format(f)));
+      if (!item) return '';
+      if (String(f).toLowerCase() !== 'url') return item.data;
+      return item.data.split(/\r?\n/).find((l) => l && l[0] !== '#') || '';
     }
     setData(f, value) {
-      if (arguments.length < 2) throw new TypeError("Failed to execute 'setData': 2 arguments required");
-      data(this).set(format(f), String(value));
+      need(arguments, 2, 'setData');
+      const d = of(DATA, this), type = format(f);
+      value = String(value);
+      if (d.mode !== 'rw') return;
+      drop(d, same(type));
+      put(d, 'string', type, value);
     }
     clearData(f) {
-      if (f === undefined) data(this).clear();
-      else data(this).delete(format(f));
+      const d = of(DATA, this);
+      if (d.mode === 'rw') drop(d, f === undefined ? (i) => i.kind === 'string' : same(format(f)));
     }
-    setDragImage() {}
+    // shortcut: no image of an element is shown, only none in place of the usual one; show it
+    // when a page is seen to need that.
+    setDragImage(image, x, y) {
+      need(arguments, 3, 'setDragImage');
+      of(DATA, this).plain = true;
+    }
   }
-  defineProperty(g, 'DataTransfer', { value: DataTransfer, writable: true, configurable: true });
+  class DataTransferItemList {
+    constructor() { throw new TypeError('Illegal constructor'); }
+    get length() { return of(LISTS, this).items.length; }
+    add(data, type) {
+      need(arguments, 1, 'add');
+      const d = of(LISTS, this);
+      if (data instanceof File) return d.mode === 'rw' ? put(d, 'file', data.type, data) : null;
+      need(arguments, 2, 'add');
+      [data, type] = [String(data), String(type).toLowerCase()];
+      if (d.mode !== 'rw') return null;
+      if (d.items.some(same(type))) throw new DOMException('An item of this type is there already.', 'NotSupportedError');
+      return put(d, 'string', type, data);
+    }
+    remove(index) {
+      need(arguments, 1, 'remove');
+      const d = of(LISTS, this), item = d.items[index >>> 0];
+      if (d.mode !== 'rw') throw new DOMException('The DataTransferItemList is not writable.', 'InvalidStateError');
+      drop(d, (i) => i === item);
+    }
+    clear() {
+      const d = of(LISTS, this);
+      if (d.mode === 'rw') drop(d, () => true);
+    }
+  }
+  const there = (o) => {
+    const item = of(ITEMS, o);
+    return item.d.items.includes(item) ? item : null;
+  };
+  class DataTransferItem {
+    constructor() { throw new TypeError('Illegal constructor'); }
+    get kind() { const i = there(this); return i ? i.kind : ''; }
+    get type() { const i = there(this); return i ? i.type : ''; }
+    getAsString(callback) {
+      need(arguments, 1, 'getAsString');
+      const i = there(this);
+      if (typeof callback === 'function' && i && i.kind === 'string' && readable(i.d)) setTimeout(callback, 0, i.data);
+    }
+    getAsFile() {
+      const i = there(this);
+      return i && i.kind === 'file' && readable(i.d) ? i.data : null;
+    }
+  }
+  defineProperty(DataTransferItemList.prototype, Symbol.iterator, { value: iterator, writable: true, configurable: true });
+  for (const [name, C] of Object.entries({ DataTransfer, DataTransferItemList, DataTransferItem })) {
+    for (const k of Object.getOwnPropertyNames(C.prototype)) {
+      if (k !== 'constructor') defineProperty(C.prototype, k, { enumerable: true });
+    }
+    defineProperty(C.prototype, Symbol.toStringTag, { value: name, configurable: true });
+    defineProperty(g, name, { value: C, writable: true, configurable: true });
+  }
+
+  // --- a drag of the user's (§6.11.5) ---
+
+  // The `DataTransfer` for the event `type` at `target`. `was`: what `close` gave for the
+  // `dragstart`, from the realm that was in; `effect`: what a drop would do now.
+  const open = (type, target, was, effect) => {
+    const dt = new DataTransfer(), d = of(DATA, dt);
+    if (type === 'dragstart') {
+      d.allowed = 'uninitialized';
+      const link = target.localName === 'a', url = link ? target.href : target.localName === 'img' && target.src;
+      if (url) put(d, 'string', 'text/uri-list', String(url));
+      if (url && link) put(d, 'string', 'text/plain', String(url));
+      return dt;
+    }
+    for (const { kind, type, data, name, lastModified } of was.items) {
+      put(d, kind, type, kind === 'file' ? new File([data], name, { type, lastModified }) : data);
+    }
+    d.allowed = was.allowed;
+    d.mode = type === 'drop' ? 'ro' : 'protected';
+    changed(d);
+    if (type === 'drop' || type === 'dragend') d.effect = effect;
+    if (type === 'dragenter' || type === 'dragover') {
+      const all = d.allowed === 'uninitialized' ? was.usual : d.allowed;
+      d.effect = all === 'all' ? 'copy' : EFFECTS.find((e) => all.startsWith(e)) || 'none';
+    }
+    return dt;
+  };
+  // The event is over. Gives the data after a `dragstart`, else what a drop would do.
+  const close = (type, target, dt, effect, prevented) => {
+    const d = of(DATA, dt), { items, allowed, plain } = d;
+    [d.items, d.mode] = [[], 'off'];
+    changed(d);
+    if (type === 'dragstart') {
+      const usual = target.localName === 'a' && target.href ? 'link' : 'copy';
+      return { allowed, usual, plain: !!plain, items: items.map(({ kind, type, data }) => (
+        kind === 'file' ? { kind, type, data, name: data.name, lastModified: data.lastModified } : { kind, type, data })) };
+    }
+    if (type === 'dragleave' || (type === 'dragover' && !prevented)) return 'none';
+    if (type !== 'dragover' && !(type === 'drop' && prevented)) return effect;
+    const fits = allowed === 'all' || allowed === 'uninitialized' || allowed.toLowerCase().includes(d.effect);
+    return fits ? d.effect : 'none';
+  };
 
   // --- navigator.clipboard ---
   // shortcut: text only and no permission model (`read` / `write` of
@@ -206,13 +362,17 @@
 
   // The host's Ctrl+C / X / V: `[default prevented, the text/plain data the
   // listeners left (null: none)]`.
-  return function fire(target, type, text) {
-    const dt = new DataTransfer();
-    if (type === 'paste') dt.setData('text/plain', text);
+  function fire(target, type, text) {
+    const dt = new DataTransfer(), d = of(DATA, dt);
+    if (type === 'paste') {
+      dt.setData('text/plain', text);
+      d.mode = 'ro';
+    }
     const ev = new g.ClipboardEvent(type, { bubbles: true, cancelable: true, composed: true, clipboardData: dt });
     ev.__sf_trusted = true;
     const kept = dispatch.call(target, ev);
-    const left = data(dt);
-    return [!kept, left.has('text/plain') ? left.get('text/plain') : null];
-  };
+    const left = d.items.find(same('text/plain'));
+    return [!kept, left ? left.data : null];
+  }
+  return { fire, open, close };
 })

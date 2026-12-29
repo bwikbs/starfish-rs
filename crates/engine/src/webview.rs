@@ -883,6 +883,87 @@ mod touch_tests {
         view
     }
 
+    fn dragged(html: &str, more: &str) -> WebView {
+        let mut view = WebView::new(Settings { width: 200, height: 100, ..Default::default() });
+        view.load_html(&format!(
+            "<style>body {{ margin: 0 }} div, a, iframe {{ position: absolute; width: 40px; height: 40px; border: 0; background: #00f }}\
+             #b {{ left: 60px }} #c {{ left: 120px }}</style>{html}<script>let said = []; {more}; \
+             for (const y of ['dragstart', 'dragenter', 'dragleave', 'dragover', 'drop', 'dragend', 'pointercancel', 'mousemove', 'mouseup', 'click']) \
+             addEventListener(y, (e) => {{ const t = e.dataTransfer; const r = e.relatedTarget; said.push(y + '@' + e.target.id \
+             + (r && r.id && t ? '<' + r.id : '') + (t ? ':' + t.dropEffect + ':' + t.getData('text') + ':' + t.types : '')); }})</script>"
+        ), None);
+        view.mouse_move(Some((20.0, 20.0)));
+        said(&mut view);
+        view.mouse_button(true);
+        view
+    }
+
+    #[test]
+    fn an_element_is_dragged_and_dropped() {
+        let html = "<div id=a draggable=true></div><div id=b></div><div id=c></div>";
+        let on = "a.ondragstart = (e) => { e.dataTransfer.setData('Text', 'x'); e.dataTransfer.effectAllowed = 'copyMove'; };\
+                  c.ondragover = (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }; c.ondrop = (e) => e.preventDefault()";
+        let mut view = dragged(html, on);
+        view.mouse_move(Some((22.0, 20.0)));
+        assert_eq!(said(&mut view), "mousemove@a");
+        view.mouse_move(Some((80.0, 20.0)));
+        assert_eq!(
+            said(&mut view),
+            "mousemove@b dragstart@a:none:x:text/plain pointercancel@b dragenter@b:copy::text/plain dragover@b:copy::text/plain"
+        );
+        // Half of it is over what is there.
+        let shot = view.screenshot();
+        assert!(shot.pixel(50, 20).is_some_and(|c| c.blue() == 255 || c.blue() == 254), "{:?}", shot.pixel(50, 20));
+        view.mouse_move(Some((140.0, 20.0)));
+        assert_eq!(
+            said(&mut view),
+            "dragenter@c<b:copy::text/plain dragleave@b<c:none::text/plain dragover@c:move::text/plain"
+        );
+        view.advance(Duration::from_millis(60));
+        assert_eq!(said(&mut view), "dragover@c:move::text/plain");
+        view.mouse_button(false);
+        assert_eq!(said(&mut view), "drop@c:move:x:text/plain dragend@a:move::text/plain");
+        // The mouse is the page's again.
+        view.click(80.0, 20.0);
+        assert_eq!(said(&mut view), "mousemove@b mouseup@b click@b");
+    }
+
+    #[test]
+    fn a_drag_is_given_up_or_never_starts() {
+        let html = "<div id=a draggable=true><div id=in contenteditable></div></div><div id=b ondragover='event.preventDefault()'></div>";
+        let mut view = dragged(html, "document.getElementById('in').remove()");
+        view.mouse_move(Some((80.0, 20.0)));
+        said(&mut view);
+        view.key(Key::Escape);
+        assert_eq!(said(&mut view), "dragleave@b:none:: dragend@a:none::");
+        view.mouse_button(false);
+        assert_eq!(said(&mut view), "mousemove@b mouseup@b");
+        let mut view = dragged(html, "a.ondragstart = (e) => e.preventDefault()");
+        view.mouse_move(Some((80.0, 20.0)));
+        assert_eq!(said(&mut view), "mousemove@b"); // pressed in what is edited
+        let mut view = dragged("<div id=a draggable=true></div>", "a.ondragstart = (e) => e.preventDefault()");
+        view.mouse_move(Some((30.0, 20.0)));
+        view.mouse_move(Some((40.0, 20.0)));
+        view.mouse_button(false);
+        assert_eq!(said(&mut view), "mousemove@a dragstart@a:none:: mousemove@ mouseup@ click@");
+    }
+
+    #[test]
+    fn a_link_is_dragged_into_a_frame() {
+        let html = "<a id=a href='http://x.test/y'>link</a><iframe id=b srcdoc='<body style=margin:0;height:40px>\
+                    <script>const say = (t) => parent.say(t);\
+                    document.ondragover = (e) => { e.preventDefault(); say(e.dataTransfer.dropEffect + e.dataTransfer.getData(\"url\")) };\
+                    document.ondrop = (e) => say(e.dataTransfer.getData(\"url\") + (e.dataTransfer instanceof DataTransfer) + e.clientX)</script>'></iframe>";
+        let mut view = dragged(html, "window.say = (t) => said.push(t)");
+        view.mouse_move(Some((55.0, 20.0)));
+        assert_eq!(said(&mut view), "mousemove@"); // a link takes a longer way
+        view.mouse_move(Some((80.0, 20.0)));
+        view.mouse_button(false);
+        let all = said(&mut view);
+        assert!(all.contains("dragstart@a:none:http://x.test/y:text/uri-list,text/plain"), "{all}");
+        assert!(all.ends_with("link http://x.test/ytrue20 dragend@a:link::text/uri-list,text/plain"), "{all}");
+    }
+
     #[test]
     fn a_slider_follows_the_mouse_and_the_keys() {
         let mut view = controls("<input type=range id=r step=10>");

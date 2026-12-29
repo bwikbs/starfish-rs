@@ -74,6 +74,11 @@ impl Select {
         doc.select(Some(selection)) | changed
     }
 
+    /// E179-M2: the pointer drags something else, so no text gets selected.
+    pub fn stay(&mut self) {
+        self.anchor = None;
+    }
+
     /// Every frame: the focus follows the pointer (at text position `at`)
     /// while the button is held. Returns whether the document changed.
     pub fn drag<D: Doc>(&mut self, doc: &mut D, at: Option<Position>, input: &Input) -> bool {
