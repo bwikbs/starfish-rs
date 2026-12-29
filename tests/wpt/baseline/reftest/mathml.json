@@ -1,695 +1,842 @@
 [
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 512,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/direction/direction-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 544,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/direction/direction-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 532,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/direction/direction-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 248,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/direction/direction-overall-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 63,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/direction/direction-overall-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 397,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/direction/direction-token.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-invalid-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-invalid-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-invalid.html"
   },
   {
     "kind": "reftest",
-    "ms": 209,
+    "ms": 463,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-linethickness-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 204,
+    "ms": 337,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-linethickness-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 131,
+    "ms": 329,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-linethickness-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 378,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/fractions/frac-linethickness-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 120,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/mpadded/mpadded-percentage-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 374,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/mrow/dynamic-mrow-like-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/mrow/semantics-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/mrow/semantics-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/mrow/semantics-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/embellished-op-2-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/embellished-op-4-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/embellished-op-4-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 120,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/embellished-op-5-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 124,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/embellished-op-5-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 197,
+    "ms": 447,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/mo-dynamic-mozilla-347348.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 567,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/mo-form-dynamic-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 549,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/mo-invisibleoperators-2.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 120,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/mo-lspace-rspace-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 139,
+    "ms": 463,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/mo-lspace-rspace-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/mo-lspace-rspace-4.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 488,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/mo-lspace-rspace-dynamic.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/mo-lspace-rspace.html"
   },
   {
     "kind": "reftest",
-    "ms": 132,
+    "ms": 579,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/mo-not-in-dictionary-lspace-rspace.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 690,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/munderover-accent-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 133,
+    "ms": 983,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/munderover-accentunder-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 271,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/non-spacing-accent-1.xhtml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 227,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/op-dict-12.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 210,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/op-dict-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/op-dict-4.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 293,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/op-dict-6.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 263,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/op-dict-8.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 772,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-arabic-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 772,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-arabic-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 785,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/operator-dictionary-empty-and-three-chars.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 923,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/painting-stretchy-operator-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 258,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/operators/stretchy-underbar-1.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 238,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/mmultiscript-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 251,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/mmultiscript-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 238,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/mmultiscript-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 129,
+    "ms": 571,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/mover-accent-dynamic-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 273,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/munder-mover-align-accent-false.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 309,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/munder-mover-align-accent-true.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 426,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/none-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 235,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-mover-1a.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-mover-1b.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 348,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-mover-2a.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 340,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-mover-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 350,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-msup-1a.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 278,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-msup-1b.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 359,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-msup-1c.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 344,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-msup-1d.html"
   },
   {
     "kind": "reftest",
-    "ms": 63,
+    "ms": 347,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-munderover-1b.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-munderover-1c.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 272,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-munderover-1d.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-munderover-1e.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-munderover-2b.html"
   },
   {
     "kind": "reftest",
-    "ms": 61,
+    "ms": 386,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-munderover-2c.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 365,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-munderover-2d.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 352,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-munderover-2e.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-munderover-2f.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 429,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-munderover-2g.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 339,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-munderover-3b.html"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-munderover-3c.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/spaces/mspace-percentage-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 40,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tables/columnspan-rowspan-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tables/columnspan-rowspan-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 384,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tables/columnspan-rowspan-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tables/columnspan-rowspan-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tables/columnspan-rowspan-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 38,
+    "ms": 323,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tables/columnspan-rowspan-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 149,
+    "ms": 1258,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tables/dynamic-columnspan-rowspan-001a.html"
   },
   {
     "kind": "reftest",
-    "ms": 140,
+    "ms": 1043,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tables/dynamic-columnspan-rowspan-001b.html"
   },
   {
     "kind": "reftest",
-    "ms": 129,
+    "ms": 1049,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tables/dynamic-columnspan-rowspan-001c.html"
   },
   {
     "kind": "reftest",
-    "ms": 123,
+    "ms": 1350,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tables/dynamic-columnspan-rowspan-002a.html"
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 1003,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tables/dynamic-columnspan-rowspan-002b.html"
   },
   {
     "kind": "reftest",
-    "ms": 150,
+    "ms": 773,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tables/dynamic-columnspan-rowspan-002c.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 144,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tables/dynamic-rowspan-mozilla-370692.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 181,
+    "ms": 1204,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tokens/dynamic-mi-mozilla-409125.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 783,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/tokens/dynamic-mtext-like-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1472,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/presentation-markup/tokens/dynamic-mtext-like-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 174,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tokens/mi-mathvariant-1.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 150,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/presentation-markup/tokens/mi-mathvariant-2.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 210,
+    "ms": 1488,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 45,
+    "ms": 1010,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/relations/css-styling/dynamic-dir-1.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 209,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/first-line-first-letter-pseudo-elements-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 302,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/legacy-scriptminsize-attribute.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 282,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/legacy-scriptsizemultiplier-attribute.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/mathvariant-font-style-font-weight.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 483,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/mozilla-393760-2.xml"
   },
   {
     "kind": "reftest",
-    "ms": 135,
+    "ms": 1077,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/non-mathml-namespace-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 321,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/padding-border-margin/padding-border-margin-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 562,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/padding-border-margin/padding-border-margin-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 359,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/padding-border-margin/padding-border-margin-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 561,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/presentational-hints-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 150,
+    "ms": 1131,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/presentational-hints-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 337,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/table-width-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 257,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/table-width-4.html"
   },
   {
     "kind": "reftest",
-    "ms": 131,
+    "ms": 621,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/css-styling/visibility-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/html5-tree/class-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 160,
+    "ms": 862,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/html5-tree/dynamic-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 143,
+    "ms": 937,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/html5-tree/dynamic-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 1031,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/html5-tree/dynamic-href-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 241,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/relations/html5-tree/integration-point-3.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 281,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/relations/html5-tree/link-color-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 310,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/html5-tree/link-color-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 1016,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/html5-tree/maction-click.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 233,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/html5-tree/unique-identifier-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 367,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/text-and-math/mi-automatic-italic-with-default-font.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 714,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/relations/text-and-math/mo-glyph-height-with-default-font.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 268,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/mathml/relations/text-and-math/non-mathml-children-in-annotation.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 328,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/mathml/relations/text-and-math/use-typo-metrics-1.html"
   }
 ]

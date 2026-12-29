@@ -1,1 +1,110 @@
-[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"mediaDevices.getUserMedia() is present on navigator","pass":false}],"url":"https://web-platform.test:8443/mediacapture-streams/GUM-api.https.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Tests that getUserMedia is rejected with a TypeError when used with an unknown constraint","pass":true}],"url":"https://web-platform.test:8443/mediacapture-streams/GUM-unknownkey-option-param.https.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Camera is not exposed in mediaDevices.enumerateDevices() when blocked by Permissions-Policy header","pass":false}],"url":"https://web-platform.test:8443/mediacapture-streams/MediaDevices-enumerateDevices-not-allowed-camera.https.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"webkitMediaStream interface should not exist","pass":true},{"message":null,"name":"navigator.getUserMedia should not exist","pass":true},{"message":null,"name":"navigator.webkitGetUserMedia should not exist","pass":true},{"message":null,"name":"navigator.mozGetUserMedia should not exist","pass":true},{"message":null,"name":"Passing MediaStream to URL.createObjectURL() should throw","pass":false},{"message":null,"name":"MediaStream.onactive should not exist","pass":false},{"message":null,"name":"MediaStream.oninactive should not exist","pass":false}],"url":"https://web-platform.test:8443/mediacapture-streams/historical.https.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_true: navigator.mediaDevices.getUserMedia exists expected true got false",
+        "name": "mediaDevices.getUserMedia() is present on navigator",
+        "pass": false
+      }
+    ],
+    "url": "https://web-platform.test:8443/mediacapture-streams/GUM-api.https.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Tests that getUserMedia is rejected with a TypeError when used with an empty options parameter",
+        "pass": true
+      }
+    ],
+    "url": "https://web-platform.test:8443/mediacapture-streams/GUM-empty-option-param.https.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 336,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Tests that getUserMedia is rejected with a TypeError when used with an unknown constraint",
+        "pass": true
+      }
+    ],
+    "url": "https://web-platform.test:8443/mediacapture-streams/GUM-unknownkey-option-param.https.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "MediaDevices and SecureContext",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/mediacapture-streams/MediaDevices-SecureContext.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 351,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of undefined (reading 'enumerateDevices')\"",
+        "name": "Camera is not exposed in mediaDevices.enumerateDevices() when blocked by Permissions-Policy header",
+        "pass": false
+      }
+    ],
+    "url": "https://web-platform.test:8443/mediacapture-streams/MediaDevices-enumerateDevices-not-allowed-camera.https.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 264,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "webkitMediaStream interface should not exist",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "navigator.getUserMedia should not exist",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "navigator.webkitGetUserMedia should not exist",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "navigator.mozGetUserMedia should not exist",
+        "pass": true
+      },
+      {
+        "message": "MediaStream is not defined",
+        "name": "Passing MediaStream to URL.createObjectURL() should throw",
+        "pass": false
+      },
+      {
+        "message": "MediaStream is not defined",
+        "name": "MediaStream.onactive should not exist",
+        "pass": false
+      },
+      {
+        "message": "MediaStream is not defined",
+        "name": "MediaStream.oninactive should not exist",
+        "pass": false
+      }
+    ],
+    "url": "https://web-platform.test:8443/mediacapture-streams/historical.https.html"
+  }
+]

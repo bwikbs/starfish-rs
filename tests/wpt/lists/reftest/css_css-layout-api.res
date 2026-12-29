@@ -3,7 +3,7 @@
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-layout-api/auto-block-size/flex.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-layout-api/auto-block-size/floats.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-layout-api/auto-block-size/inflow.https.html
-# [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-layout-api/auto-block-size/negative.https.html
+https://web-platform.test:8443/css/css-layout-api/auto-block-size/negative.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-layout-api/baseline/child-baseline.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-layout-api/baseline/flex-baseline.https.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-layout-api/baseline/no-baseline.https.html

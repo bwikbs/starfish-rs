@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -19,7 +19,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 208,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -57,7 +57,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -80,7 +80,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {

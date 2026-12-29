@@ -1,238 +1,371 @@
 [
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/armenian/css3-counter-styles-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 61,
+    "ms": 140,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/armenian/css3-counter-styles-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/armenian/css3-counter-styles-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/armenian/css3-counter-styles-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/counter-name-case-sensitive.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 422,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/access-from-shadow-dom.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/broken-symbols.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/descriptor-calc.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/descriptor-suffix.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/empty-string-symbol.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/redefine-builtin.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/symbols-function-invalid.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/symbols-function.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-additive-invalid.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-alphabetic-invalid.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 123,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-alphabetic.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-cyclic-invalid.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-extends-fixed.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-fixed-invalid.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-numeric-invalid.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-numeric.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-symbolic-invalid.html"
   },
   {
     "kind": "reftest",
-    "ms": 43,
+    "ms": 327,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/counter-style-at-rule/system-symbolic.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 406,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-name-setter-invalid.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 291,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-prefix-suffix-setter-invalid.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 319,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-symbols-setter-invalid.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 389,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/cssom/cssom-system-setter-invalid.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 138,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/georgian/css3-counter-styles-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/georgian/css3-counter-styles-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/georgian/css3-counter-styles-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/georgian/css3-counter-styles-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/lower-armenian/css3-counter-styles-111.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 127,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/lower-armenian/css3-counter-styles-112.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/lower-armenian/css3-counter-styles-114.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/lower-armenian/css3-counter-styles-115.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 127,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/lower-greek/css3-counter-styles-027.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 124,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/lower-greek/css3-counter-styles-028.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/lower-greek/css3-counter-styles-029.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/lower-roman/css3-counter-styles-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 110,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/lower-roman/css3-counter-styles-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/lower-roman/css3-counter-styles-020a.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/lower-roman/css3-counter-styles-020b.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/lower-roman/css3-counter-styles-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/lower-roman/css3-counter-styles-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 121,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/upper-armenian/css3-counter-styles-107.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 121,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/upper-armenian/css3-counter-styles-108.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/upper-armenian/css3-counter-styles-109.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-counter-styles/upper-armenian/css3-counter-styles-110.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/upper-roman/css3-counter-styles-023.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/upper-roman/css3-counter-styles-024.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/upper-roman/css3-counter-styles-024a.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/upper-roman/css3-counter-styles-025.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-counter-styles/upper-roman/css3-counter-styles-026.html"

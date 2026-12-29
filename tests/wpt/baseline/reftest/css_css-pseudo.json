@@ -1,672 +1,952 @@
 [
   {
     "kind": "reftest",
-    "ms": 254,
+    "ms": 467,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/active-selection-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 288,
+    "ms": 459,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/active-selection-027.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 444,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/active-selection-043.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 552,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/active-selection-045.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 980,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/active-selection-051.html"
   },
   {
     "kind": "reftest",
-    "ms": 296,
+    "ms": 823,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/active-selection-052.html"
   },
   {
     "kind": "reftest",
-    "ms": 418,
+    "ms": 871,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/active-selection-053.html"
   },
   {
     "kind": "reftest",
-    "ms": 341,
+    "ms": 1024,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/active-selection-054.html"
   },
   {
     "kind": "reftest",
-    "ms": 253,
+    "ms": 437,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/active-selection-056.html"
   },
   {
     "kind": "reftest",
-    "ms": 180,
+    "ms": 455,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/active-selection-057.html"
   },
   {
     "kind": "reftest",
-    "ms": 412,
+    "ms": 818,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/backdrop-animate-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 216,
+    "ms": 422,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/before-after-dynamic-custom-property-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 170,
+    "ms": 478,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/before-dynamic-display-none.html"
   },
   {
     "kind": "reftest",
-    "ms": 187,
+    "ms": 468,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/before-preceding-whitespace-dynamic.html"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 130,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/file-selector-button-float.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 136,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 128,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 183,
+    "ms": 599,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-and-sibling-display-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 181,
+    "ms": 628,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-and-whitespace.html"
   },
   {
     "kind": "reftest",
-    "ms": 221,
+    "ms": 480,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-background-image-dynamic.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-background-image.html"
   },
   {
     "kind": "reftest",
-    "ms": 169,
+    "ms": 471,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-block-to-inline.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 113,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-capitalize-supplementary-char.html"
   },
   {
     "kind": "reftest",
-    "ms": 221,
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-exclude-block-child-marker.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 124,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-input-textarea.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 594,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-insert-text-node-dynamic.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 387,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-list-item-dynamic-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-opacity-001-ref.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 158,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-opacity-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 189,
+    "ms": 467,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-opacity-float-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 257,
+    "ms": 419,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-punctuation-dynamic.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 124,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-skip-empty-span-nested.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 121,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-skip-empty-span.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 132,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-skip-marker.html"
   },
   {
     "kind": "reftest",
-    "ms": 56,
+    "ms": 479,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-width-2.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-width.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-with-before-after.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 133,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-with-preceding-new-line.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-with-quote.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-letter-with-span.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/first-line-and-placeholder.html"
   },
   {
     "kind": "reftest",
-    "ms": 239,
+    "ms": 161,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-change-inline-color-nested.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 268,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-change-inline-color.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 181,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-insert-text-node-dynamic.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 54,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-line-height-003.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 202,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-nested-gcs.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 65,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-on-list-item-with-block-children.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 54,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-opacity-001-ref.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 62,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-replaced-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 58,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-with-inline-block.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 400,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 393,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-003.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 395,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-004.html"
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-below-float.html"
   },
   {
     "kind": "reftest",
     "ms": 373,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-005.html"
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-change-inline-color-nested.html"
   },
   {
     "kind": "reftest",
-    "ms": 397,
+    "ms": 490,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-006.xhtml"
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-change-inline-color.html"
   },
   {
     "kind": "reftest",
-    "ms": 358,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-008.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 349,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-root-explicit-default-001.html"
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-inherited-no-transition.html"
   },
   {
     "kind": "reftest",
-    "ms": 296,
+    "ms": 422,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-paired-cascade-001.html"
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-inherited-with-transition.html"
   },
   {
     "kind": "reftest",
-    "ms": 310,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-paired-cascade-002.html"
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-input-textarea.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 292,
+    "ms": 506,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-paired-cascade-003.html"
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-insert-text-node-dynamic.html"
   },
   {
     "kind": "reftest",
-    "ms": 297,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-paired-cascade-005.html"
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-line-height-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 586,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-paired-cascade-006.html"
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-nested-gcs.html"
   },
   {
     "kind": "reftest",
-    "ms": 306,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-custom-properties-dynamic-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 176,
+    "ms": 120,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-painting-currentcolor-005.html"
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-on-list-item-with-block-children.html"
   },
   {
     "kind": "reftest",
-    "ms": 286,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-styling-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 306,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-styling-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 180,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-z-index-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 195,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-z-index-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 157,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/marker-animate-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 63,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 59,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-001b.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 59,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-001c.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 164,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-013.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 652,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-014.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 180,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-020.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 54,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-023.html"
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-opacity-001-ref.html"
   },
   {
     "kind": "reftest",
     "ms": 174,
     "outcome": "pass",
     "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-opacity-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 120,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-replaced-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-with-inline-block-before.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 147,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/first-line-with-inline-block.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 825,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 881,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 878,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 915,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 737,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-006.xhtml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 905,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-cascade-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 861,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-currentcolor-root-explicit-default-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 835,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-paired-cascade-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 981,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-paired-cascade-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1083,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-paired-cascade-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 800,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-paired-cascade-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 851,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-cascade/highlight-paired-cascade-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 746,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-custom-properties-dynamic-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 486,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-painting-currentcolor-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1045,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-styling-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 872,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-styling-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 497,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-z-index-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 371,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/highlight-z-index-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-and-other-pseudo-elements.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 498,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-animate-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 123,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-color.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 171,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 150,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-001b.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 145,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-001c.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 125,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 138,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-003b.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 142,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 131,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 128,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 450,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-013.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 811,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-014.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 145,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-015.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 134,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-016.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-017.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 134,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-018.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 466,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-020.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 457,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-022.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-content-023.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 405,
+    "outcome": "pass",
+    "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-display-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 69,
+    "ms": 159,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-font-variant-numeric-default-ref.html"
   },
   {
     "kind": "reftest",
-    "ms": 68,
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-font-variant-numeric-normal-ref.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 117,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-hyphens.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-inherit-line-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 140,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-inherit-values.html"
   },
   {
     "kind": "reftest",
-    "ms": 160,
+    "ms": 344,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-intrinsic-contribution-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 209,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-letter-spacing.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 130,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-line-height.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 122,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-tab-size.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-text-align-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-text-align-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 135,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-text-align-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 140,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-text-emphasis.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 115,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-text-shadow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-text-transform-default.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-unicode-bidi-default-ref.html"
   },
   {
     "kind": "reftest",
-    "ms": 63,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-unicode-bidi-normal-ref.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 214,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-unicode-bidi-normal.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/marker-variable.html"
   },
   {
     "kind": "reftest",
-    "ms": 48,
+    "ms": 136,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-word-break.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/marker-word-spacing.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/placeholder-excluded-properties.html"
   },
   {
     "kind": "reftest",
-    "ms": 287,
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/placeholder-input-number.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 575,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/selection-background-color-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 395,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/selection-intercharacter-011.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 943,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/selection-link-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 279,
+    "ms": 695,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/selection-link-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 276,
+    "ms": 779,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/selection-link-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 169,
+    "ms": 447,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/selection-originating-strikethrough-order.html"
   },
   {
     "kind": "reftest",
-    "ms": 180,
+    "ms": 590,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-pseudo/selection-originating-underline-order.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 647,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/selection-paint-image.html"
   },
   {
     "kind": "reftest",
-    "ms": 279,
+    "ms": 894,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/spelling-error-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 214,
+    "ms": 632,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/svg-text-selection-shadow.html"
   },
   {
     "kind": "reftest",
-    "ms": 199,
+    "ms": 557,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/svg-text-selection-stroke-only.html"
   },
   {
     "kind": "reftest",
-    "ms": 169,
+    "ms": 425,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/svg-text-selection-transparent-background.html"
   },
   {
     "kind": "reftest",
-    "ms": 286,
+    "ms": 777,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/target-text-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 245,
+    "ms": 532,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/target-text-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 306,
+    "ms": 613,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/target-text-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 247,
+    "ms": 395,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-pseudo/target-text-dynamic-003.html"

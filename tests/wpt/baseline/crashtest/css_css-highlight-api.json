@@ -1,1 +1,30 @@
-[{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-highlight-api/Highlight-invalid-static-range-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-highlight-api/crashtests/highlight-first-letter-float-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-highlight-api/crashtests/highlight-image-multiple-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-highlight-api/crashtests/highlight-overlap-with-aria-invalid-crash.html"}]
+[
+  {
+    "kind": "crashtest",
+    "ms": 336,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/Highlight-invalid-static-range-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/crashtests/highlight-first-letter-float-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/crashtests/highlight-image-multiple-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 397,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-highlight-api/crashtests/highlight-overlap-with-aria-invalid-crash.html"
+  }
+]

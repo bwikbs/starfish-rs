@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 243,
+    "ms": 433,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 380,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +27,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 608,
+    "ms": 473,
     "outcome": "fail",
     "subtests": [
       {
@@ -55,7 +55,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 370,
+    "ms": 1357,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Document#fullscreenEnabled setting allowfullscreen after document creation, before response",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled-setting-allowfullscreen-timing.sub.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 387,
     "outcome": "pass",
     "subtests": [
       {
@@ -68,7 +81,466 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Element#requestFullscreen() for dialog element",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-dialog.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "<video> member must not be supported: onwebkitfullscreenchange",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: onwebkitfullscreenchange",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: onmozfullscreenchange",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: onmozfullscreenchange",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: onmsfullscreenchange",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: onmsfullscreenchange",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: onwebkitfullscreenerror",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: onwebkitfullscreenerror",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: onmozfullscreenerror",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: onmozfullscreenerror",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: onmsfullscreenerror",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: onmsfullscreenerror",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: webkitCurrentFullScreenElement (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: webkitCurrentFullScreenElement (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: mozCurrentFullScreenElement (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: mozCurrentFullScreenElement (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: msCurrentFullScreenElement (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: msCurrentFullScreenElement (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: webkitFullscreenElement",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: webkitFullscreenElement",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: mozFullscreenElement",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: mozFullscreenElement",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: msFullscreenElement",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: msFullscreenElement",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: webkitFullscreenEnabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: webkitFullscreenEnabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: mozFullscreenEnabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: mozFullscreenEnabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: msFullscreenEnabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: msFullscreenEnabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: webkitIsFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: webkitIsFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: mozIsFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: mozIsFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: msIsFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: msIsFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: webkitRequestFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: webkitRequestFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: mozRequestFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: mozRequestFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: msRequestFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: msRequestFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: webkitRequestFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: webkitRequestFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: mozRequestFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: mozRequestFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: msRequestFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: msRequestFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: webkitDisplayingFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: webkitDisplayingFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: mozDisplayingFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: mozDisplayingFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: msDisplayingFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: msDisplayingFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: webkitEnterFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: webkitEnterFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: mozEnterFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: mozEnterFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: msEnterFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: msEnterFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: webkitEnterFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: webkitEnterFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: mozEnterFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: mozEnterFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: msEnterFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: msEnterFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: webkitExitFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: webkitExitFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: mozExitFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: mozExitFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: msExitFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: msExitFullScreen (uppercase S)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: webkitExitFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: webkitExitFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: mozExitFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: mozExitFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: msExitFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: msExitFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: webkitSupportsFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: webkitSupportsFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: mozSupportsFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: mozSupportsFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<video> member must not be supported: msSupportsFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document member must not be supported: msSupportsFullscreen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Window member must not be supported: fullScreen",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/fullscreen/api/historical.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Rejects if the element is not connected",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/fullscreen/api/promises-reject.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {

@@ -1,21 +1,42 @@
 [
   {
     "kind": "reftest",
-    "ms": 119,
+    "ms": 524,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transitions/allow-discrete-auto-inset.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 487,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-transitions/inherit-background-color-transition.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 476,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-transitions/pseudo-element-transform.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 141,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transitions/render-blocking/no-transition-from-ua-to-blocking-stylesheet.html"
   },
   {
     "kind": "reftest",
-    "ms": 191,
+    "ms": 441,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-transitions/root-color-transition.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 784,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-transitions/transition-test.html"

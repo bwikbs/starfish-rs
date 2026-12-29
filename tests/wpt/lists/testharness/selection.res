@@ -38,8 +38,8 @@ http://web-platform.test:8000/selection/contenteditable/cefalse-on-boundaries.ht
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/contenteditable/collapse.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/contenteditable/initial-selection-during-focus-event-propagation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/contenteditable/modify-around-inline-element-boundary.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/contenteditable/modify-around-non-editable-span.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/contenteditable/modify.tentative.html
+http://web-platform.test:8000/selection/contenteditable/modify-around-non-editable-span.html
+http://web-platform.test:8000/selection/contenteditable/modify.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/contenteditable/modifying-selection-with-primary-mouse-button.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/deleteFromDocument-HTMLDetails.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/deleteFromDocument.html
@@ -87,7 +87,7 @@ http://web-platform.test:8000/selection/selectAllChildren.html
 http://web-platform.test:8000/selection/setBaseAndExtent.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/shadow-dom/tentative/Range-isPointInRange.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/shadow-dom/tentative/Selection-collapse-and-extend.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/shadow-dom/tentative/Selection-direction.html
+http://web-platform.test:8000/selection/shadow-dom/tentative/Selection-direction.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/shadow-dom/tentative/Selection-getComposedRanges-collapsed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/shadow-dom/tentative/Selection-getComposedRanges-range-update.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/shadow-dom/tentative/Selection-getComposedRanges-slot.html
@@ -97,7 +97,7 @@ http://web-platform.test:8000/selection/setBaseAndExtent.html
 http://web-platform.test:8000/selection/stringifier.tentative.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/selection/stringifier_editable_element.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/textcontrols/focus.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/selection/textcontrols/onselectionchange-content-attribute.html
+http://web-platform.test:8000/selection/textcontrols/onselectionchange-content-attribute.html
 http://web-platform.test:8000/selection/textcontrols/selectionchange-bubble.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/textcontrols/selectionchange-on-shadow-dom.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/selection/textcontrols/selectionchange.html

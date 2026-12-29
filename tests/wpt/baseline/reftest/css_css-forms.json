@@ -1,14 +1,14 @@
 [
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-forms/datetime-stacking-context.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-forms/input-no-resizer.html"

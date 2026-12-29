@@ -1,9 +1,9 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/css_css-inline.res
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/animation/alignment-baseline-no-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-inline/animation/baseline-shift-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/animation/dominant-baseline-no-interpolation.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/animation/initial-letter-no-interpolation.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-shift/baseline-shift-sub-super-svg.html
+http://web-platform.test:8000/css/css-inline/animation/alignment-baseline-no-interpolation.html
+http://web-platform.test:8000/css/css-inline/animation/baseline-shift-composition.html
+http://web-platform.test:8000/css/css-inline/animation/dominant-baseline-no-interpolation.html
+http://web-platform.test:8000/css/css-inline/animation/initial-letter-no-interpolation.html
+http://web-platform.test:8000/css/css-inline/baseline-shift/baseline-shift-sub-super-svg.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-shift/baseline-shift-sub-super.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-computed.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-first-001.html
@@ -16,12 +16,12 @@
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-001.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-002.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-001.tentative.html
+http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-001.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-002.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-003.tentative.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-no-interpolation.html
+http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-no-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-vertical-align.html
+http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-vertical-align.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/inheritance.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-invalid.html
@@ -34,9 +34,9 @@ http://web-platform.test:8000/css/css-inline/inline-crash-chrome-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/baseline-shift-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/parsing/baseline-shift-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/baseline-shift-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/dominant-baseline-computed.html
+http://web-platform.test:8000/css/css-inline/parsing/dominant-baseline-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/parsing/dominant-baseline-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/dominant-baseline-valid.html
+http://web-platform.test:8000/css/css-inline/parsing/dominant-baseline-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/line-height-computed.html
 http://web-platform.test:8000/css/css-inline/parsing/line-height-invalid.html
 http://web-platform.test:8000/css/css-inline/parsing/line-height-valid.html

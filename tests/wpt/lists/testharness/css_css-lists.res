@@ -1,9 +1,9 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/css_css-lists.res
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-lists/animations/list-style-image-interpolation.html
 http://web-platform.test:8000/css/css-lists/counter-important.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-lists/css-lists-no-interpolation.html
+http://web-platform.test:8000/css/css-lists/css-lists-no-interpolation.html
 http://web-platform.test:8000/css/css-lists/inherit-overwrites.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/inheritance.html
+http://web-platform.test:8000/css/css-lists/inheritance.html
 http://web-platform.test:8000/css/css-lists/li-counter-increment-computed-style.html
 http://web-platform.test:8000/css/css-lists/list-and-block-textarea-001.html
 http://web-platform.test:8000/css/css-lists/list-and-margin-collapse-001.html
@@ -24,7 +24,7 @@ http://web-platform.test:8000/css/css-lists/nested-list-with-list-style-type-non
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-lists/parsing/list-style-computed.sub.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-lists/parsing/list-style-image-computed.sub.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-lists/parsing/list-style-image-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/list-style-image-valid.html
+http://web-platform.test:8000/css/css-lists/parsing/list-style-image-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-lists/parsing/list-style-invalid.html
 http://web-platform.test:8000/css/css-lists/parsing/list-style-position-computed.html
 http://web-platform.test:8000/css/css-lists/parsing/list-style-position-invalid.html

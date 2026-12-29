@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 407,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 137,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +27,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -60,13 +60,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
-    "outcome": "fail",
+    "ms": 387,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected \"\" but got \"null\"",
+        "message": null,
         "name": "innerHTML and string conversion: null.",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -93,8 +93,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
-    "outcome": "fail",
+    "ms": 275,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -137,39 +137,39 @@
         "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() {content.insertAdjacentHTML(\"bar\", \"foo\")}\" threw object \"TypeError: invalid insertAdjacentHTML position\" that is not a DOMException SYNTAX_ERR: property \"code\" is equal to undefined, expected 12",
+        "message": null,
         "name": "Should throw when inserting with invalid position string",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { element.insertAdjacentHTML(\"afterend\", \"\") }\" did not throw",
+        "message": null,
         "name": "When the parent node is null, insertAdjacentHTML should throw for beforebegin and afterend (text)",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { element.insertAdjacentHTML(\"afterend\", \"<!-- fail -->\") }\" did not throw",
+        "message": null,
         "name": "When the parent node is null, insertAdjacentHTML should throw for beforebegin and afterend (comments)",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { element.insertAdjacentHTML(\"afterend\", \"<div></div>\") }\" did not throw",
+        "message": null,
         "name": "When the parent node is null, insertAdjacentHTML should throw for beforebegin and afterend (elements)",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { element.insertAdjacentHTML(\"afterend\", \"\") }\" did not throw",
+        "message": null,
         "name": "When the parent node is a document, insertAdjacentHTML should throw for beforebegin and afterend (text)",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { element.insertAdjacentHTML(\"afterend\", \"<!-- fail -->\") }\" did not throw",
+        "message": null,
         "name": "When the parent node is a document, insertAdjacentHTML should throw for beforebegin and afterend (comments)",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_throws_dom: function \"function() { element.insertAdjacentHTML(\"afterend\", \"<div></div>\") }\" did not throw",
+        "message": null,
         "name": "When the parent node is a document, insertAdjacentHTML should throw for beforebegin and afterend (elements)",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -256,7 +256,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -284,7 +284,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 117,
+    "ms": 229,
     "outcome": "pass",
     "subtests": [
       {
@@ -297,7 +297,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -480,8 +480,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
-    "outcome": "fail",
+    "ms": 270,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -509,66 +509,272 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"<!DOCTYPE html PUBLIC \\\"a\\\">\" but got \"<!DOCTYPE html>\"",
+        "message": null,
         "name": "DocumentType: empty system id",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"<!DOCTYPE html SYSTEM \\\"a\\\">\" but got \"<!DOCTYPE html>\"",
+        "message": null,
         "name": "DocumentType: empty public id",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"<!DOCTYPE html PUBLIC \\\"a\\\" \\\"b\\\">\" but got \"<!DOCTYPE html>\"",
+        "message": null,
         "name": "DocumentType: non-empty public and system id",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"<!DOCTYPE html PUBLIC \\\"'\\\" \\\"'\\\">\" but got \"<!DOCTYPE html>\"",
+        "message": null,
         "name": "DocumentType: 'APOSTROPHE' (U+0027)",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"<!DOCTYPE html PUBLIC \\\"\\\"\\\" \\\"\\\"\\\">\" but got \"<!DOCTYPE html>\"",
+        "message": null,
         "name": "DocumentType: 'QUOTATION MARK' (U+0022)",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"<!DOCTYPE html PUBLIC \\\"\\\"'\\\" \\\"'\\\"\\\">\" but got \"<!DOCTYPE html>\"",
+        "message": null,
         "name": "DocumentType: 'APOSTROPHE' (U+0027) and 'QUOTATION MARK' (U+0022)",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"<a xmlns=\\\"http://www.w3.org/1999/xhtml\\\" href=\\\"あいう !&quot;#$%&amp;'()*+,-./0123456789:;&lt;=&gt;?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\\\"></a>\" but got \"<a href=\\\"あいう !&quot;#$%&amp;'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\\\"></a>\"",
+        "message": null,
         "name": "Element: href attributes are not percent-encoded",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"<a xmlns=\\\"http://www.w3.org/1999/xhtml\\\" href=\\\"?あいう !&quot;$%&amp;'()*+,-./0123456789:;&lt;=&gt;?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\\\"></a>\" but got \"<a href=\\\"?あいう !&quot;$%&amp;'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\\\"></a>\"",
+        "message": null,
         "name": "Element: query parts in href attributes are not percent-encoded",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"<?a ?>\" but got \"<?a >\"",
+        "message": null,
         "name": "ProcessingInstruction: empty data",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"<?a b?>\" but got \"<?a b>\"",
+        "message": null,
         "name": "ProcessingInstruction: non-empty data",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"<?xml b?>\" but got \"<?xml b>\"",
+        "message": null,
         "name": "ProcessingInstruction: target contains xml",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"<?x:y b?>\" but got \"<?x:y b>\"",
+        "message": null,
         "name": "ProcessingInstruction: target contains a 'COLON' (U+003A)",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/domparsing/xml-serialization.xhtml"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "innerHTML in XHTML",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "innerHTML in XHTML 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "innerHTML in XHTML 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "innerHTML in XHTML 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "innerHTML in XHTML 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "innerHTML in XHTML 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "innerHTML in XHTML 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "innerHTML in XHTML 7",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/domparsing/innerhtml-03.xhtml"
+  },
+  {
+    "kind": "testharness",
+    "ms": 261,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "beforeBegin content without next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Afterbegin content without next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "BeforeEnd content without next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "afterend content without next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "beforeBegin content again, with next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Afterbegin content again, with next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "BeforeEnd content again, with next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "afterend content again, with next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Should throw when inserting with invalid position string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "When the parent node is null, insertAdjacentHTML should throw for beforebegin and afterend (text)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "When the parent node is null, insertAdjacentHTML should throw for beforebegin and afterend (comments)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "When the parent node is null, insertAdjacentHTML should throw for beforebegin and afterend (elements)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "When the parent node is a document, insertAdjacentHTML should throw for beforebegin and afterend (text)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "When the parent node is a document, insertAdjacentHTML should throw for beforebegin and afterend (comments)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "When the parent node is a document, insertAdjacentHTML should throw for beforebegin and afterend (elements)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Inserting after being and before end should order things correctly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "beforeBegin child node not in tree but has parent",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Afterbegin child node not in tree but has parent",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "BeforeEnd child node not in tree but has parent",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "afterend child node not in tree but has parent",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Should not run script when appending things which have descendant <script> inserted via insertAdjacentHTML",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "beforeBegin content2 without next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Afterbegin content2 without next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "BeforeEnd content2 without next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "afterend content2 without next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "beforeBegin content2 test again, now that there's a next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Afterbegin content2 test again, now that there's a next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "BeforeEnd content2 test again, now that there's a next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "afterend content2 test again, now that there's a next sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertAdjacentHTML in HTML",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/domparsing/insert_adjacent_html-xhtml.xhtml"
   }
 ]

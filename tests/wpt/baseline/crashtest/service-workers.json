@@ -1,1 +1,16 @@
-[{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"https://web-platform.test:8443/service-workers/service-worker/detached-register-crash.https.html"}]
+[
+  {
+    "kind": "crashtest",
+    "ms": 408,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/service-workers/cache-storage/crashtests/cache-response-clone.https.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 297,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/service-workers/service-worker/detached-register-crash.https.html"
+  }
+]

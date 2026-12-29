@@ -1,100 +1,212 @@
 [
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/abspos/align-items-static-position-001.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 120,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/abspos/align-items-static-position-002.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/abspos/align-items-static-position.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 102,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/abspos/align-self-static-position-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/abspos/align-self-stretch-auto-margins-aspect-ratio.html"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 113,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/abspos/align-self-stretch-auto-margins.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/abspos/align-self-stretch-auto-size.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/abspos/align-self-with-flex-grid-parent.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/abspos/justify-self-stretch-auto-margins-aspect-ratio.html"
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 124,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/abspos/justify-self-stretch-auto-margins.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/baseline-of-scrollable-1a.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/baseline-of-scrollable-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 92,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/baseline-rules/inline-table-inline-block-baseline-vert-rl.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/baseline-rules/inline-table-inline-block-baseline.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 98,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-table-cell-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 234,
+    "ms": 162,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/blocks/align-content-block-break-content-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 171,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/blocks/align-content-block-break-content-020.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 328,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/blocks/align-content-block-dynamic-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 71,
+    "ms": 135,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/blocks/align-content-block-overflow-000.html"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/blocks/justify-items-anonymous.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/blocks/justify-self-auto-margins-1.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-align/blocks/justify-self-block-in-inline-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/blocks/justify-self-normal-1.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 113,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/blocks/justify-self-text-align.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/blocks/safe-justify-self-text-align-1.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/distribution-values/space-evenly-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/gap-normal-used-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/gaps/gap-normal-used-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-align/self-alignment/self-align-normal-flex.html"
   }
 ]

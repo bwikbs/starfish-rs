@@ -1,1 +1,198 @@
-[{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/find-with-moving-iframe.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/move-track-from-video-after-selection-setBaseAndExtent-from-outside-video-to-before-track.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-deleteFromDocument-after-audio-control-visible-when-selecting-audio-children.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-deleteFromDocument-after-extend-from-summary-to-outside-details.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-deleteFromDocument-starting-from-details-ends-in-data.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-detached-range-find-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-details-editor-ui.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-extend-into-input-from-inside-button.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-extend-to-area-after-attaching-shadow-to-scrollingElement.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-from-svg-use-to-its-child.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-modify-around-input.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-modify-around-textarea.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-modify-extend-forward-on-option.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-modify-line-from-contenteditable-to-textarea.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-modify-line-next-to-input-and-make-it-invisible.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-modify-line-next-to-textarea.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-modify-per-word-in-table-header-group.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-modify-word-left-with-selecting-editable-select.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-setBaseAndExtent-from-end-of-video-to-child-of-video.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/selection-setBaseAndExtent-from-label-to-end-of-audio-and-hide-audio-controls.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/crashtests/table.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/selection/selection-select-all-move-input-crash.html"}]
+[
+  {
+    "kind": "crashtest",
+    "ms": 529,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/find-with-moving-iframe.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 417,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/move-track-from-video-after-selection-setBaseAndExtent-from-outside-video-to-before-track.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 387,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selectall-and-find-svg-text-on-selectstart.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 320,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-clip-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 278,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-deleteFromDocument-after-audio-control-visible-when-selecting-audio-children.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-deleteFromDocument-after-extend-from-summary-to-outside-details.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 282,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-deleteFromDocument-starting-from-details-ends-in-data.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 363,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-detached-range-find-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 408,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-details-editor-ui.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 296,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-extend-into-input-from-inside-button.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 457,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-extend-to-area-after-attaching-shadow-to-scrollingElement.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 480,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-from-svg-use-to-its-child.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 437,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-modify-around-input.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-modify-around-textarea.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-modify-extend-forward-on-option.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 395,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-modify-extend-foward-line-across-video-in-html.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 304,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-modify-line-boundary-around-empty-details.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 308,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-modify-line-boundary-around-shadow.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 406,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-modify-line-from-contenteditable-to-textarea.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 471,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-modify-line-next-to-input-and-make-it-invisible.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 413,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-modify-line-next-to-textarea.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 388,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-modify-per-word-in-table-header-group.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 267,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-modify-word-left-with-selecting-editable-select.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 412,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-setBaseAndExtent-from-end-of-video-to-child-of-video.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 298,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-setBaseAndExtent-from-label-to-end-of-audio-and-hide-audio-controls.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 422,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/selection-setBaseAndExtent-video-in-shadow-and-another-shadowroot.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 424,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/crashtests/table.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 322,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/selection/selection-select-all-move-input-crash.html"
+  }
+]

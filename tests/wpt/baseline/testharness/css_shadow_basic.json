@@ -1,7 +1,72 @@
 [
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 372,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Invalidation of style data while ShadowRoot is disconnected.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-dynamic-remove-style-detached.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@font-face from the document applies in the shadow tree",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-shadow/font-face-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@font-face from document applies to :host",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-shadow/font-face-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 352,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@font-face from document applies to a slotted element",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-shadow/font-face-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 423,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@font-face from document applies to to :host::before/::after.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-shadow/font-face-006.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 433,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +79,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Test: :host in DOM APIs",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-shadow/host-dom-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +105,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -40,7 +118,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 305,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Scoping: :host(:host)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-shadow/host-in-host-selector.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -53,7 +144,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 427,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@keyframes from the document should apply in the shadow tree",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-shadow/keyframes-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 442,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@keyframes should not leak out of the shadow tree.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-shadow/keyframes-005.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 452,
     "outcome": "pass",
     "subtests": [
       {
@@ -71,7 +188,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -84,7 +201,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 356,
     "outcome": "pass",
     "subtests": [
       {
@@ -97,7 +214,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -110,7 +227,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -123,7 +240,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Access to .part returns an empty DOMTokenList.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Multiple names give a DOMTokenList with multiple entries.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "DOMTokenList created by access is persisted.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changes in DOMTokenList are refected in attribute.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-shadow/part/part-name-idl.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -136,7 +281,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 448,
     "outcome": "pass",
     "subtests": [
       {
@@ -149,7 +294,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 443,
     "outcome": "pass",
     "subtests": [
       {
@@ -162,7 +307,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -175,7 +320,335 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 479,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "A1. document vs ::slotted, document rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A2. document vs :host, document rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A3. document vs inline, inline rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A4. ::slotted vs :host, earlier in tree-of-trees rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A5. ::slotted vs inline, inline rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A6. :host vs inline, inline rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B1. document with !important vs ::slotted, document rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B2. document with !important vs :host, document rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B3. document vs inline with !important, inline rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B4. ::slotted with !important vs :host, earlier in tree-of-trees rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B5. ::slotted vs inline with !important, inline rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B6. :host vs inline with !important, inline rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C1. document vs ::slotted with !important, ::slotted rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C2. document vs :host with !important, :host rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C3. document with !important vs inline, document rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C4. ::slotted vs :host with !important, later in tree-of-trees rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C5. ::slotted with !important vs inline, ::slotted rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C6. :host with !important vs inline, :host rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D1. document vs ::slotted both with !important, ::slotted rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D2. document vs :host both with !important, :host rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D3. document vs inline both with !important, inline rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D4. ::slotted vs :host both with !important, later in tree-of-trees rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D5. ::slotted vs inline both with !important, ::slotted rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D6. :host vs inline both with !important, :host rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "E1. all style applied, inline rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "E2. all styles with !important applied, rule in the last tree-of-trees should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A1. document vs ::slotted, document rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A2. document vs :host, document rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A3. document vs inline, inline rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A4. ::slotted vs :host, earlier in tree-of-trees rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A5. ::slotted vs inline, inline rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A6. :host vs inline, inline rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B1. document with !important vs ::slotted, document rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B2. document with !important vs :host, document rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B3. document vs inline with !important, inline rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B4. ::slotted with !important vs :host, earlier in tree-of-trees rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B5. ::slotted vs inline with !important, inline rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "B6. :host vs inline with !important, inline rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C1. document vs ::slotted with !important, ::slotted rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C2. document vs :host with !important, :host rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C3. document with !important vs inline, document rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C4. ::slotted vs :host with !important, later in tree-of-trees rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C5. ::slotted with !important vs inline, ::slotted rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "C6. :host with !important vs inline, :host rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D1. document vs ::slotted both with !important, ::slotted rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D2. document vs :host both with !important, :host rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D3. document vs inline both with !important, inline rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D4. ::slotted vs :host both with !important, later in tree-of-trees rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D5. ::slotted vs inline both with !important, ::slotted rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "D6. :host vs inline both with !important, :host rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "E1. all style applied, inline rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "E2. all styles with !important applied, rule in the last tree-of-trees should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "F1. document vs others, document (the first rule in tree-of-trees order) rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "F2. document with !important vs others, document rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "F3. document vs ::slotted with !important, important rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "F4. document vs ::slotted with !important, important rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "F5. document vs :host with !important, important rule should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "F6. all rules with !important, the last rule in tree-of-trees should win for open mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "F1. document vs others, document (the first rule in tree-of-trees order) rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "F2. document with !important vs others, document rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "F3. document vs ::slotted with !important, important rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "F4. document vs ::slotted with !important, important rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "F5. document vs :host with !important, important rule should win for closed mode.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "F6. all rules with !important, the last rule in tree-of-trees should win for closed mode.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-shadow/shadow-cascade-order-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -188,7 +661,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [
       {
@@ -226,7 +699,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -239,7 +712,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 151,
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initial computed color.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Computed color after re-slotting.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-shadow/shadow-reassign-dynamic-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 437,
     "outcome": "pass",
     "subtests": [
       {
@@ -252,7 +743,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 458,
     "outcome": "fail",
     "subtests": [
       {
@@ -265,7 +756,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 367,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Test: Style invalidation for ::slotted()",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-shadow/slotted-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -278,7 +782,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -291,7 +795,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -309,7 +813,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 250,
     "outcome": "fail",
     "subtests": [
       {

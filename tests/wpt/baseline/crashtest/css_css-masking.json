@@ -1,1 +1,23 @@
-[{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-masking/clip-path/crashtests/clip-path-shape-arc-animation-crash.html"},{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-masking/mask-image/firefox-bug-1928736-crash.html"}]
+[
+  {
+    "kind": "crashtest",
+    "ms": 225,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-transition-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 51,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-masking/clip-path/crashtests/clip-path-shape-arc-animation-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 51,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-masking/mask-image/firefox-bug-1928736-crash.html"
+  }
+]

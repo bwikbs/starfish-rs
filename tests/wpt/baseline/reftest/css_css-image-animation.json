@@ -1,1 +1,93 @@
-[{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/css/css-image-animation/image-animation-video-poster-paused-normal-mixed.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-image-animation/image-animation-video-poster-paused.html"},{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/css/css-image-animation/image-animation-video-poster-running.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-image-animation/image-animation-video-poster-stopped.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 432,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-image-animation/image-animation-background-paused.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 394,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-image-animation/image-animation-background-stopped.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-image-animation/image-animation-body-background-root-propagation-paused.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 342,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-image-animation/image-animation-img-paused.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 343,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-image-animation/image-animation-img-running-to-normal.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 356,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-image-animation/image-animation-img-stopped.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 323,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-image-animation/image-animation-repeat-background-paused.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 299,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-image-animation/image-animation-root-background-paused.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 298,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-image-animation/image-animation-stopped-reset-frame.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 304,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-image-animation/image-animation-video-poster-paused-normal-mixed.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 420,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-image-animation/image-animation-video-poster-paused.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 324,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-image-animation/image-animation-video-poster-running.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 292,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-image-animation/image-animation-video-poster-stopped.html"
+  }
+]

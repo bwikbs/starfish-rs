@@ -1,1 +1,470 @@
-[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Unspecified synthetic copy event should not be composed.","pass":true},{"message":null,"name":"Synthetic copy event can be explicitly composed.","pass":true},{"message":null,"name":"Synthetic copy event can be explicitly uncomposed.","pass":true},{"message":null,"name":"Unspecified synthetic cut event should not be composed.","pass":true},{"message":null,"name":"Synthetic cut event can be explicitly composed.","pass":true},{"message":null,"name":"Synthetic cut event can be explicitly uncomposed.","pass":true},{"message":null,"name":"Unspecified synthetic paste event should not be composed.","pass":true},{"message":null,"name":"Synthetic paste event can be explicitly composed.","pass":true},{"message":null,"name":"Synthetic paste event can be explicitly uncomposed.","pass":true}],"url":"http://web-platform.test:8000/clipboard-apis/clipboard-events-synthetic.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 448,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Unspecified synthetic copy event should not be composed.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Synthetic copy event can be explicitly composed.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Synthetic copy event can be explicitly uncomposed.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Unspecified synthetic cut event should not be composed.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Synthetic cut event can be explicitly composed.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Synthetic cut event can be explicitly uncomposed.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Unspecified synthetic paste event should not be composed.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Synthetic paste event can be explicitly composed.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Synthetic paste event can be explicitly uncomposed.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/clipboard-apis/clipboard-events-synthetic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 271,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Clear data from dataTransfer",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/clipboard-apis/dataTransfer-clearData.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 370,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "expect changed contents",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/clipboard-apis/data-transfer-file-list-change-reference-updates.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 315,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "text/uri-list with multiple URLs should be parsed correctly",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/clipboard-apis/drag-multiple-urls.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 457,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "remove()ing an out-of-bounds index does nothing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "remove()ing an item will put the associated DataTransferItem object in the disabled mode",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/editing/dnd/datastore/datatransferitemlist-remove.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 432,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "type's state on DataTransfer creation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Relationship between types and items",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "type's identity",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Verify type is a read-only attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "DataTransfer containing files",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/editing/dnd/datastore/datatransfer-types.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Verify DataTransfer constructor",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/editing/dnd/datastore/datatransfer-constructor-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "ondragexit must not be present on the GlobalEventHandlers locations",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/editing/dnd/historical.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 320,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "element.ondragstart initial value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "element.ondrag must initial value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "element.ondragenter initial value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "element.ondragleave initial value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "element.ondragover initial value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "element.ondrop initial value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "element.ondragend initial value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/editing/dnd/dom/events.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "an <a> element should have a draggable property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a <div> element should have a draggable property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <img> element should have a draggable property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <a> element should be draggable by default",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a <div> element should not be draggable by default",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <img> element should be draggable by default",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <a> element with draggable=\"true\" should be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a <div> element with draggable=\"true\" should be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <img> element with draggable=\"true\" should be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <a> element with draggable=\"false\" should not be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a <div> element with draggable=\"false\" should not be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <img> element with draggable=\"false\" should not be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <a> element with draggable=\"auto\" should be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a <div> element with draggable=\"auto\" should not be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <img> element with draggable=\"auto\" should be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <a> element with draggable=\"foo\" should be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a <div> element with draggable=\"foo\" should not be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <img> element with draggable=\"foo\" should be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <a> element with the draggable property set to true through a script should be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a <div> element with the draggable property set to true through a script should be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <img> element with the draggable property set to true through a script should be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <a> element with the draggable property set to false through a script should not be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a <div> element with the draggable property set to false through a script should not be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <img> element with the draggable property set to false through a script should not be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <a> element with the draggable property set to \"foo\" through a script should be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a <div> element with the draggable property set to \"foo\" through a script should be draggable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "an <img> element with the draggable property set to \"foo\" through a script should be draggable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/editing/dnd/dom/draggable.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "ondragstart in window",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondrag in window",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondragover in window",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondragenter in window",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondragleave in window",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondrop in window",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondragend in window",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondragstart in document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondrag in document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondragover in document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondragenter in document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondragleave in document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondrop in document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondragend in document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondragstart in HTMLElement",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondrag in HTMLElement",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondragover in HTMLElement",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondragenter in HTMLElement",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondragleave in HTMLElement",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondrop in HTMLElement",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ondragend in HTMLElement",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/editing/dnd/dom/specials.html"
+  }
+]

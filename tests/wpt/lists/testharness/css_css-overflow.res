@@ -7,16 +7,16 @@ http://web-platform.test:8000/css/css-overflow/hit-test-border-radius-and-perspe
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/hit-test-stacking-context-parent-border-radius.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/inheritance.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/keyboard-scroll.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/logical-overflow-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/orthogonal-flow-with-inline-end-margin.html
+http://web-platform.test:8000/css/css-overflow/logical-overflow-001.html
+http://web-platform.test:8000/css/css-overflow/orthogonal-flow-with-inline-end-margin.html
 http://web-platform.test:8000/css/css-overflow/overflow-abpos-transform.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-overflow/overflow-auto-scrolling-with-margin-and-transform.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/overflow-clip-clamps-and-ignores-scroll-offsets-vertical-rl.html
 # [vacuous-pass:OVERFLOW_CLIP_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/overflow-clip-hit-testing.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-hit-testing.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-hit-testing.html
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-overflow/overflow-clip-margin-intersection-observer.html
 # [vacuous-pass:OVERFLOW_CLIP_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/overflow-clip-no-off-axis-scrollbar.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/overflow-clip-scroll-size.html
+http://web-platform.test:8000/css/css-overflow/overflow-clip-scroll-size.html
 http://web-platform.test:8000/css/css-overflow/overflow-codependent-scrollbars.html
 http://web-platform.test:8000/css/css-overflow/overflow-empty-child-box.html
 http://web-platform.test:8000/css/css-overflow/overflow-inline-transform-relative.html
@@ -25,8 +25,8 @@ http://web-platform.test:8000/css/css-overflow/overflow-inline-transform-relativ
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/overflow-padding.html
 http://web-platform.test:8000/css/css-overflow/overflow-replaced-element-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/overflow-rtl-scroll-left.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/overflow-shorthand-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/overflow-shorthand-002.html
+http://web-platform.test:8000/css/css-overflow/overflow-shorthand-001.html
+http://web-platform.test:8000/css/css-overflow/overflow-shorthand-002.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/block-ellipsis-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/block-ellipsis-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/continue-invalid.html
@@ -36,11 +36,11 @@ http://web-platform.test:8000/css/css-overflow/overflow-replaced-element-001.htm
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/line-clamp-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/max-lines-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/max-lines-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/overflow-clip-margin-computed.html
+http://web-platform.test:8000/css/css-overflow/parsing/overflow-clip-margin-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/overflow-clip-margin.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/overflow-computed.html
 http://web-platform.test:8000/css/css-overflow/parsing/overflow-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/overflow-valid.html
+http://web-platform.test:8000/css/css-overflow/parsing/overflow-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/scroll-axis-lock-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-overflow/parsing/scroll-axis-lock-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/scroll-axis-lock-valid.html
@@ -61,7 +61,7 @@ http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-computed.ht
 http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/webkit-box-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/webkit-line-clamp-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/parsing/webkit-line-clamp-valid.html
+http://web-platform.test:8000/css/css-overflow/parsing/webkit-line-clamp-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/resizer-no-size-change.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/resizer-transform.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-marker-group-display-none.html
@@ -89,7 +89,7 @@ http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-button-focus-active-element.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-button-hover-remove.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-button-hover.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-button-universal-before.html
+http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-button-universal-before.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-buttons-activation-with-columns.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-buttons-activation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-buttons-scroll-distance.html
@@ -139,14 +139,14 @@ http://web-platform.test:8000/css/css-overflow/parsing/text-overflow-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scroll-markers/target-current-scroll-marker-update.html
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-overflow/scroll-markers/targeted-scroll-marker-selection-with-transition.tentative.html
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-overflow/scroll-markers/targeted-scroll-marker-selection.tentative.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-overflow/scroll-overflow-padding-block-001.html
+http://web-platform.test:8000/css/css-overflow/scroll-overflow-padding-block-001.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-overflow/scroll-with-ancestor-border-radius.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-overflow/scroll-with-border-radius.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-fixed-positioned-initial-containing-block.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-float.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-height-with-flex-item-margin-inline-end-rtl.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-height-with-flex-item-margin-inline-end.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-padding-inline.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-height-with-flex-item-margin-inline-end.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-padding-inline.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-padding-input.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-padding.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-self-collapsing.html
@@ -156,21 +156,21 @@ http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-002
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-003.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-005.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-006.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-007.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-008.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-006.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-007.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-008.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-010.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-003.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-010.tentative.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-001.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-002.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-003.html
 # [vacuous-pass:BOM_INJECTION_CORRUPTS_PAGE] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-004.html
 # [vacuous-pass:BOM_INJECTION_CORRUPTS_PAGE] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-005.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-006.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-dynamic-006.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-unreachable-region.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-vertical-rl-dynamic.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-with-flex-item-margin-inline-end.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-overflow/scrollable-overflow-with-grid-item-margin-inline-end.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-with-flex-item-margin-inline-end.html
+http://web-platform.test:8000/css/css-overflow/scrollable-overflow-with-grid-item-margin-inline-end.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-with-nested-elements-001.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-with-nested-elements-002.html
 http://web-platform.test:8000/css/css-overflow/scrollable-overflow-with-nested-elements-003.html

@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 745,
+    "ms": 939,
     "outcome": "pass",
     "subtests": [
       {
@@ -8129,7 +8129,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 761,
+    "ms": 1449,
     "outcome": "pass",
     "subtests": [
       {
@@ -16257,7 +16257,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 218,
+    "ms": 376,
     "outcome": "pass",
     "subtests": [
       {
@@ -17425,7 +17425,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 466,
+    "ms": 655,
     "outcome": "pass",
     "subtests": [
       {
@@ -22073,7 +22073,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 618,
+    "ms": 909,
     "outcome": "pass",
     "subtests": [
       {
@@ -28461,7 +28461,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 572,
+    "ms": 634,
     "outcome": "pass",
     "subtests": [
       {
@@ -33109,7 +33109,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 507,
+    "ms": 595,
     "outcome": "pass",
     "subtests": [
       {
@@ -37757,7 +37757,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 901,
+    "ms": 1097,
     "outcome": "pass",
     "subtests": [
       {
@@ -45885,7 +45885,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 598,
+    "ms": 712,
     "outcome": "pass",
     "subtests": [
       {
@@ -52273,7 +52273,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 734,
+    "ms": 932,
     "outcome": "pass",
     "subtests": [
       {
@@ -60401,7 +60401,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 299,
+    "ms": 421,
     "outcome": "pass",
     "subtests": [
       {
@@ -61569,7 +61569,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 212,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -62737,7 +62737,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 203,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -63905,7 +63905,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 218,
+    "ms": 504,
     "outcome": "pass",
     "subtests": [
       {
@@ -65073,7 +65073,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -65661,7 +65661,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -65674,7 +65674,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -65687,7 +65687,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -65750,7 +65750,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 347,
     "outcome": "pass",
     "subtests": [
       {
@@ -65763,7 +65763,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1150,
+    "ms": 1473,
     "outcome": "pass",
     "subtests": [
       {
@@ -79046,7 +79046,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1189,
+    "ms": 1484,
     "outcome": "pass",
     "subtests": [
       {
@@ -92329,7 +92329,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2271,
+    "ms": 2455,
     "outcome": "pass",
     "subtests": [
       {
@@ -118002,7 +118002,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1276,
+    "ms": 1414,
     "outcome": "pass",
     "subtests": [
       {
@@ -131285,7 +131285,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -131298,7 +131298,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -131591,7 +131591,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 193,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -131619,7 +131619,178 @@
   },
   {
     "kind": "testharness",
-    "ms": 1073,
+    "ms": 331,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"forward\", \"character\") when \" []<span contenteditable=false>\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"forward\", \"character\") when \"editable[]<span contenteditable=false>\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"right\", \"character\") when \" []<span contenteditable=false>\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"right\", \"character\") when \"editable[]<span contenteditable=false>\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"backward\", \"character\") when \" <span contenteditable=false>...</span>[]editable\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"backward\", \"character\") when \"editable<span contenteditable=false>...</span>[] \"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"left\", \"character\") when \" <span contenteditable=false>...</span>[]editable\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"left\", \"character\") when \"editable<span contenteditable=false>...</span>[] \"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"forward\", \"character\") after getSelection().selectAllChildren(editingHost) when \" []<span contenteditable=false>\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"forward\", \"character\") after getSelection().selectAllChildren(editingHost) when \"editable[]<span contenteditable=false>\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"right\", \"character\") after getSelection().selectAllChildren(editingHost) when \" []<span contenteditable=false>\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"right\", \"character\") after getSelection().selectAllChildren(editingHost) when \"editable[]<span contenteditable=false>\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"backward\", \"character\") after getSelection().selectAllChildren(editingHost) when \" <span contenteditable=false>...</span>[]editable\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"backward\", \"character\") after getSelection().selectAllChildren(editingHost) when \"editable<span contenteditable=false>...</span>[] \"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"left\", \"character\") after getSelection().selectAllChildren(editingHost) when \" <span contenteditable=false>...</span>[]editable\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getSelection().modify(\"move\", \"left\", \"character\") after getSelection().selectAllChildren(editingHost) when \"editable<span contenteditable=false>...</span>[] \"",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/contenteditable/modify-around-non-editable-span.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 431,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Selection.modify() must not select outside of the host",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.modify('move', 'forward', 'lineboundary') must be within the inline editing host: inline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.modify('move', 'backward', 'lineboundary') must be within the inline editing host: inline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.modify('move', 'forward', 'lineboundary') must be within the inline editing host: inline-block",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.modify('move', 'backward', 'lineboundary') must be within the inline editing host: inline-block",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.modify('move', 'forward', 'lineboundary') must be within the inline editing host: suffix only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.modify('move', 'backward', 'lineboundary') must be within the inline editing host: suffix only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.modify('move', 'forward', 'lineboundary') must be within the inline editing host: prefix only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.modify('move', 'backward', 'lineboundary') must be within the inline editing host: prefix only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.modify('move', 'forward', 'lineboundary') must be within the inline editing host: standalone",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.modify('move', 'backward', 'lineboundary') must be within the inline editing host: standalone",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.modify('move', 'forward', 'lineboundary') must be within the inline editing host: inline linebreak",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.modify('move', 'backward', 'lineboundary') must be within the inline editing host: inline linebreak",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.modify('move', 'forward', 'lineboundary') must be within the inline editing host: inline-block linebreak",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selection.modify('move', 'backward', 'lineboundary') must be within the inline editing host: inline-block linebreak",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/contenteditable/modify.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 1557,
     "outcome": "pass",
     "subtests": [
       {
@@ -141747,7 +141918,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1212,
+    "ms": 1835,
     "outcome": "pass",
     "subtests": [
       {
@@ -153635,7 +153806,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 329,
+    "ms": 414,
     "outcome": "pass",
     "subtests": [
       {
@@ -154523,7 +154694,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -154536,7 +154707,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 234,
     "outcome": "pass",
     "subtests": [
       {
@@ -154564,7 +154735,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -154717,7 +154888,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 228,
+    "ms": 378,
     "outcome": "fail",
     "subtests": [
       {
@@ -154805,7 +154976,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 250,
     "outcome": "fail",
     "subtests": [
       {
@@ -154823,7 +154994,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -154851,7 +155022,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 315,
     "outcome": "pass",
     "subtests": [
       {
@@ -155439,7 +155610,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 218,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -155592,7 +155763,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 853,
+    "ms": 1191,
     "outcome": "pass",
     "subtests": [
       {
@@ -166810,7 +166981,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 158,
+    "ms": 453,
     "outcome": "pass",
     "subtests": [
       {
@@ -167418,7 +167589,50 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 315,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "direction returns \"none\" when there is no selection",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "direction returns \"forward\" when there is a forward-direction selection in the document tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "direction returns \"backward\" when there is a backward-direction selection in the document tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "direction returns \"forward\" when there is a forward selection in the shadow tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "direction returns \"backward\" when there is a backward selection in the shadow tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "direction returns \"forward\" when there is a forward selection that crosses shadow boundaries",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "direction returns \"backward\" when there is a forward selection that crosses shadow boundaries",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/shadow-dom/tentative/Selection-direction.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -167431,7 +167645,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "handler set from parser",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "handler set via setAttribute()",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/selection/textcontrols/onselectionchange-content-attribute.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 256,
     "outcome": "timeout",
     "subtests": [
       {
@@ -167459,7 +167691,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -167472,7 +167704,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -167625,7 +167857,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -167643,7 +167875,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -167661,7 +167893,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 235,
     "outcome": "pass",
     "subtests": [
       {
@@ -167679,7 +167911,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 229,
     "outcome": "pass",
     "subtests": [
       {

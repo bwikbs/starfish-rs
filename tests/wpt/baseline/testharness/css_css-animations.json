@@ -1,7 +1,1122 @@
 [
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 346,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "delay of a new animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Negative delay of a new animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Positive delay of a new animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "endDelay of a new animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "fill of a new animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "iterationStart of a new animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "iterations of a new animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "iterations of a finitely repeating animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "iterations of an infinitely repeating animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "duration of a new animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "direction of a new animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "easing of a new animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "endTime of an new animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "endTime of an animation with a negative delay",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "endTime of an infinitely repeating animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "endTime of an infinitely repeating zero-duration animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "endTime of an animation that finishes before its startTime",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "activeDuration of a new animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "activeDuration of an infinitely repeating animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "activeDuration of an infinitely repeating zero-duration animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "activeDuration of an animation with zero iterations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "localTime of a new animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "localTime of an animation is always equal to currentTime",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "localTime reflects playbackRate immediately",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "localTime of an AnimationEffect without an Animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "progress of an animation with different fill modes",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "progress of an integral repeating animation with normal direction",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "progress of an infinitely repeating zero-duration animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "progress of a finitely repeating zero-duration animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "progress of a non-integral repeating zero-duration animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Progress of a non-integral repeating zero-duration animation with reversing direction",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "progress of a non-integral repeating animation with alternate direction",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "progress of a non-integral repeating animation with alternate-reversing direction",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "progress of a non-integral repeating zero-duration animation with alternate direction",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "progress of a non-integral repeating zero-duration animation with alternate-reverse direction",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "currentIteration of a new animation with no backwards fill is unresolved in before phase",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "currentIteration of a new animation is zero",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "currentIteration of an infinitely repeating zero-duration animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "currentIteration of a finitely repeating zero-duration animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "currentIteration of an animation with a non-integral iteration count",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "currentIteration of an animation with an integral iteration count",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "currentIteration of an animation with a default iteration count",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "currentIteration of an AnimationEffect without an Animation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/AnimationEffect-getComputedTiming.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "AnimationEffect.updateTiming({ duration }) causes changes to the animation-duration to be ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "AnimationEffect.updateTiming({ iterations, direction }) causes changes to the animation-iteration-count and animation-direction to be ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "AnimationEffect.updateTiming({ delay, fill }) causes changes to the animation-delay and animation-fill-mode to be ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "AnimationEffect.updateTiming() does override to changes from animation-* properties if there is an error",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "AnimationEffect properties that do not map to animation-* properties should not be changed when animation-* style is updated",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/AnimationEffect-updateTiming.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 444,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Animation name makes keyframe rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Escaped animation name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation name with hex-escape",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/CSSAnimation-animationName.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Animated style is cleared after canceling a running CSS animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animated style is cleared after canceling a filling CSS animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "After canceling an animation, it can still be seeked",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "After canceling an animation, it can still be re-used",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "After canceling an animation, updating animation properties doesn't make it live again",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "After canceling an animation, updating animation-play-state doesn't make it live again",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Setting animation-name to 'none' cancels the animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Setting display:none on an element cancel its animations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Setting display:none on an ancestor element cancels animations on descendants",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/CSSAnimation-canceling.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Animations are composited by their order in the animation-name property.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web-animation replaces CSS animation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/CSSAnimation-compositeOrder.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 442,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "finished promise is rejected when an animation is canceled by resetting the animation property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "finished promise is rejected when an animation is canceled by changing the animation property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "finished promise is not reset when animationPlayState is set to running",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/CSSAnimation-finished.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 262,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "currentTime can be used to seek a CSS animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Setting currentTime to null on a CSS animation throws",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/CSSAnimation-getCurrentTime.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 431,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Animation.id for CSS Animations",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/CSSAnimation-id.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 276,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "play() overrides animation-play-state",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "play() does NOT override the animation-play-state if there was an error",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "pause() overrides animation-play-state",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "reverse() overrides animation-play-state when it starts playing the animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "reverse() does NOT override animation-play-state if the animation is already running",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Setting the startTime to null overrides animation-play-state if the animation is already running",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Setting the startTime to non-null overrides animation-play-state if the animation is paused",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Setting the startTime to non-null does NOT override the animation-play-state if the animation is already running",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Setting the current time completes a pending pause",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/CSSAnimation-pausing.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "A new CSS animation is initially play-pending",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation returns correct playState when paused",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.playState updates when paused by script",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation.playState updates when resumed by setting style",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation returns correct playState when canceled",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/CSSAnimation-playState.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "A new ready promise is created when setting animation-play-state: running",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ready promise is rejected when an animation is canceled by resetting the animation property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ready promise is rejected when an animation is canceled by updating the animation property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A new ready promise is created when setting animation-play-state: paused",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Pausing twice re-uses the same Promise",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/CSSAnimation-ready.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 274,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "The start time of a CSS animation can be set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The start time can be set to seek a CSS animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Seeking a CSS animation using the start time dispatches animation events",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/CSSAnimation-startTime.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 442,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "getAnimations for non-animated content",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for CSS Animations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Order of CSS Animations - within an element unaffected by start time",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Order of CSS Animations - within an element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Order of CSS Animations - across elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Order of CSS Animations - across and within elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Order of CSS Animations - markup-bound vs free animations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Order of CSS Animations - free animation vs CSS Transitions",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Order of CSS Animations - free animations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Order of CSS Animations and CSS Transitions",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Finished but filling CSS Animations are returned",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Finished but not filling CSS Animations are not returned",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Yet-to-start CSS Animations are returned",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations canceled via the API are not returned",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations canceled and restarted via the API are returned",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "pseudo element with replaced target does not affect animation ordering",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations targetting (pseudo-)elements should have correct order after sorting",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations targetting (pseudo-)elements should have correct order after sorting (::marker)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/Document-getAnimations.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Animations preserve their startTime when changed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Updated Animations maintain their order in the list",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Only the startTimes of existing animations are preserved",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animations are removed from the start of the list while preserving the state of existing Animations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animation state is preserved when interleaving animations in list",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/Element-getAnimations-dynamic-changes.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "getAnimations for non-animated content",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for CSS Animations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations returns CSSAnimation objects for CSS Animations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for multi-property animations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for both CSS Animations and CSS Transitions at once",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for CSS Animations that have finished",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for CSS Animations that have finished but are forwards filling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for CSS Animations with animation-name: none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for CSS Animations with animation-name: missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for CSS Animations where the @keyframes rule is added later",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for CSS Animations with duplicated animation-name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for CSS Animations with empty keyframes rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for CSS animations in delay phase",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for zero-duration CSS Animations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations returns objects with the same identity",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for CSS Animations that are canceled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getAnimations for CSS Animations follows animation-name order",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "{ subtree: false } on a leaf element returns the element's animations and ignore pseudo-elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "{ subtree: true } on a leaf element returns the element's animations and its pseudo-elements' animations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "{ subtree: false } on an element with a child returns only the element's animations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "{ subtree: true } on an element with a child returns animations from the element, its pseudo-elements, its child and its child pseudo-elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "{ subtree: true } on an element with many descendants returns animations from all the descendants",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/Element-getAnimations.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 286,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "KeyframeEffect.setKeyframes() causes subsequent changes to @keyframes rules to be ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "KeyframeEffect.setKeyframes() causes subsequent changes to animation-timing-function to be ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "KeyframeEffect.setKeyframes() should NOT cause subsequent changes to @keyframes rules to be ignored if it threw",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/KeyframeEffect-setKeyframes.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Returned CSS animations have the correct effect target",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "effect.target should return the same CSSPseudoElement object each time",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "effect.target from the script-generated animation should return the same CSSPseudoElement object as that from the CSS generated animation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/KeyframeEffect-target.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 376,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "em units respond to font-size animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ex units respond to font-size animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "var() references respond to custom property animation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-base-response-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 433,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Animated font-size on root affects rem units",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-base-response-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Identical elements are all responsive to font-size animation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-base-response-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Base is responsive to font-affecting appearing via setKeyframes",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-base-response-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 356,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "animations started before initial-containing-block creation properly function",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-before-initial-box-construction-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Changing the underlying value of an animated property with an implicit 0% keyframe",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing the underlying value of an animated property with an implicit 100% keyframe",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-change-underlying-value-changed-in-flight.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "animation-composition: replace of property filter",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animation-composition: add of property filter",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animation-composition: accumulate of property filter",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animation-composition: replace of property width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animation-composition: add of property width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animation-composition: accumulate of property width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-composition-keyframes.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "animation-composition: replace of property filter",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animation-composition: add of property filter",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animation-composition: accumulate of property filter",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animation-composition: replace of property width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animation-composition: add of property width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animation-composition: accumulate of property width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-composition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 449,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Animations reflect changes to variables on element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animations reflect changes to variables on parent element",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-css-variable-in-keyframe-adjusted.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "!important overrides animation when no transition is running",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "!important overrides animation even when a CSS transition is concurrently running",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "!important does not override a running CSS transition",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "!important overrides animation but not transition on the same element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "!important overrides multiple animated properties even with a concurrent transition",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-important-with-transition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 356,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Basic floating point iteration count",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Floating point iteration count after multiple iterations",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Floating point iteration count during first iteration",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Floating point iteration count with alternating directions",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-iteration-count-009.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 342,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "calc() should be accepted in animation-iteration-count.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-iteration-count-calc.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Animations should not use an implicit value when the first rule within a @keyframes rule specifies \"from\" and \"to\" but only specifies a timing function.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-multiple-from-to-keyframes-with-only-timing-function.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 448,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +1129,1328 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS animation should not restart after resetting its animation-play-state",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-play-state-005.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Setting 'animation-iteration-count: infinite' after a CSS Animation is completed restarts the animation.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-restarted-after-changing-iteration-count-after-completion.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Replacing a <style> element with a new <style> element while both containing the different @keyframes rule with the same name dynamically updates running animations.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-style-element-replaced-with-keyframes-rule-of-same-name.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 448,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "the event is an instance of AnimationEvent",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "the event inherts from Event",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Missing type argument",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "type argument is string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "type argument is null",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "event type set to undefined",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationName has default value of empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime has default value of 0.0",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationName is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationEventInit argument is null",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationEventInit argument is undefined",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationEventInit argument is empty dictionary",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "AnimationEvent.pseudoElement initialized from the dictionary",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationName set to 'sample'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationName set to undefined",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationName set to null",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationName set to false",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationName set to true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationName set to a number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationName set to []",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationName set to [1, 2, 3]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationName set to an object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationName set to an object with a valueOf function",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime set to 0.5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime set to -0.5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime set to undefined",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime set to null",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime set to false",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime set to true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime set to ''",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime set to []",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime set to [0.5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime set to an object with a valueOf function",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime cannot be set to NaN",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime cannot be set to Infinity",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime cannot be set to -Infinity",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime cannot be set to 'sample'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime cannot be set to [0.5, 1.0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elapsedTime cannot be set to an object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "AnimationEventInit properties set value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "AnimationEventInit animation property sets value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animationevent-interface.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 387,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "AnimationEvent should have the correct pseudoElement memeber",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animationevent-marker-pseudoelement.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "AnimationEvent should have the correct pseudoElement memeber",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animationevent-pseudoelement.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 392,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "animationstart event is instanceof AnimationEvent",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationend event is instanceof AnimationEvent",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "animationiteration event is instanceof AnimationEvent",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/animationevent-types.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Animations tied to <dialog open> are canceled and restarted as the dialog is hidden and shown",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/dialog-animation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Animations inside of display:contents should work properly.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/display-contents-animates.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 667,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [block] to [none] at (-1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [block] to [none] at (0) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [block] to [none] at (0.1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [block] to [none] at (0.9) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [block] to [none] at (1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [block] to [none] at (1.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [block] to [none] at (-1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [block] to [none] at (0) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [block] to [none] at (0.1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [block] to [none] at (0.9) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [block] to [none] at (1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [block] to [none] at (1.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [block] to [none] at (-1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [block] to [none] at (0) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [block] to [none] at (0.1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [block] to [none] at (0.9) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [block] to [none] at (1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [block] to [none] at (1.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [block] to [none] at (-1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [block] to [none] at (0) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [block] to [none] at (0.1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [block] to [none] at (0.9) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [block] to [none] at (1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [block] to [none] at (1.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [none] to [block] at (-1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [none] to [block] at (0) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [none] to [block] at (0.1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [none] to [block] at (0.9) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [none] to [block] at (1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [none] to [block] at (1.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [none] to [block] at (-1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [none] to [block] at (0) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [none] to [block] at (0.1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [none] to [block] at (0.9) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [none] to [block] at (1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [none] to [block] at (1.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [none] to [block] at (-1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [none] to [block] at (0) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [none] to [block] at (0.1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [none] to [block] at (0.9) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [none] to [block] at (1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [none] to [block] at (1.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [none] to [block] at (-1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [none] to [block] at (0) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [none] to [block] at (0.1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [none] to [block] at (0.9) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [none] to [block] at (1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [none] to [block] at (1.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <display> from [inline] to [block] at (-0.3) should be [inline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <display> from [inline] to [block] at (0) should be [inline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <display> from [inline] to [block] at (0.3) should be [inline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <display> from [inline] to [block] at (0.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <display> from [inline] to [block] at (0.6) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <display> from [inline] to [block] at (1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <display> from [inline] to [block] at (1.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <display> from [inline] to [block] at (-0.3) should be [inline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <display> from [inline] to [block] at (0) should be [inline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <display> from [inline] to [block] at (0.3) should be [inline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <display> from [inline] to [block] at (0.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <display> from [inline] to [block] at (0.6) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <display> from [inline] to [block] at (1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <display> from [inline] to [block] at (1.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [inline] to [block] at (-0.3) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [inline] to [block] at (0) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [inline] to [block] at (0.3) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [inline] to [block] at (0.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [inline] to [block] at (0.6) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [inline] to [block] at (1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [inline] to [block] at (1.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [inline] to [block] at (-0.3) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [inline] to [block] at (0) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [inline] to [block] at (0.3) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [inline] to [block] at (0.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [inline] to [block] at (0.6) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [inline] to [block] at (1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [inline] to [block] at (1.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [inline] to [block] at (-0.3) should be [inline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [inline] to [block] at (0) should be [inline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [inline] to [block] at (0.3) should be [inline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [inline] to [block] at (0.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [inline] to [block] at (0.6) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [inline] to [block] at (1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [inline] to [block] at (1.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [inline] to [block] at (-0.3) should be [inline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [inline] to [block] at (0) should be [inline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [inline] to [block] at (0.3) should be [inline]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [inline] to [block] at (0.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [inline] to [block] at (0.6) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [inline] to [block] at (1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [inline] to [block] at (1.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [block] to [block] at (-1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [block] to [block] at (0) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [block] to [block] at (0.1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [block] to [block] at (0.9) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [block] to [block] at (1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [block] to [block] at (1.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [block] to [block] at (-1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [block] to [block] at (0) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [block] to [block] at (0.1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [block] to [block] at (0.9) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [block] to [block] at (1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [block] to [block] at (1.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [block] to [block] at (-1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [block] to [block] at (0) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [block] to [block] at (0.1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [block] to [block] at (0.9) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [block] to [block] at (1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [block] to [block] at (1.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [block] to [block] at (-1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [block] to [block] at (0) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [block] to [block] at (0.1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [block] to [block] at (0.9) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [block] to [block] at (1) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [block] to [block] at (1.5) should be [block]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [none] to [none] at (-1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [none] to [none] at (0) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [none] to [none] at (0.1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [none] to [none] at (0.9) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [none] to [none] at (1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <display> from [none] to [none] at (1.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [none] to [none] at (-1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [none] to [none] at (0) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [none] to [none] at (0.1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [none] to [none] at (0.9) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [none] to [none] at (1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <display> from [none] to [none] at (1.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [none] to [none] at (-1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [none] to [none] at (0) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [none] to [none] at (0.1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [none] to [none] at (0.9) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [none] to [none] at (1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [none] to [none] at (1.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [none] to [none] at (-1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [none] to [none] at (0) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [none] to [none] at (0.1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [none] to [none] at (0.9) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [none] to [none] at (1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [none] to [none] at (1.5) should be [none]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/display-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "A CSS Animation on a pseudo-element animating to \"display: none\" with \"fill: forwards\" remains active after animation completion.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/display-none-dont-cancel-pseudo.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 331,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "display:none animating to display:inline should be inline for the whole animation.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A CSS variable of display:none animating to display:inline should be inline for the whole animation.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animating from display:none to display:none should not cancel the animation.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animating from display:none to display:none with an intermediate variable should not cancel the animation.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Animating a variable of \"none\" which gets set to display elsewhere should not cancel the animation.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/display-none-dont-cancel.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Elements in a \"display: none\" tree cannot start CSS Animations.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/display-none-prevents-starting-in-subtree.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 428,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "display:none animating to display:block should be block for the whole animation.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/display-none-to-display-block-dont-cancel.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Setting an \"animation\" style property on an element does not interfere with the :empty pseudo-class.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/empty-pseudo-class-with-animation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 619,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Idle -> Active",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Idle -> After",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Before -> Active",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Before -> After",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Active -> Idle, display: none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "After -> Idle, display: none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Active -> Idle, setting Animation.timeline = null",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Active -> Idle, calling Animation.cancel()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Active -> Before",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Active -> After",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "After -> Before",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "After -> Active",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Active -> Active (forwards)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Active -> Active (backwards)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Active -> Idle -> Active: animationstart is fired by restarting animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Negative playbackRate sanity test(Before -> Active -> Before)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Redundant change, before -> active, then back",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Redundant change, before -> after, then back",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Redundant change, active -> before, then back",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Redundant change, active -> after, then back",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Redundant change, after -> before, then back",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Redundant change, after -> active, then back",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Call Animation.cancel after canceling animation.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Restart animation after canceling animation immediately.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Call Animation.cancel after restarting animation immediately.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Set timeline and play transition after clearing the timeline.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Set null target effect after canceling the animation.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Cancel the animation after clearing the target effect.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Replacing a running animation should get animationcancel earlier than animationstart",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The cancel event should be fired before the new start event if both have the same position in the animation list",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The cancel event with an earlier position in animation list should be fired earlier",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The order of the cancel events follows the relative positions in the animation list at the point when they were cancelled",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/event-dispatch.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Same events are ordered by elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Same events on pseudo-elements follow the prescribed order",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Same events on pseudo-elements follow the prescribed order (::marker)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Start and iteration events are ordered by time",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Iteration and end events are ordered by time",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Start and end events are sorted correctly when fired simultaneously",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/event-order.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 350,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +2463,95 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property animation-delay has initial value 0s",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-delay does not inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-direction has initial value normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-direction does not inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-duration has initial value 0s",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-duration does not inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-fill-mode has initial value none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-fill-mode does not inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-iteration-count has initial value 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-iteration-count does not inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-name has initial value none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-name does not inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-play-state has initial value running",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-play-state does not inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-timing-function has initial value ease",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property animation-timing-function does not inherit",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/inheritance.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 289,
     "outcome": "pass",
     "subtests": [
       {
@@ -40,7 +2564,72 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Unrelated custom properties do not conflict with each other",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/keyframes-unrelated-custom-property.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 388,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Missing property values in the first keyframe are correctly interpolated from a neutral keyframe value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/missing-values-first-keyframe.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 262,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Missing property values in the last keyframe are correctly interpolated from a neutral keyframe value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/missing-values-last-keyframe.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 417,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Animation interpolates correctly when some keyframes don't declare all values",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/missing-values-middle-keyframe.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property animation-composition value 'replace, add, accumulate'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/parsing/animation-composition-computed.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -68,7 +2657,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 406,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['animation-composition'] = \"replace\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['animation-composition'] = \"add\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['animation-composition'] = \"accumulate\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['animation-composition'] = \"replace, add, accumulate\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/parsing/animation-composition-valid.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -101,7 +2718,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -129,7 +2746,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 258,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -142,7 +2759,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 407,
     "outcome": "pass",
     "subtests": [
       {
@@ -170,7 +2787,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 223,
+    "ms": 376,
     "outcome": "pass",
     "subtests": [
       {
@@ -203,7 +2820,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 233,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -241,7 +2858,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 213,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -264,7 +2881,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 228,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -277,7 +2894,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -305,7 +2922,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 146,
+    "ms": 416,
     "outcome": "pass",
     "subtests": [
       {
@@ -338,7 +2955,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -371,7 +2988,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 151,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -404,7 +3021,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 376,
     "outcome": "pass",
     "subtests": [
       {
@@ -417,7 +3034,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -445,7 +3062,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -465,5 +3082,1037 @@
       }
     ],
     "url": "http://web-platform.test:8000/css/css-animations/parsing/animation-play-state-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 345,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "invalid: @keyframes none { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes default { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes initial { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes inherit { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes unset { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes revert { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes revert-layer { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes 12 { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes -12 { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes 12foo { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes foo.bar { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes one two { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes one, two { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes one, initial { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes one, inherit { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes one, unset { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes default, two { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes revert, three { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes revert-layer, four { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "invalid: @keyframes \"\" { }",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/parsing/keyframes-name-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 336,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "valid: @keyframes foo { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes foo { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes -foo { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes _bar { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes __bar { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes __bar__ { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes ease-out { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes example { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes EXAMPLE { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes not { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes and { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes all { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes or { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes auto { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes normal { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \" foo \" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \" foo\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"-foo\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"_bar\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"__bar\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"__bar__\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"ease-out\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"example\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"EXAMPLE\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"one two\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"one, two\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"not\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"and\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"all\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"or\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"auto\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"normal\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"none\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"default\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"initial\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"inherit\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"unset\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"revert\" { }",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valid: @keyframes \"revert-layer\" { }",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/parsing/keyframes-name-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Animatable::getAnimations() should be able to see a style-created CSS animation immediately",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Document::getAnimations() should be able to see a style-created CSS animation immediately",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/pending-style-changes-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 305,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "line-height responds to inherited changes",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/responsive/line-height.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Opacity at start of reverse running animation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/sample-on-last-keyframe.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 271,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Triggering the cancel of an animation during event handling does not crash.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/stability/animation-event-destroy-renderer.html?animationiteration"
+  },
+  {
+    "kind": "testharness",
+    "ms": 351,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Triggering the cancel of an animation during event handling does not crash.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/stability/animation-event-destroy-renderer.html?animationstart"
+  },
+  {
+    "kind": "testharness",
+    "ms": 469,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-duration> from [1s] to [2s] at (-0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-duration> from [1s] to [2s] at (0) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-duration> from [1s] to [2s] at (0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-duration> from [1s] to [2s] at (0.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-duration> from [1s] to [2s] at (0.6) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-duration> from [1s] to [2s] at (1) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-duration> from [1s] to [2s] at (1.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-duration> from [1s] to [2s] at (-0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-duration> from [1s] to [2s] at (0) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-duration> from [1s] to [2s] at (0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-duration> from [1s] to [2s] at (0.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-duration> from [1s] to [2s] at (0.6) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-duration> from [1s] to [2s] at (1) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-duration> from [1s] to [2s] at (1.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-duration> from [1s] to [2s] at (-0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-duration> from [1s] to [2s] at (0) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-duration> from [1s] to [2s] at (0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-duration> from [1s] to [2s] at (0.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-duration> from [1s] to [2s] at (0.6) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-duration> from [1s] to [2s] at (1) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-duration> from [1s] to [2s] at (1.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-duration> from [1s] to [2s] at (-0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-duration> from [1s] to [2s] at (0) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-duration> from [1s] to [2s] at (0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-duration> from [1s] to [2s] at (0.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-duration> from [1s] to [2s] at (0.6) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-duration> from [1s] to [2s] at (1) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-duration> from [1s] to [2s] at (1.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-duration> from [1s] to [2s] at (-0.3) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-duration> from [1s] to [2s] at (0) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-duration> from [1s] to [2s] at (0.3) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-duration> from [1s] to [2s] at (0.5) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-duration> from [1s] to [2s] at (0.6) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-duration> from [1s] to [2s] at (1) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-duration> from [1s] to [2s] at (1.5) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-duration> from [1s] to [2s] at (-0.3) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-duration> from [1s] to [2s] at (0) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-duration> from [1s] to [2s] at (0.3) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-duration> from [1s] to [2s] at (0.5) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-duration> from [1s] to [2s] at (0.6) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-duration> from [1s] to [2s] at (1) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-duration> from [1s] to [2s] at (1.5) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-delay> from [1s] to [2s] at (-0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-delay> from [1s] to [2s] at (0) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-delay> from [1s] to [2s] at (0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-delay> from [1s] to [2s] at (0.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-delay> from [1s] to [2s] at (0.6) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-delay> from [1s] to [2s] at (1) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-delay> from [1s] to [2s] at (1.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-delay> from [1s] to [2s] at (-0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-delay> from [1s] to [2s] at (0) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-delay> from [1s] to [2s] at (0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-delay> from [1s] to [2s] at (0.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-delay> from [1s] to [2s] at (0.6) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-delay> from [1s] to [2s] at (1) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-delay> from [1s] to [2s] at (1.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-delay> from [1s] to [2s] at (-0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-delay> from [1s] to [2s] at (0) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-delay> from [1s] to [2s] at (0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-delay> from [1s] to [2s] at (0.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-delay> from [1s] to [2s] at (0.6) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-delay> from [1s] to [2s] at (1) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-delay> from [1s] to [2s] at (1.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-delay> from [1s] to [2s] at (-0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-delay> from [1s] to [2s] at (0) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-delay> from [1s] to [2s] at (0.3) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-delay> from [1s] to [2s] at (0.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-delay> from [1s] to [2s] at (0.6) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-delay> from [1s] to [2s] at (1) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-delay> from [1s] to [2s] at (1.5) should be [2s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-delay> from [1s] to [2s] at (-0.3) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-delay> from [1s] to [2s] at (0) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-delay> from [1s] to [2s] at (0.3) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-delay> from [1s] to [2s] at (0.5) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-delay> from [1s] to [2s] at (0.6) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-delay> from [1s] to [2s] at (1) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-delay> from [1s] to [2s] at (1.5) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-delay> from [1s] to [2s] at (-0.3) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-delay> from [1s] to [2s] at (0) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-delay> from [1s] to [2s] at (0.3) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-delay> from [1s] to [2s] at (0.5) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-delay> from [1s] to [2s] at (0.6) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-delay> from [1s] to [2s] at (1) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-delay> from [1s] to [2s] at (1.5) should be [0s]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-property> from [color] to [background-color] at (-0.3) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-property> from [color] to [background-color] at (0) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-property> from [color] to [background-color] at (0.3) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-property> from [color] to [background-color] at (0.5) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-property> from [color] to [background-color] at (0.6) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-property> from [color] to [background-color] at (1) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <transition-property> from [color] to [background-color] at (1.5) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-property> from [color] to [background-color] at (-0.3) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-property> from [color] to [background-color] at (0) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-property> from [color] to [background-color] at (0.3) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-property> from [color] to [background-color] at (0.5) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-property> from [color] to [background-color] at (0.6) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-property> from [color] to [background-color] at (1) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <transition-property> from [color] to [background-color] at (1.5) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-property> from [color] to [background-color] at (-0.3) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-property> from [color] to [background-color] at (0) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-property> from [color] to [background-color] at (0.3) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-property> from [color] to [background-color] at (0.5) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-property> from [color] to [background-color] at (0.6) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-property> from [color] to [background-color] at (1) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <transition-property> from [color] to [background-color] at (1.5) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-property> from [color] to [background-color] at (-0.3) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-property> from [color] to [background-color] at (0) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-property> from [color] to [background-color] at (0.3) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-property> from [color] to [background-color] at (0.5) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-property> from [color] to [background-color] at (0.6) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-property> from [color] to [background-color] at (1) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <transition-property> from [color] to [background-color] at (1.5) should be [background-color]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-property> from [color] to [background-color] at (-0.3) should be [all]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-property> from [color] to [background-color] at (0) should be [all]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-property> from [color] to [background-color] at (0.3) should be [all]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-property> from [color] to [background-color] at (0.5) should be [all]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-property> from [color] to [background-color] at (0.6) should be [all]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-property> from [color] to [background-color] at (1) should be [all]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <transition-property> from [color] to [background-color] at (1.5) should be [all]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-property> from [color] to [background-color] at (-0.3) should be [all]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-property> from [color] to [background-color] at (0) should be [all]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-property> from [color] to [background-color] at (0.3) should be [all]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-property> from [color] to [background-color] at (0.5) should be [all]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-property> from [color] to [background-color] at (0.6) should be [all]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-property> from [color] to [background-color] at (1) should be [all]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <transition-property> from [color] to [background-color] at (1.5) should be [all]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/transition-properties-not-animatable.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 251,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Transitions start at the same time regardless of on-screen status",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-animations/transition-ready-time-offscreen.html"
   }
 ]

@@ -1,0 +1,4820 @@
+[
+  {
+    "kind": "testdriver",
+    "ms": 1306,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] not suffering from being too long",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] not suffering from being too long (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] suffering from a pattern mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] suffering from a pattern mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] not suffering from being too long",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] not suffering from being too long (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] suffering from a pattern mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] suffering from a pattern mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] not suffering from being too long",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] not suffering from being too long (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] suffering from a pattern mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] suffering from a pattern mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] not suffering from being too long",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] not suffering from being too long (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] suffering from a pattern mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] suffering from a pattern mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] suffering from being too long",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] suffering from being too long (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] suffering from a pattern mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] suffering from a pattern mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] suffering from a type mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] suffering from a type mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] not suffering from being too long",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] not suffering from being too long (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] suffering from a pattern mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] suffering from a pattern mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] suffering from a type mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] suffering from a type mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from an overflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from an overflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from an underflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from an underflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from a step mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from a step mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from an overflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from an overflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from an underflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from an underflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from a step mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from a step mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from an overflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from an overflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from an underflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from an underflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from a step mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from a step mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from an overflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from an overflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from an underflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from an underflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from a step mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from a step mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from an overflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from an overflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from an underflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from an underflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from a step mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from a step mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from an overflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from an overflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from an underflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from an underflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from a step mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from a step mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in CHECKBOX status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in CHECKBOX status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in CHECKBOX status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in CHECKBOX status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in RADIO status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in RADIO status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in RADIO status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in RADIO status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] suffering from being missing (in a form)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-checkValidity.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 783,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] not suffering from being too long",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] not suffering from being too long (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] suffering from a pattern mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] suffering from a pattern mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] not suffering from being too long",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] not suffering from being too long (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] suffering from a pattern mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] suffering from a pattern mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] not suffering from being too long",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] not suffering from being too long (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] suffering from a pattern mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] suffering from a pattern mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] not suffering from being too long",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] not suffering from being too long (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] suffering from a pattern mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] suffering from a pattern mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] not suffering from being too long",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] not suffering from being too long (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] suffering from a pattern mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] suffering from a pattern mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] suffering from a type mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] suffering from a type mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] not suffering from being too long",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] not suffering from being too long (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] suffering from a pattern mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] suffering from a pattern mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] suffering from a type mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] suffering from a type mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from an overflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from an overflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from an underflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from an underflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from a step mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from a step mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from an overflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from an overflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from an underflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from an underflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from a step mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from a step mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from an overflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from an overflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from an underflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from an underflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from a step mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from a step mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from an overflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from an overflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from an underflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from an underflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from a step mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from a step mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from an overflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from an overflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from an underflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from an underflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from a step mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from a step mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from an overflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from an overflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from an underflow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from an underflow (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from a step mismatch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from a step mismatch (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in CHECKBOX status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in CHECKBOX status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in CHECKBOX status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in CHECKBOX status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in RADIO status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in RADIO status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in RADIO status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in RADIO status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] suffering from being missing (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] no constraint",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] no constraint (in a form)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] suffering from being missing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] suffering from being missing (in a form)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-reportValidity.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 2069,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "If there is any invalid submittable element whose form owner is the form, the form.checkValidity must be false",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "If there is any invalid submittable element whose form owner is the form, the form.reportValidity must be false",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "If all of the submittable elements whose form owner is the form are valid, the form.checkValidity must be true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "If all of the submittable elements whose form owner is the form are valid, the form.reportValidity must be true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check the checkValidity method of the form element when it has a fieldset child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check the reportValidity method of the form element when it has a fieldset child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The invalid event must be fired at the invalid controls",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The invalid event must not be fired at the invalid controls",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validate.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1084,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The multiple attribute is false and the value attribute is empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The multiple attribute is false and the value attribute is a valid e-mail address",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The multiple attribute is true and the value contains valid e-mail addresses",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The multiple attribute is true and the value attribute contains a ','",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value attribute is empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value attribute is a valid date and time string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value attribute cannot convert to a valid normalized forced-UTC global date and time string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in COLOR status] The value attribute is empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in COLOR status] The value attribute is a valid sample color",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in COLOR status] The value attribute is not a valid lowercase sample color",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in COLOR status] The value attribute cannot convert to a valid sample color",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-badInput.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1414,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[input] The validity.customError must be true if the custom validity error message is not empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[input] The validity.customError must be false if the custom validity error message is empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[button] The validity.customError must be true if the custom validity error message is not empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[button] The validity.customError must be false if the custom validity error message is empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] The validity.customError must be true if the custom validity error message is not empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] The validity.customError must be false if the custom validity error message is empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] The validity.customError must be true if the custom validity error message is not empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] The validity.customError must be false if the custom validity error message is empty",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-customError.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1016,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The pattern attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The value attibute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The value attribute matches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The value(ABC) in unicode attribute matches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The value attribute mismatches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The value attribute mismatches the pattern attribute even when a subset matches",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Invalid regular expression gets ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Invalid `v` regular expression gets ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The pattern attribute tries to escape a group",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The pattern attribute uses Unicode features",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The value attribute matches JavaScript-specific regular expression",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The value attribute mismatches JavaScript-specific regular expression",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The pattern attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The value attibute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The value attribute matches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The value(ABC) in unicode attribute matches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The value attribute mismatches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The value attribute mismatches the pattern attribute even when a subset matches",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Invalid regular expression gets ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Invalid `v` regular expression gets ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The pattern attribute tries to escape a group",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The pattern attribute uses Unicode features",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The value attribute matches JavaScript-specific regular expression",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The value attribute mismatches JavaScript-specific regular expression",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The pattern attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The value attibute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The value attribute matches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The value(ABC) in unicode attribute matches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The value attribute mismatches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The value attribute mismatches the pattern attribute even when a subset matches",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Invalid regular expression gets ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Invalid `v` regular expression gets ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The pattern attribute tries to escape a group",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The pattern attribute uses Unicode features",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The value attribute matches JavaScript-specific regular expression",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The value attribute mismatches JavaScript-specific regular expression",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The pattern attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The value attibute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The value attribute matches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The value(ABC) in unicode attribute matches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The value attribute mismatches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The value attribute mismatches the pattern attribute even when a subset matches",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Invalid regular expression gets ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Invalid `v` regular expression gets ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The pattern attribute tries to escape a group",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The pattern attribute uses Unicode features",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The value attribute matches JavaScript-specific regular expression",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The value attribute mismatches JavaScript-specific regular expression",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The pattern attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value attibute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value attribute matches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value(ABC) in unicode attribute matches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value attribute mismatches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value attribute mismatches the pattern attribute even when a subset matches",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Invalid regular expression gets ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Invalid `v` regular expression gets ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The pattern attribute tries to escape a group",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The pattern attribute uses Unicode features",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value attribute matches JavaScript-specific regular expression",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value attribute mismatches JavaScript-specific regular expression",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The pattern attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The value attibute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The value attribute matches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The value(ABC) in unicode attribute matches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The value attribute mismatches the pattern attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The value attribute mismatches the pattern attribute even when a subset matches",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Invalid regular expression gets ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Invalid `v` regular expression gets ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The pattern attribute tries to escape a group",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The pattern attribute uses Unicode features",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The value attribute matches JavaScript-specific regular expression",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The value attribute mismatches JavaScript-specific regular expression",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The pattern attribute is not set, if multiple is present",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value attibute is empty string, if multiple is present",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value attribute matches the pattern attribute, if multiple is present",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value(ABC) in unicode attribute matches the pattern attribute, if multiple is present",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value attribute mismatches the pattern attribute, if multiple is present",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value attribute mismatches the pattern attribute even when a subset matches, if multiple is present",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Invalid regular expression gets ignored, if multiple is present",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Invalid `v` regular expression gets ignored, if multiple is present",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The pattern attribute tries to escape a group, if multiple is present",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The pattern attribute uses Unicode features, if multiple is present",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value attribute matches JavaScript-specific regular expression, if multiple is present",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value attribute mismatches JavaScript-specific regular expression, if multiple is present",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Commas should be stripped from regex input, if multiple is present",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-patternMismatch.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 712,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The max attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] Value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The max attribute is an invalid month string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value attribute is an invalid month string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value is an invalid month string(year is three digits)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value is an invalid month string(month is greater than 12)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The max attribute is greater than value attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value attribute is greater than max attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value attribute is greater than max attribute(Year is 10000 should be valid)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The max attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] Value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The max attribute is an invalid week string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value attribute is an invalid week string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value attribute is an invalid week string(w is in lowercase)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value is an invalid week string(year is three digits)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value is an invalid week string(week is too greater)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The max attribute is greater than value attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value attribute is greater than max attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value attribute is greater than max attribute(Year is 10000 should be valid)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-rangeOverflow-weekmonth.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 789,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The max attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] Value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The max attribute is an invalid local date time string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The max attribute is greater than the value attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value is an invalid local date time string(hour is greater than 23)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value if an invalid local date time string(year is two digits)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value is greater than max",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value is greater than max(with millisecond in 1 digit)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value is greater than max(with millisecond in 2 digits)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value is greater than max(with millisecond in 3 digits)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value is greater than max(Year is 10000 should be valid)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The max attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] Value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The max attribute is an invalid date",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value attribute is an invalid date",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value is an invalid date(year is three digits)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value is an invalid date(month is greater than 12)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value is an invalid date(date is greater than 29 for Feb)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The max attribute is greater than value attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value attribute is greater than max attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value attribute is greater than max attribute(Year is 10000 should be valid)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The max attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] Value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The max attribute is an invalid time string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value attribute is an invalid time string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value attribute is an invalid time string(hour is greater than 23)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value attribute is an invalid time string(minute is greater than 59)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value attribute is an invalid time string(second is greater than 59)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The max attribute is greater than value attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The time missing second and minute parts is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value attribute is greater than max attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value is greater than max(with millisecond in 1 digit)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value is greater than max(with millisecond in 2 digit)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value is greater than max(with millisecond in 3 digit)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The time missing second part is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The time is max for reversed range",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The time is outside the accepted range for reversed range",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The time is min for reversed range",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The time is inside the accepted range for reversed range",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The max attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] Value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The max is greater than value(integer)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The max is greater than value(floating number)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The max equals to value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The value is not a number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The value is greater than max(integer)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The value is greater than max(floating number)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The value is greater than max(special floating number)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The value is greater than max(scientific notation)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-rangeOverflow.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 610,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The min attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] Value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The min attribute is an invalid month string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value attribute is an invalid month string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value is an invalid month string(year is three digits)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value is an invalid month string(month is less than 12)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The min attribute is less than value attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value attribute is less than min attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value attribute is less than min attribute(Year is 10000 should be valid)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The min attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] Value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The min attribute is an invalid week string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value attribute is an invalid week string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value attribute is an invalid week string(w is in lowercase)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value is an invalid week string(year is three digits)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value is an invalid week string(week is too greater)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The min attribute is less than value attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value attribute is less than min attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value attribute is less than min attribute(Year is 10000 should be valid)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-rangeUnderflow-weekmonth.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 965,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The min attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] Value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The min attribute is an invalid local date time string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The min attribute is less than the value attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value is an invalid local date time string(hour is greater than 23)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value is an invalid local date time string(year is two digits)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value is less than min",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value is less than min(with millisecond in 1 digit)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value is less than min(with millisecond in 2 digits)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value is less than min(with millisecond in 3 digits)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value is less than min(Year is 10000 should be valid)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value is greater than max",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The min attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] Value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The min attribute is an invalid date",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value attribute is an invalid date",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value is an invalid date(year is three digits)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value is an invalid date(month is less than 12)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value is an invalid date(date is less than 29 for Feb)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The min attribute is less than value attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value attribute is less than min attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value attribute is less than min attribute(Year is 10000 should be valid)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The min attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] Value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The min attribute is an invalid time string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value attribute is an invalid time string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The min attribute is less than value attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The time missing second and minute parts is invalid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value attribute is less than min attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value is less than min(with millisecond in 1 digit)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value is less than min(with millisecond in 2 digit)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value is less than min(with millisecond in 3 digit)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The time missing second part is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The time is max for reversed range",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The time is outside the accepted range for reversed range",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The time is min for reversed range",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The time is inside the accepted range for reversed range",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The min attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] Value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The min is less than value(integer)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The min is less than value(floating number)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The min equals to value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The value is not a number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The value is less than min(integer)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The value is less than min(floating number)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The value is less than min(special floating number)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The value is less than min(scientific notation)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-rangeUnderflow.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 2174,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The step attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value attibute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value must match the step",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value must mismatch the step",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The step attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value attibute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value must match the step",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value must mismatch the step",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The step attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value attibute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value must match the step",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value must mismatch the step",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The step attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value attibute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value must match the step",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value must mismatch the step",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The step attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value attibute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value must match the step",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value must mismatch the step",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The step attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The step attribute is not set and the value attribute is a floating number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The value attribute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The value must match the step",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The value must mismatch the step",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] No step mismatch when step is a floating number and value is its integral multiple",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] No step mismatch when step is a floating number in exponent format and value is its integral multiple",
+        "pass": true
+      },
+      {
+        "message": "assert_true: The validity.stepMismatch should be true. expected true got false",
+        "name": "[INPUT in NUMBER status] Step mismatch when step is a very small floating number and value is not its integral multiple",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-stepMismatch.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 920,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Default validity based on emptiness",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Setting textarea.defaultValue should not trigger validation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "User keystrokes should trigger validation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Setting textarea.defaultValue from the input event handler should trigger validation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling textarea.replaceChildren() from the input event handler should trigger validation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-textarea-defaultValue.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 910,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Non-dirty value - maxlength is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Non-dirty value - value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Non-dirty value - length of value is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Non-dirty value - length of value equals to maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Non-dirty value - length of value is greater than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Dirty value - value is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Dirty value - length of value(AAA) in unicode is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Dirty value - value equals to maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Dirty value - length of value is greater than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Non-dirty value - maxlength is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Non-dirty value - value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Non-dirty value - length of value is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Non-dirty value - length of value equals to maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Non-dirty value - length of value is greater than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Dirty value - value is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Dirty value - length of value(AAA) in unicode is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Dirty value - value equals to maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Dirty value - length of value is greater than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Non-dirty value - maxlength is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Non-dirty value - value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Non-dirty value - length of value is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Non-dirty value - length of value equals to maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Non-dirty value - length of value is greater than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Dirty value - value is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Dirty value - length of value(AAA) in unicode is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Dirty value - value equals to maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Dirty value - length of value is greater than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Non-dirty value - maxlength is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Non-dirty value - value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Non-dirty value - length of value is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Non-dirty value - length of value equals to maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Non-dirty value - length of value is greater than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Dirty value - value is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Dirty value - length of value(AAA) in unicode is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Dirty value - value equals to maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Dirty value - length of value is greater than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Non-dirty value - maxlength is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Non-dirty value - value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Non-dirty value - length of value is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Non-dirty value - length of value equals to maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Non-dirty value - length of value is greater than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Dirty value - value is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Dirty value - length of value(AAA) in unicode is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Dirty value - value equals to maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Dirty value - length of value is greater than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Non-dirty value - maxlength is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Non-dirty value - value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Non-dirty value - length of value is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Non-dirty value - length of value equals to maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Non-dirty value - length of value is greater than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Dirty value - value is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Dirty value - length of value(AAA) in unicode is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Dirty value - value equals to maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Dirty value - length of value is greater than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Non-dirty value - maxlength is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Non-dirty value - value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Non-dirty value - length of value is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Non-dirty value - length of value equals to maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Non-dirty value - length of value is greater than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Dirty value - value is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Dirty value - length of value(LF, CRLF) in unicode is less than maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Dirty value - length of value equals to maxlength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Dirty value - length of value is greater than maxlength",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-tooLong.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 938,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Non-dirty value - minLength is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Non-dirty value - value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Non-dirty value - length of value is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Non-dirty value - length of value equals to minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Non-dirty value - length of value is less than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Dirty value - value is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Dirty value - length of value(AAAAA) in unicode is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Dirty value - value equals to minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Dirty value - length of value is less than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Non-dirty value - minLength is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Non-dirty value - value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Non-dirty value - length of value is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Non-dirty value - length of value equals to minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Non-dirty value - length of value is less than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Dirty value - value is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Dirty value - length of value(AAAAA) in unicode is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Dirty value - value equals to minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Dirty value - length of value is less than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Non-dirty value - minLength is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Non-dirty value - value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Non-dirty value - length of value is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Non-dirty value - length of value equals to minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Non-dirty value - length of value is less than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Dirty value - value is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Dirty value - length of value(AAAAA) in unicode is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Dirty value - value equals to minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Dirty value - length of value is less than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Non-dirty value - minLength is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Non-dirty value - value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Non-dirty value - length of value is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Non-dirty value - length of value equals to minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Non-dirty value - length of value is less than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Dirty value - value is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Dirty value - length of value(AAAAA) in unicode is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Dirty value - value equals to minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Dirty value - length of value is less than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Non-dirty value - minLength is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Non-dirty value - value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Non-dirty value - length of value is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Non-dirty value - length of value equals to minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Non-dirty value - length of value is less than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Dirty value - value is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Dirty value - length of value(AAAAA) in unicode is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Dirty value - value equals to minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Dirty value - length of value is less than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Non-dirty value - minLength is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Non-dirty value - value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Non-dirty value - length of value is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Non-dirty value - length of value equals to minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Non-dirty value - length of value is less than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Dirty value - value is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Dirty value - length of value(AAAAA) in unicode is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Dirty value - value equals to minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Dirty value - length of value is less than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Non-dirty value - minLength is no set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Non-dirty value - value is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Non-dirty value - length of value is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Non-dirty value - length of value equals to minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Non-dirty value - length of length of value is greater than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Dirty value - value is less than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Dirty value - length of value(LF, CRLF) in unicode is less than minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Dirty value - length of value equals to minLength",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Dirty value - length of value is greater than minLength",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-tooShort.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 2255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value is empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value is a valid email address",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value is a valid email address with some white spaces.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value is not an email address",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value contains multiple email addresses",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value is valid email addresses",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value contains invalid separator",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The value is empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The value is a valid url",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The value is a valid url with some white spaces.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The value is not an url",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-typeMismatch.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 621,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] validity.valid must be false if validity.rangeOverflow is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] validity.valid must be false if validity.rangeUnderflow is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] validity.valid must be false if validity.stepMismatch is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] validity.valid must be false if validity.rangeOverflow is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] validity.valid must be false if validity.rangeUnderflow is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] validity.valid must be false if validity.stepMismatch is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-valid-weekmonth.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1553,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] validity.valid must be false if validity.patternMismatch is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] validity.valid must be false if validity.patternMismatch is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] validity.valid must be false if validity.patternMismatch is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] validity.valid must be false if validity.patternMismatch is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] validity.valid must be false if validity.patternMismatch is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] validity.valid must be false if validity.typeMismatch is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] validity.valid must be false if validity.patternMismatch is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] validity.valid must be false if validity.typeMismatch is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] validity.valid must be false if validity.rangeOverflow is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] validity.valid must be false if validity.rangeUnderflow is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] validity.valid must be false if validity.stepMismatch is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] validity.valid must be false if validity.rangeOverflow is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] validity.valid must be false if validity.rangeUnderflow is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] validity.valid must be false if validity.stepMismatch is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] validity.valid must be false if validity.rangeOverflow is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] validity.valid must be false if validity.rangeUnderflow is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] validity.valid must be false if validity.stepMismatch is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] validity.valid must be false if validity.rangeOverflow is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] validity.valid must be false if validity.rangeUnderflow is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] validity.valid must be false if validity.stepMismatch is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in CHECKBOX status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in RADIO status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] validity.valid must be false if validity.valueMissing is true",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-valid.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 705,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] Valid month string(2000-12)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] Valid month string(9999-01)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value attribute is a number(1234567)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value attribute is a Date object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] Invalid month string(2000-99)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] Invalid month string(37-01)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] Invalid month string(2000/01)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The value attribute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] Valid week string(2000-W12)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] Valid week string(9999-W01)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value attribute is a number(1234567)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value attribute is a Date object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] Invalid week string(2000-W99)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] invalid week string(2000-W00)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] invalid week string(2000-w01)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The value attribute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "validationMessage should return empty string when willValidate is false and valueMissing is true",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-valueMissing-weekmonth.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 861,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The value is not empty and required is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The value is empty and required is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The value is not empty and required is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The value is empty and required is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The value is not empty and required is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The value is empty and required is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The value is not empty and required is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The value is empty and required is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value is not empty and required is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The value is empty and required is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The value is not empty and required is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The value is empty and required is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] Valid local date and time string(2000-12-10T12:00:00)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] Valid local date and time string(2000-12-10 12:00)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] Valid local date and time string(1979-10-14T12:00:00.001)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value attribute is a number(1234567)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value attribute is a Date object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] Invalid local date and time string(1979-10-99 99:99)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] Valid local date and time string(1979-10-14 12:00:00)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] Invalid local date and time string(2001-12-21 12:00)-two white space",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] the value attribute is a string(abc)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The value attribute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] Valid date string(2000-12-10)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] Valid date string(9999-01-01)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value attribute is a number(1234567)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value attribute is a Date object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] Invalid date string(9999-99-99)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] Invalid date string(37-01-01)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] Invalid date string(2000/01/01)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The value attribute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] Validtime string(12:00:00)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] Validtime string(12:00)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] Valid time string(12:00:60.001)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] Valid time string(12:00:60.01)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] Valid time string(12:00:60.1)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value attribute is a number(1234567)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value attribute is a time object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] Invalid time string(25:00:00)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] Invalid time string(12:60:00)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] Invalid time string(12:00:60)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] Invalid time string(12:00:00:001)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The value attribute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] Value is an integer with a leading symbol '+'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] Value is a number with a '-' symbol",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] Value is a number in scientific notation form(e is in lowercase)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] Value is a number in scientific notation form(E is in uppercase)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] Value is -0",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] Value is a number with some white spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] Value is Math.pow(2, 1024)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] Value is Math.pow(-2, 1024)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] Value is a string that cannot be converted to a number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in NUMBER status] The value attribute is empty string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in CHECKBOX status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in CHECKBOX status] The checked attribute is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in CHECKBOX status] The checked attribute is false",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in RADIO status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in RADIO status] The checked attribute is true",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in RADIO status] The checked attribute is false",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in RADIO status] The checked attribute is false and the name attribute is empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] The Files attribute is null",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] Selected the option with value equals to 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] Selected the option with value equals to empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] The value is not empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] The value is empty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "validationMessage should return empty string when willValidate is false and valueMissing is true",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-validity-valueMissing.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 2041,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Test input element with text type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test input element with search type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test input element with tel type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test input element with url type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test input element with email type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test input element with password type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test input element with datetime-local type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test input element with date type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test input element with month type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test input element with week type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test input element with time type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test input element with color type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test input element with file type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test input element with submit type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test button element with submit type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test select element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test textarea element",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-willValidate-datalist.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 789,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "[INPUT in HIDDEN status] Must be barred from the constraint validation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in BUTTON status] Must be barred from the constraint validation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in RESET status] Must be barred from the constraint validation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[BUTTON in BUTTON status] Must be barred from the constraint validation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[BUTTON in RESET status] Must be barred from the constraint validation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[fieldset] The willValidate attribute must be false since FIELDSET is not a submittable element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[output] The willValidate attribute must be false since OUTPUT is not a submittable element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[object] Must be barred from the constraint validation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Must be barred from the constraint validation if it is disabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] Must be barred from the constraint validation if it is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEXT status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Must be barred from the constraint validation if it is disabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] Must be barred from the constraint validation if it is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SEARCH status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Must be barred from the constraint validation if it is disabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] Must be barred from the constraint validation if it is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TEL status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Must be barred from the constraint validation if it is disabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] Must be barred from the constraint validation if it is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in URL status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Must be barred from the constraint validation if it is disabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] Must be barred from the constraint validation if it is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in EMAIL status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Must be barred from the constraint validation if it is disabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] Must be barred from the constraint validation if it is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in PASSWORD status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] Must be barred from the constraint validation if it is disabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] Must be barred from the constraint validation if it is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATETIME-LOCAL status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] Must be barred from the constraint validation if it is disabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] Must be barred from the constraint validation if it is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in DATE status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] Must be barred from the constraint validation if it is disabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] Must be barred from the constraint validation if it is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in MONTH status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] Must be barred from the constraint validation if it is disabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] Must be barred from the constraint validation if it is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in WEEK status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] Must be barred from the constraint validation if it is disabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] Must be barred from the constraint validation if it is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in TIME status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in COLOR status] Must be barred from the constraint validation if it is disabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in COLOR status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in COLOR status] Must be barred from the constraint validation if it is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in COLOR status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] Must be barred from the constraint validation if it is disabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] Must be barred from the constraint validation if it is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in FILE status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SUBMIT status] Must be barred from the constraint validation if it is disabled",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SUBMIT status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SUBMIT status] Must be barred from the constraint validation if it is readonly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[INPUT in SUBMIT status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[BUTTON in SUBMIT status] Must be barred from the constraint validation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[BUTTON in SUBMIT status] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[BUTTON in SUBMIT status] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] Must be barred from the constraint validation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[select] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] Must be barred from the constraint validation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] The willValidate attribute must be true if an element is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "[textarea] The willValidate attribute must be false if it has a datalist ancestor",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/form-validation-willValidate.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 20013,
+    "outcome": "timeout",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/infinite_backtracking.tentative.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1359,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected \"👨‍👩‍👧‍\" but got \"\"",
+        "name": "Emoji gets truncated due to maxlength attribute",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/input-maxlength-emoji.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 571,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "number input number validation is updated correctly after value attribute change which doesn't change input value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/input-number-validity-dynamic-value-no-change.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 1290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "input validation is updated after pattern attribute change",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/input-pattern-dynamic-value.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 571,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "willValidate property returns true when required attribute exists",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "willValidate property returns false when disabled attribute exists",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/inputwillvalidate.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 593,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "valueMissing is true for all group members when checked group member is removed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "valueMissing is false for all group members when any group member is checked",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/radio-group-valueMissing.html"
+  },
+  {
+    "kind": "testdriver",
+    "ms": 492,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "The required attribute is not set",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "One of the radios is required, but none checked",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "One of the radios is required and checked",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "One of the radios is required and another one is checked",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "One of the radios is required and disabled, but none checked",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "One of the radios is required, checked and disabled",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/constraints/radio-valueMissing.html"
+  }
+]

@@ -1,1 +1,9 @@
-[{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/webaudio/the-audio-api/the-iirfilternode-interface/iir-filter-silent-block-crash.html"}]
+[
+  {
+    "kind": "crashtest",
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webaudio/the-audio-api/the-iirfilternode-interface/iir-filter-silent-block-crash.html"
+  }
+]

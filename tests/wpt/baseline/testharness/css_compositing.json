@@ -1,1 +1,732 @@
-[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Property mix-blend-mode value 'normal'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'multiply'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'screen'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'overlay'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'darken'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'lighten'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'color-dodge'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'color-burn'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'hard-light'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'soft-light'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'difference'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'exclusion'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'hue'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'saturation'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'color'","pass":true},{"message":null,"name":"Property mix-blend-mode value 'luminosity'","pass":true}],"url":"http://web-platform.test:8000/css/compositing/parsing/mix-blend-mode-computed.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"e.style['mix-blend-mode'] = \"auto\" should not set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"normal luminosity\" should not set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"normal, luminosity\" should not set the property value","pass":true}],"url":"http://web-platform.test:8000/css/compositing/parsing/mix-blend-mode-invalid.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"e.style['mix-blend-mode'] = \"normal\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"multiply\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"screen\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"overlay\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"darken\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"lighten\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"color-dodge\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"color-burn\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"hard-light\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"soft-light\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"difference\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"exclusion\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"hue\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"saturation\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"color\" should set the property value","pass":true},{"message":null,"name":"e.style['mix-blend-mode'] = \"luminosity\" should set the property value","pass":true}],"url":"http://web-platform.test:8000/css/compositing/parsing/mix-blend-mode-valid.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property background-blend-mode has initial value normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode does not inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property isolation has initial value auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property isolation does not inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode has initial value normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode does not inherit",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/compositing/inheritance.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 562,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <isolation> from [initial] to [isolate] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <isolation> from [initial] to [isolate] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <isolation> from [initial] to [isolate] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <isolation> from [initial] to [isolate] at (0.5) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <isolation> from [initial] to [isolate] at (0.6) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <isolation> from [initial] to [isolate] at (1) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <isolation> from [initial] to [isolate] at (1.5) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <isolation> from [initial] to [isolate] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <isolation> from [initial] to [isolate] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <isolation> from [initial] to [isolate] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <isolation> from [initial] to [isolate] at (0.5) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <isolation> from [initial] to [isolate] at (0.6) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <isolation> from [initial] to [isolate] at (1) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <isolation> from [initial] to [isolate] at (1.5) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <isolation> from [initial] to [isolate] at (-0.3) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <isolation> from [initial] to [isolate] at (0) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <isolation> from [initial] to [isolate] at (0.3) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <isolation> from [initial] to [isolate] at (0.5) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <isolation> from [initial] to [isolate] at (0.6) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <isolation> from [initial] to [isolate] at (1) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <isolation> from [initial] to [isolate] at (1.5) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <isolation> from [initial] to [isolate] at (-0.3) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <isolation> from [initial] to [isolate] at (0) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <isolation> from [initial] to [isolate] at (0.3) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <isolation> from [initial] to [isolate] at (0.5) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <isolation> from [initial] to [isolate] at (0.6) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <isolation> from [initial] to [isolate] at (1) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <isolation> from [initial] to [isolate] at (1.5) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <isolation> from [initial] to [isolate] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <isolation> from [initial] to [isolate] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <isolation> from [initial] to [isolate] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <isolation> from [initial] to [isolate] at (0.5) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <isolation> from [initial] to [isolate] at (0.6) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <isolation> from [initial] to [isolate] at (1) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <isolation> from [initial] to [isolate] at (1.5) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <isolation> from [initial] to [isolate] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <isolation> from [initial] to [isolate] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <isolation> from [initial] to [isolate] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <isolation> from [initial] to [isolate] at (0.5) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <isolation> from [initial] to [isolate] at (0.6) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <isolation> from [initial] to [isolate] at (1) should be [isolate]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <isolation> from [initial] to [isolate] at (1.5) should be [isolate]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/compositing/isolation/animation/isolation-no-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 356,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'multiply'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'normal, luminosity'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'screen, overlay'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'color, saturation'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'normal, luminosity, color'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'screen, overlay, screen'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/compositing/parsing/background-blend-mode-computed-multiple.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 296,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'multiply'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'screen'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'overlay'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'darken'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'lighten'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'color-dodge'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'color-burn'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'hard-light'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'soft-light'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'difference'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'exclusion'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'hue'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'saturation'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'color'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'luminosity'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'normal, luminosity'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'screen, overlay'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property background-blend-mode value 'color, saturation'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/compositing/parsing/background-blend-mode-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 286,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"multiply\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"screen\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"overlay\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"darken\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"lighten\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"color-dodge\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"color-burn\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"hard-light\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"soft-light\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"difference\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"exclusion\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"hue\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"saturation\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"color\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"luminosity\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-blend-mode'] = \"normal, luminosity\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/compositing/parsing/background-blend-mode-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 412,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property isolation value 'auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property isolation value 'isolate'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/compositing/parsing/isolation-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['isolation'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['isolation'] = \"isolate\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/compositing/parsing/isolation-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 321,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'multiply'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'screen'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'overlay'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'darken'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'lighten'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'color-dodge'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'color-burn'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'hard-light'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'soft-light'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'difference'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'exclusion'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'hue'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'saturation'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'color'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property mix-blend-mode value 'luminosity'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/compositing/parsing/mix-blend-mode-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 417,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"normal luminosity\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"normal, luminosity\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/compositing/parsing/mix-blend-mode-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"multiply\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"screen\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"overlay\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"darken\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"lighten\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"color-dodge\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"color-burn\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"hard-light\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"soft-light\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"difference\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"exclusion\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"hue\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"saturation\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"color\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mix-blend-mode'] = \"luminosity\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/compositing/parsing/mix-blend-mode-valid.html"
+  }
+]

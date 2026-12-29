@@ -1,7 +1,7 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/css_css-conditional.res
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/at-supports-matches.html
 # [vacuous-pass:SUPPORTS_NAMED_FEATURE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-conditional/at-supports-named-feature-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/at-supports-whitespace.html
+http://web-platform.test:8000/css/css-conditional/at-supports-whitespace.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/animation-container-size.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/animation-container-type-dynamic.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/animation-nested-animation.html
@@ -47,7 +47,7 @@
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-type-layout-invalidation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-type-parsing.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-units-animation.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/container-queries/container-units-auto.html
+http://web-platform.test:8000/css/css-conditional/container-queries/container-units-auto.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-units-basic.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-units-computational-independence.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/container-units-content-box.html
@@ -205,11 +205,11 @@
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/viewport-units-dynamic.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/viewport-units.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/idlharness.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-conditional/js/001.html
+http://web-platform.test:8000/css/css-conditional/js/001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-CSSStyleDeclaration.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-L3.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-L4.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-L5.html
+http://web-platform.test:8000/css/css-conditional/js/CSS-supports-L5.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-details-content-pseudo-parsing.html
 # [vacuous-pass:HAS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-selector-detecting-invalid-in-logical-combinations.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-conditional/js/CSS-supports-selector-picker.html

@@ -1,7 +1,25 @@
 [
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Element at (400, 100)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Element at (400, 900)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/CaretPosition-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 407,
     "outcome": "pass",
     "subtests": [
       {
@@ -19,7 +37,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 256,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -32,7 +50,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 253,
+    "ms": 422,
     "outcome": "pass",
     "subtests": [
       {
@@ -45,7 +63,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 220,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -58,7 +76,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 198,
+    "ms": 406,
     "outcome": "pass",
     "subtests": [
       {
@@ -71,7 +89,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 420,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -84,7 +102,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -112,7 +130,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 228,
+    "ms": 422,
     "outcome": "pass",
     "subtests": [
       {
@@ -125,7 +143,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 407,
     "outcome": "pass",
     "subtests": [
       {
@@ -138,7 +156,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 216,
+    "ms": 427,
     "outcome": "pass",
     "subtests": [
       {
@@ -151,7 +169,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 294,
+    "ms": 411,
     "outcome": "pass",
     "subtests": [
       {
@@ -174,7 +192,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -187,7 +205,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 217,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -206,6 +224,77 @@
   {
     "kind": "testharness",
     "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "<li>Outside 1</li>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<li>Outside 2</li>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<li>Outside 3</li>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<li>Image Outside 1</li>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<li>Image Outside 2</li>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<li>Inside 1</li>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<li>Inside 2</li>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<li>Inside 3</li>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<li>Image Inside 1</li>",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "<li>Image Inside 2</li>",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/elementFromPoint-list-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 418,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "document.elementFromPoint finds container SPAN in the empty region above a child SPAN with a smaller font size",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/elementFromPoint-mixed-font-sizes.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -233,7 +322,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -261,7 +350,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 572,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "elementsFromPoint on the root document for points in iframe elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "elementsFromPoint on inner documents",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/elementsFromPoint-iframes.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 380,
     "outcome": "pass",
     "subtests": [
       {
@@ -274,7 +381,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 365,
+    "ms": 302,
     "outcome": "pass",
     "subtests": [
       {
@@ -287,7 +394,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 294,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "elementsFromPoint should return all elements under a point, including nested inline elements",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-nested.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 263,
     "outcome": "pass",
     "subtests": [
       {
@@ -300,7 +420,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 367,
+    "ms": 423,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "elementsFromPoint should return all elements under a point",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-vrl-ltr.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 308,
     "outcome": "pass",
     "subtests": [
       {
@@ -323,7 +456,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 272,
+    "ms": 260,
     "outcome": "fail",
     "subtests": [
       {
@@ -361,7 +494,58 @@
   },
   {
     "kind": "testharness",
-    "ms": 337,
+    "ms": 448,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Range.getBoundingClientRect() should return the first position of the next line when the collapsed range is a newline character",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/getBoundingClientRect-newline.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 267,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "getBoundingClientRect for element inside scroll container",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getBoundingClientRect for absolute element inside scroll container",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getBoundingClientRect for fixed element inside scroll container",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getBoundingClientRect for a scrolled scroll container",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getBoundingClientRect for a scrolled display none box",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getBoundingClientRect for a scrolled display content box",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/getBoundingClientRect-scroll.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 405,
     "outcome": "pass",
     "subtests": [
       {
@@ -384,7 +568,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -397,7 +581,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 246,
     "outcome": "pass",
     "subtests": [
       {
@@ -415,7 +599,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 1635,
+    "ms": 437,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Make sure the page is ready for animation.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollTop should be updated after a mid-scroll scrollTop change",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/interrupt-hidden-smooth-scroll.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 510,
     "outcome": "fail",
     "subtests": [
       {
@@ -473,7 +675,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 237,
+    "ms": 261,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "offsetParent-block-in-inline",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/offsetParent-block-in-inline.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 368,
     "outcome": "pass",
     "subtests": [
       {
@@ -621,7 +836,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 229,
+    "ms": 297,
     "outcome": "pass",
     "subtests": [
       {
@@ -634,7 +849,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 423,
     "outcome": "pass",
     "subtests": [
       {
@@ -682,7 +897,56 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 396,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "clientWidth, clientHeight, clientTop and clientLeft work on outer svg element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth, scrollHeight, scrollTop and scrollLeft work on outer svg element",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/outer-svg.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 413,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['scroll-behavior'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['scroll-behavior'] = \"smooth\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/parsing/scroll-behavior-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 271,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Sticky elements work with the root (document) scroller",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/position-sticky-root-scroller-with-scroll-behavior.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 398,
     "outcome": "pass",
     "subtests": [
       {
@@ -695,7 +959,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 337,
+    "ms": 296,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "getClientRects should return non-empty rectangles for nested text nodes",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/range-bounding-client-rect-with-nested-text.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -708,7 +985,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 328,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -721,7 +998,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 335,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "screenLeft",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "screenTop",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/screenLeftTop.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -739,7 +1034,143 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 488,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Smooth scroll finishes correctly after hiding a tab with an iframe",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scroll-behavior-smooth-after-hiding-iframe.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 305,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Make sure the page is ready for animation.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (0, 0) to (500, 250) using scroll()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (1000, 0) to (500, 250) using scroll()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (0, 500) to (500, 250) using scroll()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (1000, 500) to (500, 250) using scroll()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (0, 0) to (500, 250) using scrollTo()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (1000, 0) to (500, 250) using scrollTo()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (0, 500) to (500, 250) using scrollTo()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (1000, 500) to (500, 250) using scrollTo()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (0, 0) to (500, 250) using scrollBy()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (1000, 0) to (500, 250) using scrollBy()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (0, 500) to (500, 250) using scrollBy()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (1000, 500) to (500, 250) using scrollBy()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (0, 0) to (500, 250) using scrollIntoView()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (1000, 0) to (500, 250) using scrollIntoView()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (0, 500) to (500, 250) using scrollIntoView()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from (1000, 500) to (500, 250) using scrollIntoView()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from 0 to 500 by setting scrollLeft",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from 1000 to 500 by setting scrollLeft",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from 0 to 250 by setting scrollTop",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when performing smooth scrolling from 500 to 250 by setting scrollTop",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when aborting a smooth scrolling with another smooth scrolling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scroll positions when aborting a smooth scrolling with an instant scrolling",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scroll-behavior-smooth-positions.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -752,7 +1183,99 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollIntoView scrolls scrollport-covering child in both axes",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollIntoView-align-scrollport-covering-child.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 269,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Element.scrollIntoView doesn't scroll a position:fixed element outside of the layout viewport",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollIntoView-fixed-outside-of-viewport.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollIntoView scrolls partially-visible child in both axes",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollIntoView-horizontal-partially-visible.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 411,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollIntoView({\"block\":\"start\",\"inline\":\"start\"})",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({\"block\":\"start\",\"inline\":\"center\"})",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({\"block\":\"start\",\"inline\":\"end\"})",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({\"block\":\"center\",\"inline\":\"start\"})",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({\"block\":\"center\",\"inline\":\"center\"})",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({\"block\":\"center\",\"inline\":\"end\"})",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({\"block\":\"end\",\"inline\":\"start\"})",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({\"block\":\"end\",\"inline\":\"center\"})",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({\"block\":\"end\",\"inline\":\"end\"})",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollIntoView-horizontal-tb-writing-mode.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -765,7 +1288,63 @@
   },
   {
     "kind": "testharness",
-    "ms": 523,
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Simultaneous smooth scrollIntoViews run to completion",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simultaneous smooth,instant scrollIntoViews run to completion",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simultaneous instant,smooth scrollIntoViews run to completion",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simultaneous instant scrollIntoViews run to completion",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollIntoView-multiple-nested.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 296,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Simultaneous smooth scrollIntoViews run to completion",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simultaneous smooth,instant scrollIntoViews run to completion",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simultaneous instant,smooth scrollIntoViews run to completion",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simultaneous instant scrollIntoViews run to completion",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollIntoView-multiple.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -778,7 +1357,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 416,
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollIntoView scrolls the viewport when overflow-x: clip is applied to the root element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView scrolls the viewport when overflow-y: clip is applied to the root element",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollIntoView-root-overflow-clip.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 334,
     "outcome": "pass",
     "subtests": [
       {
@@ -791,7 +1388,89 @@
   },
   {
     "kind": "testharness",
-    "ms": 514,
+    "ms": 277,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollIntoView should behave correctly if applies to shadow dom elements",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollIntoView-shadow.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 334,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Smooth scrollIntoView should scroll the element to the 'nearest' position",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Smooth scrollIntoView should scroll the element to the 'start' position",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Smooth scrollIntoView should scroll the element to the 'center' position",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Smooth scrollIntoView should scroll the element to the 'end' position",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollIntoView-smooth.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSSOM View - scrollIntoView doesn't consider scroll-padding when target is stuck",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollIntoView-stuck.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 279,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollWidth/Height with negative margins: overflow: visible;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth/Height with negative margins: overflow: hidden;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth/Height with negative margins: overflow: auto;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth/Height with negative margins: overflow: clip;",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollWidthHeight-negative-margin-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 545,
     "outcome": "pass",
     "subtests": [
       {
@@ -1499,7 +2178,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 603,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -1757,7 +2436,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 409,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {
@@ -1770,11 +2449,11 @@
   },
   {
     "kind": "testharness",
-    "ms": 347,
+    "ms": 239,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_equals: expected 0 but got 269",
+        "message": "assert_equals: expected 0 but got 268",
         "name": "scrollIntoView should not scroll ancestor overflow:scroll elements that are not containing block ancestors",
         "pass": false
       }
@@ -1783,7 +2462,246 @@
   },
   {
     "kind": "testharness",
-    "ms": 471,
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollIntoView on zero height item",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollintoview-zero-height-item.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollIntoView() starting at left,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView() starting at left,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView() starting at right,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView() starting at right,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(true) starting at left,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(true) starting at left,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(true) starting at right,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(true) starting at right,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(false) starting at left,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(false) starting at left,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(false) starting at right,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(false) starting at right,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(undefined) starting at left,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(undefined) starting at left,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(undefined) starting at right,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(undefined) starting at right,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(null) starting at left,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(null) starting at left,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(null) starting at right,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView(null) starting at right,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({}) starting at left,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({}) starting at left,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({}) starting at right,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({}) starting at right,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"center\", inline: \"center\"}) starting at left,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"center\", inline: \"center\"}) starting at left,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"center\", inline: \"center\"}) starting at right,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"center\", inline: \"center\"}) starting at right,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"start\", inline: \"start\"}) starting at left,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"start\", inline: \"start\"}) starting at left,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"start\", inline: \"start\"}) starting at right,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"start\", inline: \"start\"}) starting at right,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"end\", inline: \"end\"}) starting at left,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"end\", inline: \"end\"}) starting at left,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"end\", inline: \"end\"}) starting at right,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"end\", inline: \"end\"}) starting at right,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"nearest\", inline: \"nearest\"}) starting at left,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"nearest\", inline: \"nearest\"}) starting at left,bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"nearest\", inline: \"nearest\"}) starting at right,top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollIntoView({block: \"nearest\", inline: \"nearest\"}) starting at right,bottom",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollintoview.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 302,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "noop scrollTo doesn't interrupt ongoing smooth scroll.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "noop scrollIntoView doesn't interrupt ongoing smooth scroll.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/smooth-scroll-nonstop.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1796,7 +2714,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 450,
+    "ms": 234,
     "outcome": "pass",
     "subtests": [
       {

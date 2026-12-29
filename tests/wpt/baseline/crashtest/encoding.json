@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "kind": "crashtest",
+    "ms": 454,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/encoding/streams/stringification-crash.html"
+  }
+]

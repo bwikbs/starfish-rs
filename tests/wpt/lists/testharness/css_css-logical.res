@@ -2,15 +2,15 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/animation-001.html
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-logical/animation-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/animation-003.tentative.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-logical/animation-004.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-logical/animations/caption-side-no-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-logical/animations/float-interpolation.html
+http://web-platform.test:8000/css/css-logical/animation-004.html
+http://web-platform.test:8000/css/css-logical/animations/caption-side-no-interpolation.html
+http://web-platform.test:8000/css/css-logical/animations/float-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/animations/logical-shorthand-relative-prioritization-by-number-of-components.tentative.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-logical/animations/margin-block-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-logical/animations/margin-inline-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-logical/animations/padding-block-interpolation.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-logical/animations/padding-inline-interpolation.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/getComputedStyle-listing.html
+http://web-platform.test:8000/css/css-logical/animations/margin-block-interpolation.html
+http://web-platform.test:8000/css/css-logical/animations/margin-inline-interpolation.html
+http://web-platform.test:8000/css/css-logical/animations/padding-block-interpolation.html
+http://web-platform.test:8000/css/css-logical/animations/padding-inline-interpolation.html
+http://web-platform.test:8000/css/css-logical/getComputedStyle-listing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/inheritance.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-border-color.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-border-radius.html
@@ -24,16 +24,16 @@
 http://web-platform.test:8000/css/css-logical/logical-values-float-clear.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-values-resize.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-block-size-vlr.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-block-size.html
+http://web-platform.test:8000/css/css-logical/logicalprops-block-size.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-inline-size-vlr.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-inline-size.html
+http://web-platform.test:8000/css/css-logical/logicalprops-inline-size.html
 # [vacuous-pass:LOGICAL_SIZE_PROPS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-logical/logicalprops-quirklength.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-with-deferred-writing-mode.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-with-variables-revert.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-with-variables.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/block-size-computed.html
+http://web-platform.test:8000/css/css-logical/parsing/block-size-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/block-size-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/block-size-valid.html
+http://web-platform.test:8000/css/css-logical/parsing/block-size-valid.html
 http://web-platform.test:8000/css/css-logical/parsing/border-block-color-computed.html
 http://web-platform.test:8000/css/css-logical/parsing/border-block-color-invalid.html
 http://web-platform.test:8000/css/css-logical/parsing/border-block-color-valid.html
@@ -82,6 +82,6 @@ http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-computed.h
 http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-invalid.html
 http://web-platform.test:8000/css/css-logical/parsing/min-inline-size-valid.html
 http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-invalid.html
+http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-invalid.html
 http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-shorthand.html
 http://web-platform.test:8000/css/css-logical/parsing/padding-block-inline-valid.html

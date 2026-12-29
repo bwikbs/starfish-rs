@@ -1,7 +1,7 @@
 [
   {
     "kind": "testdriver",
-    "ms": 262,
+    "ms": 579,
     "outcome": "fail",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 284,
+    "ms": 786,
     "outcome": "fail",
     "subtests": [
       {
@@ -37,7 +37,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1570,
+    "ms": 2338,
     "outcome": "timeout",
     "subtests": [
       {
@@ -50,7 +50,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 213,
+    "ms": 773,
     "outcome": "pass",
     "subtests": [
       {
@@ -63,7 +63,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 233,
+    "ms": 825,
     "outcome": "pass",
     "subtests": [
       {
@@ -76,7 +76,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 287,
+    "ms": 701,
     "outcome": "pass",
     "subtests": [
       {
@@ -89,7 +89,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 280,
+    "ms": 659,
     "outcome": "pass",
     "subtests": [
       {
@@ -102,7 +102,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 213,
+    "ms": 762,
     "outcome": "pass",
     "subtests": [
       {
@@ -115,7 +115,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 219,
+    "ms": 891,
     "outcome": "pass",
     "subtests": [
       {
@@ -128,7 +128,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 240,
+    "ms": 981,
     "outcome": "pass",
     "subtests": [
       {
@@ -141,7 +141,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 389,
+    "ms": 952,
     "outcome": "pass",
     "subtests": [
       {
@@ -154,7 +154,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 348,
+    "ms": 910,
     "outcome": "pass",
     "subtests": [
       {
@@ -232,7 +232,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 681,
+    "ms": 1736,
     "outcome": "fail",
     "subtests": [
       {
@@ -390,7 +390,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 359,
+    "ms": 743,
     "outcome": "pass",
     "subtests": [
       {
@@ -418,7 +418,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 308,
+    "ms": 677,
     "outcome": "pass",
     "subtests": [
       {
@@ -436,7 +436,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 991,
+    "ms": 2113,
     "outcome": "pass",
     "subtests": [
       {
@@ -579,7 +579,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 340,
+    "ms": 732,
     "outcome": "pass",
     "subtests": [
       {
@@ -592,7 +592,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 306,
+    "ms": 1441,
     "outcome": "error",
     "subtests": [
       {
@@ -640,7 +640,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 286,
+    "ms": 595,
     "outcome": "pass",
     "subtests": [
       {
@@ -653,7 +653,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 279,
+    "ms": 706,
     "outcome": "pass",
     "subtests": [
       {
@@ -666,11 +666,11 @@
   },
   {
     "kind": "testdriver",
-    "ms": 261,
+    "ms": 893,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"Error: there is only a mouse\"",
+        "message": "assert_true: dialog should not light dismiss when pointer capture is being used. expected true got false",
         "name": "Light dismiss on dialog with touch input with pointer capture.",
         "pass": false
       },
@@ -684,34 +684,34 @@
   },
   {
     "kind": "testdriver",
-    "ms": 208,
-    "outcome": "fail",
+    "ms": 1419,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "promise_test: Unhandled rejection with value: object \"Error: there is only a mouse\"",
+        "message": null,
         "name": "Dialog light dismiss should work with touch and not trigger a click event.",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/dialog-light-dismiss-touch.html"
   },
   {
     "kind": "testdriver",
-    "ms": 274,
-    "outcome": "fail",
+    "ms": 671,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_true: document now active expected true got false",
+        "message": null,
         "name": "reparenting a dialog should not cause it to move in the open dialogs list",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/dialog-open-movebefore-setup.html"
   },
   {
     "kind": "testdriver",
-    "ms": 1024,
-    "outcome": "timeout",
+    "ms": 3441,
+    "outcome": "fail",
     "subtests": [
       {
         "message": null,
@@ -844,72 +844,72 @@
         "pass": false
       },
       {
-        "message": "Test timed out",
+        "message": "assert_equals: popoverB should be open expected true but got false",
         "name": "clicking popoverB with modeless dialogA and modal dialogB, same structure, but with shadow DOM slots",
         "pass": false
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "clicking dialogB with modeless dialogA and modal dialogB, same structure, but with shadow DOM slots",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": "assert_equals: dialogB should be closed expected false but got true",
         "name": "clicking popoverA with modeless dialogA and modal dialogB, same structure, but with shadow DOM slots",
         "pass": false
       },
       {
-        "message": "NOTRUN",
+        "message": "assert_equals: dialogB should be closed expected false but got true",
         "name": "clicking dialogA with modeless dialogA and modal dialogB, same structure, but with shadow DOM slots",
         "pass": false
       },
       {
-        "message": "NOTRUN",
+        "message": "assert_equals: dialogB should be closed expected false but got true",
         "name": "clicking outside all with modal dialogA and modeless dialogB, same structure, but with shadow DOM slots",
         "pass": false
       },
       {
-        "message": "NOTRUN",
+        "message": "assert_equals: popoverA should be open expected true but got false",
         "name": "clicking popoverB with modal dialogA and modeless dialogB, same structure, but with shadow DOM slots",
         "pass": false
       },
       {
-        "message": "NOTRUN",
+        "message": "assert_equals: popoverA should be open expected true but got false",
         "name": "clicking dialogB with modal dialogA and modeless dialogB, same structure, but with shadow DOM slots",
         "pass": false
       },
       {
-        "message": "NOTRUN",
+        "message": "assert_equals: popoverA should be open expected true but got false",
         "name": "clicking popoverA with modal dialogA and modeless dialogB, same structure, but with shadow DOM slots",
         "pass": false
       },
       {
-        "message": "NOTRUN",
+        "message": "assert_equals: dialogB should be closed expected false but got true",
         "name": "clicking dialogA with modal dialogA and modeless dialogB, same structure, but with shadow DOM slots",
         "pass": false
       },
       {
-        "message": "NOTRUN",
+        "message": "assert_equals: dialogB should be closed expected false but got true",
         "name": "clicking outside all with modal dialogA and modal dialogB, same structure, but with shadow DOM slots",
         "pass": false
       },
       {
-        "message": "NOTRUN",
+        "message": "assert_equals: popoverB should be open expected true but got false",
         "name": "clicking popoverB with modal dialogA and modal dialogB, same structure, but with shadow DOM slots",
         "pass": false
       },
       {
-        "message": "NOTRUN",
+        "message": null,
         "name": "clicking dialogB with modal dialogA and modal dialogB, same structure, but with shadow DOM slots",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "NOTRUN",
+        "message": "assert_equals: dialogB should be closed expected false but got true",
         "name": "clicking popoverA with modal dialogA and modal dialogB, same structure, but with shadow DOM slots",
         "pass": false
       },
       {
-        "message": "NOTRUN",
+        "message": "assert_equals: dialogB should be closed expected false but got true",
         "name": "clicking dialogA with modal dialogA and modal dialogB, same structure, but with shadow DOM slots",
         "pass": false
       }
@@ -918,7 +918,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 691,
+    "ms": 6904,
     "outcome": "pass",
     "subtests": [
       {
@@ -956,7 +956,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 203,
+    "ms": 1258,
     "outcome": "pass",
     "subtests": [
       {
@@ -969,7 +969,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 203,
+    "ms": 2454,
     "outcome": "pass",
     "subtests": [
       {
@@ -982,7 +982,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 289,
+    "ms": 3563,
     "outcome": "pass",
     "subtests": [
       {
@@ -1365,7 +1365,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 248,
+    "ms": 685,
     "outcome": "pass",
     "subtests": [
       {
@@ -1378,7 +1378,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 319,
+    "ms": 789,
     "outcome": "pass",
     "subtests": [
       {
@@ -1416,7 +1416,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 1603,
+    "ms": 2137,
     "outcome": "timeout",
     "subtests": [
       {
@@ -1459,14 +1459,14 @@
   },
   {
     "kind": "testdriver",
-    "ms": 481,
+    "ms": 701,
     "outcome": "error",
     "subtests": [],
     "url": "http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/inert-focus-in-frames.html"
   },
   {
     "kind": "testdriver",
-    "ms": 304,
+    "ms": 1624,
     "outcome": "pass",
     "subtests": [
       {
@@ -1479,7 +1479,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 248,
+    "ms": 1136,
     "outcome": "pass",
     "subtests": [
       {
@@ -1492,7 +1492,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 303,
+    "ms": 1449,
     "outcome": "pass",
     "subtests": [
       {
@@ -1505,7 +1505,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 234,
+    "ms": 521,
     "outcome": "pass",
     "subtests": [
       {
@@ -1588,7 +1588,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 285,
+    "ms": 3291,
     "outcome": "fail",
     "subtests": [
       {
@@ -1606,7 +1606,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 318,
+    "ms": 740,
     "outcome": "pass",
     "subtests": [
       {
@@ -1619,7 +1619,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 275,
+    "ms": 608,
     "outcome": "pass",
     "subtests": [
       {
@@ -1632,7 +1632,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 269,
+    "ms": 1718,
     "outcome": "pass",
     "subtests": [
       {
@@ -1655,7 +1655,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 297,
+    "ms": 2401,
     "outcome": "pass",
     "subtests": [
       {
@@ -1668,7 +1668,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 223,
+    "ms": 3086,
     "outcome": "pass",
     "subtests": [
       {
@@ -1681,7 +1681,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 218,
+    "ms": 2410,
     "outcome": "pass",
     "subtests": [
       {
@@ -1694,7 +1694,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 223,
+    "ms": 667,
     "outcome": "pass",
     "subtests": [
       {
@@ -1707,7 +1707,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 279,
+    "ms": 2012,
     "outcome": "pass",
     "subtests": [
       {
@@ -1720,7 +1720,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 234,
+    "ms": 1145,
     "outcome": "pass",
     "subtests": [
       {
@@ -1733,7 +1733,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 831,
+    "ms": 3803,
     "outcome": "fail",
     "subtests": [
       {
@@ -1911,14 +1911,35 @@
   },
   {
     "kind": "testdriver",
-    "ms": 20010,
+    "ms": 2472,
     "outcome": "timeout",
-    "subtests": [],
+    "subtests": [
+      {
+        "message": "Test timed out",
+        "name": "<a target=_blank\">.click()",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "<a target=_blank\"> mouse click",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "<area target=_blank\">.click()",
+        "pass": false
+      },
+      {
+        "message": "NOTRUN",
+        "name": "<area target=_blank\"> mouse click",
+        "pass": false
+      }
+    ],
     "url": "http://web-platform.test:8000/html/semantics/links/links-created-by-a-and-area-elements/target_blank_useractivation.html"
   },
   {
     "kind": "testdriver",
-    "ms": 1504,
+    "ms": 2038,
     "outcome": "timeout",
     "subtests": [
       {

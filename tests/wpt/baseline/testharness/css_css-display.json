@@ -1,1 +1,332 @@
-[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Serialization of computed style value for display:contents","pass":true},{"message":null,"name":"display:contents element as inherit parent - explicit inheritance","pass":true},{"message":null,"name":"display:contents element as inherit parent - implicit inheritance","pass":true},{"message":null,"name":"Resolved value should be computed value, not used value, for display:contents","pass":true},{"message":null,"name":"display:contents is blockified for root elements","pass":false}],"url":"http://web-platform.test:8000/css/css-display/display-contents-computed-style.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"element with display:contents is focusable","pass":true}],"url":"http://web-platform.test:8000/css/css-display/display-contents-focusable-001.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Tests that the 'contents' value for the 'display' property is correctly parsed","pass":true}],"url":"http://web-platform.test:8000/css/css-display/display-contents-parsing-001.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Loading this page should not cause a crash.","pass":true}],"url":"http://web-platform.test:8000/css/css-display/display-contents-svg-anchor-child.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Loading this page should not cause a crash.","pass":true}],"url":"http://web-platform.test:8000/css/css-display/display-contents-svg-switch-child.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"List item height after DOM change.","pass":true}],"url":"http://web-platform.test:8000/css/css-display/display-list-item-height-after-dom-change.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"computed style for float","pass":false}],"url":"http://web-platform.test:8000/css/css-display/display-with-float-dynamic.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"computed style for float","pass":false}],"url":"http://web-platform.test:8000/css/css-display/display-with-float.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Empty second line in #inner does not generate baseline for #span","pass":true},{"message":null,"name":"Empty second line in #inner does not generate baseline for #span with white-space: pre-line","pass":true},{"message":null,"name":"Empty second line in #inner does not generate baseline for #span with white-space: pre","pass":true}],"url":"http://web-platform.test:8000/css/css-display/empty-text-baseline-001.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Empty content pseudo-element does not generate baseline","pass":true},{"message":null,"name":"Empty content pseudo-element does not generate baseline with white-space: pre","pass":true}],"url":"http://web-platform.test:8000/css/css-display/empty-text-baseline-002.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Property display has initial value inline","pass":true},{"message":null,"name":"Property display does not inherit","pass":true}],"url":"http://web-platform.test:8000/css/css-display/inheritance.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"textarea has inline block display","pass":true}],"url":"http://web-platform.test:8000/css/css-display/textarea-display.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"button with display: contents is focusable","pass":true},{"message":null,"name":"div with role button, tabindex=0 and display: contents is focusable","pass":true},{"message":null,"name":"div with role button, tabindex=-1 and display: contents is focusable","pass":true},{"message":null,"name":"link with display: contents is focusable","pass":true},{"message":null,"name":"span with role link, tabindex=0 and display: contents is focusable","pass":true}],"url":"http://web-platform.test:8000/css/css-display/focus/display-contents-focus.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 431,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Dynamic changes to `display` causing blockification of children are handled correctly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Dynamic changes to `display` from `grid` to `block` should cause children to get de-blockified despite being children of `display: contents` elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Dynamic changes to `display` from `block` to `grid` should cause children to get blockified despite being children of `display: contents` elements",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/display-contents-blockify-dynamic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 424,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Serialization of computed style value for display:contents",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "display:contents element as inherit parent - explicit inheritance",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "display:contents element as inherit parent - implicit inheritance",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Resolved value should be computed value, not used value, for display:contents",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"block\" but got \"contents\"",
+        "name": "display:contents is blockified for root elements",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/display-contents-computed-style.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 276,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "element with display:contents is focusable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/display-contents-focusable-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 464,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Tests that the 'contents' value for the 'display' property is correctly parsed",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/display-contents-parsing-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 416,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Loading this page should not cause a crash.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/display-contents-svg-anchor-child.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 382,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Loading this page should not cause a crash.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/display-contents-svg-switch-child.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "List item height after DOM change.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/display-list-item-height-after-dom-change.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 432,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected \"left\" but got \"none\"",
+        "name": "computed style for float",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/display-with-float-dynamic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 400,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected \"left\" but got \"none\"",
+        "name": "computed style for float",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/display-with-float.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 391,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Empty second line in #inner does not generate baseline for #span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Empty second line in #inner does not generate baseline for #span with white-space: pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Empty second line in #inner does not generate baseline for #span with white-space: pre",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/empty-text-baseline-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 438,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Empty content pseudo-element does not generate baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Empty content pseudo-element does not generate baseline with white-space: pre",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/empty-text-baseline-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 436,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property display has initial value inline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property display does not inherit",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/inheritance.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 428,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "textarea has inline block display",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/textarea-display.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [grid] to [flex] at (-0.3) should be [grid]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [grid] to [flex] at (0) should be [grid]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [grid] to [flex] at (0.3) should be [grid]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [grid] to [flex] at (0.5) should be [flex]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [grid] to [flex] at (0.6) should be [flex]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [grid] to [flex] at (1) should be [flex]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <display> from [grid] to [flex] at (1.5) should be [flex]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [grid] to [flex] at (-0.3) should be [grid]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [grid] to [flex] at (0) should be [grid]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [grid] to [flex] at (0.3) should be [grid]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [grid] to [flex] at (0.5) should be [flex]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [grid] to [flex] at (0.6) should be [flex]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [grid] to [flex] at (1) should be [flex]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <display> from [grid] to [flex] at (1.5) should be [flex]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/animations/display-interpolation.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 433,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "button with display: contents is focusable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "div with role button, tabindex=0 and display: contents is focusable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "div with role button, tabindex=-1 and display: contents is focusable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "link with display: contents is focusable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "span with role link, tabindex=0 and display: contents is focusable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-display/focus/display-contents-focus.html"
+  }
+]

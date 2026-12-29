@@ -19,10 +19,10 @@ http://web-platform.test:8000/css/css-overflow/scroll-markers/inline-with-scroll
 http://web-platform.test:8000/css/css-overflow/scroll-markers/root-element-layout-parent-crash.html
 http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-buttons-container-query-crash.html
 http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-014-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-activation-crash.html
+http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-activation-crash.html
 http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-dynamic-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-focus-scroll-crash.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-in-display-none-column-crash.html
+http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-focus-scroll-crash.html
+http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-in-display-none-column-crash.html
 http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-with-content-visibility-hidden-ancestor-crash.html
 http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-marker-with-content-visibility-hidden-crash.html
 http://web-platform.test:8000/css/css-overflow/scroll-markers/scroll-markers-container-query-crash.html

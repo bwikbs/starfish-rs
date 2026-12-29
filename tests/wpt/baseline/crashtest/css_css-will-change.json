@@ -1,1 +1,9 @@
-[{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-will-change/will-change-contents-crash.html"}]
+[
+  {
+    "kind": "crashtest",
+    "ms": 46,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-will-change/will-change-contents-crash.html"
+  }
+]

@@ -40,13 +40,13 @@ http://web-platform.test:8000/css/css-borders/border-shape/border-shape-overflow
 http://web-platform.test:8000/css/css-borders/border-shape/border-shape-shadow-negative-spread.html
 http://web-platform.test:8000/css/css-borders/border-shape/border-shape-shadow-semitransparent.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-shadow-transparent.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-shadow.html
+http://web-platform.test:8000/css/css-borders/border-shape/border-shape-shadow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-stroke-from-border.html
 http://web-platform.test:8000/css/css-borders/border-shape/border-shape-stroke-invalidation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/border-shape/border-shape-two-shapes-shadow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/border-shape-absolute-coords-shape.tentative.html
 http://web-platform.test:8000/css/css-borders/borders-on-sub-unit-sized-elements.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-backdrop-filter-overflow.html
+http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-backdrop-filter-overflow.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-backdrop-filter-video-overflow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-backdrop-filter.html
 http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-bevel-overflow-composite.html
@@ -58,7 +58,7 @@ http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-img.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-inset-shadow.html
 http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-noop-keyframe.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-notch.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-overflow-clip-margin.html
+http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-overflow-clip-margin.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-square.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-svg-border.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-video-border.html
@@ -77,7 +77,7 @@ http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-noop-key
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-bottom-left-shape=bevel&border-width=10&border-radius=20
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-bottom-right-shape=0.8&border-bottom-right-radius=50%
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-bottom-right-shape=bevel&border-width=10&border-radius=20
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-bottom-right-shape=bevel&corner-bottom-left-shape=bevel
+http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-bottom-right-shape=bevel&corner-bottom-left-shape=bevel
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-shape=-2&border-radius=20%&border-width=20
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-shape=-2&border-top-left-radius=40%&border-width=20
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-shape=-7&border-radius=20%&border-width=20
@@ -101,12 +101,12 @@ http://web-platform.test:8000/css/css-borders/corner-shape/corner-shape-noop-key
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-top-left-shape=2.5&border-radius=20%&border-width=10
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-top-left-shape=bevel&border-radius=40
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-top-left-shape=bevel&border-radius=40&border-width=10
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-top-left-shape=bevel&border-width=10
+http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-top-left-shape=bevel&border-width=10
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-top-left-shape=bevel&corner-bottom-right-shape=bevel&border-radius=40&border-width=10
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-top-left-shape=scoop&border-radius=40
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-top-left-shape=scoop&corner-top-right-shape=scoop&border-radius=50%
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-top-right-shape=-4&border-top-right-radius=50
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-top-right-shape=bevel&border-width=10
+http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-top-right-shape=bevel&border-width=10
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-borders/corner-shape/render-corner-shape.html?corner-top-right-shape=scoop&border-radius=20%&border-width=10
 http://web-platform.test:8000/css/css-borders/subpixel-border-width.tentative.html
 http://web-platform.test:8000/css/css-borders/subpixel-borders-with-child-border-box-sizing.html

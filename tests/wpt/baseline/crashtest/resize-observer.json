@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "kind": "crashtest",
+    "ms": 363,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/resize-observer/multiple-observers-with-mutation-crash.html"
+  }
+]

@@ -3,7 +3,7 @@ http://web-platform.test:8000/css/motion/animation/reftests/offset-distance-inte
 http://web-platform.test:8000/css/motion/animation/reftests/offset-path-path-interpolation-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/animation/reftests/offset-path-with-transforms-001.html
 http://web-platform.test:8000/css/motion/animation/reftests/offset-rotate-interpolation-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/change-offset-path.html
+http://web-platform.test:8000/css/motion/change-offset-path.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-anchor-transform-box-fill-box-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-anchor-transform-box-fill-box-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-anchor-transform-box-fill-box-003.html
@@ -64,7 +64,7 @@ http://web-platform.test:8000/css/motion/animation/reftests/offset-rotate-interp
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-path-shape-ellipse-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-path-shape-inset-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-path-shape-inset-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-path-shape-polygon-001.html
+http://web-platform.test:8000/css/motion/offset-path-shape-polygon-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-path-shape-polygon-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-path-shape-polygon-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-path-shape-rect-001.html
@@ -73,7 +73,7 @@ http://web-platform.test:8000/css/motion/animation/reftests/offset-rotate-interp
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-path-shape-shape-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-path-shape-shape-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-path-shape-shape-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-path-shape-xywh-001.html
+http://web-platform.test:8000/css/motion/offset-path-shape-xywh-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-path-shape-xywh-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-path-shape-xywh-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/motion/offset-path-string-001.html

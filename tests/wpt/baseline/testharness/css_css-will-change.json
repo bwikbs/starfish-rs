@@ -1,1 +1,141 @@
-[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Property will-change has initial value auto","pass":true},{"message":null,"name":"Property will-change does not inherit","pass":false}],"url":"http://web-platform.test:8000/css/css-will-change/inheritance.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"will-change change is properly propagated to children if needed","pass":false}],"url":"http://web-platform.test:8000/css/css-will-change/will-change-inherit-dynamic.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property will-change has initial value auto",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"transform\" but got \"auto\"",
+        "name": "Property will-change does not inherit",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-will-change/inheritance.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"scroll-position\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"contents\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"transform\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"background-color\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"TRANSFORM\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"Not-A-Property\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"scroll-position, contents\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"scroll-position, transform\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"contents, transform\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"transform, background-color\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"transform, transform\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"TRANSFORM, transform\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"transform, TRANSFORM\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"TRANSFORM, TRANSFORM\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"Not-A-Property, transform\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"transform, Not-A-Property\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"Not-A-Property, Not-A-Property\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"transform, --var\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['will-change'] = \"--var, transform\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-will-change/parsing/will-change-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected \"color\" but got \"auto\"",
+        "name": "will-change change is properly propagated to children if needed",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-will-change/will-change-inherit-dynamic.html"
+  }
+]

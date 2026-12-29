@@ -1,7 +1,7 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/css_css-variables.res
 http://web-platform.test:8000/css/css-variables/css-variable-change-style-001.html
 http://web-platform.test:8000/css/css-variables/css-variable-change-style-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/missing-closing-nested-fallback.html
+http://web-platform.test:8000/css/css-variables/missing-closing-nested-fallback.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/revert-in-fallback.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/revert-layer-in-fallback.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/revert-rule-in-fallback.html
@@ -13,12 +13,12 @@ http://web-platform.test:8000/css/css-variables/url-token-serialization.html
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-variables/variable-animation-from-to.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-animation-guaranteed-invalid.html
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-variables/variable-animation-over-transition.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-variables/variable-animation-substitute-into-keyframe-shorthand.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-variables/variable-animation-substitute-into-keyframe-transform.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-variables/variable-animation-substitute-into-keyframe.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-variables/variable-animation-substitute-within-keyframe-fallback.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-variables/variable-animation-substitute-within-keyframe-multiple.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-variables/variable-animation-substitute-within-keyframe.html
+http://web-platform.test:8000/css/css-variables/variable-animation-substitute-into-keyframe-shorthand.html
+http://web-platform.test:8000/css/css-variables/variable-animation-substitute-into-keyframe-transform.html
+http://web-platform.test:8000/css/css-variables/variable-animation-substitute-into-keyframe.html
+http://web-platform.test:8000/css/css-variables/variable-animation-substitute-within-keyframe-fallback.html
+http://web-platform.test:8000/css/css-variables/variable-animation-substitute-within-keyframe-multiple.html
+http://web-platform.test:8000/css/css-variables/variable-animation-substitute-within-keyframe.html
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-variables/variable-animation-to-only.html
 http://web-platform.test:8000/css/css-variables/variable-created-document.html
 http://web-platform.test:8000/css/css-variables/variable-created-element.html
@@ -28,7 +28,7 @@ http://web-platform.test:8000/css/css-variables/variable-created-element.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-variables/variable-cycles.html
 http://web-platform.test:8000/css/css-variables/variable-definition-border-shorthand-serialize.html
 http://web-platform.test:8000/css/css-variables/variable-definition-cascading.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-definition-keywords.html
+http://web-platform.test:8000/css/css-variables/variable-definition-keywords.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-definition.html
 http://web-platform.test:8000/css/css-variables/variable-empty-name-reserved.html
 http://web-platform.test:8000/css/css-variables/variable-exponential-blowup.html
@@ -36,10 +36,10 @@ http://web-platform.test:8000/css/css-variables/variable-exponential-blowup.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-first-line.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-invalidation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-presentation-attribute.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-pseudo-element.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-recalc-with-initial.html
+http://web-platform.test:8000/css/css-variables/variable-pseudo-element.html
+http://web-platform.test:8000/css/css-variables/variable-recalc-with-initial.html
 http://web-platform.test:8000/css/css-variables/variable-reference-cssom.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-reference-perspective-origin.html
+http://web-platform.test:8000/css/css-variables/variable-reference-perspective-origin.html
 http://web-platform.test:8000/css/css-variables/variable-reference-refresh.html
 http://web-platform.test:8000/css/css-variables/variable-reference-shorthands-cssom.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-reference-shorthands.html

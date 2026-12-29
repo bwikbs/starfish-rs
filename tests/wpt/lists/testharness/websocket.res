@@ -107,7 +107,7 @@ http://web-platform.test:8000/websockets/interfaces/WebSocket/constants/005.html
 http://web-platform.test:8000/websockets/interfaces/WebSocket/constants/005.html?wss
 http://web-platform.test:8000/websockets/interfaces/WebSocket/constants/006.html
 http://web-platform.test:8000/websockets/interfaces/WebSocket/constants/006.html?wss
-# [auto-fail] http://web-platform.test:8000/websockets/interfaces/WebSocket/close/close-basic.html
+http://web-platform.test:8000/websockets/interfaces/WebSocket/close/close-basic.html
 http://web-platform.test:8000/websockets/interfaces/WebSocket/close/close-multiple.html
 http://web-platform.test:8000/websockets/interfaces/WebSocket/close/close-multiple.html?wss
 http://web-platform.test:8000/websockets/interfaces/WebSocket/close/close-replace.html
@@ -137,7 +137,7 @@ http://web-platform.test:8000/websockets/interfaces/WebSocket/bufferedAmount/buf
 http://web-platform.test:8000/websockets/interfaces/CloseEvent/constructor.html
 http://web-platform.test:8000/websockets/interfaces/CloseEvent/historical.html
 http://web-platform.test:8000/websockets/multi-globals/message-received.html
-# [auto-fail] http://web-platform.test:8000/websockets/security/002.html
+http://web-platform.test:8000/websockets/security/002.html
 http://web-platform.test:8000/websockets/opening-handshake/001.html
 http://web-platform.test:8000/websockets/opening-handshake/001.html?wss
 http://web-platform.test:8000/websockets/opening-handshake/002.html
@@ -188,12 +188,12 @@ http://web-platform.test:8000/websockets/Create-extensions-empty.any.html
 http://web-platform.test:8000/websockets/Create-extensions-empty.any.html?wss
 http://web-platform.test:8000/websockets/Create-extensions-empty.any.worker.html
 http://web-platform.test:8000/websockets/Create-extensions-empty.any.worker.html?wss
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/Create-http-urls.any.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/Create-http-urls.any.worker.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/Create-invalid-urls.any.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/websockets/Create-invalid-urls.any.worker.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/Create-non-absolute-url.any.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/Create-non-absolute-url.any.worker.html
+http://web-platform.test:8000/websockets/Create-http-urls.any.html
+http://web-platform.test:8000/websockets/Create-http-urls.any.worker.html
+http://web-platform.test:8000/websockets/Create-invalid-urls.any.html
+http://web-platform.test:8000/websockets/Create-invalid-urls.any.worker.html
+http://web-platform.test:8000/websockets/Create-non-absolute-url.any.html
+http://web-platform.test:8000/websockets/Create-non-absolute-url.any.worker.html
 http://web-platform.test:8000/websockets/Create-nonAscii-protocol-string.any.html
 http://web-platform.test:8000/websockets/Create-nonAscii-protocol-string.any.html?wss
 http://web-platform.test:8000/websockets/Create-nonAscii-protocol-string.any.worker.html
@@ -212,8 +212,8 @@ http://web-platform.test:8000/websockets/Create-protocols-repeated.any.html
 http://web-platform.test:8000/websockets/Create-protocols-repeated.any.html?wss
 http://web-platform.test:8000/websockets/Create-protocols-repeated.any.worker.html
 http://web-platform.test:8000/websockets/Create-protocols-repeated.any.worker.html?wss
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/Create-url-with-space.any.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/Create-url-with-space.any.worker.html
+http://web-platform.test:8000/websockets/Create-url-with-space.any.html
+http://web-platform.test:8000/websockets/Create-url-with-space.any.worker.html
 http://web-platform.test:8000/websockets/Create-valid-url-array-protocols.any.html
 http://web-platform.test:8000/websockets/Create-valid-url-array-protocols.any.html?wss
 http://web-platform.test:8000/websockets/Create-valid-url-array-protocols.any.worker.html
@@ -274,7 +274,7 @@ http://web-platform.test:8000/websockets/Send-unicode-data.any.html
 http://web-platform.test:8000/websockets/Send-unicode-data.any.html?wss
 http://web-platform.test:8000/websockets/Send-unicode-data.any.worker.html
 http://web-platform.test:8000/websockets/Send-unicode-data.any.worker.html?wss
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/constructor/006.html
+http://web-platform.test:8000/websockets/constructor/006.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/websockets/constructor/014.html
 http://web-platform.test:8000/websockets/constructor/022.html
 http://web-platform.test:8000/websockets/constructor/022.html?wss

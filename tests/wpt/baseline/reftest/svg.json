@@ -1,1239 +1,2079 @@
 [
   {
     "kind": "reftest",
-    "ms": 296,
+    "ms": 333,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/animate-display-to-none-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 309,
+    "ms": 375,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/animations/animate-fill-underlying-value-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 119,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/coordinate-systems/abspos.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 119,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/coordinate-systems/out-of-flow-svg-root.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 122,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/coordinate-systems/outer-svg-intrinsic-size-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 134,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/coordinate-systems/outer-svg-intrinsic-size-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/coordinate-systems/outer-svg-intrinsic-size-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/coordinate-systems/view-invalid-viewBox.html"
   },
   {
     "kind": "reftest",
-    "ms": 245,
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/coordinate-systems/viewBox-baseVal-change-invalid.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 463,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/coordinate-systems/viewBox-change-repaint-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/coordinate-systems/viewBox-scaling-text-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/embedded/image-embedding-nested-data-url-png.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 96,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/embedded/image-embedding-nested-data-url.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/embedded/image-embedding-nested-http-url.sub.html"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 92,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/embedded/image-embedding-nesteder-data-url.html"
   },
   {
     "kind": "reftest",
-    "ms": 71,
+    "ms": 102,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/embedded/image-embedding-svg-with-auto-height.svg"
   },
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 141,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/embedded/image-embedding-svg-with-near-integral-width.html"
   },
   {
     "kind": "reftest",
-    "ms": 71,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/embedded/image-fractional-width-vertical-fidelity.svg"
   },
   {
     "kind": "reftest",
-    "ms": 2232,
+    "ms": 4589,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/embedded/image-large-bitmap.svg"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/extensibility/foreignObject/composited-inside-object.html"
   },
   {
     "kind": "reftest",
-    "ms": 272,
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/extensibility/foreignObject/compositing-backface-visibility.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 310,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/extensibility/foreignObject/filter-repaint.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 73,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/extensibility/foreignObject/foreign-object-scale-scroll.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 79,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/extensibility/foreignObject/stacking-context.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/extensibility/foreignObject/will-change-in-foreign-object-paint-order.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/fonts/font-size-adjust-scale-text.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 113,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/geometry/reftests/circle-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 110,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/geometry/reftests/circle-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/geometry/reftests/circle-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 254,
+    "ms": 309,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/geometry/reftests/circle-calc-dynamic-viewport.html"
   },
   {
     "kind": "reftest",
-    "ms": 63,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/geometry/reftests/ellipse-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/geometry/reftests/ellipse-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/geometry/reftests/ellipse-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/geometry/reftests/ellipse-005.svg"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/geometry/reftests/ellipse-006.svg"
   },
   {
     "kind": "reftest",
-    "ms": 204,
+    "ms": 386,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/geometry/reftests/ellipse-calc-dynamic-viewport.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/geometry/reftests/rect-001.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 59,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/geometry/reftests/rect-002.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 58,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/geometry/reftests/rect-003.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 248,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/geometry/reftests/rect-calc-dynamic-viewport.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 54,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/layout/svg-intrinsic-size-min-size.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 226,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/layout/svg-with-precent-dimensions-relayout.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 56,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/href-feImage-element.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 53,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/href-pattern-element.html"
+    "url": "http://web-platform.test:8000/svg/geometry/reftests/percentage-attribute.svg"
   },
   {
     "kind": "reftest",
     "ms": 95,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/href-textPath-element.html"
+    "url": "http://web-platform.test:8000/svg/geometry/reftests/percentage.svg"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/media-fragment-override-multiple.html"
+    "url": "http://web-platform.test:8000/svg/geometry/reftests/rect-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-decimal-values.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 53,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-invalid-negative-width.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 52,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-invalid-zero-height.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 51,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-invalid-zero-width.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 53,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-overflow-clamped.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 48,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-percent-full.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 47,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/svgview-and-xywh.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 49,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/url-processing-whitespace-002.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 52,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/use-descendant-combinator-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 54,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/use-descendant-combinator-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 209,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/use-hidden-attr-change.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 46,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/linking/reftests/use-symbol-rendered-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 44,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/color-interpolation-001.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 48,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/foreignObject-overflow.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 53,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/inner-outer-svg-overflow-auto.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 53,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/marker-002.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 48,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/marker-003.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 54,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/marker-004.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 64,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/marker-005.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 52,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/marker-orient-001.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 205,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/mask-containing-image-with-clip-path.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 64,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/negative-dashoffset-odd-dasharray.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 46,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/fallback-001.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 53,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/large-transform-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 55,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-002.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 57,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-003.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 63,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-011.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 46,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-012.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 46,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-013.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 50,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-021.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 62,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-022.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 58,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-023.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 50,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/mask-percentage.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 54,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/paint-context-004.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 54,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/paint-context-008.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 62,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/paint-order-003.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 74,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/paint-order-text-decorations.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 44,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/small-nested-viewbox.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 175,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/reftests/zero-scale-svg-transform-inside-g-tag.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 48,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/subpixel-clip-path-transform.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 200,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/svg-child-will-change-transform-invalidation.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 190,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/svg-percent-stroke-width-viewbox-update.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 59,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/painting/will-change-under-mask.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 54,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/path/distance/pathLength-positive.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 65,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/path/distance/pathLength-zero-percentage.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 63,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/path/distance/pathlength-path-negative.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 225,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/path/distance/pathlength-rect-mutating.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 45,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/path/error-handling/render-until-error.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 43,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/path/property/marker-path.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 41,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/path/property/priority.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 185,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/path/reftests/path-zoom.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 49,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/pservers/reftests/fill-fallback-currentcolor-1.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 42,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/pservers/reftests/fill-fallback-invalid-uri.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 52,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/pservers/reftests/fill-fallback-none-1.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 40,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/pservers/reftests/fill-fallback-none-2.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 46,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/pservers/reftests/fill-fallback-none-3.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 46,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/pservers/reftests/pattern-text-01.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 75,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/pservers/reftests/pattern-transform-01.svg"
+    "url": "http://web-platform.test:8000/svg/geometry/reftests/rect-002.svg"
   },
   {
     "kind": "reftest",
     "ms": 77,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/pservers/reftests/pattern-viewbox-01.svg"
+    "url": "http://web-platform.test:8000/svg/geometry/reftests/rect-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/pservers/reftests/stroke-fallback-invalid-uri.svg"
+    "url": "http://web-platform.test:8000/svg/geometry/reftests/rect-calc-dynamic-viewport.html"
   },
   {
     "kind": "reftest",
-    "ms": 39,
+    "ms": 465,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/render/reftests/blending-svg-root.html"
+    "url": "http://web-platform.test:8000/svg/layout/svg-intrinsic-size-invalidation.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/render/reftests/filter-effects-on-pattern.html"
+    "url": "http://web-platform.test:8000/svg/layout/svg-intrinsic-size-min-size.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/render/reftests/nested-svg-overflow-clip.html"
+    "url": "http://web-platform.test:8000/svg/layout/svg-with-precent-dimensions-relayout.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/render/reftests/overflow-clip.html"
+    "url": "http://web-platform.test:8000/svg/linking/reftests/href-a-element-attr-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 214,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/scripted/script-style-attribute-csp.html"
+    "url": "http://web-platform.test:8000/svg/linking/reftests/href-feImage-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 42,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/shapes/circle-01.svg"
+    "url": "http://web-platform.test:8000/svg/linking/reftests/href-gradient-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/shapes/ellipse-04.svg"
+    "url": "http://web-platform.test:8000/svg/linking/reftests/href-image-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 52,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/shapes/ellipse-09.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 46,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/shapes/line-dasharray.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 52,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/shapes/rect-05.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 48,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/shapes/reftests/pathlength-001.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 48,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/shapes/reftests/pathlength-004a.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 185,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/shapes/reftests/pathlength-004b.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 49,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/shapes/reftests/polygon-with-filtered-marker.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 171,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/currentScale-change-repaint.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 41,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/gradient-in-symbol.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 51,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/inner-svg-css-transform.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 50,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/inner-svg-rotate-transform.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 48,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/inner-svg-transform-and-viewbox.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 51,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/inner-svg-transform.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 56,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/nested-svg-through-display-contents.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 256,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/svg-getIntersectionList-001.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 179,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/use-cross-origin.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 43,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/use-data-url-set-attributeName.tentative.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 194,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/use-data-url-setAttribute.tentative.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 47,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/use-data-url.tentative.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 46,
+    "ms": 83,
     "outcome": "fail",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/use-inheritance-nth-child-of.svg"
+    "url": "http://web-platform.test:8000/svg/linking/reftests/href-pattern-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/use-inheritance-nth-last-child-of.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 48,
+    "ms": 195,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/use-ref-inside-data-url.tentative.html"
+    "url": "http://web-platform.test:8000/svg/linking/reftests/href-textPath-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 256,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/use-referencing-non-svg-fragment-element.html"
+    "url": "http://web-platform.test:8000/svg/linking/reftests/href-use-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/struct/reftests/use-switch.svg"
+    "url": "http://web-platform.test:8000/svg/linking/reftests/media-fragment-override-multiple.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-01.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 42,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-03.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 56,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-06.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 59,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-quirk.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 73,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/nested-svg-sizing-calc.tentative.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 62,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/nested-svg-sizing-percent.tentative.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 55,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/padding-on-svg-via-img.tentative.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 79,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/rect-sizing-viewport-units.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 160,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/render/transform-origin.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 157,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/render/transform.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 1087,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-cross-origin-frame-in-cross-origin-frame.tentative.sub.https.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 1048,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-cross-origin-frame-in-same-origin-frame.tentative.https.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 753,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-cross-origin-frame.tentative.sub.https.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 777,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-cross-origin-navigation-in-srcdoc-frame.tentative.sub.https.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 1089,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-same-origin-frame-in-cross-origin-frame.tentative.sub.https.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 589,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-same-origin-frame-in-same-origin-frame.tentative.https.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 332,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-same-origin-frame.tentative.https.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 691,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-sandbox-frame.tentative.https.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 67,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-srcdoc-frame.tentative.https.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 347,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-web-plugin.tentative.https.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 57,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/use-element-animations.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 188,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/use-element-attr-selector.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 205,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/use-element-class-selector.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 165,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/use-element-id-selector.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 58,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/styling/use-element-non-rendered-sibling-selector.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 62,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/first-letter.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 59,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/font-size-scaling.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 179,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/gradient-after-reposition.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 59,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/multiple-textpaths.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 61,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/no-background.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 53,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/no-margin-border-padding.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 341,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/text-clipped-offscreen-move-onscreen.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 57,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/text-context-fill.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 58,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/text-font-face-load-image.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 57,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/text-path-transformed-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 53,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/text-path-transformed.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 51,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/textpath-path-attr-empty-fallback.svg"
-  },
-  {
-    "kind": "reftest",
-    "ms": 52,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/textpath-path-attr-invalid-path-fallback.svg"
+    "url": "http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-decimal-values.html"
   },
   {
     "kind": "reftest",
     "ms": 72,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/textpath-path-attr-precedence-over-href.svg"
+    "url": "http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-invalid-negative-width.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-invalid-zero-height.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 78,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-invalid-zero-width.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-overflow-clamped.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/media-fragment-spatial-percent-full.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/svgview-and-xywh.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/svgview-viewbox-override-multiple.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 78,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/url-processing-whitespace-002.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 5307,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/url-reference-local-textpath.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/use-descendant-combinator-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/use-descendant-combinator-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 301,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/use-hidden-attr-change.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 71,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/use-keyframes.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/use-nested-symbol-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/use-symbol-rendered-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/linking/reftests/use-template.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 294,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/animated-dashoffset-odd-dasharray.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/color-interpolation-001.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/currentColor-override-pserver-fill.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/currentColor-override-pserver-stroke.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 347,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/currentcolor-fill-stroke-repaint.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/foreignObject-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/inner-outer-svg-overflow-auto.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/marker-001.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/marker-002.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/marker-003.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/marker-004.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/marker-005.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/marker-006.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/marker-007.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/marker-008.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/marker-orient-001.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 340,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/mask-containing-image-with-clip-path.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/negative-dashoffset-odd-dasharray.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 81,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/fallback-001.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/large-transform-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-implicit-subpaths.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-001.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-002.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-003.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-011.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 78,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-012.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-013.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 72,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-021.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-022.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-path-023.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-units-strokewidth-non-scaling-stroke.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/marker-units-userspaceonuse-non-scaling-stroke.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/markers-orient-001.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/markers-orient-002.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/mask-percentage.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 78,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/non-scaling-stroke-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/paint-context-001.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/paint-context-002.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/paint-context-003.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/paint-context-004.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/paint-context-008.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/paint-order-001.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 120,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/paint-order-002.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 144,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/paint-order-003.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 115,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/paint-order-text-decorations.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/percentage-attribute.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/percentage.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/small-nested-viewbox.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/symbol-in-mask.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/reftests/zero-scale-svg-transform-inside-g-tag.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 402,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/scripted/marker-element-added.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/subpixel-clip-path-transform.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 308,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/svg-child-will-change-transform-invalidation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 302,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/svg-percent-stroke-width-viewbox-update.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/text-mask-transform.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/painting/will-change-under-mask.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 80,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/distance/path-length-css-overrides-presentation-attribute.tentative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 78,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/distance/path-length-css-property.tentative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/distance/path-length-css-zero.tentative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/distance/pathLength-positive-percentage.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/distance/pathLength-positive.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/distance/pathLength-zero-percentage.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/distance/pathLength-zero.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 475,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/distance/pathlength-circle-mutating.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 324,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/distance/pathlength-path-mutating.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/distance/pathlength-path-negative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/distance/pathlength-path-zero.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/distance/pathlength-path.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 451,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/distance/pathlength-rect-mutating.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/distance/pathlength-rect.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/error-handling/render-until-error.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 79,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/property/d-none.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/property/marker-path.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/property/priority.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 379,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/path/reftests/path-zoom.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/pservers/reftests/fill-fallback-currentcolor-1.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/pservers/reftests/fill-fallback-invalid-uri.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 75,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/pservers/reftests/fill-fallback-none-1.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/pservers/reftests/fill-fallback-none-2.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 74,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/pservers/reftests/fill-fallback-none-3.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/pservers/reftests/pattern-text-01.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 134,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/pservers/reftests/pattern-transform-01.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 135,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/pservers/reftests/pattern-viewbox-01.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/pservers/reftests/stroke-fallback-invalid-uri.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/render/reftests/blending-svg-foreign-object.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/render/reftests/blending-svg-root.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/render/reftests/filter-effects-on-pattern.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/render/reftests/nested-svg-overflow-clip.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/render/reftests/overflow-clip.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 349,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/render/reftests/render-sync-with-font-size.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 298,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/scripted/script-style-attribute-csp.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/circle-01.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/ellipse-01.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/ellipse-02.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/ellipse-03.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/ellipse-04.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/ellipse-05.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/ellipse-06.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 71,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/ellipse-07.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 81,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/ellipse-08.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/ellipse-09.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/line-dasharray.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/rect-01.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/rect-02.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/rect-03.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/rect-04.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/rect-05.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/rect-rx-set-by-css.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/reftests/disabled-shapes-01.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/reftests/pathlength-001.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 73,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/reftests/pathlength-002.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 226,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/reftests/pathlength-003.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/reftests/pathlength-004a.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 328,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/reftests/pathlength-004b.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 80,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/shapes/reftests/polygon-with-filtered-marker.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 481,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/currentScale-change-repaint.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/gradient-in-symbol.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/inner-svg-css-transform.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/inner-svg-rotate-transform.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 81,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/inner-svg-transform-and-viewbox.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/inner-svg-transform.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 74,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/nested-svg-through-display-contents.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 417,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/svg-getIntersectionList-001.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 318,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/sync-svg-attributes.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-a.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 317,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-cross-origin.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-data-url-set-attributeName.tentative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 308,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-data-url-setAttribute.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-data-url.tentative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-inheritance-nth-child-of.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-inheritance-nth-last-child-of.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 76,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-no-tspan.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 80,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-ref-inside-data-url.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 336,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-referencing-non-svg-fragment-element.html"
   },
   {
     "kind": "reftest",
     "ms": 63,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/textpath-path-attr-use-up-to-first-error.svg"
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-svg-dimensions-override-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/textpath-path-attr.svg"
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-svg-dimensions-override-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 44,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/svg/text/reftests/textpath-pathlength-css-display-none.tentative.svg"
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-svg-inline-css.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-switch.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-symbol-dimensions-override-001.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-symbol-dimensions-override-002.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-symbol-display-none.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 81,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-symbol-inline-css-001.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-symbol-inline-css-002.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/struct/reftests/use-symbol-inline-css-003.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/color-inherit-link-visited.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-01.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-03.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 79,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-06.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/css-var-on-length-attributes-quirk.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/image-sizing-min-content.tentative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 322,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/invalidation/nth-child-of-class.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 294,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/invalidation/nth-last-child-of-class.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/nested-svg-sizing-auto.tentative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/nested-svg-sizing-calc.tentative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/nested-svg-sizing-ems.tentative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 113,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/nested-svg-sizing-inherit.tentative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/nested-svg-sizing-initial.tentative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 75,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/nested-svg-sizing-percent.tentative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/nested-svg-sizing-rems.tentative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 68,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/nested-svg-sizing-with-use.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/nested-svg-sizing.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/outermost-svg-sizing-viewport-units.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/padding-on-svg-via-img.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/rect-sizing-viewport-units.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 78,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/render/transform-box.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 76,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/render/transform-origin.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/render/transform.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/stroke-color-inherit-link-visited.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1144,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-cross-origin-frame-in-cross-origin-frame.tentative.sub.https.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 971,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-cross-origin-frame-in-same-origin-frame.tentative.https.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 876,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-cross-origin-frame.tentative.sub.https.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1090,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-cross-origin-navigation-in-srcdoc-frame.tentative.sub.https.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1157,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-same-origin-frame-in-cross-origin-frame.tentative.sub.https.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 593,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-same-origin-frame-in-same-origin-frame.tentative.https.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 838,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-same-origin-frame-reload-as-sandbox.tentative.https.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 543,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-same-origin-frame.tentative.https.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 632,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-sandbox-frame.tentative.https.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 132,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-srcdoc-frame.tentative.https.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 608,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/svg/styling/svg-filter-render-web-plugin.tentative.https.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 78,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/use-element-animations.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 289,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/use-element-attr-selector-transition.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 497,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/use-element-attr-selector.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 471,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/use-element-class-selector-transition.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 302,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/use-element-class-selector.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 315,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/use-element-id-selector-transition.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 400,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/use-element-id-selector.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/use-element-non-rendered-has-selector.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 72,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/use-element-non-rendered-sibling-selector.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 424,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/use-element-transitions-dom-mutation.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 328,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/styling/use-element-transitions.tentative.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/dominant-baseline-central-large-font-size.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 80,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/dominant-baseline-text-after-edge.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/dominant-baseline-text-before-edge.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/first-letter.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/font-size-scaling.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/gradient-after-reposition.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 307,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/lang-attribute-dynamic.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 76,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/lengthAdjust-large-font.svg"
   },
   {
     "kind": "reftest",
     "ms": 129,
     "outcome": "pass",
     "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/multiple-textpaths.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/no-background.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/no-margin-border-padding.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 792,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/text-clipped-offscreen-move-onscreen.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/text-context-fill.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/text-font-face-load-image.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/text-path-transformed-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/text-path-transformed.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/text-xml-space-001.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/textpath-letter-spacing-01.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/textpath-path-attr-empty-fallback.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/textpath-path-attr-invalid-path-fallback.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/textpath-path-attr-precedence-over-href.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/textpath-path-attr-use-up-to-first-error.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/textpath-path-attr.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 71,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/textpath-pathlength-css-display-none.tentative.svg"
+  },
+  {
+    "kind": "reftest",
+    "ms": 194,
+    "outcome": "pass",
+    "subtests": [],
     "url": "http://web-platform.test:8000/svg/text/reftests/textpath-shape-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 113,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/text/reftests/textpath-side-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/text/reftests/textpath-side-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 51,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/text/reftests/textpath-side-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/text/reftests/textpath-side-004.svg"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/text/reftests/textpath-side-005.svg"
   },
   {
     "kind": "reftest",
-    "ms": 171,
+    "ms": 293,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/svg/text/reftests/transform-dynamic-change-root.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 324,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/text/reftests/transform-dynamic-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 313,
+    "ms": 637,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/text/reftests/writing-mode-dynamic-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 63,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/svg/top-level-document/svg-image-document-svg-xml-mime-type.tentative.html"

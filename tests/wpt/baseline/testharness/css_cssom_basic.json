@@ -1,1 +1,46 @@
-[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"getComputedStyle gets invalidated in display: none subtrees due to inherited changes to an ancestor","pass":true},{"message":null,"name":"getComputedStyle gets invalidated in display: none subtrees due to inherited changes to an ancestor shadow host","pass":true}],"url":"http://web-platform.test:8000/css/cssom/getComputedStyle-display-none-001.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"getComputedStyle gets invalidated in display: none subtrees due to rule matching changes","pass":true}],"url":"http://web-platform.test:8000/css/cssom/getComputedStyle-display-none-002.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"getComputedStyle gets invalidated in display: none subtrees due to attribute mutations","pass":true}],"url":"http://web-platform.test:8000/css/cssom/getComputedStyle-display-none-003.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 331,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "getComputedStyle gets invalidated in display: none subtrees due to inherited changes to an ancestor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle gets invalidated in display: none subtrees due to inherited changes to an ancestor shadow host",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-display-none-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "getComputedStyle gets invalidated in display: none subtrees due to rule matching changes",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-display-none-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "getComputedStyle gets invalidated in display: none subtrees due to attribute mutations",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-display-none-003.html"
+  }
+]

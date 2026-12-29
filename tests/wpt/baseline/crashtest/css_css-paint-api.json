@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "kind": "crashtest",
+    "ms": 230,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "https://web-platform.test:8443/css/css-paint-api/column-count-crash.https.html"
+  }
+]

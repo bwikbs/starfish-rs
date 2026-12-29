@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 178,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -54,7 +54,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -77,7 +77,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 153,
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Variable substitution with missing closing parenthesis",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/missing-closing-nested-fallback.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -115,7 +128,115 @@
   },
   {
     "kind": "testharness",
-    "ms": 198,
+    "ms": 397,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Verify border-bottom-color before animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Verify border-bottom-color after animation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/variable-animation-substitute-into-keyframe-shorthand.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Verify transform before animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Verify transform after animation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/variable-animation-substitute-into-keyframe-transform.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Verify color before animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Verify color after animation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/variable-animation-substitute-into-keyframe.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Verify color before animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Verify color after animation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/variable-animation-substitute-within-keyframe-fallback.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Verify color before animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Verify color after animation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/variable-animation-substitute-within-keyframe-multiple.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Verify color before animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Verify color after animation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/variable-animation-substitute-within-keyframe.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -133,7 +254,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 153,
+    "ms": 342,
     "outcome": "pass",
     "subtests": [
       {
@@ -156,7 +277,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -169,7 +290,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -222,7 +343,55 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "computed style inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "computed style initial",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "computed style unset",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "computed style revert",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "specified style inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "specified style initial",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "specified style unset",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "specified style revert",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/variable-definition-keywords.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 269,
     "outcome": "fail",
     "subtests": [
       {
@@ -235,7 +404,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2591,
+    "ms": 4948,
     "outcome": "pass",
     "subtests": [
       {
@@ -248,7 +417,43 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "div1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "div2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "div3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/variable-pseudo-element.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Style recalculation picks up â€œinitialâ€ variable declaration",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/variable-recalc-with-initial.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 234,
     "outcome": "pass",
     "subtests": [
       {
@@ -266,7 +471,45 @@
   },
   {
     "kind": "testharness",
-    "ms": 355,
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "var() as first value of perspective-origin",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "var() as second value of perspective-origin",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "var() as both values of perspective-origin",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "same var() for both values of perspective-origin",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "var() as second value with keyword",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "var() as first value with keyword",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/variable-reference-perspective-origin.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -284,7 +527,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 132,
+    "ms": 356,
     "outcome": "pass",
     "subtests": [
       {
@@ -297,7 +540,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -340,7 +583,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 188,
+    "ms": 244,
     "outcome": "fail",
     "subtests": [
       {
@@ -368,7 +611,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 250,
     "outcome": "fail",
     "subtests": [
       {
@@ -396,7 +639,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {

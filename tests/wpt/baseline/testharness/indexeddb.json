@@ -1,1 +1,35 @@
-[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Properties of IDBOpenDBRequest during successful IDBFactory open()","pass":false}],"url":"http://web-platform.test:8000/IndexedDB/idbfactory-open-request-success.any.html"},{"kind":"testharness","ms":0,"outcome":"error","subtests":[],"url":"http://web-platform.test:8000/IndexedDB/idbfactory-open-request-success.any.worker.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"readyState accessor is valid after execution context is destroyed","pass":false}],"url":"http://web-platform.test:8000/IndexedDB/ready-state-destroyed-execution-context.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 276,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "indexedDB is not defined",
+        "name": "Properties of IDBOpenDBRequest during successful IDBFactory open()",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/IndexedDB/idbfactory-open-request-success.any.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 500,
+    "outcome": "error",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/IndexedDB/idbfactory-open-request-success.any.worker.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 348,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of undefined (reading 'open')\"",
+        "name": "readyState accessor is valid after execution context is destroyed",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/IndexedDB/ready-state-destroyed-execution-context.html"
+  }
+]

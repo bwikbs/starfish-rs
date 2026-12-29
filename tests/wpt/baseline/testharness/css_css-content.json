@@ -1,1 +1,243 @@
-[]
+[
+  {
+    "kind": "testharness",
+    "ms": 540,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <content> from [initial] to [\"b\"] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <content> from [initial] to [\"b\"] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <content> from [initial] to [\"b\"] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <content> from [initial] to [\"b\"] at (0.5) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <content> from [initial] to [\"b\"] at (0.6) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <content> from [initial] to [\"b\"] at (1) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <content> from [initial] to [\"b\"] at (1.5) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <content> from [initial] to [\"b\"] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <content> from [initial] to [\"b\"] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <content> from [initial] to [\"b\"] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <content> from [initial] to [\"b\"] at (0.5) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <content> from [initial] to [\"b\"] at (0.6) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <content> from [initial] to [\"b\"] at (1) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <content> from [initial] to [\"b\"] at (1.5) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <content> from [initial] to [\"b\"] at (-0.3) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <content> from [initial] to [\"b\"] at (0) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <content> from [initial] to [\"b\"] at (0.3) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <content> from [initial] to [\"b\"] at (0.5) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <content> from [initial] to [\"b\"] at (0.6) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <content> from [initial] to [\"b\"] at (1) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <content> from [initial] to [\"b\"] at (1.5) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <content> from [initial] to [\"b\"] at (-0.3) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <content> from [initial] to [\"b\"] at (0) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <content> from [initial] to [\"b\"] at (0.3) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <content> from [initial] to [\"b\"] at (0.5) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <content> from [initial] to [\"b\"] at (0.6) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <content> from [initial] to [\"b\"] at (1) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <content> from [initial] to [\"b\"] at (1.5) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <content> from [initial] to [\"b\"] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <content> from [initial] to [\"b\"] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <content> from [initial] to [\"b\"] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <content> from [initial] to [\"b\"] at (0.5) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <content> from [initial] to [\"b\"] at (0.6) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <content> from [initial] to [\"b\"] at (1) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <content> from [initial] to [\"b\"] at (1.5) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <content> from [initial] to [\"b\"] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <content> from [initial] to [\"b\"] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <content> from [initial] to [\"b\"] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <content> from [initial] to [\"b\"] at (0.5) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <content> from [initial] to [\"b\"] at (0.6) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <content> from [initial] to [\"b\"] at (1) should be [\"b\"]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <content> from [initial] to [\"b\"] at (1.5) should be [\"b\"]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-content/content-no-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 438,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"\\\" / counter(cnt)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"regular text\\\" / \\\"alt text 1\\\" counter(cnt) \\\"alt text 2\\\"\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['content'] = \"\\\"regular text\\\" / counter(cnt) \\\"alt text\\\"\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-content/parsing/content-counter-valid.html"
+  }
+]

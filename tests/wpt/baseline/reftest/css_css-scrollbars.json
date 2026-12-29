@@ -1,1 +1,121 @@
-[{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-scrollbars/input-scrollbar-color.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-scrollbars/scrollbar-after-remove-resize.html"},{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/css/css-scrollbars/scrollbar-color-012.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-scrollbars/scrollbar-color-dynamic-8.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-scrollbars/scrollbar-color-scheme-dynamic-1.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-scrollbars/scrollbar-color-scheme-dynamic-2.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-scrollbars/scrollbar-color-scheme-dynamic-3.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-scrollbars/scrollbar-color-scheme-dynamic-4.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-scrollbars/scrollbar-width-paint-003.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-scrollbars/scrollbar-width-paint-005.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-scrollbars/textarea-scrollbar-width-none.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-scrollbars/transparent-on-root.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 149,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/input-scrollbar-color.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 526,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/scrollbar-after-remove-resize.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 197,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/scrollbar-color-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 197,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/scrollbar-color-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 143,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/scrollbar-color-012.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 531,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/scrollbar-color-dynamic-8.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 507,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/scrollbar-color-scheme-dynamic-1.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 602,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/scrollbar-color-scheme-dynamic-2.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 467,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/scrollbar-color-scheme-dynamic-3.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 443,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/scrollbar-color-scheme-dynamic-4.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 679,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/scrollbar-width-paint-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 759,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/scrollbar-width-paint-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 499,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/scrollbar-width-paint-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 485,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/scrollbar-width-paint-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 628,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/scrollbar-width-paint-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 934,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/textarea-scrollbar-width-none.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-scrollbars/transparent-on-root.html"
+  }
+]

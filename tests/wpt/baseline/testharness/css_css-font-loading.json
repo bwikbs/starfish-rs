@@ -1,1 +1,341 @@
-[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"fontfaceset-load-css-connected","pass":true}],"url":"http://web-platform.test:8000/css/css-font-loading/fontfaceset-load-css-connected.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"FontFaceSet constructor should not be supported","pass":true}],"url":"http://web-platform.test:8000/css/css-font-loading/historical.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 271,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "empty-family-load",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-font-loading/empty-family-load.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 436,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "font-face-reject",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-font-loading/font-face-reject.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 297,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "FontFace descriptor mutations are reflected in FontFaceSet",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Descriptor mutations before adding to FontFaceSet are correctly reflected",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Font matching uses updated style and family name",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontface-descriptor-updates-2.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 421,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Test FontFace variationSettings property",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontface-font-variation-settings-persisted-js-api.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Constructing a FontFace from an ArrayBuffer should reject with a SyntaxError",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontface-invalid-arraybuffer.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 317,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "family: content:Segoe UI",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "family: sans-serif",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "family: A, B",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "family: inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "family: a 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "family:",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "family: a b",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "family: a b",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "family: a b",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontface-invalid-family.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 360,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Modal dialog content should be re-rendered with loaded web font",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontface-load-in-modal-dialog.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 444,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "FontFaceSet fires correct loading event",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontface-loadingevent.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 463,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initial value of ascentOverride should be 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initialize ascentOverride with 'normal' should succeed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initialize ascentOverride with a percentage should succeed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initialize ascentOverride with a negative percentage should fail",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initialize ascentOverride with a non-percentage should fail",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing ascentOverride from 'normal' to percentage should succeed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing ascentOverride from percentage to 'normal' should succeed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing ascentOverride to invalid value should fail",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initial value of descentOverride should be 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initialize descentOverride with 'normal' should succeed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initialize descentOverride with a percentage should succeed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initialize descentOverride with a negative percentage should fail",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initialize descentOverride with a non-percentage should fail",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing descentOverride from 'normal' to percentage should succeed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing descentOverride from percentage to 'normal' should succeed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing descentOverride to invalid value should fail",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initial value of lineGapOverride should be 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initialize lineGapOverride with 'normal' should succeed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initialize lineGapOverride with a percentage should succeed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initialize lineGapOverride with a negative percentage should fail",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initialize lineGapOverride with a non-percentage should fail",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing lineGapOverride from 'normal' to percentage should succeed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing lineGapOverride from percentage to 'normal' should succeed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing lineGapOverride to invalid value should fail",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontface-override-descriptor-getter-setter.sub.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "fontfaceset-has",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontfaceset-has.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 322,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "fontfaceset-load-css-connected",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontfaceset-load-css-connected.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 352,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "FontFaceSetLoadEvent constructor without FontFaceSetLoadEventInit dictionary",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "FontFaceSetLoadEvent constructor with FontFaceSetLoadEventInit dictionary",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-font-loading/fontfacesetloadevent-constructor.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 283,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "FontFaceSet constructor should not be supported",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-font-loading/historical.html"
+  }
+]

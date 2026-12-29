@@ -1,1 +1,16 @@
-[]
+[
+  {
+    "kind": "reftest",
+    "ms": 1055,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/fullscreen/rendering/exit-fullscreen-scroll-to-unscrollable-area-overflow-hidden.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 789,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/fullscreen/rendering/exit-fullscreen-scroll-to-unscrollable-area-overflow-x-hidden.html"
+  }
+]

@@ -1,1 +1,53 @@
-[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"initialize","pass":false},{"message":null,"name":"invalid constructor","pass":true},{"message":null,"name":"default constructor","pass":false},{"message":null,"name":"AudioNodeOptions immutability","pass":false},{"message":null,"name":"constructor options","pass":false}],"url":"http://web-platform.test:8000/webaudio/the-audio-api/the-channelsplitternode-interface/ctor-channelsplitter.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Construction of ChannelSplitterNode","pass":false},{"message":null,"name":"Functionality of ChannelSplitterNode (channel swap)","pass":false}],"url":"http://web-platform.test:8000/webaudio/the-audio-api/the-channelsplitternode-interface/audiochannelsplitter.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "OfflineAudioContext is not defined",
+        "name": "initialize",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "invalid constructor",
+        "pass": true
+      },
+      {
+        "message": "context is not defined",
+        "name": "default constructor",
+        "pass": false
+      },
+      {
+        "message": "ChannelSplitterNode is not defined",
+        "name": "AudioNodeOptions immutability",
+        "pass": false
+      },
+      {
+        "message": "ChannelSplitterNode is not defined",
+        "name": "constructor options",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/webaudio/the-audio-api/the-channelsplitternode-interface/ctor-channelsplitter.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "OfflineAudioContext is not defined",
+        "name": "Construction of ChannelSplitterNode",
+        "pass": false
+      },
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: OfflineAudioContext is not defined\"",
+        "name": "Functionality of ChannelSplitterNode (channel swap)",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/webaudio/the-audio-api/the-channelsplitternode-interface/audiochannelsplitter.html"
+  }
+]

@@ -2,7 +2,7 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/aspect-ratio-serialization.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/at-custom-media-cssom.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/at-custom-media-parsing.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/display-mode.html
+http://web-platform.test:8000/css/mediaqueries/display-mode.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/display-mode.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/display-state.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/dynamic-range.html
@@ -13,10 +13,10 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/mq-dynamic-empty-children.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/mq-invalid-media-type-005.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/mq-invalid-media-type-layer-002.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/mediaqueries/mq-non-matching-lazy-load.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/mq-unknown-feature-custom-property.html
+http://web-platform.test:8000/css/mediaqueries/mq-non-matching-lazy-load.tentative.html
+http://web-platform.test:8000/css/mediaqueries/mq-unknown-feature-custom-property.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/navigation-controls.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/overflow-media-features.html
+http://web-platform.test:8000/css/mediaqueries/overflow-media-features.html
 # [auto-fail:HARNESS_STATUS_1] https://web-platform.test:8443/css/mediaqueries/preferences-colorScheme.tentative.https.html
 # [auto-fail:HARNESS_STATUS_1] https://web-platform.test:8443/css/mediaqueries/preferences-contrast.tentative.https.html
 # [auto-fail:HARNESS_STATUS_1] https://web-platform.test:8443/css/mediaqueries/preferences-reducedData.tentative.https.html
@@ -29,6 +29,6 @@
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/prefers-reduced-transparency.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/relative-units-005.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/resizable.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/scripting.html
+http://web-platform.test:8000/css/mediaqueries/scripting.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/test_media_queries.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/mediaqueries/update-media-feature.html
+http://web-platform.test:8000/css/mediaqueries/update-media-feature.html

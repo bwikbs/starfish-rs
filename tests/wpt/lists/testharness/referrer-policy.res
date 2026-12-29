@@ -1,7 +1,7 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/referrer-policy.res
 http://web-platform.test:8000/referrer-policy/gen/top.meta/unset/fetch.http.html
 http://web-platform.test:8000/referrer-policy/gen/top.meta/unset/xhr.http.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/referrer-policy/gen/top.meta/unset/img-tag.http.html
+http://web-platform.test:8000/referrer-policy/gen/top.meta/unset/img-tag.http.html
 http://web-platform.test:8000/referrer-policy/gen/top.meta/unset/script-tag.http.html
 http://web-platform.test:8000/referrer-policy/gen/top.meta/strict-origin-when-cross-origin/fetch.http.html
 http://web-platform.test:8000/referrer-policy/gen/top.meta/strict-origin-when-cross-origin/xhr.http.html

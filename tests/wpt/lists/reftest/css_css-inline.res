@@ -23,7 +23,7 @@ http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseli
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=hanging
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=ideographic
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=mathematical
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=middle
+http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=middle
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=text-bottom
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-horizontal-003.html?class=text-top
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/alignment-baseline/alignment-baseline-nested-001.html
@@ -131,7 +131,7 @@ http://web-platform.test:8000/css/css-inline/empty-text-node-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-indentation-rtl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-indentation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-layout-text-decoration-underline.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-popover.html
+http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-popover.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-raise-initial-slr.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-raise-initial-srl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-raise-initial-vlr.html
@@ -155,12 +155,12 @@ http://web-platform.test:8000/css/css-inline/empty-text-node-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-with-first-line.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-with-tab-rtl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-with-tab.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-006.html
+http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-001.html
+http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-002.html
+http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-003.html
+http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-004.html
+http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-005.html
+http://web-platform.test:8000/css/css-inline/model/phantom-line-boxes-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/border-padding-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/border-padding-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/border-padding-003.html
@@ -193,8 +193,8 @@ http://web-platform.test:8000/css/css-inline/empty-text-node-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-001.html?class=vrl,auto
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-001.html?class=vrl,text
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-end-empty-line-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-clear-br-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-clear-br-002.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-clear-br-001.html
+http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-clear-br-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-clear-br-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-float-start-001.html
 http://web-platform.test:8000/css/css-inline/text-box-trim/text-box-trim-half-leading-block-box-001.html

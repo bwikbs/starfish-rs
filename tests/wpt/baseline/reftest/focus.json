@@ -1,1 +1,16 @@
-[{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/focus/focus-large-element-in-overflow-hidden-container.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/focus/focus-visible-element-in-overflow-hidden-container.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 1204,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/focus/focus-large-element-in-overflow-hidden-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1069,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/focus/focus-visible-element-in-overflow-hidden-container.html"
+  }
+]

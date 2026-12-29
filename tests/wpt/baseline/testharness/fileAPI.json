@@ -1,1 +1,942 @@
-[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"readAsText should correctly read UTF-8.","pass":true},{"message":null,"name":"readAsText should correctly read UTF-16.","pass":true}],"url":"http://www.web-platform.test:8000/FileAPI/reading-data-section/filereader_readAsText.any.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"readAsText should correctly read UTF-8.","pass":true},{"message":null,"name":"readAsText should correctly read UTF-16.","pass":true}],"url":"http://www.web-platform.test:8000/FileAPI/reading-data-section/filereader_readAsText.any.worker.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"FileAPI Test: filereader_readAsArrayBuffer","pass":true}],"url":"http://www.web-platform.test:8000/FileAPI/reading-data-section/filereader_readAsArrayBuffer.any.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"FileAPI Test: filereader_readAsArrayBuffer","pass":true}],"url":"http://www.web-platform.test:8000/FileAPI/reading-data-section/filereader_readAsArrayBuffer.any.worker.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Verify serialization of non-ascii origin in Blob URLs","pass":true}],"url":"http://www.web-platform.test:8000/FileAPI/url/unicode-origin.sub.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Check if window has a FileList property","pass":true},{"message":null,"name":"Check if FileList.length is 0","pass":true},{"message":null,"name":"Check if item is a instanceof Function","pass":true},{"message":null,"name":"Check if item is a method of fileList","pass":true},{"message":null,"name":"Check if the item method returns null when no file selected","pass":true},{"message":null,"name":"Check if length is fileList's attribute","pass":true},{"message":null,"name":"Check if the fileList length is 0 when no file selected","pass":true}],"url":"http://web-platform.test:8000/FileAPI/filelist-section/filelist.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 287,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "readAsText should correctly read UTF-8.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "readAsText should correctly read UTF-16.",
+        "pass": true
+      }
+    ],
+    "url": "http://www.web-platform.test:8000/FileAPI/reading-data-section/filereader_readAsText.any.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 601,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "readAsText should correctly read UTF-8.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "readAsText should correctly read UTF-16.",
+        "pass": true
+      }
+    ],
+    "url": "http://www.web-platform.test:8000/FileAPI/reading-data-section/filereader_readAsText.any.worker.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "FileAPI Test: filereader_readAsArrayBuffer",
+        "pass": true
+      }
+    ],
+    "url": "http://www.web-platform.test:8000/FileAPI/reading-data-section/filereader_readAsArrayBuffer.any.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 377,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Blob interface object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob constructor with no arguments",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob constructor with no arguments, without 'new'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob constructor without brackets",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob constructor with undefined as first argument",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing non-objects, Dates and RegExps for blobParts should throw a TypeError.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A plain object with @@iterator should be treated as a sequence for the blobParts argument.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A plain object with custom @@iterator should be treated as a sequence for the blobParts argument.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A plain object with @@iterator and a length property should be treated as a sequence for the blobParts argument.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A String object should be treated as a sequence for the blobParts argument.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A Uint8Array object should be treated as a sequence for the blobParts argument.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: boolean",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: boolean with Boolean.prototype[Symbol.iterator]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: string with String.prototype[Symbol.iterator]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: number with Number.prototype[Symbol.iterator]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: BigInt",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: BigInt with BigInt.prototype[Symbol.iterator]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: Symbol",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: Symbol with Symbol.prototype[Symbol.iterator]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The length getter should be invoked and any exceptions should be propagated.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ToUint32 should be applied to the length and any exceptions should be propagated.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Getters and value conversions should happen in order until an exception is thrown.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ToString should be called on elements of the blobParts array and any exceptions should be propagated.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changes to the blobParts array should be reflected in the returned Blob (pop).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changes to the blobParts array should be reflected in the returned Blob (unshift).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ToString should be called on elements of the blobParts array.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ArrayBuffer elements of the blobParts array should be supported.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing typed arrays as elements of the blobParts array should work.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing a Float16Array as element of the blobParts array should work.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing a Float64Array as element of the blobParts array should work.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing BigInt typed arrays as elements of the blobParts array should work.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing a FrozenArray as the blobParts array should work (FrozenArray<MessagePort>).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Array with two blobs",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Array with two buffers",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Array with two bufferviews",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Array with mixed types",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "options properties should be accessed in lexicographic order.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Arguments should be evaluated from left to right.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing null (index 0) for options should use the defaults.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing null (index 0) for options should use the defaults (with newlines).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing undefined (index 1) for options should use the defaults.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing undefined (index 1) for options should use the defaults (with newlines).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing object \"[object Object]\" (index 2) for options should use the defaults.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing object \"[object Object]\" (index 2) for options should use the defaults (with newlines).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing object \"[object Object]\" (index 3) for options should use the defaults.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing object \"[object Object]\" (index 3) for options should use the defaults (with newlines).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing object \"/regex/\" (index 4) for options should use the defaults.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing object \"/regex/\" (index 4) for options should use the defaults (with newlines).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing function \"function() {}\" (index 5) for options should use the defaults.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing function \"function() {}\" (index 5) for options should use the defaults (with newlines).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing 123 for options should throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing 123.4 for options should throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing true for options should throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing \"abc\" for options should throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"a\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"A\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"text/html\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"TEXT/HTML\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"text/plain;charset=utf-8\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"å\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"𐑾\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \" image/gif \"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"\\timage/gif\\t\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"image/gif;\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"İmage/gif\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"ımage/gif\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"image/gif\\0\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"unknown/unknown\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"text/plain\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"image/png\"",
+        "pass": true
+      }
+    ],
+    "url": "http://www.web-platform.test:8000/FileAPI/blob/Blob-constructor.any.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 759,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Blob interface object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob constructor with no arguments",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob constructor with no arguments, without 'new'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob constructor without brackets",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob constructor with undefined as first argument",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing non-objects, Dates and RegExps for blobParts should throw a TypeError.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A plain object with @@iterator should be treated as a sequence for the blobParts argument.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A plain object with custom @@iterator should be treated as a sequence for the blobParts argument.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A plain object with @@iterator and a length property should be treated as a sequence for the blobParts argument.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A String object should be treated as a sequence for the blobParts argument.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A Uint8Array object should be treated as a sequence for the blobParts argument.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: boolean",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: boolean with Boolean.prototype[Symbol.iterator]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: string",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: string with String.prototype[Symbol.iterator]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: number with Number.prototype[Symbol.iterator]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: BigInt",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: BigInt with BigInt.prototype[Symbol.iterator]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: Symbol",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "blobParts not an object: Symbol with Symbol.prototype[Symbol.iterator]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The length getter should be invoked and any exceptions should be propagated.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ToUint32 should be applied to the length and any exceptions should be propagated.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Getters and value conversions should happen in order until an exception is thrown.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ToString should be called on elements of the blobParts array and any exceptions should be propagated.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changes to the blobParts array should be reflected in the returned Blob (pop).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changes to the blobParts array should be reflected in the returned Blob (unshift).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ToString should be called on elements of the blobParts array.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ArrayBuffer elements of the blobParts array should be supported.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing typed arrays as elements of the blobParts array should work.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing a Float16Array as element of the blobParts array should work.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing a Float64Array as element of the blobParts array should work.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing BigInt typed arrays as elements of the blobParts array should work.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing a FrozenArray as the blobParts array should work (FrozenArray<MessagePort>).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Array with two blobs",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Array with two buffers",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Array with two bufferviews",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Array with mixed types",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "options properties should be accessed in lexicographic order.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Arguments should be evaluated from left to right.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing null (index 0) for options should use the defaults.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing null (index 0) for options should use the defaults (with newlines).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing undefined (index 1) for options should use the defaults.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing undefined (index 1) for options should use the defaults (with newlines).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing object \"[object Object]\" (index 2) for options should use the defaults.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing object \"[object Object]\" (index 2) for options should use the defaults (with newlines).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing object \"[object Object]\" (index 3) for options should use the defaults.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing object \"[object Object]\" (index 3) for options should use the defaults (with newlines).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing object \"/regex/\" (index 4) for options should use the defaults.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing object \"/regex/\" (index 4) for options should use the defaults (with newlines).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing function \"function() {}\" (index 5) for options should use the defaults.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing function \"function() {}\" (index 5) for options should use the defaults (with newlines).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing 123 for options should throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing 123.4 for options should throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing true for options should throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Passing \"abc\" for options should throw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"a\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"A\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"text/html\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"TEXT/HTML\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"text/plain;charset=utf-8\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"å\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"𐑾\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \" image/gif \"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"\\timage/gif\\t\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"image/gif;\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"İmage/gif\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"ımage/gif\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"image/gif\\0\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"unknown/unknown\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"text/plain\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob with type \"image/png\"",
+        "pass": true
+      }
+    ],
+    "url": "http://www.web-platform.test:8000/FileAPI/blob/Blob-constructor.any.worker.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 667,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "FileAPI Test: filereader_readAsArrayBuffer",
+        "pass": true
+      }
+    ],
+    "url": "http://www.web-platform.test:8000/FileAPI/reading-data-section/filereader_readAsArrayBuffer.any.worker.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Verify serialization of non-ascii origin in Blob URLs",
+        "pass": true
+      }
+    ],
+    "url": "http://www.web-platform.test:8000/FileAPI/url/unicode-origin.sub.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 392,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Generated Blob URLs are unique",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob URL starts with \"blob:\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob URL starts with \"blob:\" for Files",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Origin of Blob URL matches our origin",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob URL parses correctly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Origin of Blob URL matches our origin for Files",
+        "pass": true
+      }
+    ],
+    "url": "http://www.web-platform.test:8000/FileAPI/url/url-format.any.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 555,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Generated Blob URLs are unique",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob URL starts with \"blob:\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob URL starts with \"blob:\" for Files",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Origin of Blob URL matches our origin",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Blob URL parses correctly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Origin of Blob URL matches our origin for Files",
+        "pass": true
+      }
+    ],
+    "url": "http://www.web-platform.test:8000/FileAPI/url/url-format.any.worker.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 243,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check if window has a FileList property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check if FileList.length is 0",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check if item is a instanceof Function",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check if item is a method of fileList",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check if the item method returns null when no file selected",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check if length is fileList's attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check if the fileList length is 0 when no file selected",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/FileAPI/filelist-section/filelist.html"
+  }
+]

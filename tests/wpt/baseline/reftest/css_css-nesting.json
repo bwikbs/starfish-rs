@@ -1,51 +1,107 @@
 [
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 128,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-nesting/conditional-properties.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 148,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-nesting/contextually-invalid-selectors-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 157,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-nesting/contextually-invalid-selectors-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 124,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-nesting/contextually-invalid-selectors-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 184,
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-nesting/has-nesting.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 485,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-nesting/host-nesting-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 421,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-nesting/host-nesting-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 187,
+    "ms": 421,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-nesting/host-nesting-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 475,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-nesting/host-nesting-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 574,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-nesting/host-nesting-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-nesting/implicit-nesting.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-nesting/nest-containing-forgiving.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 154,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-nesting/nesting-type-selector.html"
   },
   {
     "kind": "reftest",
-    "ms": 47,
+    "ms": 124,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-nesting/supports-is-consistent.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-nesting/supports-rule.html"
   }
 ]

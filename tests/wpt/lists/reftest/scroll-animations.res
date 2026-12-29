@@ -1,8 +1,8 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/reftest_lists/scroll-animations.res
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/scroll-animations/animation-trigger/animation-trigger-fill-mode-both.tentative.html
+http://web-platform.test:8000/scroll-animations/animation-trigger/animation-trigger-fill-mode-both.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/scroll-animations/animation-trigger/animation-trigger-fill-mode-none.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/scroll-animations/css/animation-fill-outside-range-test.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/scroll-animations/css/animation-inactive-outside-range-test.html
+http://web-platform.test:8000/scroll-animations/css/animation-inactive-outside-range-test.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/scroll-animations/css/animation-range-visual-test.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/scroll-animations/css/deferred-timeline-composited.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/scroll-animations/css/scroll-animation-initial-offset.html

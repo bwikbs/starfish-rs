@@ -1,35 +1,42 @@
 [
   {
     "kind": "reftest",
-    "ms": 68,
+    "ms": 117,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-logical/cascading-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 150,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-logical/logical-values-float-clear-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 153,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-logical/logical-values-float-clear-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-logical/logical-values-float-clear-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 156,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-logical/logical-values-float-clear-4.html"
   },
   {
     "kind": "reftest",
-    "ms": 295,
+    "ms": 713,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-logical/logical-values-float-clear-reftest.html"

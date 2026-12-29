@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -39,7 +39,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 258,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -1397,7 +1397,105 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 422,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "input out of document: selection must not change when setting the same value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input out of document: selection must change when setting a different value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input out of document: selection must not change when setting a value that becomes the same after the value sanitization algorithm",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input in document: selection must not change when setting the same value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input in document: selection must change when setting a different value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input in document: selection must not change when setting a value that becomes the same after the value sanitization algorithm",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input in document, with focus: selection must not change when setting the same value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input in document, with focus: selection must change when setting a different value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "input in document, with focus: selection must not change when setting a value that becomes the same after the value sanitization algorithm",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "textarea out of document: selection must not change when setting the same value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "textarea out of document: selection must change when setting a different value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "textarea out of document: selection must not change when setting the same normalized value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "textarea in document: selection must not change when setting the same value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "textarea in document: selection must change when setting a different value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "textarea in document: selection must not change when setting the same normalized value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "textarea in document, with focus: selection must not change when setting the same value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "textarea in document, with focus: selection must change when setting a different value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "textarea in document, with focus: selection must not change when setting the same normalized value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/textfieldselection/selection-after-content-change.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -1410,7 +1508,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 297,
     "outcome": "pass",
     "subtests": [
       {
@@ -1643,7 +1741,85 @@
   },
   {
     "kind": "testharness",
-    "ms": 238,
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "value dirty flag behavior after setRangeText on textarea not in body",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "value dirty flag behavior after setRangeText on input not in body",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "value dirty flag behavior after setRangeText on textarea in body",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "value dirty flag behavior after setRangeText on input in body",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "value dirty flag behavior after setRangeText on textarea in body with parsed default value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "value dirty flag behavior after setRangeText on input in body with parsed default value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "value dirty flag behavior after setRangeText on focused textarea",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "value dirty flag behavior after setRangeText on focused input",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "value dirty flag behavior after setRangeText on focused then blurred textarea",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "value dirty flag behavior after setRangeText on focused then blurred input",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "selection is collapsed to the end after changing values on input",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "selection is not collapsed to the end when value is set to its existing value on input",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "selection is collapsed to the end after changing values on textarea",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "selection is not collapsed to the end when value is set to its existing value on textarea",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/html/semantics/forms/textfieldselection/selection-value-interactions.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 340,
     "outcome": "fail",
     "subtests": [
       {
@@ -1741,7 +1917,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -1754,7 +1930,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -1767,7 +1943,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [
       {
@@ -2215,7 +2391,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 350,
     "outcome": "pass",
     "subtests": [
       {
@@ -2468,7 +2644,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -3391,7 +3567,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {

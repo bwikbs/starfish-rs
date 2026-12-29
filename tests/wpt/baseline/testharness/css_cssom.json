@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 256,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,38 @@
   },
   {
     "kind": "testharness",
-    "ms": 238,
+    "ms": 282,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@container name (min-width: 100px) {}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container (min-width: 100px) {}",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/CSSContainerRule.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 432,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSSCounterStyleRule.cssText doesn't serialize with newlines",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/CSSCounterStyleRule.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 366,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +58,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 233,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [
       {
@@ -40,7 +71,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -53,7 +84,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 193,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -66,7 +97,65 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 279,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSSRule and CSSStyleRule types",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Type of CSSRule#type and constant values",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Existence of CSSRule attributes",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Writability of CSSRule attributes",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Values of CSSRule attributes",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Existence and type of CSSStyleRule attributes",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Assigning to CSSStyleRule.style assigns to cssText; CSSStyleRule.style returns the same object",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Values of CSSStyleRule attributes",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mutability of CSSStyleRule's style attribute",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSStyleRule's style has [PutForwards]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/CSSStyleRule.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -79,7 +168,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 231,
+    "ms": 381,
     "outcome": "pass",
     "subtests": [
       {
@@ -92,7 +181,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 427,
     "outcome": "pass",
     "subtests": [
       {
@@ -120,7 +209,30 @@
   },
   {
     "kind": "testharness",
-    "ms": 203,
+    "ms": 402,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "mutating constructed CSSStyleSheet applied to root invalidates styles",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "mutating constructed CSSStyleSheet applied to shadowdom invalidates styles",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "mutating dependent constructed CSSStyleSheet applied to shadowdom invalidates styles",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/CSSStyleSheet-constructable-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -138,21 +250,21 @@
   },
   {
     "kind": "testharness",
-    "ms": 258,
+    "ms": 259,
     "outcome": "fail",
     "subtests": [
       {
-        "message": "assert_throws_dom: replaceSync on non-constructed sheet should throw function \"() => childSheet.replaceSync(\":root { background-color: red }\")\" threw object \"TypeError: cannot convert 'null' or 'undefined' to object\" that is not a DOMException NotAllowedError: property \"code\" is equal to undefined, expected 0",
+        "message": "assert_throws_dom: replaceSync on non-constructed sheet should throw function \"() => childSheet.replaceSync(\":root { background-color: red }\")\" threw object \"TypeError: Cannot read properties of null (reading 'replaceSync')\" that is not a DOMException NotAllowedError: property \"code\" is equal to undefined, expected 0",
         "name": "CSSStyleSheet.replaceSync throws NotAllowedError for non-constructed sheets",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: cannot convert 'null' or 'undefined' to object\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of null (reading 'replace')\"",
         "name": "CSSStyleSheet.replace returns a rejected promise for non-constructed sheets",
         "pass": false
       },
       {
-        "message": "promise_test: Unhandled rejection with value: object \"TypeError: cannot convert 'null' or 'undefined' to object\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Cannot read properties of null (reading 'replace')\"",
         "name": "CSSStyleSheet.replace returns a rejected promise for non-constructed sheets that have no associated document",
         "pass": false
       }
@@ -161,7 +273,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 643,
+    "ms": 407,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSSStyleSheet.replace/replaceSync() when stylesheet is a thenable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/CSSStyleSheet-constructable-replace-thenable.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 367,
     "outcome": "pass",
     "subtests": [
       {
@@ -179,7 +304,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 203,
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "HTMLLinkElement.disabled's explicitly enabled state persists when disconnected and connected again",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/HTMLLinkElement-disabled-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 410,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "HTMLLinkElement.disabled's explicitly enabled state persists regardless of rel",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/HTMLLinkElement-disabled-005.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -192,7 +343,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 253,
+    "ms": 265,
     "outcome": "fail",
     "subtests": [
       {
@@ -210,7 +361,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 193,
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Link element load event doesn't block the parser.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/HTMLLinkElement-load-event.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 271,
     "outcome": "fail",
     "subtests": [
       {
@@ -223,7 +387,84 @@
   },
   {
     "kind": "testharness",
-    "ms": 183,
+    "ms": 287,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "MediaList",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "MediaList.mediaText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "MediaList.length",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "MediaList getter",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "MediaList.item",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/MediaList2.xhtml"
+  },
+  {
+    "kind": "testharness",
+    "ms": 388,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Updating style property with the same value does not trigger an observation callback",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Updating cssText triggers an observation callback even if the value is the same",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/MutationObserver-style.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 271,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "shadowRoot.styleSheets does not include adopted style sheets",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/StyleSheetList-constructable-shadow-with-style-recalc.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "shadowRoot.styleSheets does not include adopted style sheets",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/StyleSheetList-constructable-shadow.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 418,
     "outcome": "pass",
     "subtests": [
       {
@@ -236,7 +477,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 367,
     "outcome": "pass",
     "subtests": [
       {
@@ -249,7 +490,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 414,
     "outcome": "pass",
     "subtests": [
       {
@@ -262,7 +503,158 @@
   },
   {
     "kind": "testharness",
-    "ms": 243,
+    "ms": 276,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Add the two sheets. Text should be red.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Flip the two sheet. Still red.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Modify the color declaration. Should now be green.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/adoptedstylesheets-modify-array-and-sheet.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 415,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "document.adoptedStyleSheets should allow mutation in-place",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "shadowRoot.adoptedStyleSheets should allow mutation in-place",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "adoptedStyleSheets should return true for isArray()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "adoptedStyleSheets should not expose its backing object via prototype",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/adoptedstylesheets-observablearray.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "setProperty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "KeyframeEffect constructor",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "KeyframeEffect.setKeyframes",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/base-uri.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 424,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Declaration with border longhands is not serialized to a border shorthand declaration.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Declaration with border longhands and border-image is not serialized to a border shorthand declaration.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Border shorthand is serialized correctly if all border-image-* are set to their initial specified values.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/border-shorthand-serialization.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 422,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "read_only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "property_values",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "inherited_property_values",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "relative_property_values",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/computed-style-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 467,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check that a percent width in an iframe is resolved against iframe width for getComputedStyle.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/computed-style-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check that a percent width in an iframe is the resolved width when the iframe is displayed.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/computed-style-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
     "outcome": "fail",
     "subtests": [
       {
@@ -290,7 +682,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -303,7 +695,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 252,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Reading CSSStyleDeclaration initialized from a style element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Setting CSSStyleDeclaration#cssText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Calling CSSStyleDeclaration#setProperty",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "setProperty priority should be case-insensitive",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/css-style-declaration-modifications.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 305,
     "outcome": "fail",
     "subtests": [
       {
@@ -321,7 +741,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 203,
+    "ms": 269,
     "outcome": "fail",
     "subtests": [
       {
@@ -334,7 +754,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -347,7 +767,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 192,
+    "ms": 387,
     "outcome": "pass",
     "subtests": [
       {
@@ -360,7 +780,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 422,
     "outcome": "pass",
     "subtests": [
       {
@@ -383,7 +803,83 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "cssText setter should set style attribute even when there are no style changes (body)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cssText setter should set style attribute even when there are no style changes, part 2 (body)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cssText setter should set style attribute even when there are no style changes, part 3 (body)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cssText setter should set style attribute even when there are no style changes, part 4 (body)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cssText setter should set style attribute even when there are no style changes (cool-beans)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cssText setter should set style attribute even when there are no style changes, part 2 (cool-beans)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cssText setter should set style attribute even when there are no style changes, part 3 (cool-beans)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cssText setter should set style attribute even when there are no style changes, part 4 (cool-beans)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cssText setter and selector invalidation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/cssstyledeclaration-csstext-setter.window.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "HTMLElement's CSSStyleDeclaration is mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle's CSSStyleDeclaration is not mutable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "StyleSheet's CSSStyleDeclaration is mutable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/cssstyledeclaration-mutability.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 356,
     "outcome": "pass",
     "subtests": [
       {
@@ -396,7 +892,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 371,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSSStyleDeclaration.setPropertyValue doesn't queue a mutation record when setting invalid values",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/cssstyledeclaration-mutationrecord-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 346,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSSStyleDeclaration.removeProperty doesn't queue a mutation record when not actually removed, invoked from setPropertyValue",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/cssstyledeclaration-mutationrecord-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -409,7 +931,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSSStyleDeclaration.setPropertyValue doesn't queue a mutation record when setting invalid values",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/cssstyledeclaration-mutationrecord-005.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Test: CSSStyleDeclaration properties are defined as WebIDL attributes, not using getOwnPropertyNames()",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/cssstyledeclaration-properties.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -427,7 +975,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -475,7 +1023,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 254,
     "outcome": "fail",
     "subtests": [
       {
@@ -488,7 +1036,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 269,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "The font shorthand should be serialized just like any other shorthand.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/font-shorthand-serialization.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -501,7 +1062,93 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "border-top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border-right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border-bottom",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border-left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "border",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "font",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "margin-top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "font-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "max-width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-getter-v-properties.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Fixed-length left property value should roundtrip",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Fixed-length right property value should roundtrip",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Fixed-length top property value should roundtrip",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Fixed-length bottom property value should roundtrip",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-insets-absolute-roundtrip.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 408,
     "outcome": "fail",
     "subtests": [
       {
@@ -514,7 +1161,2183 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 442,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-insets-nobox.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 468,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "horizontal-tb rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-lr rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside horizontal-tb rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-lr rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl ltr inside vertical-rl rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside horizontal-tb rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-lr rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl ltr - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl ltr - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl ltr - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl ltr - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl ltr - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl ltr - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl rtl - Pixels resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl rtl - Relative lengths are absolutized into pixels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl rtl - Percentages resolve as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl rtl - If start side is 'auto' and end side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl rtl - If end side is 'auto' and start side is not, 'auto' resolves as-is",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "vertical-rl rtl inside vertical-rl rtl - If opposite sides are 'auto', they resolve as-is",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-insets-static.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -527,7 +3350,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -540,7 +3363,48 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 415,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "line-height: normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "line-height: 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "line-height: 10px",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "line-height: 10%",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-line-height.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 423,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Logical properties in enumeration of computed style",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-logical-enumeration.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 408,
     "outcome": "pass",
     "subtests": [
       {
@@ -568,7 +3432,106 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Computed style properties should be sorted lexicographically",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-property-order.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "The resolved value for 'background-color' is the used value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The resolved value for 'border-block-end-color' is the used value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The resolved value for 'border-block-start-color' is the used value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The resolved value for 'border-bottom-color' is the used value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The resolved value for 'border-inline-end-color' is the used value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The resolved value for 'border-inline-start-color' is the used value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The resolved value for 'border-left-color' is the used value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The resolved value for 'border-right-color' is the used value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The resolved value for 'border-top-color' is the used value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The resolved value for 'box-shadow' is the used value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The resolved value for 'caret-color' is the used value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The resolved value for 'color' is the used value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The resolved value for 'outline-color' is the used value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-resolved-colors.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 263,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Resolved value of width / height when there's no used value isn't clamped by min/max properties",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/getComputedStyle-resolved-min-max-clamping.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
     "outcome": "fail",
     "subtests": [
       {
@@ -656,7 +3619,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 251,
     "outcome": "pass",
     "subtests": [
       {
@@ -669,7 +3632,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -777,7 +3740,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 258,
+    "ms": 370,
     "outcome": "pass",
     "subtests": [
       {
@@ -795,7 +3758,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 167,
+    "ms": 431,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "insertRule with charset and omitted index argument",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "insertRule with charset and undefined index argument",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/insertRule-charset-no-index.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 272,
     "outcome": "fail",
     "subtests": [
       {
@@ -813,7 +3794,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 415,
     "outcome": "pass",
     "subtests": [
       {
@@ -831,7 +3812,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 238,
     "outcome": "fail",
     "subtests": [
       {
@@ -844,7 +3825,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 177,
+    "ms": 277,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "StyleSheet.title",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Executing setAttribute('title', '') results in the title being set to null",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/link-element-stylesheet-title.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 352,
     "outcome": "pass",
     "subtests": [
       {
@@ -872,7 +3871,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 373,
     "outcome": "fail",
     "subtests": [
       {
@@ -895,7 +3894,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 162,
+    "ms": 465,
     "outcome": "pass",
     "subtests": [
       {
@@ -913,7 +3912,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 403,
     "outcome": "pass",
     "subtests": [
       {
@@ -931,7 +3930,65 @@
   },
   {
     "kind": "testharness",
-    "ms": 223,
+    "ms": 418,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Single value overflow with CSS-wide keyword should serialize correctly.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Single value overflow with non-CSS-wide keyword should serialize correctly.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Overflow-x/y longhands with same CSS-wide keyword should serialize correctly.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Overflow-x/y longhands with same non-CSS-wide keyword should serialize correctly.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Overflow-x/y longhands with different keywords should serialize correctly.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Single value overflow on element with CSS-wide keyword should serialize correctly.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Single value overflow on element with non-CSS-wide keyword should serialize correctly.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Overflow-x/y longhands on element with same CSS-wide keyword should serialize correctly.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Overflow-x/y longhands on element with same non-CSS-wide keyword should serialize correctly.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Overflow-x/y longhands on element with different keywords should serialize correctly.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/overflow-serialization.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 399,
     "outcome": "pass",
     "subtests": [
       {
@@ -944,7 +4001,60 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 405,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "-apple-color-filter",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "-apple-pay-button-style",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "-epub-writing-mode",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "-webkit-flex",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "gap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "grid-gap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "overscroll-behavior",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "src",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "unicode-range",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/property-accessors.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 424,
     "outcome": "fail",
     "subtests": [
       {
@@ -962,7 +4072,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 152,
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check initial color.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check that color changes correctly after shadow stylesheet selector and #container class is changed.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/selectorText-modification-restyle-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 376,
     "outcome": "pass",
     "subtests": [
       {
@@ -990,7 +4118,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 264,
     "outcome": "fail",
     "subtests": [
       {
@@ -1098,7 +4226,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 172,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -1126,7 +4254,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 423,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Modifying property value invalidates style, even after selectorText mutation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/set-selector-text-attachment.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -1154,7 +4295,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -1167,7 +4308,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -1185,7 +4326,68 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 408,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "stylesheet.css should be loaded and styleSheets.length === 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "stylesheet.css should be unloaded and styleSheets.length === 0",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "stylesheet-1.css should be loaded and styleSheets.length === 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/ttwf-cssom-doc-ext-load-count.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 408,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "styleSheets.length must be 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "styleSheets item 0 title must be aaa",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "styleSheets item 1 title must be zebra",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "styleSheets item 0 title must be kilo",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "styleSheets item 0 title must be alpha",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "styleSheets item 0 title must be zebra",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom/ttwf-cssom-doc-ext-load-tree-order.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {

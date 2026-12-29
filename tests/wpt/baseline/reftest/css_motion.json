@@ -1,1 +1,44 @@
-[{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/css/motion/animation/reftests/offset-distance-interpolation-001.html"},{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/css/motion/animation/reftests/offset-path-path-interpolation-001.html"},{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/css/motion/animation/reftests/offset-rotate-interpolation-001.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 451,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/motion/animation/reftests/offset-distance-interpolation-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 336,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/motion/animation/reftests/offset-path-path-interpolation-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 334,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/motion/animation/reftests/offset-rotate-interpolation-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 509,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/motion/change-offset-path.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 119,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/motion/offset-path-shape-polygon-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 117,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/motion/offset-path-shape-xywh-001.html"
+  }
+]

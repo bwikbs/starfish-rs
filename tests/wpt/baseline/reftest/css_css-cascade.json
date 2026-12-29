@@ -1,1 +1,163 @@
-[{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-cascade/all-prop-inherit-color.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-cascade/all-prop-initial-color.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-cascade/all-prop-revert-color.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-cascade/all-prop-unset-color.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-cascade/all-prop-unset-visited.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-cascade/initial-background-color.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-cascade/initial-color-background-001.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-cascade/revert-layer-015.html"},{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/css/css-cascade/revert-val-001.html"},{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/css/css-cascade/revert-val-002.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-cascade/scope-featureless.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 427,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/all-prop-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 425,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/all-prop-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 708,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/all-prop-inherit-color.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 435,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/all-prop-initial-color.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 666,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/all-prop-revert-color.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 620,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/all-prop-revert-visited.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 489,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/all-prop-unset-color.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 549,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/all-prop-unset-visited.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 593,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/import-conditional-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 513,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/import-conditional-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/import-removal.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 430,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/initial-background-color.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 424,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/initial-color-background-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1168,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/layer-media-toggle.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 756,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/layer-slotted-rule.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 202,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/layer-stylesheet-sharing-important.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 374,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/revert-layer-015.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 277,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/revert-val-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 380,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/revert-val-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-featureless.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 328,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-ua-shadow-host.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 312,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/unset-val-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 252,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-cascade/unset-val-002.html"
+  }
+]

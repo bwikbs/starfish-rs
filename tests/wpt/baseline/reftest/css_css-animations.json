@@ -1,42 +1,147 @@
 [
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 223,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/animate-font-size-with-margin-override.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1285,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/animate-with-background-color-hsla-to-legacy-rgb.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1304,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/animate-with-background-color-oklch-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1321,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-delay-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1513,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-delay-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1435,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-delay-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 725,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-animations/animation-delay-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-animations/animation-duration-infinite.html"
   },
   {
     "kind": "reftest",
-    "ms": 59,
+    "ms": 1882,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-offscreen-to-onscreen.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1370,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-opacity-pause-and-set-time.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 689,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-pseudo-dynamic-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1727,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/animation-transform-pause-and-set-time.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 722,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/cancel-animation-shadow-slot-invalidation.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 1121,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/display-none-to-display-block.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 922,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/flip-running-animation-via-variable.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 527,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-animations/inheritance-pseudo-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 161,
+    "ms": 864,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/nested-scale-animations.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 883,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-animations/parent-after-change-style-pseudo-element-flicker.html"
   },
   {
     "kind": "reftest",
-    "ms": 61,
+    "ms": 302,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-animations/svg-transform-animation.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 268,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-animations/transform-animation-under-large-scale.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 195,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-animations/translation-animation-subpixel-offset.html"

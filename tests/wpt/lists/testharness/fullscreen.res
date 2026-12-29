@@ -10,7 +10,7 @@ http://web-platform.test:8000/fullscreen/api/document-exit-fullscreen-active-doc
 http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled-active-document.html
 http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled-cross-origin.sub.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled-removing-allowfullscreen.sub.html
-# [auto-fail] http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled-setting-allowfullscreen-timing.sub.html
+http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled-setting-allowfullscreen-timing.sub.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled-setting-allowfullscreen.sub.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/document-fullscreen-enabled.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/document-fullscreen-keyboard-lock-change.window.html
@@ -36,7 +36,7 @@ http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-active-d
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-and-remove.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-consume-user-activation.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-cross-origin.sub.html
-# [auto-fail] http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-dialog.html
+http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-dialog.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-namespaces.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-non-top.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-not-allowed.html
@@ -52,10 +52,10 @@ http://web-platform.test:8000/fullscreen/api/element-request-fullscreen-active-d
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/element-request-fullscreen.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/fullscreen-display-contents.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/fullscreen-reordering.html
-# [auto-fail] http://web-platform.test:8000/fullscreen/api/historical.html
+http://web-platform.test:8000/fullscreen/api/historical.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/keyboard-lock-cross-origin-iframe.sub.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/navigate-iframe.sub.html
-# [auto-fail] http://web-platform.test:8000/fullscreen/api/promises-reject.html
+http://web-platform.test:8000/fullscreen/api/promises-reject.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/promises-resolve.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/api/shadowroot-fullscreen-element.html
 # [auto-fail] http://web-platform.test:8000/fullscreen/idlharness.window.html

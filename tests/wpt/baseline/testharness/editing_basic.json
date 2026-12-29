@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -54,7 +54,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -182,7 +182,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -200,7 +200,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 218,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -213,7 +213,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 142,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -236,7 +236,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 213,
+    "ms": 565,
     "outcome": "fail",
     "subtests": [
       {
@@ -775,7 +775,7 @@
         "pass": true
       },
       {
-        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "message": "assert_equals: event.isTrusted expected true but got false",
         "name": "Command insertHTML, value \"\": input event",
         "pass": false
       },
@@ -785,7 +785,7 @@
         "pass": true
       },
       {
-        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "message": "assert_equals: event.isTrusted expected true but got false",
         "name": "Command insertHTML, value \"quasit\": input event",
         "pass": false
       },
@@ -795,7 +795,7 @@
         "pass": true
       },
       {
-        "message": "assert_equals: number of input events fired expected 1 but got 0",
+        "message": "assert_equals: event.isTrusted expected true but got false",
         "name": "Command insertHTML, value \"<b>hi</b>\": input event",
         "pass": false
       },
@@ -1144,7 +1144,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 187,
+    "ms": 356,
     "outcome": "fail",
     "subtests": [
       {
@@ -2267,7 +2267,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 157,
+    "ms": 234,
     "outcome": "fail",
     "subtests": [
       {
@@ -2280,7 +2280,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 131,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -2298,7 +2298,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 234,
     "outcome": "pass",
     "subtests": [
       {
@@ -2311,7 +2311,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -2329,7 +2329,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 106,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -2347,7 +2347,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -2385,7 +2385,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -2408,7 +2408,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 147,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {
@@ -2436,18 +2436,18 @@
   },
   {
     "kind": "testharness",
-    "ms": 121,
-    "outcome": "fail",
+    "ms": 249,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_true: Wrong selection, expected collapsed (Element node <p><br></p>, 0), got collapsed (Element node <p><br></p>, 1) (in HTML \"<p><br></p>\") expected true got false",
+        "message": null,
         "name": "0: \"<p><br></p><p><br></p>\" 1,0 delete",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: innerHTML expected \"<p><br></p>\" but got \"<p><br></p><p><br></p>\"",
+        "message": null,
         "name": "1: \"<p><br></p><p><br></p>\" 0,0 forwarddelete",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2470,14 +2470,14 @@
         "pass": true
       },
       {
-        "message": "assert_true: Wrong selection, expected collapsed (Text node \"x\", 1) or collapsed (Element node <p>x<br></p>, 1), got collapsed (Element node <p>x<br></p>, 2) (in HTML [\"<p>x<br></p>\", \"<p>x</p>\"]) expected true got false",
+        "message": null,
         "name": "6: \"<p>x<br></p><p><br></p>\" 1,0 delete",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_true: Wrong selection, expected collapsed (Element node <p><br><br></p>, 1), got collapsed (Element node <p><br><br></p>, 2) (in HTML \"<p><br><br></p>\") expected true got false",
+        "message": null,
         "name": "7: \"<p><br><br></p><p><br></p>\" 1,0 delete",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -2500,31 +2500,31 @@
         "pass": true
       },
       {
-        "message": "assert_true: Wrong selection, expected collapsed (Element node <p><br></p>, 0), got collapsed (Element node <p><br></p>, 1) (in HTML \"<p><br></p>\") expected true got false",
+        "message": null,
         "name": "12: \"<p><br></p><br>\" 1 delete",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_true: Wrong selection, expected collapsed (Element node <p><br></p>, 0), got collapsed (Element node <p><br></p>, 1) (in HTML [\"<p><br></p>\\n\", \"<p><br></p>\"]) expected true got false",
+        "message": null,
         "name": "13: \"<p><br></p><p><br></p>\\n\" 1,0 delete",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_in_array: innerHTML value \"<p><br></p><p><br></p>\\n\" not in array [\"<p><br></p>\\n\", \"<p><br></p>\"]",
+        "message": null,
         "name": "14: \"<p><br></p><p><br></p>\\n\" 0,0 forwarddelete",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_true: Wrong selection, expected collapsed (Element node <tt><br></tt>, 0), got collapsed (Element node <tt><br></tt>, 1) (in HTML [\"\\n<p><tt>x</tt></p><p><tt><br></tt></p>\\n\", \"\\n<p><tt>x</tt></p><p><tt><br></tt></p>\"]) expected true got false",
+        "message": null,
         "name": "15: \"\\n<p><tt>x</tt></p><p><tt><br></tt></p><p><tt><br></tt></p>\\n\" 3,0,0 delete",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/editing/other/delete.html"
   },
   {
     "kind": "testharness",
-    "ms": 127,
+    "ms": 249,
     "outcome": "error",
     "subtests": [
       {
@@ -2537,7 +2537,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -2585,7 +2585,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 319,
+    "ms": 474,
     "outcome": "fail",
     "subtests": [
       {
@@ -2886,6 +2886,31 @@
       {
         "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
         "name": "ChildDocument.execCommand(insertimage, false, no-image.png) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(inserthtml, false, <b>inserted</b>) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(inserthtml, false, <b>inserted</b>) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ChildDocument.execCommand(inserthtml, false, <b>inserted</b>) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(inserthtml, false, <b>inserted</b>) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ChildDocument.execCommand(inserthtml, false, <b>inserted</b>) with a[b]c: checking result content in executed document",
         "pass": false
       },
       {
@@ -3290,6 +3315,31 @@
       },
       {
         "message": null,
+        "name": "ParentDocument.execCommand(inserthtml, false, <b>inserted</b>) with a[b]c: calling execCommand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(inserthtml, false, <b>inserted</b>) with a[b]c: checking event on focused document",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "ParentDocument.execCommand(inserthtml, false, <b>inserted</b>) with a[b]c: checking event on executed document",
+        "pass": true
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(inserthtml, false, <b>inserted</b>) with a[b]c: checking result content in focused document",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"a[b]c\" but got \"a[]bc\"",
+        "name": "ParentDocument.execCommand(inserthtml, false, <b>inserted</b>) with a[b]c: checking result content in executed document",
+        "pass": false
+      },
+      {
+        "message": null,
         "name": "ParentDocument.execCommand(inserttext, false, **inserted**) with a[b]c: calling execCommand",
         "pass": true
       },
@@ -3393,7 +3443,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 111,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -3411,7 +3461,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 116,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -3434,7 +3484,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 122,
+    "ms": 306,
     "outcome": "fail",
     "subtests": [
       {

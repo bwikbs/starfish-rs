@@ -1,1 +1,2592 @@
-[{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"CSS Counters: !important flag parsing","pass":true}],"url":"http://web-platform.test:8000/css/css-lists/counter-important.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Inheritance of counter-reset replaces existing value","pass":true},{"message":null,"name":"Inheritance of counter-increment replaces existing value","pass":true}],"url":"http://web-platform.test:8000/css/css-lists/inherit-overwrites.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"list-item counter-increment shouldn't be visible from computed style","pass":true}],"url":"http://web-platform.test:8000/css/css-lists/li-counter-increment-computed-style.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"list and block textarea","pass":true}],"url":"http://web-platform.test:8000/css/css-lists/list-and-block-textarea-001.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"list and margin collapse","pass":true}],"url":"http://web-platform.test:8000/css/css-lists/list-and-margin-collapse-001.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"list and margin collapse","pass":true}],"url":"http://web-platform.test:8000/css/css-lists/list-and-margin-collapse-002.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"CSS Lists: list inside a contain ul","pass":true}],"url":"http://web-platform.test:8000/css/css-lists/list-inside-contain.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"CSS Lists: test the margin collapse of marker","pass":true}],"url":"http://web-platform.test:8000/css/css-lists/nested-list-with-list-style-type-none.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"Property list-style-position value 'inside'","pass":true},{"message":null,"name":"Property list-style-position value 'outside'","pass":true}],"url":"http://web-platform.test:8000/css/css-lists/parsing/list-style-position-computed.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"e.style['list-style-position'] = \"auto\" should not set the property value","pass":false},{"message":null,"name":"e.style['list-style-position'] = \"inside outside\" should not set the property value","pass":false}],"url":"http://web-platform.test:8000/css/css-lists/parsing/list-style-position-invalid.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"e.style['list-style-position'] = \"inside\" should set the property value","pass":true},{"message":null,"name":"e.style['list-style-position'] = \"outside\" should set the property value","pass":true}],"url":"http://web-platform.test:8000/css/css-lists/parsing/list-style-position-valid.html"},{"kind":"testharness","ms":0,"outcome":"pass","subtests":[{"message":null,"name":"e.style['list-style'] = \"square url(\\\"https://web-platform.test/\\\") inside\" should set list-style-image","pass":true},{"message":null,"name":"e.style['list-style'] = \"square url(\\\"https://web-platform.test/\\\") inside\" should set list-style-position","pass":true},{"message":null,"name":"e.style['list-style'] = \"square url(\\\"https://web-platform.test/\\\") inside\" should set list-style-type","pass":true},{"message":null,"name":"e.style['list-style'] = \"square url(\\\"https://web-platform.test/\\\") inside\" should not set unrelated longhands","pass":true}],"url":"http://web-platform.test:8000/css/css-lists/parsing/list-style-shorthand.sub.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 317,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Counters: !important flag parsing",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/counter-important.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 1599,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-increment> from [initial] to [add 123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-increment> from [initial] to [add 123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-increment> from [initial] to [add 123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-increment> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-increment> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-increment> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-increment> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-increment> from [initial] to [add 123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-increment> from [initial] to [add 123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-increment> from [initial] to [add 123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-increment> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-increment> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-increment> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-increment> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-increment> from [initial] to [add 123] at (-0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-increment> from [initial] to [add 123] at (0) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-increment> from [initial] to [add 123] at (0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-increment> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-increment> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-increment> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-increment> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-increment> from [initial] to [add 123] at (-0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-increment> from [initial] to [add 123] at (0) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-increment> from [initial] to [add 123] at (0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-increment> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-increment> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-increment> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-increment> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-increment> from [initial] to [add 123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-increment> from [initial] to [add 123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-increment> from [initial] to [add 123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-increment> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-increment> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-increment> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-increment> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-increment> from [initial] to [add 123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-increment> from [initial] to [add 123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-increment> from [initial] to [add 123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-increment> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-increment> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-increment> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-increment> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-increment> from [add 5] to [add 123] at (-0.3) should be [add 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-increment> from [add 5] to [add 123] at (0) should be [add 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-increment> from [add 5] to [add 123] at (0.3) should be [add 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-increment> from [add 5] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-increment> from [add 5] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-increment> from [add 5] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-increment> from [add 5] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-increment> from [add 5] to [add 123] at (-0.3) should be [add 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-increment> from [add 5] to [add 123] at (0) should be [add 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-increment> from [add 5] to [add 123] at (0.3) should be [add 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-increment> from [add 5] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-increment> from [add 5] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-increment> from [add 5] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-increment> from [add 5] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-increment> from [add 5] to [add 123] at (-0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-increment> from [add 5] to [add 123] at (0) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-increment> from [add 5] to [add 123] at (0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-increment> from [add 5] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-increment> from [add 5] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-increment> from [add 5] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-increment> from [add 5] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-increment> from [add 5] to [add 123] at (-0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-increment> from [add 5] to [add 123] at (0) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-increment> from [add 5] to [add 123] at (0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-increment> from [add 5] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-increment> from [add 5] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-increment> from [add 5] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-increment> from [add 5] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-increment> from [add 5] to [add 123] at (-0.3) should be [add 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-increment> from [add 5] to [add 123] at (0) should be [add 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-increment> from [add 5] to [add 123] at (0.3) should be [add 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-increment> from [add 5] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-increment> from [add 5] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-increment> from [add 5] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-increment> from [add 5] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-increment> from [add 5] to [add 123] at (-0.3) should be [add 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-increment> from [add 5] to [add 123] at (0) should be [add 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-increment> from [add 5] to [add 123] at (0.3) should be [add 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-increment> from [add 5] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-increment> from [add 5] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-increment> from [add 5] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-increment> from [add 5] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (-0.3) should be [reversed(foo) 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0) should be [reversed(foo) 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.3) should be [reversed(foo) 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (-0.3) should be [reversed(foo) 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0) should be [reversed(foo) 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.3) should be [reversed(foo) 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (-0.3) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.3) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (-0.3) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.3) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (-0.3) should be [reversed(foo) 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0) should be [reversed(foo) 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.3) should be [reversed(foo) 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (-0.3) should be [reversed(foo) 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0) should be [reversed(foo) 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.3) should be [reversed(foo) 5]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [reversed(foo) 5] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (-0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (-0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (-0.3) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.3) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (-0.3) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.3) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (-0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (-0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [reversed(foo)] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (-0.3) should be [foo 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0) should be [foo 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.3) should be [foo 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (-0.3) should be [foo 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0) should be [foo 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.3) should be [foo 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (-0.3) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.3) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (-0.3) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.3) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (-0.3) should be [foo 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0) should be [foo 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.3) should be [foo 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (-0.3) should be [foo 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0) should be [foo 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.3) should be [foo 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (0.6) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (1) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [foo 123] to [reversed(foo) 123] at (1.5) should be [reversed(foo) 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [foo] to [reversed(foo)] at (-0.3) should be [foo]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [foo] to [reversed(foo)] at (0) should be [foo]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [foo] to [reversed(foo)] at (0.3) should be [foo]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [foo] to [reversed(foo)] at (0.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [foo] to [reversed(foo)] at (0.6) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [foo] to [reversed(foo)] at (1) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [foo] to [reversed(foo)] at (1.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [foo] to [reversed(foo)] at (-0.3) should be [foo]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [foo] to [reversed(foo)] at (0) should be [foo]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [foo] to [reversed(foo)] at (0.3) should be [foo]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [foo] to [reversed(foo)] at (0.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [foo] to [reversed(foo)] at (0.6) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [foo] to [reversed(foo)] at (1) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [foo] to [reversed(foo)] at (1.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [foo] to [reversed(foo)] at (-0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [foo] to [reversed(foo)] at (0) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [foo] to [reversed(foo)] at (0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [foo] to [reversed(foo)] at (0.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [foo] to [reversed(foo)] at (0.6) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [foo] to [reversed(foo)] at (1) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [foo] to [reversed(foo)] at (1.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [foo] to [reversed(foo)] at (-0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [foo] to [reversed(foo)] at (0) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [foo] to [reversed(foo)] at (0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [foo] to [reversed(foo)] at (0.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [foo] to [reversed(foo)] at (0.6) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [foo] to [reversed(foo)] at (1) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [foo] to [reversed(foo)] at (1.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [foo] to [reversed(foo)] at (-0.3) should be [foo]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [foo] to [reversed(foo)] at (0) should be [foo]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [foo] to [reversed(foo)] at (0.3) should be [foo]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [foo] to [reversed(foo)] at (0.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [foo] to [reversed(foo)] at (0.6) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [foo] to [reversed(foo)] at (1) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [foo] to [reversed(foo)] at (1.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [foo] to [reversed(foo)] at (-0.3) should be [foo]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [foo] to [reversed(foo)] at (0) should be [foo]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [foo] to [reversed(foo)] at (0.3) should be [foo]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [foo] to [reversed(foo)] at (0.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [foo] to [reversed(foo)] at (0.6) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [foo] to [reversed(foo)] at (1) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [foo] to [reversed(foo)] at (1.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [initial] to [reversed(foo)] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [initial] to [reversed(foo)] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [initial] to [reversed(foo)] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [initial] to [reversed(foo)] at (0.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [initial] to [reversed(foo)] at (0.6) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [initial] to [reversed(foo)] at (1) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [initial] to [reversed(foo)] at (1.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [initial] to [reversed(foo)] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [initial] to [reversed(foo)] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [initial] to [reversed(foo)] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [initial] to [reversed(foo)] at (0.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [initial] to [reversed(foo)] at (0.6) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [initial] to [reversed(foo)] at (1) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [initial] to [reversed(foo)] at (1.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [initial] to [reversed(foo)] at (-0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [initial] to [reversed(foo)] at (0) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [initial] to [reversed(foo)] at (0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [initial] to [reversed(foo)] at (0.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [initial] to [reversed(foo)] at (0.6) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [initial] to [reversed(foo)] at (1) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [initial] to [reversed(foo)] at (1.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [initial] to [reversed(foo)] at (-0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [initial] to [reversed(foo)] at (0) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [initial] to [reversed(foo)] at (0.3) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [initial] to [reversed(foo)] at (0.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [initial] to [reversed(foo)] at (0.6) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [initial] to [reversed(foo)] at (1) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [initial] to [reversed(foo)] at (1.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [initial] to [reversed(foo)] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [initial] to [reversed(foo)] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [initial] to [reversed(foo)] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [initial] to [reversed(foo)] at (0.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [initial] to [reversed(foo)] at (0.6) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [initial] to [reversed(foo)] at (1) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [initial] to [reversed(foo)] at (1.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [initial] to [reversed(foo)] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [initial] to [reversed(foo)] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [initial] to [reversed(foo)] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [initial] to [reversed(foo)] at (0.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [initial] to [reversed(foo)] at (0.6) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [initial] to [reversed(foo)] at (1) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [initial] to [reversed(foo)] at (1.5) should be [reversed(foo)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [initial] to [add 123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [initial] to [add 123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [initial] to [add 123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-reset> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [initial] to [add 123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [initial] to [add 123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [initial] to [add 123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-reset> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [initial] to [add 123] at (-0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [initial] to [add 123] at (0) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [initial] to [add 123] at (0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-reset> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [initial] to [add 123] at (-0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [initial] to [add 123] at (0) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [initial] to [add 123] at (0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-reset> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [initial] to [add 123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [initial] to [add 123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [initial] to [add 123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-reset> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [initial] to [add 123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [initial] to [add 123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [initial] to [add 123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-reset> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-set> from [initial] to [add 123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-set> from [initial] to [add 123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-set> from [initial] to [add 123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-set> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-set> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-set> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <counter-set> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-set> from [initial] to [add 123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-set> from [initial] to [add 123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-set> from [initial] to [add 123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-set> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-set> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-set> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <counter-set> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-set> from [initial] to [add 123] at (-0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-set> from [initial] to [add 123] at (0) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-set> from [initial] to [add 123] at (0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-set> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-set> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-set> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <counter-set> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-set> from [initial] to [add 123] at (-0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-set> from [initial] to [add 123] at (0) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-set> from [initial] to [add 123] at (0.3) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-set> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-set> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-set> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <counter-set> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-set> from [initial] to [add 123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-set> from [initial] to [add 123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-set> from [initial] to [add 123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-set> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-set> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-set> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <counter-set> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-set> from [initial] to [add 123] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-set> from [initial] to [add 123] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-set> from [initial] to [add 123] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-set> from [initial] to [add 123] at (0.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-set> from [initial] to [add 123] at (0.6) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-set> from [initial] to [add 123] at (1) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <counter-set> from [initial] to [add 123] at (1.5) should be [add 123]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <list-style-position> from [initial] to [inside] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <list-style-position> from [initial] to [inside] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <list-style-position> from [initial] to [inside] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <list-style-position> from [initial] to [inside] at (0.5) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <list-style-position> from [initial] to [inside] at (0.6) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <list-style-position> from [initial] to [inside] at (1) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <list-style-position> from [initial] to [inside] at (1.5) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <list-style-position> from [initial] to [inside] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <list-style-position> from [initial] to [inside] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <list-style-position> from [initial] to [inside] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <list-style-position> from [initial] to [inside] at (0.5) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <list-style-position> from [initial] to [inside] at (0.6) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <list-style-position> from [initial] to [inside] at (1) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <list-style-position> from [initial] to [inside] at (1.5) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <list-style-position> from [initial] to [inside] at (-0.3) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <list-style-position> from [initial] to [inside] at (0) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <list-style-position> from [initial] to [inside] at (0.3) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <list-style-position> from [initial] to [inside] at (0.5) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <list-style-position> from [initial] to [inside] at (0.6) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <list-style-position> from [initial] to [inside] at (1) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <list-style-position> from [initial] to [inside] at (1.5) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <list-style-position> from [initial] to [inside] at (-0.3) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <list-style-position> from [initial] to [inside] at (0) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <list-style-position> from [initial] to [inside] at (0.3) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <list-style-position> from [initial] to [inside] at (0.5) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <list-style-position> from [initial] to [inside] at (0.6) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <list-style-position> from [initial] to [inside] at (1) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <list-style-position> from [initial] to [inside] at (1.5) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <list-style-position> from [initial] to [inside] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <list-style-position> from [initial] to [inside] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <list-style-position> from [initial] to [inside] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <list-style-position> from [initial] to [inside] at (0.5) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <list-style-position> from [initial] to [inside] at (0.6) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <list-style-position> from [initial] to [inside] at (1) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <list-style-position> from [initial] to [inside] at (1.5) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <list-style-position> from [initial] to [inside] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <list-style-position> from [initial] to [inside] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <list-style-position> from [initial] to [inside] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <list-style-position> from [initial] to [inside] at (0.5) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <list-style-position> from [initial] to [inside] at (0.6) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <list-style-position> from [initial] to [inside] at (1) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <list-style-position> from [initial] to [inside] at (1.5) should be [inside]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <list-style-type> from [initial] to [square] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <list-style-type> from [initial] to [square] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <list-style-type> from [initial] to [square] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <list-style-type> from [initial] to [square] at (0.5) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <list-style-type> from [initial] to [square] at (0.6) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <list-style-type> from [initial] to [square] at (1) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <list-style-type> from [initial] to [square] at (1.5) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <list-style-type> from [initial] to [square] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <list-style-type> from [initial] to [square] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <list-style-type> from [initial] to [square] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <list-style-type> from [initial] to [square] at (0.5) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <list-style-type> from [initial] to [square] at (0.6) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <list-style-type> from [initial] to [square] at (1) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <list-style-type> from [initial] to [square] at (1.5) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <list-style-type> from [initial] to [square] at (-0.3) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <list-style-type> from [initial] to [square] at (0) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <list-style-type> from [initial] to [square] at (0.3) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <list-style-type> from [initial] to [square] at (0.5) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <list-style-type> from [initial] to [square] at (0.6) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <list-style-type> from [initial] to [square] at (1) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <list-style-type> from [initial] to [square] at (1.5) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <list-style-type> from [initial] to [square] at (-0.3) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <list-style-type> from [initial] to [square] at (0) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <list-style-type> from [initial] to [square] at (0.3) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <list-style-type> from [initial] to [square] at (0.5) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <list-style-type> from [initial] to [square] at (0.6) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <list-style-type> from [initial] to [square] at (1) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <list-style-type> from [initial] to [square] at (1.5) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <list-style-type> from [initial] to [square] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <list-style-type> from [initial] to [square] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <list-style-type> from [initial] to [square] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <list-style-type> from [initial] to [square] at (0.5) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <list-style-type> from [initial] to [square] at (0.6) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <list-style-type> from [initial] to [square] at (1) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <list-style-type> from [initial] to [square] at (1.5) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <list-style-type> from [initial] to [square] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <list-style-type> from [initial] to [square] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <list-style-type> from [initial] to [square] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <list-style-type> from [initial] to [square] at (0.5) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <list-style-type> from [initial] to [square] at (0.6) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <list-style-type> from [initial] to [square] at (1) should be [square]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <list-style-type> from [initial] to [square] at (1.5) should be [square]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/css-lists-no-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 398,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Inheritance of counter-reset replaces existing value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Inheritance of counter-increment replaces existing value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/inherit-overwrites.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 456,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property counter-increment has initial value none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-increment does not inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-reset has initial value none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-reset does not inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-image has initial value none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-image inherits",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-position has initial value outside",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-position inherits",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type has initial value disc",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-type inherits",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/inheritance.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 442,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "list-item counter-increment shouldn't be visible from computed style",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/li-counter-increment-computed-style.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 296,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "list and block textarea",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/list-and-block-textarea-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 299,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "list and margin collapse",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/list-and-margin-collapse-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 371,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "list and margin collapse",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/list-and-margin-collapse-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 401,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Lists: list inside a contain ul",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/list-inside-contain.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 296,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Lists: test the margin collapse of marker",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/nested-list-with-list-style-type-none.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 475,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['list-style-image'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-image'] = \"url(\\\"https://example.com/\\\")\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-image'] = \"linear-gradient(to left bottom, red, blue)\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/list-style-image-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 347,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property list-style-position value 'inside'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property list-style-position value 'outside'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/list-style-position-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_equals: expected \"\" but got \"auto\"",
+        "name": "e.style['list-style-position'] = \"auto\" should not set the property value",
+        "pass": false
+      },
+      {
+        "message": "assert_equals: expected \"\" but got \"inside outside\"",
+        "name": "e.style['list-style-position'] = \"inside outside\" should not set the property value",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/list-style-position-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 367,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['list-style-position'] = \"inside\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style-position'] = \"outside\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/list-style-position-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 315,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"square url(\\\"https://web-platform.test/\\\") inside\" should set list-style-image",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"square url(\\\"https://web-platform.test/\\\") inside\" should set list-style-position",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"square url(\\\"https://web-platform.test/\\\") inside\" should set list-style-type",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['list-style'] = \"square url(\\\"https://web-platform.test/\\\") inside\" should not set unrelated longhands",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/list-style-shorthand.sub.html"
+  }
+]

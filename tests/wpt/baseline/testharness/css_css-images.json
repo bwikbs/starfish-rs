@@ -1,7 +1,1625 @@
 [
   {
     "kind": "testharness",
-    "ms": 188,
+    "ms": 747,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <image-orientation> from [initial] to [none] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <image-orientation> from [initial] to [none] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <image-orientation> from [initial] to [none] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <image-orientation> from [initial] to [none] at (0.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <image-orientation> from [initial] to [none] at (0.6) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <image-orientation> from [initial] to [none] at (1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <image-orientation> from [initial] to [none] at (1.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <image-orientation> from [initial] to [none] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <image-orientation> from [initial] to [none] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <image-orientation> from [initial] to [none] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <image-orientation> from [initial] to [none] at (0.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <image-orientation> from [initial] to [none] at (0.6) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <image-orientation> from [initial] to [none] at (1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <image-orientation> from [initial] to [none] at (1.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <image-orientation> from [initial] to [none] at (-0.3) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <image-orientation> from [initial] to [none] at (0) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <image-orientation> from [initial] to [none] at (0.3) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <image-orientation> from [initial] to [none] at (0.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <image-orientation> from [initial] to [none] at (0.6) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <image-orientation> from [initial] to [none] at (1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <image-orientation> from [initial] to [none] at (1.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <image-orientation> from [initial] to [none] at (-0.3) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <image-orientation> from [initial] to [none] at (0) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <image-orientation> from [initial] to [none] at (0.3) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <image-orientation> from [initial] to [none] at (0.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <image-orientation> from [initial] to [none] at (0.6) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <image-orientation> from [initial] to [none] at (1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <image-orientation> from [initial] to [none] at (1.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <image-orientation> from [initial] to [none] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <image-orientation> from [initial] to [none] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <image-orientation> from [initial] to [none] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <image-orientation> from [initial] to [none] at (0.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <image-orientation> from [initial] to [none] at (0.6) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <image-orientation> from [initial] to [none] at (1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <image-orientation> from [initial] to [none] at (1.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <image-orientation> from [initial] to [none] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <image-orientation> from [initial] to [none] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <image-orientation> from [initial] to [none] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <image-orientation> from [initial] to [none] at (0.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <image-orientation> from [initial] to [none] at (0.6) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <image-orientation> from [initial] to [none] at (1) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <image-orientation> from [initial] to [none] at (1.5) should be [none]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <image-rendering> from [initial] to [pixelated] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <image-rendering> from [initial] to [pixelated] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <image-rendering> from [initial] to [pixelated] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <image-rendering> from [initial] to [pixelated] at (0.5) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <image-rendering> from [initial] to [pixelated] at (0.6) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <image-rendering> from [initial] to [pixelated] at (1) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <image-rendering> from [initial] to [pixelated] at (1.5) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <image-rendering> from [initial] to [pixelated] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <image-rendering> from [initial] to [pixelated] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <image-rendering> from [initial] to [pixelated] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <image-rendering> from [initial] to [pixelated] at (0.5) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <image-rendering> from [initial] to [pixelated] at (0.6) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <image-rendering> from [initial] to [pixelated] at (1) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <image-rendering> from [initial] to [pixelated] at (1.5) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <image-rendering> from [initial] to [pixelated] at (-0.3) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <image-rendering> from [initial] to [pixelated] at (0) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <image-rendering> from [initial] to [pixelated] at (0.3) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <image-rendering> from [initial] to [pixelated] at (0.5) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <image-rendering> from [initial] to [pixelated] at (0.6) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <image-rendering> from [initial] to [pixelated] at (1) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <image-rendering> from [initial] to [pixelated] at (1.5) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <image-rendering> from [initial] to [pixelated] at (-0.3) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <image-rendering> from [initial] to [pixelated] at (0) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <image-rendering> from [initial] to [pixelated] at (0.3) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <image-rendering> from [initial] to [pixelated] at (0.5) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <image-rendering> from [initial] to [pixelated] at (0.6) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <image-rendering> from [initial] to [pixelated] at (1) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <image-rendering> from [initial] to [pixelated] at (1.5) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <image-rendering> from [initial] to [pixelated] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <image-rendering> from [initial] to [pixelated] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <image-rendering> from [initial] to [pixelated] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <image-rendering> from [initial] to [pixelated] at (0.5) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <image-rendering> from [initial] to [pixelated] at (0.6) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <image-rendering> from [initial] to [pixelated] at (1) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <image-rendering> from [initial] to [pixelated] at (1.5) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <image-rendering> from [initial] to [pixelated] at (-0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <image-rendering> from [initial] to [pixelated] at (0) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <image-rendering> from [initial] to [pixelated] at (0.3) should be [initial]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <image-rendering> from [initial] to [pixelated] at (0.5) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <image-rendering> from [initial] to [pixelated] at (0.6) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <image-rendering> from [initial] to [pixelated] at (1) should be [pixelated]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <image-rendering> from [initial] to [pixelated] at (1.5) should be [pixelated]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-images/animation/image-no-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 693,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from add [60px 40px] to add [160px 140px] at (-0.25) should be [75px 75px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from add [60px 40px] to add [160px 140px] at (0) should be [100px 100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from add [60px 40px] to add [160px 140px] at (0.25) should be [125px 125px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from add [60px 40px] to add [160px 140px] at (0.5) should be [150px 150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from add [60px 40px] to add [160px 140px] at (0.75) should be [175px 175px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from add [60px 40px] to add [160px 140px] at (1) should be [200px 200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from add [60px 40px] to add [160px 140px] at (1.25) should be [225px 225px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from add [60px 40px] to add [160px 140px] at (-0.25) should be [75px 75px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from add [60px 40px] to add [160px 140px] at (0) should be [100px 100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from add [60px 40px] to add [160px 140px] at (0.25) should be [125px 125px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from add [60px 40px] to add [160px 140px] at (0.5) should be [150px 150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from add [60px 40px] to add [160px 140px] at (0.75) should be [175px 175px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from add [60px 40px] to add [160px 140px] at (1) should be [200px 200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from add [60px 40px] to add [160px 140px] at (1.25) should be [225px 225px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [top 20% left 40%] from add [left 60% top 80%] to add [right 80% bottom 40%] at (-0.25) should be [110% 105%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [top 20% left 40%] from add [left 60% top 80%] to add [right 80% bottom 40%] at (0) should be [100% 100%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [top 20% left 40%] from add [left 60% top 80%] to add [right 80% bottom 40%] at (0.25) should be [90% 95%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [top 20% left 40%] from add [left 60% top 80%] to add [right 80% bottom 40%] at (0.5) should be [80% 90%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [top 20% left 40%] from add [left 60% top 80%] to add [right 80% bottom 40%] at (0.75) should be [70% 85%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [top 20% left 40%] from add [left 60% top 80%] to add [right 80% bottom 40%] at (1) should be [60% 80%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [top 20% left 40%] from add [left 60% top 80%] to add [right 80% bottom 40%] at (1.25) should be [50% 75%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [top 20% left 40%] from add [left 60% top 80%] to add [right 80% bottom 40%] at (-0.25) should be [110% 105%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [top 20% left 40%] from add [left 60% top 80%] to add [right 80% bottom 40%] at (0) should be [100% 100%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [top 20% left 40%] from add [left 60% top 80%] to add [right 80% bottom 40%] at (0.25) should be [90% 95%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [top 20% left 40%] from add [left 60% top 80%] to add [right 80% bottom 40%] at (0.5) should be [80% 90%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [top 20% left 40%] from add [left 60% top 80%] to add [right 80% bottom 40%] at (0.75) should be [70% 85%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [top 20% left 40%] from add [left 60% top 80%] to add [right 80% bottom 40%] at (1) should be [60% 80%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [top 20% left 40%] from add [left 60% top 80%] to add [right 80% bottom 40%] at (1.25) should be [50% 75%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from replace [100px 200px] to add [160px 40px] at (-0.25) should be [75px 225px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from replace [100px 200px] to add [160px 40px] at (0) should be [100px 200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from replace [100px 200px] to add [160px 40px] at (0.25) should be [125px 175px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from replace [100px 200px] to add [160px 40px] at (0.5) should be [150px 150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from replace [100px 200px] to add [160px 40px] at (0.75) should be [175px 125px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from replace [100px 200px] to add [160px 40px] at (1) should be [200px 100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from replace [100px 200px] to add [160px 40px] at (1.25) should be [225px 75px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from replace [100px 200px] to add [160px 40px] at (-0.25) should be [75px 225px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from replace [100px 200px] to add [160px 40px] at (0) should be [100px 200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from replace [100px 200px] to add [160px 40px] at (0.25) should be [125px 175px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from replace [100px 200px] to add [160px 40px] at (0.5) should be [150px 150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from replace [100px 200px] to add [160px 40px] at (0.75) should be [175px 125px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from replace [100px 200px] to add [160px 40px] at (1) should be [200px 100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from replace [100px 200px] to add [160px 40px] at (1.25) should be [225px 75px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from add [60px 140px] to replace [200px 100px] at (-0.25) should be [75px 225px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from add [60px 140px] to replace [200px 100px] at (0) should be [100px 200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from add [60px 140px] to replace [200px 100px] at (0.25) should be [125px 175px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from add [60px 140px] to replace [200px 100px] at (0.5) should be [150px 150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from add [60px 140px] to replace [200px 100px] at (0.75) should be [175px 125px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from add [60px 140px] to replace [200px 100px] at (1) should be [200px 100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <object-position> underlying [40px 60px] from add [60px 140px] to replace [200px 100px] at (1.25) should be [225px 75px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from add [60px 140px] to replace [200px 100px] at (-0.25) should be [75px 225px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from add [60px 140px] to replace [200px 100px] at (0) should be [100px 200px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from add [60px 140px] to replace [200px 100px] at (0.25) should be [125px 175px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from add [60px 140px] to replace [200px 100px] at (0.5) should be [150px 150px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from add [60px 140px] to replace [200px 100px] at (0.75) should be [175px 125px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from add [60px 140px] to replace [200px 100px] at (1) should be [200px 100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <object-position> underlying [40px 60px] from add [60px 140px] to replace [200px 100px] at (1.25) should be [225px 75px]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-images/animation/object-position-composition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 1146,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from neutral to [left top] at (-0.25) should be [62.5% 62.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from neutral to [left top] at (0) should be [50% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from neutral to [left top] at (0.25) should be [37.5% 37.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from neutral to [left top] at (0.5) should be [25% 25%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from neutral to [left top] at (0.75) should be [12.5% 12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from neutral to [left top] at (1) should be [0% 0%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from neutral to [left top] at (1.25) should be [-12.5% -12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from neutral to [left top] at (-0.25) should be [62.5% 62.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from neutral to [left top] at (0) should be [50% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from neutral to [left top] at (0.25) should be [37.5% 37.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from neutral to [left top] at (0.5) should be [25% 25%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from neutral to [left top] at (0.75) should be [12.5% 12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from neutral to [left top] at (1) should be [0% 0%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from neutral to [left top] at (1.25) should be [-12.5% -12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from neutral to [left top] at (-0.25) should be [62.5% 62.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from neutral to [left top] at (0) should be [50% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from neutral to [left top] at (0.25) should be [37.5% 37.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from neutral to [left top] at (0.5) should be [25% 25%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from neutral to [left top] at (0.75) should be [12.5% 12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from neutral to [left top] at (1) should be [0% 0%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from neutral to [left top] at (1.25) should be [-12.5% -12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from neutral to [left top] at (-0.25) should be [62.5% 62.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from neutral to [left top] at (0) should be [50% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from neutral to [left top] at (0.25) should be [37.5% 37.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from neutral to [left top] at (0.5) should be [25% 25%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from neutral to [left top] at (0.75) should be [12.5% 12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from neutral to [left top] at (1) should be [0% 0%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from neutral to [left top] at (1.25) should be [-12.5% -12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [initial] to [center top] at (-0.25) should be [50% 62.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [initial] to [center top] at (0) should be [50% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [initial] to [center top] at (0.25) should be [50% 37.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [initial] to [center top] at (0.5) should be [50% 25%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [initial] to [center top] at (0.75) should be [50% 12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [initial] to [center top] at (1) should be [50% 0%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [initial] to [center top] at (1.25) should be [50% -12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [initial] to [center top] at (-0.25) should be [50% 62.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [initial] to [center top] at (0) should be [50% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [initial] to [center top] at (0.25) should be [50% 37.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [initial] to [center top] at (0.5) should be [50% 25%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [initial] to [center top] at (0.75) should be [50% 12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [initial] to [center top] at (1) should be [50% 0%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [initial] to [center top] at (1.25) should be [50% -12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [initial] to [center top] at (-0.25) should be [50% 62.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [initial] to [center top] at (0) should be [50% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [initial] to [center top] at (0.25) should be [50% 37.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [initial] to [center top] at (0.5) should be [50% 25%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [initial] to [center top] at (0.75) should be [50% 12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [initial] to [center top] at (1) should be [50% 0%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [initial] to [center top] at (1.25) should be [50% -12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [initial] to [center top] at (-0.25) should be [50% 62.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [initial] to [center top] at (0) should be [50% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [initial] to [center top] at (0.25) should be [50% 37.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [initial] to [center top] at (0.5) should be [50% 25%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [initial] to [center top] at (0.75) should be [50% 12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [initial] to [center top] at (1) should be [50% 0%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [initial] to [center top] at (1.25) should be [50% -12.5%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [initial] to [left center] at (-0.25) should be [62.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [initial] to [left center] at (0) should be [50% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [initial] to [left center] at (0.25) should be [37.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [initial] to [left center] at (0.5) should be [25% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [initial] to [left center] at (0.75) should be [12.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [initial] to [left center] at (1) should be [0% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [initial] to [left center] at (1.25) should be [-12.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [initial] to [left center] at (-0.25) should be [62.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [initial] to [left center] at (0) should be [50% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [initial] to [left center] at (0.25) should be [37.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [initial] to [left center] at (0.5) should be [25% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [initial] to [left center] at (0.75) should be [12.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [initial] to [left center] at (1) should be [0% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [initial] to [left center] at (1.25) should be [-12.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [initial] to [left center] at (-0.25) should be [62.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [initial] to [left center] at (0) should be [50% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [initial] to [left center] at (0.25) should be [37.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [initial] to [left center] at (0.5) should be [25% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [initial] to [left center] at (0.75) should be [12.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [initial] to [left center] at (1) should be [0% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [initial] to [left center] at (1.25) should be [-12.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [initial] to [left center] at (-0.25) should be [62.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [initial] to [left center] at (0) should be [50% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [initial] to [left center] at (0.25) should be [37.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [initial] to [left center] at (0.5) should be [25% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [initial] to [left center] at (0.75) should be [12.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [initial] to [left center] at (1) should be [0% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [initial] to [left center] at (1.25) should be [-12.5% 50%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [20px 20px] to [100px 100px] at (-0.25) should be [0px 0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [20px 20px] to [100px 100px] at (0) should be [20px 20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [20px 20px] to [100px 100px] at (0.25) should be [40px 40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [20px 20px] to [100px 100px] at (0.5) should be [60px 60px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [20px 20px] to [100px 100px] at (0.75) should be [80px 80px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [20px 20px] to [100px 100px] at (1) should be [100px 100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-position> from [20px 20px] to [100px 100px] at (1.25) should be [120px 120px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [20px 20px] to [100px 100px] at (-0.25) should be [0px 0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [20px 20px] to [100px 100px] at (0) should be [20px 20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [20px 20px] to [100px 100px] at (0.25) should be [40px 40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [20px 20px] to [100px 100px] at (0.5) should be [60px 60px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [20px 20px] to [100px 100px] at (0.75) should be [80px 80px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [20px 20px] to [100px 100px] at (1) should be [100px 100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-position> from [20px 20px] to [100px 100px] at (1.25) should be [120px 120px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [20px 20px] to [100px 100px] at (-0.25) should be [0px 0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [20px 20px] to [100px 100px] at (0) should be [20px 20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [20px 20px] to [100px 100px] at (0.25) should be [40px 40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [20px 20px] to [100px 100px] at (0.5) should be [60px 60px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [20px 20px] to [100px 100px] at (0.75) should be [80px 80px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [20px 20px] to [100px 100px] at (1) should be [100px 100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-position> from [20px 20px] to [100px 100px] at (1.25) should be [120px 120px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [20px 20px] to [100px 100px] at (-0.25) should be [0px 0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [20px 20px] to [100px 100px] at (0) should be [20px 20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [20px 20px] to [100px 100px] at (0.25) should be [40px 40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [20px 20px] to [100px 100px] at (0.5) should be [60px 60px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [20px 20px] to [100px 100px] at (0.75) should be [80px 80px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [20px 20px] to [100px 100px] at (1) should be [100px 100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-position> from [20px 20px] to [100px 100px] at (1.25) should be [120px 120px]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-images/animation/object-position-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 709,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-view-box> from [inset(0px)] to [inset(20px)] at (0) should be [inset(0px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-view-box> from [inset(0px)] to [inset(20px)] at (0.5) should be [inset(10px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-view-box> from [inset(0px)] to [inset(20px)] at (1) should be [inset(20px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-view-box> from [inset(0px)] to [inset(20px)] at (0) should be [inset(0px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-view-box> from [inset(0px)] to [inset(20px)] at (0.5) should be [inset(10px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-view-box> from [inset(0px)] to [inset(20px)] at (1) should be [inset(20px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-view-box> from [inset(0px)] to [inset(20px)] at (0) should be [inset(0px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-view-box> from [inset(0px)] to [inset(20px)] at (0.5) should be [inset(10px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-view-box> from [inset(0px)] to [inset(20px)] at (1) should be [inset(20px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-view-box> from [inset(0px)] to [inset(20px)] at (0) should be [inset(0px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-view-box> from [inset(0px)] to [inset(20px)] at (0.5) should be [inset(10px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-view-box> from [inset(0px)] to [inset(20px)] at (1) should be [inset(20px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-view-box> from [inset(0%)] to [inset(20%)] at (0) should be [inset(0%)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-view-box> from [inset(0%)] to [inset(20%)] at (0.5) should be [inset(10%)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-view-box> from [inset(0%)] to [inset(20%)] at (1) should be [inset(20%)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-view-box> from [inset(0%)] to [inset(20%)] at (0) should be [inset(0%)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-view-box> from [inset(0%)] to [inset(20%)] at (0.5) should be [inset(10%)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-view-box> from [inset(0%)] to [inset(20%)] at (1) should be [inset(20%)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-view-box> from [inset(0%)] to [inset(20%)] at (0) should be [inset(0%)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-view-box> from [inset(0%)] to [inset(20%)] at (0.5) should be [inset(10%)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-view-box> from [inset(0%)] to [inset(20%)] at (1) should be [inset(20%)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-view-box> from [inset(0%)] to [inset(20%)] at (0) should be [inset(0%)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-view-box> from [inset(0%)] to [inset(20%)] at (0.5) should be [inset(10%)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-view-box> from [inset(0%)] to [inset(20%)] at (1) should be [inset(20%)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-view-box> from [rect(0px 10px 20px 30px)] to [rect(10px 20px 30px 40px)] at (0) should be [rect(0px 10px 20px 30px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-view-box> from [rect(0px 10px 20px 30px)] to [rect(10px 20px 30px 40px)] at (0.5) should be [rect(5px 15px 25px 35px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-view-box> from [rect(0px 10px 20px 30px)] to [rect(10px 20px 30px 40px)] at (1) should be [rect(10px 20px 30px 40px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-view-box> from [rect(0px 10px 20px 30px)] to [rect(10px 20px 30px 40px)] at (0) should be [rect(0px 10px 20px 30px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-view-box> from [rect(0px 10px 20px 30px)] to [rect(10px 20px 30px 40px)] at (0.5) should be [rect(5px 15px 25px 35px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-view-box> from [rect(0px 10px 20px 30px)] to [rect(10px 20px 30px 40px)] at (1) should be [rect(10px 20px 30px 40px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-view-box> from [rect(0px 10px 20px 30px)] to [rect(10px 20px 30px 40px)] at (0) should be [rect(0px 10px 20px 30px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-view-box> from [rect(0px 10px 20px 30px)] to [rect(10px 20px 30px 40px)] at (0.5) should be [rect(5px 15px 25px 35px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-view-box> from [rect(0px 10px 20px 30px)] to [rect(10px 20px 30px 40px)] at (1) should be [rect(10px 20px 30px 40px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-view-box> from [rect(0px 10px 20px 30px)] to [rect(10px 20px 30px 40px)] at (0) should be [rect(0px 10px 20px 30px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-view-box> from [rect(0px 10px 20px 30px)] to [rect(10px 20px 30px 40px)] at (0.5) should be [rect(5px 15px 25px 35px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-view-box> from [rect(0px 10px 20px 30px)] to [rect(10px 20px 30px 40px)] at (1) should be [rect(10px 20px 30px 40px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-view-box> from [xywh(0px 10px 20px 30px)] to [xywh(10px 20px 30px 40px)] at (0) should be [xywh(0px 10px 20px 30px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-view-box> from [xywh(0px 10px 20px 30px)] to [xywh(10px 20px 30px 40px)] at (0.5) should be [xywh(5px 15px 25px 35px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <object-view-box> from [xywh(0px 10px 20px 30px)] to [xywh(10px 20px 30px 40px)] at (1) should be [xywh(10px 20px 30px 40px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-view-box> from [xywh(0px 10px 20px 30px)] to [xywh(10px 20px 30px 40px)] at (0) should be [xywh(0px 10px 20px 30px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-view-box> from [xywh(0px 10px 20px 30px)] to [xywh(10px 20px 30px 40px)] at (0.5) should be [xywh(5px 15px 25px 35px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <object-view-box> from [xywh(0px 10px 20px 30px)] to [xywh(10px 20px 30px 40px)] at (1) should be [xywh(10px 20px 30px 40px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-view-box> from [xywh(0px 10px 20px 30px)] to [xywh(10px 20px 30px 40px)] at (0) should be [xywh(0px 10px 20px 30px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-view-box> from [xywh(0px 10px 20px 30px)] to [xywh(10px 20px 30px 40px)] at (0.5) should be [xywh(5px 15px 25px 35px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <object-view-box> from [xywh(0px 10px 20px 30px)] to [xywh(10px 20px 30px 40px)] at (1) should be [xywh(10px 20px 30px 40px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-view-box> from [xywh(0px 10px 20px 30px)] to [xywh(10px 20px 30px 40px)] at (0) should be [xywh(0px 10px 20px 30px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-view-box> from [xywh(0px 10px 20px 30px)] to [xywh(10px 20px 30px 40px)] at (0.5) should be [xywh(5px 15px 25px 35px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <object-view-box> from [xywh(0px 10px 20px 30px)] to [xywh(10px 20px 30px 40px)] at (1) should be [xywh(10px 20px 30px 40px)]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-images/animation/object-view-box-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 534,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property image-orientation has initial value from-image",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property image-orientation inherits",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property image-rendering has initial value auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property image-rendering inherits",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-fit has initial value fill",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-fit does not inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position has initial value 50% 50%",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position does not inherit",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-images/inheritance.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 561,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['background-image'] = \"conic-gradient(red, calc(0deg + 100%), blue)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-image'] = \"conic-gradient(red calc(0deg + 100%), blue)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-image'] = \"conic-gradient(red calc(90deg + 50%), blue)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-image'] = \"conic-gradient(red calc(90deg + 0%), blue)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-image'] = \"conic-gradient(red calc(100% - 45deg), blue)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['background-image'] = \"repeating-conic-gradient(red calc(90deg + 50%), blue)\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-images/parsing/conic-gradient-calc-angle-percentage-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 765,
     "outcome": "pass",
     "subtests": [
       {
@@ -54,7 +1672,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 173,
+    "ms": 472,
     "outcome": "pass",
     "subtests": [
       {
@@ -152,7 +1770,164 @@
   },
   {
     "kind": "testharness",
-    "ms": 197,
+    "ms": 572,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property image-orientation value 'from-image'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property image-orientation value 'none'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-images/parsing/image-orientation-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 441,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['image-orientation'] = \"from-image\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['image-orientation'] = \"none\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-images/parsing/image-orientation-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 457,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['image-rendering'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['image-rendering'] = \"smooth\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['image-rendering'] = \"high-quality\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['image-rendering'] = \"crisp-edges\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['image-rendering'] = \"pixelated\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-images/parsing/image-rendering-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 466,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property object-position value '10% center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value 'right 30% top 60px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value '-20% -30px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value '30px center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value '40px top'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value 'right 20% bottom 10%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value 'right bottom'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value 'center 50px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value 'center bottom'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value 'left center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value 'left bottom'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value 'right 40%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value 'center top'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value 'center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value 'center center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property object-position value 'right 20px bottom 10px'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-images/parsing/object-position-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 382,
     "outcome": "pass",
     "subtests": [
       {

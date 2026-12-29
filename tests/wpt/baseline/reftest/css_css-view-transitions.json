@@ -1,1 +1,100 @@
-[{"kind":"reftest","ms":0,"outcome":"fail","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/navigation/chromium-paint-holding-timeout.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/transformed-element-scroll-transform.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/view-transition-name-is-backdrop-filter-root.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/view-transition-name-is-grouping.html"},{"kind":"reftest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/css/css-view-transitions/view-transition-name-on-document-root.html"}]
+[
+  {
+    "kind": "reftest",
+    "ms": 500,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/backdrop-filter-while-promise-pending.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 329,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/iframe-and-main-frame-transition-old-main.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 494,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/navigation/chromium-paint-holding-timeout.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 729,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/reset-state-after-scrolled-view-transition.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 478,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/ink-overflow-on-target.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 512,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/scrolled-target-position-rtl.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 465,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/scrolled-target-position.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 696,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/target-in-scrolled-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 307,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/scoped/to-scale-zero.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 721,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/transformed-element-scroll-transform.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-name-is-backdrop-filter-root.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-name-is-grouping.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 482,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-name-on-document-root.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 313,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-view-transitions/view-transition-name-stacking-context-dynamic.html"
+  }
+]

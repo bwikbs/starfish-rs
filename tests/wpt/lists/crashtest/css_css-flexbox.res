@@ -1,5 +1,5 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/crashtest_lists/css_css-flexbox.res
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-flexbox/animation/flex-basis-content-crash.html
+http://web-platform.test:8000/css/css-flexbox/animation/flex-basis-content-crash.html
 http://web-platform.test:8000/css/css-flexbox/anonymous-flex-item-document-white-space-crash.html
 http://web-platform.test:8000/css/css-flexbox/balance/balance-line-break-crash.html
 http://web-platform.test:8000/css/css-flexbox/button-column-wrap-crash.html

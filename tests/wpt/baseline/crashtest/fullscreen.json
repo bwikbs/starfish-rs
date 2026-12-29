@@ -1,1 +1,37 @@
-[{"kind":"crashtest","ms":0,"outcome":"pass","subtests":[],"url":"http://web-platform.test:8000/fullscreen/crashtests/backdrop-list-item.html"}]
+[
+  {
+    "kind": "crashtest",
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/fullscreen/crashtests/backdrop-list-item.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/fullscreen/crashtests/chrome-1312699.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/fullscreen/crashtests/content-visibility-2-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/fullscreen/crashtests/content-visibility-crash.html"
+  },
+  {
+    "kind": "crashtest",
+    "ms": 224,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/fullscreen/crashtests/frameset-crash.html"
+  }
+]

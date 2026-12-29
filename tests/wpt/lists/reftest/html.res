@@ -1,7 +1,7 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/reftest_lists/html.res
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/browsers/sandboxing/sandbox-parse-noscript.html
 http://web-platform.test:8000/html/canvas/element/2d.putImageData.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/2d.text-outside-of-the-flat-tree.html
+http://web-platform.test:8000/html/canvas/element/2d.text-outside-of-the-flat-tree.html
 http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.full.mode.alpha.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.filter.no_shadow.drawImage.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/compositing/2d.composite.grid.filter.no_shadow.fillRect.html
@@ -61,8 +61,8 @@ http://web-platform.test:8000/html/canvas/element/layers/2d.layer.clip-outside.l
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.draw-in-filter.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.drawImage.ctx-filter.html
 http://web-platform.test:8000/html/canvas/element/layers/2d.layer.drawImage.layer-filter.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.flush-on-frame-presentation.filtered_layer.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.flush-on-frame-presentation.plain_layer.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.flush-on-frame-presentation.filtered_layer.tentative.html
+http://web-platform.test:8000/html/canvas/element/layers/2d.layer.flush-on-frame-presentation.plain_layer.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.ctx-filter.no-transform.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.ctx-filter.rotation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.global-states.filter.ctx-filter.no-transform.tentative.html
@@ -96,8 +96,8 @@ http://web-platform.test:8000/html/canvas/element/layers/2d.layer.resize-canvas-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/layers/2d.layer.shadow-from-outside-canvas.short-distance.layer-filter.tentative.html
 http://web-platform.test:8000/html/canvas/element/manual/building-paths/canvas_complexshapes_arcto_001.htm
 http://web-platform.test:8000/html/canvas/element/manual/building-paths/canvas_complexshapes_beziercurveto_001.htm
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/compositing/canvas_compositing_globalcompositeoperation_001.htm
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/compositing/colr-glyph-composition.html
+http://web-platform.test:8000/html/canvas/element/manual/compositing/canvas_compositing_globalcompositeoperation_001.htm
+http://web-platform.test:8000/html/canvas/element/manual/compositing/colr-glyph-composition.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/context-attributes/clearRect_alpha_false.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/context-attributes/drawImage_alpha_false.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/context-attributes/fillRect_alpha_false.html
@@ -139,7 +139,7 @@ http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/comp
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/iframe-local.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/iframe.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/ink-overflow.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/invalidation-during-onpaint.tentative.html
+http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/invalidation-during-onpaint.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/nested-canvas-invalidation.tentative.html
 http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/nested-canvas-not-rendered.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/non-opaque-element.tentative.html
@@ -148,7 +148,7 @@ http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/nest
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/privacy/selection-alone-with-decorations-painted.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/privacy/selection-colors-default.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/privacy/selection-painted-overlay-path.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/privacy/target-text-ignored-overlay-path.tentative.html
+http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/privacy/target-text-ignored-overlay-path.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/scale.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/shadow-basic.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/shadow-non-opaque-element.tentative.html
@@ -159,25 +159,25 @@ http://web-platform.test:8000/html/canvas/element/manual/draw-element-image/nest
 http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/drawimage_canvas_self.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-bitmap-orientation-none.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-bitmap-swap-width-height-orientation-none.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-bitmap-swap-width-height.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-bitmap.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-blob.tentative.html
+http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-bitmap-swap-width-height.tentative.html
+http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-bitmap.tentative.html
+http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-blob.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-element-orientation-none.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-element-swap-width-height-orientation-none.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-element-swap-width-height.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-element.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-with-src-rect.tentative.html
+http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-element-swap-width-height.tentative.html
+http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-from-element.tentative.html
+http://web-platform.test:8000/html/canvas/element/manual/drawing-images-to-the-canvas/image-orientation/drawImage-with-src-rect.tentative.html
 http://web-platform.test:8000/html/canvas/element/manual/drawing-text-to-the-canvas/canvas.2d.disconnected-font-size-math.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/fill-and-stroke-styles/conic-gradient-rotation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/fill-and-stroke-styles/conic-gradient.html
 http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-fillStyle-opacity.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-opacity-alpha-and-fillStyle.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-opacity.html
+http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-opacity-alpha-and-fillStyle.html
+http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-opacity.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-shadow-and-properties-blur.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-shadow-and-properties.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-shadow.html
+http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-shadow-and-properties.html
+http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-filter-shadow.html
 http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-globalAlpha.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-opacity-blend-modes.html
+http://web-platform.test:8000/html/canvas/element/manual/filters/canvas-opacity-blend-modes.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/filters/svg-filter-lh-rlh.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/filters/tentative/canvas-filter-object-blur.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/filters/tentative/canvas-filter-object-component-transfer.html
@@ -187,21 +187,21 @@ http://web-platform.test:8000/html/canvas/element/manual/filters/tentative/idl-c
 http://web-platform.test:8000/html/canvas/element/manual/filters/tentative/idl-conversions/canvas-filter-long-conversion.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/imagebitmap/createImageBitmap-svg-resize.html
 http://web-platform.test:8000/html/canvas/element/manual/imagebitmap/imageBitmap-from-imageData-no-image-rotation.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/imagebitmap/imageBitmapRendering-transferFromImageBitmap-flipped.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/imagebitmap/imageBitmapRendering-transferFromImageBitmap-webgl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/imagebitmap/imageBitmapRendering-transferFromImageBitmap.html
+http://web-platform.test:8000/html/canvas/element/manual/imagebitmap/imageBitmapRendering-transferFromImageBitmap-flipped.html
+http://web-platform.test:8000/html/canvas/element/manual/imagebitmap/imageBitmapRendering-transferFromImageBitmap-webgl.html
+http://web-platform.test:8000/html/canvas/element/manual/imagebitmap/imageBitmapRendering-transferFromImageBitmap.html
 http://web-platform.test:8000/html/canvas/element/manual/layers/unclosed-layers.html
 http://web-platform.test:8000/html/canvas/element/manual/layers/unclosed-nested-layers.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/line-styles/canvas_linestyles_linecap_001.htm
+http://web-platform.test:8000/html/canvas/element/manual/line-styles/canvas_linestyles_linecap_001.htm
 http://web-platform.test:8000/html/canvas/element/manual/line-styles/lineto_a.html
 http://web-platform.test:8000/html/canvas/element/manual/shadows/canvas_shadows_002.htm
 http://web-platform.test:8000/html/canvas/element/manual/shadows/canvas_shadows_system_colors.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.direction.inherit.canvas.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.direction.inherit.disconnected.canvas.html
+http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.direction.inherit.disconnected.canvas.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.direction.inherit.document.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.direction.inherit.dynamic.canvas.html
+http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.direction.inherit.dynamic.canvas.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.direction.inherit.style.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.disconnected.html
+http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.disconnected.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStretch.condensed.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStretch.expanded.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStretch.extra-condensed.html
@@ -211,30 +211,30 @@ http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStre
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStretch.semi-expanded.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStretch.ultra-condensed.html
 http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.fontStretch.ultra-expanded.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.dynamic.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.empty.canvas.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.inherit.disconnected.canvas.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.inherit.disconnected.canvas.no.lang.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.inherit.html
+http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.dynamic.html
+http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.empty.canvas.html
+http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.html
+http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.inherit.disconnected.canvas.html
+http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.inherit.disconnected.canvas.no.lang.html
+http://web-platform.test:8000/html/canvas/element/manual/text/canvas.2d.lang.inherit.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/text/canvas_text_font_001.htm
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/the-canvas-state/canvas_state_restore_001.htm
+http://web-platform.test:8000/html/canvas/element/manual/the-canvas-state/canvas_state_restore_001.htm
 http://web-platform.test:8000/html/canvas/element/manual/transformations/canvas_transformations_reset_001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/transformations/canvas_transformations_scale_001.htm
+http://web-platform.test:8000/html/canvas/element/manual/transformations/canvas_transformations_scale_001.htm
 http://web-platform.test:8000/html/canvas/element/manual/transformations/transform_a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/unclosed-canvas-1.htm
+http://web-platform.test:8000/html/canvas/element/manual/unclosed-canvas-1.htm
 http://web-platform.test:8000/html/canvas/element/manual/unclosed-canvas-2.htm
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/unclosed-canvas-3.htm
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/manual/unclosed-canvas-4.htm
+http://web-platform.test:8000/html/canvas/element/manual/unclosed-canvas-3.htm
+http://web-platform.test:8000/html/canvas/element/manual/unclosed-canvas-4.htm
 http://web-platform.test:8000/html/canvas/element/path-objects/2d.path.clip.scale.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/reset/2d.reset.after-rasterization.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/reset/2d.reset.render.drop_shadow.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/reset/2d.reset.render.global_composite_operation.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/reset/2d.reset.render.line.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/reset/2d.reset.render.misc.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/reset/2d.reset.render.miter_limit.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/reset/2d.reset.render.text.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/element/reset/2d.reset.state.clip.html
+http://web-platform.test:8000/html/canvas/element/reset/2d.reset.after-rasterization.html
+http://web-platform.test:8000/html/canvas/element/reset/2d.reset.render.drop_shadow.html
+http://web-platform.test:8000/html/canvas/element/reset/2d.reset.render.global_composite_operation.html
+http://web-platform.test:8000/html/canvas/element/reset/2d.reset.render.line.html
+http://web-platform.test:8000/html/canvas/element/reset/2d.reset.render.misc.html
+http://web-platform.test:8000/html/canvas/element/reset/2d.reset.render.miter_limit.html
+http://web-platform.test:8000/html/canvas/element/reset/2d.reset.render.text.html
+http://web-platform.test:8000/html/canvas/element/reset/2d.reset.state.clip.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.drawing.style.reset.fontKerning.none2.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.fontVariantCaps.after.reset.font.html
 http://web-platform.test:8000/html/canvas/element/text/2d.text.fontVariantCaps1.html
@@ -323,29 +323,29 @@ http://web-platform.test:8000/html/canvas/element/text/direction-rtl.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.anisotropic-blur.y-only.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.anisotropic-blur.y-only.tentative.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.no-clipping.ctx-filter.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.no-clipping.ctx-filter.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.no-clipping.ctx-filter.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.no-clipping.layer-filter.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.no-clipping.layer-filter.tentative.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.no-clipping.layer-filter.tentative.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.with-clipping.ctx-filter.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.with-clipping.ctx-filter.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.with-clipping.ctx-filter.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.with-clipping.layer-filter.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.with-clipping.layer-filter.tentative.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.blur-from-outside-canvas.with-clipping.layer-filter.tentative.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clearRect.full.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clearRect.full.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clearRect.partial.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clearRect.partial.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside-and-outside.ctx-filter.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside-and-outside.ctx-filter.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside-and-outside.ctx-filter.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside-and-outside.layer-filter.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside-and-outside.layer-filter.tentative.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside-and-outside.layer-filter.tentative.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside.ctx-filter.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside.ctx-filter.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside.ctx-filter.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside.layer-filter.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside.layer-filter.tentative.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-inside.layer-filter.tentative.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-outside.ctx-filter.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-outside.ctx-filter.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-outside.ctx-filter.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-outside.layer-filter.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-outside.layer-filter.tentative.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-outside.layer-filter.tentative.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.cross-layer-paths.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.cross-layer-paths.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.css-filters.blur-and-shadow.tentative.html
@@ -411,7 +411,7 @@ http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.clip-outside
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.reset.plain_layer.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.reset.plain_layer.w.html
 http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.resize-canvas-in-filter.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.resize-canvas-in-filter.w.html
+http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.resize-canvas-in-filter.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.restore-style.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.restore-style.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.several-complex.html
@@ -441,9 +441,9 @@ http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.resize-canva
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/layers/unclosed-nested-layers.w.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.fillText-FontFace.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.fillText.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.direction.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.lang.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.lang.inherit.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.direction.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.lang.html
+http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.lang.inherit.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.transferred.direction.inherit.document.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.transferred.direction.inherit.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.transferred.lang.html
@@ -453,38 +453,38 @@ http://web-platform.test:8000/html/canvas/offscreen/layers/2d.layer.resize-canva
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.worker.direction.inherit.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.worker.lang.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/manual/text/canvas.2d.offscreen.worker.lang.inherit.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/path-objects/2d.path.clip.scale.html
+http://web-platform.test:8000/html/canvas/offscreen/path-objects/2d.path.clip.scale.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/path-objects/2d.path.clip.scale.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.after-rasterization.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.after-rasterization.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.after-rasterization.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.drop_shadow.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.drop_shadow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.drop_shadow.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.global_composite_operation.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.global_composite_operation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.global_composite_operation.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.line.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.line.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.line.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.misc.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.misc.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.misc.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.miter_limit.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.miter_limit.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.miter_limit.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.text.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.text.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.render.text.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.state.clip.html
+http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.state.clip.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/reset/2d.reset.state.clip.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.drawing.style.reset.fontKerning.none2.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.drawing.style.reset.fontKerning.none2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.drawing.style.reset.fontKerning.none2.w.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps.after.reset.font.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps.after.reset.font.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps.after.reset.font.w.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps1.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps1.w.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps1.w.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps3.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps3.w.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps3.w.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps4.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps4.w.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps4.w.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps5.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps5.w.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps5.w.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps6.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps6.w.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps6.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.fillTextCluster-align.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.fillTextCluster-align.tentative.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.fillTextCluster-baseline.tentative.html
@@ -492,7 +492,7 @@ http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.fontVariantCaps
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.fillTextCluster-drawing-styles-change.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.fillTextCluster-drawing-styles-change.tentative.w.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.fillTextCluster-font-change.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.fillTextCluster-font-change.tentative.w.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.fillTextCluster-font-change.tentative.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.strokeTextCluster-align.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.strokeTextCluster-align.tentative.w.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.strokeTextCluster-baseline.tentative.html
@@ -500,7 +500,7 @@ http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.fillTex
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.strokeTextCluster-drawing-styles-change.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.strokeTextCluster-drawing-styles-change.tentative.w.html
 http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.strokeTextCluster-font-change.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.strokeTextCluster-font-change.tentative.w.html
+http://web-platform.test:8000/html/canvas/offscreen/text/2d.text.measure.strokeTextCluster-font-change.tentative.w.html
 http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.condensed.html
 http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.expanded.html
 http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.extra-condensed.html
@@ -511,74 +511,74 @@ http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.s
 http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.ultra-condensed.html
 http://web-platform.test:8000/html/canvas/offscreen/text/canvas.2d.fontStretch.ultra-expanded.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/directionality/bdi-element-invalid-dir.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-auto-dynamic-simple-dataChange.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-auto-dynamic-simple-replace.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-auto-dynamic-simple-textContent.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-01.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-02.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-auto-dynamic-simple-dataChange.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-auto-dynamic-simple-replace.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-auto-dynamic-simple-textContent.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-01.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-02.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-03.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-04.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-05.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-05.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-06.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-07.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-08.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-07.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-08.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-09.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-10.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-11.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-11.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-12.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-13.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-14.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-15.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-16.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-17.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-18.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-19.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-20.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-13.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-14.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-15.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-16.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-17.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-18.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-19.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-20.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-21.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-22.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-23.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-24.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-25.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-26.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-23.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-24.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-25.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-26.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-27.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-28.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-29.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-30.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-29.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-30.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-31.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-32.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-32.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-33.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-34.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-34.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-35.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-36.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-37.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-37.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-38.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-39.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-40.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-40.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-41.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir-shadow-42.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-EN-L.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-EN-R.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-EN-R.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-L.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-N-EN-L.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-N-EN-R.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-N-EN-R.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-N-EN.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-N-L.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-N-R.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-R.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-N-R.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-R.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-L.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-R.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-R.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-bdi-L.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-bdi-R.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-bdi-R.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-dir-L.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-dir-R.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-dir_auto-L.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-dir_auto-R.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-dir-R.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-dir_auto-L.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-dir_auto-R.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-script-L.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-script-R.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-script-R.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-style-L.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-style-R.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-style-R.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-textarea-L.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-textarea-R.html
+http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-contained-textarea-R.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-input-EN-L.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-input-EN-R.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-input-L.html
@@ -610,30 +610,30 @@ http://web-platform.test:8000/html/dom/elements/global-attributes/dir_auto-texta
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/global-attributes/lang-xmllang-01.html
 http://web-platform.test:8000/html/dom/elements/global-attributes/lang-xyzzy.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/html/dom/elements/global-attributes/style-01.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-001a.html
+http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-001a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-001b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-001c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-002a.html
+http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-001c.html
+http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-002a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-002b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-002c.html
+http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-002c.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-003a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-003b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-003c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-004a.html
+http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-004a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-004b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-004c.html
+http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-004c.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-005a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-005b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-005c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-006a.html
+http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-006a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-006b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-006c.html
+http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-006c.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-007a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-007b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-007c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-008a.html
+http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-008a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-008b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-008c.html
+http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-008c.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-009a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-009b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-009c.html
@@ -661,7 +661,7 @@ http://web-platform.test:8000/html/editing/the-hidden-attribute/hidden-2.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/editing/the-hidden-attribute/hidden-until-found-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/editing/the-hidden-attribute/hidden-until-found-005.html
 http://web-platform.test:8000/html/editing/the-hidden-attribute/hidden-until-found-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/infrastructure/common-microsyntaxes/colours/parsing-legacy-colour-value-ascii-case-insensitive.html
+http://web-platform.test:8000/html/infrastructure/common-microsyntaxes/colours/parsing-legacy-colour-value-ascii-case-insensitive.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/interaction/focus/anchor-element-focus-ring.html
 http://web-platform.test:8000/html/obsolete/requirements-for-implementations/the-marquee-element-0/marquee-min-intrinsic-size.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/obsolete/requirements-for-implementations/the-marquee-element-0/marquee-with-trusted-types.html
@@ -670,22 +670,22 @@ http://web-platform.test:8000/html/rendering/bindings/the-button-element/button-
 http://web-platform.test:8000/html/rendering/bindings/the-input-element-as-a-text-entry-widget/unrecognized-type-should-fallback-as-text-type.html
 http://web-platform.test:8000/html/rendering/bindings/the-select-element-0/option-label.html
 http://web-platform.test:8000/html/rendering/bindings/the-textarea-element-0/cols-default.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/bindings/the-textarea-element-0/cols-zero.html
+http://web-platform.test:8000/html/rendering/bindings/the-textarea-element-0/cols-zero.html
 http://web-platform.test:8000/html/rendering/bindings/the-textarea-element-0/rows-default.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/bindings/the-textarea-element-0/rows-zero.html
+http://web-platform.test:8000/html/rendering/bindings/the-textarea-element-0/rows-zero.html
 http://web-platform.test:8000/html/rendering/cdata-001.xhtml
 http://web-platform.test:8000/html/rendering/cdata-002.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/flow-content-0/div-align.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/flow-content-0/figure.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/flow-content-0/figure.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/form-controls/datetime-dynamic-type-change.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/form-controls/input-line-height.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/form-controls/input-placeholder-line-height.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/form-controls/select-sizing-001.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/form-controls/select-sizing-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/form-controls/text-transform.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/form-controls/toggle-display.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/dir-type.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/li-type-supported-xhtml.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/li-type-supported.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/li-type-supported-xhtml.xhtml
+http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/li-type-supported.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/li-type-unsupported-lower-alpha.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/li-type-unsupported-lower-roman.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/li-type-unsupported-upper-alpha.html
@@ -703,32 +703,32 @@ http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ol-type
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ol-type-unsupported-square.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ol-type-unsupported-upper-alpha.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ol-type-unsupported-upper-roman.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ul-type-supported-xhtml.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ul-type-supported.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ul-type-supported-xhtml.xhtml
+http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ul-type-supported.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ul-type-unsupported-decimal.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ul-type-unsupported-invalid.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ul-type-unsupported-lower-alpha.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ul-type-unsupported-lower-roman.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ul-type-unsupported-upper-alpha.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ul-type-unsupported-upper-roman.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/b-strong-styles.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/b-strong-styles.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/br-wbr-content/content-property.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/font-element-text-decoration-color/001-a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/font-element-text-decoration-color/001-q.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/font-element-text-decoration-color/001-s.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/font-element-text-decoration-color/001-x.xhtml
+http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/font-element-text-decoration-color/001-a.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/font-element-text-decoration-color/001-q.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/font-element-text-decoration-color/001-s.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/font-element-text-decoration-color/001-x.xhtml
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/colgroup_valign_bottom.xhtml
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/colgroup_valign_top.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-align-float.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-border-1.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-align-float.xhtml
+http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-border-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-border-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-border-3q.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-border-3s.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-border-3s.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-border-presentational-hints-ascii-case-insensitive.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-bordercolor-001.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-bordercolor-001.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-cell-nowrap-with-fixed-width.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-cell-width-s.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-cell-width.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-cell-width-s.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-cell-width.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-column-width.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-direction.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-layout.html
@@ -737,18 +737,18 @@ http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-row-group-height.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-row-height.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-width-150percent.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-width-s.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-width.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-width-s.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-width.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/tr-transform-and-will-change.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/transformed-tbody-tr-collapsed-border.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-br-element/br-clear-presentational-hints.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/absolute-fixed-in-legend.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/absolute-fixed-in-legend.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/empty-scrollable.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-baseline.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-border-gap-negative-margin.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-border-gap-position-relative.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-border-gap-position-relative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-border-radius-with-alpha.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-containing-block.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-containing-block.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-content-box-column-rule.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-content-box-gap.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-content-box-rule-break.html
@@ -756,12 +756,12 @@ http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-content-box-rule-overlap.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-content-box-rule-visibility-items.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-content-box-rule.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-content-rtl.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-content-rtl.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-dynamic-baseline.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-dynamic-pseudo.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-list-item.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-max-block-size.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-overflow-hidden.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-overflow-hidden.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-overflow.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-painting-order.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-resize.html
@@ -774,14 +774,14 @@ http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-display-none-rendering.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-display-rendering.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-float.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-in-slot.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-list-item-numbering.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-in-slot.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-list-item-numbering.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-list-item.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-painting-order.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-painting-order.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-position-relative-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-position-relative.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-position-relative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/legend-tall.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/sticky-content.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/sticky-content.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/different-writing-modes.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/frameset-visibility-hidden.html
 # The implicit body paints the reference. Frameset rendering is unsupported.
@@ -789,10 +789,10 @@ http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/large-cols-percentage.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/large-rows-abssize.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-frameset-and-frame-elements/large-rows-percentage.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-hr-element-0/align.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-hr-element-0/align.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-hr-element-0/color.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-hr-element-0/size-with-color-or-noshade.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-hr-element-0/size.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-hr-element-0/size-with-color-or-noshade.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-hr-element-0/size.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-hr-element-0/width.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/Document-documentElement-remove-clears-content.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-1a.html
@@ -803,8 +803,8 @@ http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-1f.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-1g.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-1h.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-1i.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-1j.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-1i.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-1j.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-1k.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-1l.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-2a.html
@@ -815,18 +815,18 @@ http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-2f.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-2g.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-2h.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-2i.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-2j.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-2k.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-2l.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body_text_00ffff.xhtml
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-2i.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-2j.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-2k.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body-margin-2l.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/body_text_00ffff.xhtml
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/iframe-scrolling-attribute-values.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-page/iframe-scrolling-attribute.html
 http://web-platform.test:8000/html/rendering/replaced-elements/attributes-for-embedded-content-and-images/canvas-dimension-attributes.html
 http://web-platform.test:8000/html/rendering/replaced-elements/attributes-for-embedded-content-and-images/img-dim.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/attributes-for-embedded-content-and-images/img_border_percent.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/attributes-for-embedded-content-and-images/input-align-right-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/attributes-for-embedded-content-and-images/input-align-right-2.html
+http://web-platform.test:8000/html/rendering/replaced-elements/attributes-for-embedded-content-and-images/img_border_percent.xhtml
+http://web-platform.test:8000/html/rendering/replaced-elements/attributes-for-embedded-content-and-images/input-align-right-1.html
+http://web-platform.test:8000/html/rendering/replaced-elements/attributes-for-embedded-content-and-images/input-align-right-2.html
 http://web-platform.test:8000/html/rendering/replaced-elements/attributes-for-embedded-content-and-images/input-border-radius.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/attributes-for-embedded-content-and-images/input-image-inline-alt.html
 http://web-platform.test:8000/html/rendering/replaced-elements/attributes-for-embedded-content-and-images/input-min-bsize-centered.html
@@ -842,12 +842,12 @@ http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content/
 http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content/cross-domain-iframe.sub.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content/object-fallback-text-decoration.html
 http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content/tall-cross-domain-iframe-in-scrolled.sub.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content/video-controls-stacking.html
+http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content/video-controls-stacking.html
 http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content/video-controls-vertical-writing-mode.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/audio-controls-001.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/audio-controls-002.html
+http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/audio-controls-001.html
+http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/audio-controls-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/audio-without-controls.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/canvas-fallback.html
+http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/canvas-fallback.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/canvas-update-with-border-object-fit.html
 http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/canvas_scale.html
 http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/canvas_without_context_a.html
@@ -862,7 +862,7 @@ http://web-platform.test:8000/html/rendering/replaced-elements/the-option-elemen
 http://web-platform.test:8000/html/rendering/replaced-elements/the-option-element/select-multiple-covered-by-abspos.html
 http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/customizable-select/min-height-in-flex.html
 http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/customizable-select/min-size-empty-001-ref.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/customizable-select/min-size-empty-001-ref2.html
+http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/customizable-select/min-size-empty-001-ref2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/customizable-select/min-size-empty-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/customizable-select/min-size-empty-002-ref.html
 http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/customizable-select/min-size-empty-002-ref2.html
@@ -876,24 +876,24 @@ http://web-platform.test:8000/html/rendering/replaced-elements/the-select-elemen
 http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/select-button-min-height-001.html
 http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/select-display-inline.html
 http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/select-empty.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/select-intrinsic-option-font-size.html
+http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/select-intrinsic-option-font-size.html
 http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/select-intrinsic-text-transform.html
 http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/select-multiple-re-add-option-via-document-fragment.html
 http://web-platform.test:8000/html/rendering/replaced-elements/the-select-element/select-text-decoration.html
 http://web-platform.test:8000/html/rendering/replaced-elements/the-textarea-element/caret-visibility-after-creation-in-script.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/the-textarea-element/textarea-padding-bend-overlaps-content-001.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/the-textarea-element/textarea-padding-bstart-moves-content-001.tentative.html
+http://web-platform.test:8000/html/rendering/replaced-elements/the-textarea-element/textarea-padding-bstart-moves-content-001.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/the-textarea-element/textarea-padding-iend-overlaps-content-001.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/the-textarea-element/textarea-padding-istart-moves-content-001.tentative.html
+http://web-platform.test:8000/html/rendering/replaced-elements/the-textarea-element/textarea-padding-istart-moves-content-001.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/sections/headingoffset-and-headingreset.html
 http://web-platform.test:8000/html/rendering/the-css-user-agent-style-sheet-and-presentational-hints/body-bgcolor-attribute-change.html
 http://web-platform.test:8000/html/rendering/the-css-user-agent-style-sheet-and-presentational-hints/pre-margin-block.html
 http://web-platform.test:8000/html/rendering/the-details-element/details-after.html
 http://web-platform.test:8000/html/rendering/the-details-element/details-before.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/the-details-element/details-content-pseudo-attr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/the-details-element/details-display-type-001-ref.html
+http://web-platform.test:8000/html/rendering/the-details-element/details-display-type-001-ref.html
 # Requires unsupported subgrid and ::details-content styling.
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/the-details-element/details-display-type-001.html
+http://web-platform.test:8000/html/rendering/the-details-element/details-display-type-001.html
 http://web-platform.test:8000/html/rendering/the-details-element/details-display-type-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/the-details-element/details-pseudo-elements-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/the-details-element/details-pseudo-elements-002.html
@@ -911,7 +911,7 @@ http://web-platform.test:8000/html/rendering/the-details-element/summary-display
 http://web-platform.test:8000/html/rendering/the-details-element/summary-display-list-item-001.html
 http://web-platform.test:8000/html/rendering/the-details-element/summary-display-list-item-002.html
 http://web-platform.test:8000/html/rendering/the-details-element/summary-in-ol.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/the-details-element/summary-text-decoration.html
+http://web-platform.test:8000/html/rendering/the-details-element/summary-text-decoration.html
 http://web-platform.test:8000/html/rendering/widgets/appearance/appearance-animation-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/appearance/appearance-animation-002.html
 http://web-platform.test:8000/html/rendering/widgets/appearance/appearance-transition-001.html
@@ -920,14 +920,14 @@ http://web-platform.test:8000/html/rendering/widgets/appearance/appearance-trans
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/button-layout/anonymous-button-content-box.html
 http://web-platform.test:8000/html/rendering/widgets/button-layout/block-in-inline.html
 http://web-platform.test:8000/html/rendering/widgets/button-layout/button-dynamic-content.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/button-layout/display-none-or-contents.html
+http://web-platform.test:8000/html/rendering/widgets/button-layout/display-none-or-contents.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/button-layout/inline-level.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/button-layout/input-type-button-clip.html
 http://web-platform.test:8000/html/rendering/widgets/button-layout/input-type-button-newline-2.html
 http://web-platform.test:8000/html/rendering/widgets/button-layout/input-type-button-newline.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/button-layout/propagate-text-decoration.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/button-layout/scrollable-button-centering.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/button-layout/scrollbars.html
+http://web-platform.test:8000/html/rendering/widgets/button-layout/scrollbars.html
 http://web-platform.test:8000/html/rendering/widgets/field-sizing-input-number-relayout.html
 http://web-platform.test:8000/html/rendering/widgets/field-sizing-input-text-relayout.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/field-sizing-placeholder-stretch.html
@@ -944,8 +944,8 @@ http://web-platform.test:8000/html/rendering/widgets/input-date-content-size.htm
 http://web-platform.test:8000/html/rendering/widgets/input-date-whitespace-pre-1.html
 http://web-platform.test:8000/html/rendering/widgets/input-date-whitespace-pre-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/input-number-text-size.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/input-password-background-suppresses-appearance.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/rendering/widgets/input-radio-disabled-checked.html
+http://web-platform.test:8000/html/rendering/widgets/input-password-background-suppresses-appearance.html
+http://web-platform.test:8000/html/rendering/widgets/input-radio-disabled-checked.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/input-radio-no-centering.html
 http://web-platform.test:8000/html/rendering/widgets/input-time-content-size.html
 http://web-platform.test:8000/html/rendering/widgets/text-control-flow-root.html
@@ -957,26 +957,26 @@ http://web-platform.test:8000/html/rendering/widgets/the-select-element/option-e
 http://web-platform.test:8000/html/rendering/widgets/the-select-element/option-label-and-text.html
 http://web-platform.test:8000/html/rendering/widgets/the-select-element/option-only-label.html
 http://web-platform.test:8000/html/rendering/widgets/the-select-element/option-rm-label.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/the-select-element/select-invalidation.html
+http://web-platform.test:8000/html/rendering/widgets/the-select-element/select-invalidation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/widgets/the-select-element/select-label-appearance.html
 http://web-platform.test:8000/html/rendering/widgets/the-select-element/select-size-001.html
 http://web-platform.test:8000/html/rendering/widgets/the-select-element/select-size-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/select/select-capitalize-sizing.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-rel-attribute-ascii-case-insensitive.html
+http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-rel-attribute-ascii-case-insensitive.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/link-type-attribute.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/stylesheet-change-href.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/stylesheet-empty-href.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/stylesheet-media.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/stylesheet-remove-href.html
 http://web-platform.test:8000/html/semantics/document-metadata/the-link-element/stylesheet-with-base.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/document-metadata/the-style-element/html_style_in_comment.xhtml
+http://web-platform.test:8000/html/semantics/document-metadata/the-style-element/html_style_in_comment.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/document-metadata/the-style-element/update-style-block-ascii-case-insensitive.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/track-cue-rendering-after-controls-added.html
 http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/track-cue-rendering-after-controls-removed.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/track-cue-rendering-line-doesnt-fit.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/track-cue-rendering-transformed-video.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-non-snap-to-lines.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-two-cue-layout-after-first-end.html
+http://web-platform.test:8000/html/semantics/embedded-content/media-elements/track/track-element/track-webvtt-two-cue-layout-after-first-end.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-audio-element/audio_001.htm
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-audio-element/audio_002.htm
 http://web-platform.test:8000/html/semantics/embedded-content/the-embed-element/embed-hidden-attribute.html
@@ -996,15 +996,15 @@ http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/av
 http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/content-type-with-parameters.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/document-adopt-base-url.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/document-base-url.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/image-compositing-change.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/image-compositing-change.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/image-compositing-large-scale-change.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/image-loading-lazy-clip-path.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/image-loading-lazy-data-url-to-https.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/image-loading-lazy-slow-aspect-ratio.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/image-loading-lazy-slow.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/image-loading-subpixel-clip.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/img-with-containment-and-size.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/sizes/sizes-auto-rendering-2.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/img-with-containment-and-size.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/sizes/sizes-auto-rendering-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/sizes/sizes-auto-rendering-3.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/sizes/sizes-auto-rendering-dynamic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/sizes/sizes-auto-rendering.html
@@ -1012,13 +1012,13 @@ http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/si
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/sizes/sizes-dynamic-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-img-element/svg-img-with-external-stylesheet.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-object-element/object-param-url.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-video-element/video-poster-clone-template.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-video-element/video-poster-shown-preload-auto.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-video-element/video-poster-clone-template.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-video-element/video-poster-shown-preload-auto.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-video-element/video-transparent-controls.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-video-element/video_content_image.htm
 http://web-platform.test:8000/html/semantics/embedded-content/the-video-element/video_content_text.htm
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-video-element/video_dynamic_poster_absolute.htm
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-video-element/video_dynamic_poster_relative.htm
+http://web-platform.test:8000/html/semantics/embedded-content/the-video-element/video_dynamic_poster_absolute.htm
+http://web-platform.test:8000/html/semantics/embedded-content/the-video-element/video_dynamic_poster_relative.htm
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/embedded-content/the-video-element/video_initially_paused.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/customizable-combobox/customizable-combobox-appearance.html
 http://web-platform.test:8000/html/semantics/forms/the-datalist-element/input-text-datalist-appearance.html
@@ -1026,7 +1026,7 @@ http://web-platform.test:8000/html/semantics/forms/the-datalist-element/input-te
 http://web-platform.test:8000/html/semantics/forms/the-input-element/auto-direction-dynamic.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/date-time-with-trusted-types.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/dynamic-value-update.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-input-element/image01.html
+http://web-platform.test:8000/html/semantics/forms/the-input-element/image01.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/input-text-overflow-ellipsis-scroll.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-input-element/multiline-placeholder-cr.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-input-element/multiline-placeholder-crlf.html
@@ -1047,14 +1047,14 @@ http://web-platform.test:8000/html/semantics/forms/the-input-element/range-setat
 http://web-platform.test:8000/html/semantics/forms/the-input-element/range-tick-marks-04.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/range-tick-marks-05.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/type-change-to-password.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/forms/the-input-element/type-change-to-same-type.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/semantics/forms/the-meter-element/meter-appearance-none-even-less-good-value-rendering.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/semantics/forms/the-meter-element/meter-appearance-none-optimum-value-rendering.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/semantics/forms/the-meter-element/meter-appearance-none-rendering.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/semantics/forms/the-meter-element/meter-appearance-none-suboptimum-value-rendering.html
+http://web-platform.test:8000/html/semantics/forms/the-input-element/type-change-to-same-type.html
+http://web-platform.test:8000/html/semantics/forms/the-meter-element/meter-appearance-none-even-less-good-value-rendering.html
+http://web-platform.test:8000/html/semantics/forms/the-meter-element/meter-appearance-none-optimum-value-rendering.html
+http://web-platform.test:8000/html/semantics/forms/the-meter-element/meter-appearance-none-rendering.html
+http://web-platform.test:8000/html/semantics/forms/the-meter-element/meter-appearance-none-suboptimum-value-rendering.html
 http://web-platform.test:8000/html/semantics/forms/the-meter-element/meter-min-rendering.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-option-element/dynamic-content-change-rendering.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/appearance-base-and-base-select.tentative.html
+http://web-platform.test:8000/html/semantics/forms/the-option-element/dynamic-content-change-rendering.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/appearance-base-and-base-select.tentative.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/appearance-base-select-other-elements.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/border-rendering.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/checkmark-animation-002.html
@@ -1063,7 +1063,7 @@ http://web-platform.test:8000/html/semantics/forms/the-select-element/customizab
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/option-label-in-shadow-tree.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/picker-and-slotted-invalidation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/picker-and-slotted.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/picker-icon-and-slotted.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/picker-icon-and-slotted.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/picker-icon-animation-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-appearance-active.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-appearance-base-display.html
@@ -1096,7 +1096,7 @@ http://web-platform.test:8000/html/semantics/forms/the-select-element/customizab
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-appearance-switching-invalidation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-appearance-writing-mode-vertical-lr.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-appearance-writing-mode-vertical-rl.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-appearance-wrong-picker-argument.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-appearance-wrong-picker-argument.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-base-appearance-ordering.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-base-appearance-writing-modes.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-button-text-and-icon-clipping.html
@@ -1106,8 +1106,8 @@ http://web-platform.test:8000/html/semantics/forms/the-select-element/customizab
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-font-size.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-grid-before-after.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-icon-color.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-only-button-opt-in.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-only-picker-opt-in.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-only-button-opt-in.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-only-picker-opt-in.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-open-invalidation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-optgroup-legend-label.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/select-option-images.html
@@ -1130,25 +1130,25 @@ http://web-platform.test:8000/html/semantics/forms/the-select-element/customizab
 http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/standalone-optgroup-no-shadow-tree.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/standalone-option-no-shadow-tree-after-select.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/standalone-option-no-shadow-tree.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/uses-label-dynamic.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select/uses-label-dynamic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-appearance-focused.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-appearance-grid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-appearance.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-listbox/customizable-select-listbox-sizing.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/customizable-select-multiple-popup/select-multiple-popup-appearance.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/filterable-select/filterable-select-appearance.tentative.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/forms/the-select-element/list-box-important-colors.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/list-box-important-colors.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/reset-algorithm-rendering.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-dropdown-vs-listbox.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/select-hr-listbox.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-innerHTML-selected.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/html/semantics/forms/the-select-element/select-listbox-selected-hscroll.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/select-listbox-selected-hscroll.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-marker-end-aligned.tentative.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-marker-visible-overflow.tentative.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-multiple-size-1.html
 http://web-platform.test:8000/html/semantics/forms/the-select-element/select-multiple-size-4.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/select-overflow-x.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-select-element/select-toggle-multiple.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/select-overflow-x.tentative.html
+http://web-platform.test:8000/html/semantics/forms/the-select-element/select-toggle-multiple.html
 http://web-platform.test:8000/html/semantics/forms/the-textarea-element/multiline-placeholder-cr.html
 http://web-platform.test:8000/html/semantics/forms/the-textarea-element/multiline-placeholder-crlf.html
 http://web-platform.test:8000/html/semantics/forms/the-textarea-element/multiline-placeholder.html
@@ -1163,9 +1163,9 @@ http://web-platform.test:8000/html/semantics/grouping-content/the-li-element/gro
 http://web-platform.test:8000/html/semantics/grouping-content/the-li-element/grouping-li-reftest-005.html
 http://web-platform.test:8000/html/semantics/grouping-content/the-li-element/grouping-li-reftest-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/grouping-content/the-li-element/grouping-li-reftest-007.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/html/semantics/grouping-content/the-li-element/grouping-li-reftest-display-list-item.html
+http://web-platform.test:8000/html/semantics/grouping-content/the-li-element/grouping-li-reftest-display-list-item.html
 http://web-platform.test:8000/html/semantics/grouping-content/the-li-element/grouping-li-reftest-list-owner-menu.html
-# [auto-fail:TC_CRASH] http://web-platform.test:8000/html/semantics/grouping-content/the-li-element/grouping-li-reftest-list-owner-mixed.html
+http://web-platform.test:8000/html/semantics/grouping-content/the-li-element/grouping-li-reftest-list-owner-mixed.html
 http://web-platform.test:8000/html/semantics/grouping-content/the-li-element/grouping-li-reftest-list-owner-not-dir.html
 http://web-platform.test:8000/html/semantics/grouping-content/the-li-element/grouping-li-reftest-list-owner-ol.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/grouping-content/the-li-element/grouping-li-reftest-list-owner-parent.html
@@ -1182,9 +1182,9 @@ http://web-platform.test:8000/html/semantics/grouping-content/the-ol-element/rev
 http://web-platform.test:8000/html/semantics/grouping-content/the-ol-element/reversed-1b.html
 http://web-platform.test:8000/html/semantics/grouping-content/the-ol-element/reversed-1c.html
 http://web-platform.test:8000/html/semantics/grouping-content/the-ol-element/reversed-1d.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/grouping-content/the-ol-element/reversed-1e.html
+http://web-platform.test:8000/html/semantics/grouping-content/the-ol-element/reversed-1e.html
 http://web-platform.test:8000/html/semantics/grouping-content/the-ol-element/reversed-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/grouping-content/the-pre-element/grouping-pre-reftest-001.html
+http://web-platform.test:8000/html/semantics/grouping-content/the-pre-element/grouping-pre-reftest-001.html
 http://web-platform.test:8000/html/semantics/grouping-content/the-pre-element/pre-newline-bidi.html
 http://web-platform.test:8000/html/semantics/interactive-elements/the-details-element/details-add-summary.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/backdrop-descendant-selector.html
@@ -1214,7 +1214,7 @@ http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-ele
 http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/modal-dialog-in-table-column.html
 http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/modal-dialog-sibling.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/removed-element-is-removed-from-top-layer.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/top-layer-backdrop-remove-add-ordering.html
+http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/top-layer-backdrop-remove-add-ordering.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/top-layer-containing-block.html
 http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/top-layer-display-none.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/interactive-elements/the-dialog-element/top-layer-nesting.html
@@ -1310,19 +1310,19 @@ http://web-platform.test:8000/html/semantics/permission-element/webkit-text-secu
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-alignment-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-anchor-nested-display.tentative.html
 http://web-platform.test:8000/html/semantics/popovers/popover-and-svg.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-appearance.html
+http://web-platform.test:8000/html/semantics/popovers/popover-appearance.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-backdrop-appearance.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-checkbox-backdrop.html
 http://web-platform.test:8000/html/semantics/popovers/popover-dialog-appearance.html
 http://web-platform.test:8000/html/semantics/popovers/popover-hidden-appearance.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-hidden-display.html
+http://web-platform.test:8000/html/semantics/popovers/popover-hidden-display.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-iframe-backdrop.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-img-backdrop.html
 http://web-platform.test:8000/html/semantics/popovers/popover-inside-display-none.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-open-display.html
+http://web-platform.test:8000/html/semantics/popovers/popover-open-display.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-open-overflow-display.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-progress-backdrop.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-stacking-context.html
+http://web-platform.test:8000/html/semantics/popovers/popover-stacking-context.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-textarea-backdrop.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/html/semantics/scripting-1/the-script-element/module/dynamic-import/microtasks/worklet.https.html
 http://web-platform.test:8000/html/semantics/scripting-1/the-template-element/additions-to-the-css-user-agent-style-sheet/css-user-agent-style-sheet-test-001.html
@@ -1333,7 +1333,7 @@ http://web-platform.test:8000/html/semantics/text-level-semantics/the-b-element/
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-auto-dir-default.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-missing-pdf.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-nested.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-number.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-number.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-separate.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-another-bdi-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-another-bdi-2.html
@@ -1341,40 +1341,40 @@ http://web-platform.test:8000/html/semantics/text-level-semantics/the-b-element/
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-letter-following-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-letter-preceding-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-letter-preceding-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-number-following-1.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-number-following-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-number-following-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-surrounding-run.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-wrapped.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-paragraph-level-container.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdo-element/bdo-child.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdo-element/bdo-child.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdo-element/bdo-ltr.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdo-element/bdo-override.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdo-element/bidi-001.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdo-element/bidi-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-br-element/br-bidi-in-inline-ancestors.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-br-element/br-bidi.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-ruby-element/ruby-usage.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-ruby-element/ruby-usage.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-wbr-element/wbr-element.html
 http://web-platform.test:8000/html/syntax/charset/after-1kb.html
 http://web-platform.test:8000/html/syntax/charset/after-bogus-after-1kb.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/syntax/charset/after-bogus.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/syntax/charset/after-head-after-1kb-crlf.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/syntax/charset/after-head-after-1kb.html
+http://web-platform.test:8000/html/syntax/charset/after-bogus.html
+http://web-platform.test:8000/html/syntax/charset/after-head-after-1kb-crlf.html
+http://web-platform.test:8000/html/syntax/charset/after-head-after-1kb.html
 http://web-platform.test:8000/html/syntax/charset/after-head-in-1kb-crlf.html
 http://web-platform.test:8000/html/syntax/charset/after-head-in-1kb.html
 http://web-platform.test:8000/html/syntax/charset/baseline.html
 http://web-platform.test:8000/html/syntax/charset/document-write.html
 http://web-platform.test:8000/html/syntax/charset/in-comment.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/syntax/charset/in-noscript-after-template-after-1kb.html
+http://web-platform.test:8000/html/syntax/charset/in-noscript-after-template-after-1kb.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/syntax/charset/in-object.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/syntax/charset/in-script.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/syntax/charset/in-style.html
 http://web-platform.test:8000/html/syntax/charset/in-svg-in-cdata.html
 http://web-platform.test:8000/html/syntax/charset/in-svg.html
-# [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/syntax/charset/in-template-after-1kb.html
+http://web-platform.test:8000/html/syntax/charset/in-template-after-1kb.html
 http://web-platform.test:8000/html/syntax/charset/in-template.html
 # [auto-fail:IMG_UNEXPECTED_MATCH] http://web-platform.test:8000/html/syntax/charset/in-title.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/syntax/charset/ncr.html
 http://web-platform.test:8000/html/syntax/charset/non-ascii-in-comment-before.html
 http://web-platform.test:8000/html/syntax/charset/non-ascii-in-title-before.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/the-xhtml-syntax/parsing-xhtml-documents/adopt-while-parsing-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/the-xhtml-syntax/parsing-xhtml-documents/data-xhtml-with-dtd.html
+http://web-platform.test:8000/html/the-xhtml-syntax/parsing-xhtml-documents/adopt-while-parsing-001.html
+http://web-platform.test:8000/html/the-xhtml-syntax/parsing-xhtml-documents/data-xhtml-with-dtd.html

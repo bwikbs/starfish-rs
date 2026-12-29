@@ -1,1 +1,63 @@
-[{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"Constructing MediaStreamAudioDestinationNode on a closed AudioContext succeeds","pass":false}],"url":"http://web-platform.test:8000/webaudio/the-audio-api/the-mediastreamaudiodestinationnode-interface/closed-audiocontext-construction.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"AudioContext can be created without throwing","pass":false},{"message":null,"name":"MediaStreamAudioDestinationNode: invalid constructor cases","pass":false},{"message":null,"name":"MediaStreamAudioDestinationNode: default constructor behavior","pass":false},{"message":null,"name":"MediaStreamAudioDestinationNode applies channelCount from options","pass":false}],"url":"http://web-platform.test:8000/webaudio/the-audio-api/the-mediastreamaudiodestinationnode-interface/ctor-mediastreamaudiodestination.html"},{"kind":"testharness","ms":0,"outcome":"error","subtests":[],"url":"http://web-platform.test:8000/webaudio/the-audio-api/the-mediastreamaudiosourcenode-interface/mediastreamaudiosourcenode-ctor.html"},{"kind":"testharness","ms":0,"outcome":"fail","subtests":[{"message":null,"name":"MediaStreamAudioSourceNode captures the right track.","pass":false}],"url":"http://web-platform.test:8000/webaudio/the-audio-api/the-mediastreamaudiosourcenode-interface/mediastreamaudiosourcenode-routing.html"}]
+[
+  {
+    "kind": "testharness",
+    "ms": 266,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "promise_test: Unhandled rejection with value: object \"ReferenceError: AudioContext is not defined\"",
+        "name": "Constructing MediaStreamAudioDestinationNode on a closed AudioContext succeeds",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/webaudio/the-audio-api/the-mediastreamaudiodestinationnode-interface/closed-audiocontext-construction.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "assert_not_equals: AudioContext should be defined got disallowed value \"undefined\"",
+        "name": "AudioContext can be created without throwing",
+        "pass": false
+      },
+      {
+        "message": "assert_throws_js: no arguments throws TypeError function \"() => { new MediaStreamAudioDestinationNode(); }\" threw object \"ReferenceError: MediaStreamAudioDestinationNode is not defined\" (\"ReferenceError\") expected instance of function \"function TypeError() { [native code] }\" (\"TypeError\")",
+        "name": "MediaStreamAudioDestinationNode: invalid constructor cases",
+        "pass": false
+      },
+      {
+        "message": "MediaStreamAudioDestinationNode is not defined",
+        "name": "MediaStreamAudioDestinationNode: default constructor behavior",
+        "pass": false
+      },
+      {
+        "message": "MediaStreamAudioDestinationNode is not defined",
+        "name": "MediaStreamAudioDestinationNode applies channelCount from options",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/webaudio/the-audio-api/the-mediastreamaudiodestinationnode-interface/ctor-mediastreamaudiodestination.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "error",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/webaudio/the-audio-api/the-mediastreamaudiosourcenode-interface/mediastreamaudiosourcenode-ctor.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "fail",
+    "subtests": [
+      {
+        "message": "AudioContext is not defined",
+        "name": "MediaStreamAudioSourceNode captures the right track.",
+        "pass": false
+      }
+    ],
+    "url": "http://web-platform.test:8000/webaudio/the-audio-api/the-mediastreamaudiosourcenode-interface/mediastreamaudiosourcenode-routing.html"
+  }
+]

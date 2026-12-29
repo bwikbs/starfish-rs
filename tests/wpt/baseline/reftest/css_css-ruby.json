@@ -1,261 +1,345 @@
 [
   {
     "kind": "reftest",
-    "ms": 52,
+    "ms": 135,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/abs-in-ruby-base-container.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/abs-in-ruby-base.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 144,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/abs-in-ruby-container.html"
   },
   {
     "kind": "reftest",
-    "ms": 158,
+    "ms": 458,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/block-ruby-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 143,
+    "ms": 625,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/block-ruby-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/empty-ruby-base-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 140,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/empty-ruby-text-container-abs.html"
   },
   {
     "kind": "reftest",
-    "ms": 41,
+    "ms": 124,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/empty-ruby-text-container-float.html"
   },
   {
     "kind": "reftest",
-    "ms": 58,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/empty-ruby-text-container.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 121,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/interlinear-block-margin-box.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 141,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/pseudo-first-letter.html"
   },
   {
     "kind": "reftest",
-    "ms": 144,
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/ruby-autohide-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 506,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/ruby-autohide-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 132,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/ruby-autohide-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 141,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/ruby-autohide-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/ruby-bidi-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 128,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/ruby-bidi-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 461,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-dynamic-insertion-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 182,
+    "ms": 621,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-dynamic-insertion-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 145,
+    "ms": 511,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-dynamic-insertion-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 144,
+    "ms": 493,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-dynamic-insertion-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 219,
+    "ms": 522,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-dynamic-insertion-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 164,
+    "ms": 523,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-dynamic-removal-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 146,
+    "ms": 503,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-dynamic-removal-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 148,
+    "ms": 433,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-dynamic-removal-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 128,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-float-handling-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 136,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-inlinize-blocks-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 53,
+    "ms": 173,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-intra-level-whitespace-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 303,
+    "ms": 947,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-intra-level-whitespace-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 102,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-intra-level-whitespace-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-intrinsic-isize-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 50,
+    "ms": 133,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-justification-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 65,
+    "ms": 130,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/ruby-justification-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 183,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-layout-internal-boxes.html"
   },
   {
     "kind": "reftest",
-    "ms": 54,
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-line-break-suppression-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 49,
+    "ms": 105,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-line-break-suppression-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 247,
+    "ms": 578,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-line-breaking-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 46,
+    "ms": 148,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-no-transform.html"
   },
   {
     "kind": "reftest",
-    "ms": 62,
+    "ms": 529,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/ruby-overhang-spaces-020.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 176,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-overhang-spaces-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 60,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-reflow-001-opaqueruby.html"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 146,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-reflow-001-transparentruby.html"
   },
   {
     "kind": "reftest",
-    "ms": 63,
+    "ms": 145,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-span-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 151,
+    "ms": 139,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/ruby-text-collapse.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 477,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-text-dynamic-style.html"
   },
   {
     "kind": "reftest",
-    "ms": 55,
+    "ms": 133,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-with-floats-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-with-floats-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 57,
+    "ms": 129,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-ruby/ruby-with-floats-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-ruby/whitespace-ruby-beside-float.html"
   }
 ]

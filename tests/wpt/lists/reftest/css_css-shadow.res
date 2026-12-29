@@ -41,34 +41,34 @@ http://web-platform.test:8000/css/css-shadow/css-scoping-shadow-with-rules.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-context-specificity-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-context-specificity-003.html
 http://web-platform.test:8000/css/css-shadow/host-defined.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-descendant-001.html
+http://web-platform.test:8000/css/css-shadow/host-descendant-001.html
 http://web-platform.test:8000/css/css-shadow/host-descendant-002.html
 http://web-platform.test:8000/css/css-shadow/host-descendant-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-has-001.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-has-002.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-has-003.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-has-internal-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-has-internal-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-has-internal-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-has-internal-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-is-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-is-002.html
+http://web-platform.test:8000/css/css-shadow/host-has-001.tentative.html
+http://web-platform.test:8000/css/css-shadow/host-has-002.tentative.html
+http://web-platform.test:8000/css/css-shadow/host-has-003.tentative.html
+http://web-platform.test:8000/css/css-shadow/host-has-internal-001.html
+http://web-platform.test:8000/css/css-shadow/host-has-internal-002.html
+http://web-platform.test:8000/css/css-shadow/host-has-internal-003.html
+http://web-platform.test:8000/css/css-shadow/host-has-internal-004.html
+http://web-platform.test:8000/css/css-shadow/host-is-001.html
+http://web-platform.test:8000/css/css-shadow/host-is-002.html
 http://web-platform.test:8000/css/css-shadow/host-is-003.html
 http://web-platform.test:8000/css/css-shadow/host-is-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-is-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-is-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-multiple-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-multiple-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-multiple-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-multiple-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-multiple-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-nested-001.html
+http://web-platform.test:8000/css/css-shadow/host-is-005.html
+http://web-platform.test:8000/css/css-shadow/host-is-006.html
+http://web-platform.test:8000/css/css-shadow/host-multiple-001.html
+http://web-platform.test:8000/css/css-shadow/host-multiple-002.html
+http://web-platform.test:8000/css/css-shadow/host-multiple-003.html
+http://web-platform.test:8000/css/css-shadow/host-multiple-004.html
+http://web-platform.test:8000/css/css-shadow/host-multiple-005.html
+http://web-platform.test:8000/css/css-shadow/host-nested-001.html
 http://web-platform.test:8000/css/css-shadow/host-not-001.html
 http://web-platform.test:8000/css/css-shadow/host-slotted-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-specificity-002.html
+http://web-platform.test:8000/css/css-shadow/host-specificity-002.html
 http://web-platform.test:8000/css/css-shadow/host-specificity-003.html
 http://web-platform.test:8000/css/css-shadow/host-specificity.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/host-with-default-namespace-001.html
+http://web-platform.test:8000/css/css-shadow/host-with-default-namespace-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/part/animation-part.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/part/exportparts-different-scope.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/part/exportparts-layered.html
@@ -81,15 +81,15 @@ http://web-platform.test:8000/css/css-shadow/reslot-text-inheritance.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/scoped-reference-animation-002.html
 http://web-platform.test:8000/css/css-shadow/shadow-assign-dynamic-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/shadow-at-import.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/shadow-directionality-001.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/shadow-directionality-002.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/shadow-disabled-sheet-001.html
+http://web-platform.test:8000/css/css-shadow/shadow-directionality-001.tentative.html
+http://web-platform.test:8000/css/css-shadow/shadow-directionality-002.tentative.html
+http://web-platform.test:8000/css/css-shadow/shadow-disabled-sheet-001.html
 http://web-platform.test:8000/css/css-shadow/shadow-fallback-dynamic-001.html
 http://web-platform.test:8000/css/css-shadow/shadow-fallback-dynamic-002.html
 http://web-platform.test:8000/css/css-shadow/shadow-fallback-dynamic-003.html
 http://web-platform.test:8000/css/css-shadow/shadow-fallback-dynamic-004.html
 http://web-platform.test:8000/css/css-shadow/shadow-fallback-dynamic-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/shadow-host-with-before-after.html
+http://web-platform.test:8000/css/css-shadow/shadow-host-with-before-after.html
 http://web-platform.test:8000/css/css-shadow/shadow-link-rel-stylesheet-no-style-leak.html
 http://web-platform.test:8000/css/css-shadow/shadow-link-rel-stylesheet.html
 http://web-platform.test:8000/css/css-shadow/shadow-reassign-dynamic-001.html
@@ -99,12 +99,12 @@ http://web-platform.test:8000/css/css-shadow/shadow-reassign-dynamic-006.html
 http://web-platform.test:8000/css/css-shadow/shadow-root-insert-into-document.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/slotted-details-content.html
 http://web-platform.test:8000/css/css-shadow/slotted-file-selector-button.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/slotted-has-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/slotted-has-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/slotted-has-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/slotted-has-004.html
+http://web-platform.test:8000/css/css-shadow/slotted-has-001.html
+http://web-platform.test:8000/css/css-shadow/slotted-has-002.html
+http://web-platform.test:8000/css/css-shadow/slotted-has-003.html
+http://web-platform.test:8000/css/css-shadow/slotted-has-004.html
 http://web-platform.test:8000/css/css-shadow/slotted-placeholder.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-shadow/slotted-specificity-002.html
+http://web-platform.test:8000/css/css-shadow/slotted-specificity-002.html
 http://web-platform.test:8000/css/css-shadow/slotted-specificity.html
 http://web-platform.test:8000/css/css-shadow/slotted-with-pseudo-element.html
 http://web-platform.test:8000/css/css-shadow/stylesheet-title-001.html

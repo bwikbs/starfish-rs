@@ -20,9 +20,9 @@ http://web-platform.test:8000/content-security-policy/connect-src/connect-src-we
 http://web-platform.test:8000/content-security-policy/connect-src/connect-src-websocket-self.sub.html
 http://web-platform.test:8000/content-security-policy/default-src/default-src-inline-allowed.sub.html
 # [auto-fail] http://web-platform.test:8000/content-security-policy/default-src/default-src-inline-blocked.sub.html
-# [auto-fail] http://web-platform.test:8000/content-security-policy/form-action/form-action-src-allowed.sub.html
+http://web-platform.test:8000/content-security-policy/form-action/form-action-src-allowed.sub.html
 http://web-platform.test:8000/content-security-policy/form-action/form-action-src-blocked.sub.html
-# [auto-fail] http://web-platform.test:8000/content-security-policy/form-action/form-action-src-default-ignored.sub.html
+http://web-platform.test:8000/content-security-policy/form-action/form-action-src-default-ignored.sub.html
 http://web-platform.test:8000/content-security-policy/form-action/form-action-src-get-allowed.sub.html
 http://web-platform.test:8000/content-security-policy/form-action/form-action-src-get-blocked.sub.html
 http://web-platform.test:8000/content-security-policy/form-action/form-action-src-javascript-blocked.sub.html
@@ -44,7 +44,7 @@ http://web-platform.test:8000/content-security-policy/img-src/img-src-port-wildc
 http://web-platform.test:8000/content-security-policy/img-src/report-blocked-data-uri.sub.html
 http://web-platform.test:8000/content-security-policy/meta/meta-img-src.html
 http://web-platform.test:8000/content-security-policy/meta/meta-modified.html
-# [auto-fail] http://web-platform.test:8000/content-security-policy/meta/meta-outside-head.sub.html
+http://web-platform.test:8000/content-security-policy/meta/meta-outside-head.sub.html
 http://web-platform.test:8000/content-security-policy/script-src/injected-inline-script-allowed.sub.html
 # [auto-fail] http://web-platform.test:8000/content-security-policy/script-src/injected-inline-script-blocked.sub.html
 http://web-platform.test:8000/content-security-policy/script-src/scripthash-allowed.sub.html
@@ -65,11 +65,11 @@ http://web-platform.test:8000/content-security-policy/script-src/script-src-1_3.
 http://web-platform.test:8000/content-security-policy/script-src/script-src-1_4_1.html
 http://web-platform.test:8000/content-security-policy/script-src/script-src-1_4_2.html
 http://web-platform.test:8000/content-security-policy/script-src/script-src-1_4.html
-# [auto-fail] http://web-platform.test:8000/content-security-policy/script-src/script-src-multiple-policies-multiple-hashing-algorithms.html
-# [auto-fail] http://web-platform.test:8000/content-security-policy/script-src/script-src-multiple-policies-one-using-hashing-algorithms.html
+http://web-platform.test:8000/content-security-policy/script-src/script-src-multiple-policies-multiple-hashing-algorithms.html
+http://web-platform.test:8000/content-security-policy/script-src/script-src-multiple-policies-one-using-hashing-algorithms.html
 http://web-platform.test:8000/content-security-policy/script-src/script-src-overrides-default-src.sub.html
-# [auto-fail] http://web-platform.test:8000/content-security-policy/script-src/script-src-strict_dynamic_and_unsafe_eval_eval.html
-# [auto-fail] http://web-platform.test:8000/content-security-policy/script-src/script-src-strict_dynamic_and_unsafe_eval_new_function.html
+http://web-platform.test:8000/content-security-policy/script-src/script-src-strict_dynamic_and_unsafe_eval_eval.html
+http://web-platform.test:8000/content-security-policy/script-src/script-src-strict_dynamic_and_unsafe_eval_new_function.html
 # [auto-fail] http://web-platform.test:8000/content-security-policy/script-src/script-src-strict_dynamic_hashes.html
 http://web-platform.test:8000/content-security-policy/script-src/script-src-strict_dynamic_in_img-src.html
 http://web-platform.test:8000/content-security-policy/script-src/script-src-wildcards-disallowed.html
