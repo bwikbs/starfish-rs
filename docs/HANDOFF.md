@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 203. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–203 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 204. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–204 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -393,6 +393,9 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 203: 그리드·flex 밖의 정렬. 절대 배치 상자는 두 inset 사이에서 `align-self`/`justify-self`를 따르고(`Align::place`),
       블록은 `justify-self`(`Align::in_flow`)와 `align-content`(`content_shift`)를 따릅니다. 축의 방향은 `Axes`가 갖습니다.
       단에 잘리는 상자는 옮기지 않습니다(`LayoutCache::column_height`). 남은 것은 `docs/ROADMAP-epic203.md`.
+    - 204: 스크립트가 보는 컨테이너 쿼리. 조건은 `crates/css/src/container.rs`가 읽고, 컨테이너는 `Around`가 만드는 중인
+      트리에서 조상을 따라 찾습니다. 크기는 `StyledTree::sizes`에 있고 `asks_for`가 다르다고 하면 다시 스타일합니다
+      (`Page::render`, `DomState::restyle`). 남은 것은 `docs/ROADMAP-epic204.md`.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.
@@ -674,7 +677,7 @@ Wikipedia 사본은 `docs/ROADMAP-epic90.md` "Test pages"에 있습니다. 요�
   `annotation-xml` scope 경계 아님.
 - **성능:** 렌더(Wikipedia 51 ms)는 선택자 매칭(`RuleIndex::matches` 약 20 %), 요소마다 의사 요소 검사, 이전 프레임
   `ComputedStyle` 해제, 래스터가 대부분. hover는 0.7 ms(대부분 매 호출 cascade 캐시·규칙 인덱스 재구성). 넓은 규칙
-  (`:not(:hover) > x`)은 문서 대부분을 재스타일; 상태를 쓰는 `@container` 규칙은 감지 안 됨(이전과 같음).
+  (`:not(:hover) > x`)은 문서 대부분을 재스타일; 상태를 쓰는 `@container` 규칙도 E204부터 따라갑니다.
 - **페인트:**
   - 둥근 inset 구멍 반지름이 선형 축소; 타원 반지름은 전환/애니메이션에서 가로만 보간; 안쪽 반지름은 얇은 테두리 기준.
   - 둥근/소수 좌표 border box의 AA 가장자리 픽셀에는 바깥 그림자가 남음(E94-M3 shortcut).

@@ -4889,6 +4889,26 @@ el.remove();\
         assert_eq!(out.console[0].text, "80");
     }
 
+    /// E204-M1, -M5
+    #[test]
+    fn scripts_see_container_queries() {
+        let css = "#a{width:200px;container:N/inline-size} #b{width:50%;container-type:inline-size} p{width:50cqw;margin:0}\
+             @container (width >= 150px) { p { top: 1px } } @container N ( WIDTH>=150px ){ #b { width: 100% } }";
+        // (The styles come from the second argument, the rules from the first.)
+        let html = format!(
+            "<style>{css}</style>\
+             <div id=a><div id=b><p id=c></p></div></div>\
+             <script>const show = () => console.log(getComputedStyle(c).top, c.offsetWidth);\
+             show(); a.style.width = '300px'; show(); b.style.containerType = 'normal'; show();\
+             const r = document.styleSheets[0].cssRules, last = r[r.length - 1];\
+             console.log(last.conditionText, last.containerName, last.conditions[0].query)</script>"
+        );
+        let (_doc, out) = run_with_css(&html, css);
+        assert!(out.errors.is_empty(), "{:?}", out.errors);
+        let lines: Vec<_> = out.console.iter().map(|l| l.text.as_str()).collect();
+        assert_eq!(lines, ["1px 100", "1px 150", "1px 150", "N (width >= 150px) N (width >= 150px)"]);
+    }
+
     #[test]
     fn geometry_query_renders_byte_identically() {
         // A script that queries geometry must leave the DOM byte-identical to the

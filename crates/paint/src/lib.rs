@@ -55,7 +55,7 @@ use starfish_dom::{char_to_utf16, utf16_to_char}; // E101-M3
 use starfish_layout::{in_inline, Map, Place}; // E148-M2
 use starfish_layout::{form_control_kind, input_display, layout, BoxKind, FontQuery, FormControl};
 use starfish_style::{
-    style_tree_containers, style_tree_vp, BgImage, ComputedStyle, ContainerType, Content,
+    style_tree_containers, style_tree_vp, BgImage, ComputedStyle, Content,
     PointerEvents, PseudoElement, Viewport,
 };
 
@@ -468,26 +468,6 @@ fn load_fonts(fonts: &FontDb, doc: &Document, base: &Url, loader: &dyn ResourceL
 
 /// Pre-pass: decode every `<img src>` in the document into `images` so layout
 /// and paint can read intrinsic sizes / pixels immutably (E2-M4 §3.2).
-/// Collect each query container's (`container-type` ≠ normal) measured
-/// content-box size, keyed by `NodeId` (E25-M1). Feeds the container-aware
-/// second style pass.
-fn collect_container_sizes(
-    b: &LayoutBox,
-    styled: &StyledTree,
-    out: &mut std::collections::HashMap<NodeId, (f32, f32)>,
-) {
-    let id = b.style.node();
-    if let Some(cs) = styled.get(id) {
-        if cs.container_type != ContainerType::Normal {
-            out.entry(id)
-                .or_insert((b.dimensions.content.width, b.dimensions.content.height));
-        }
-    }
-    for c in &b.children {
-        collect_container_sizes(c, styled, out);
-    }
-}
-
 fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut ImageStore<'_>) {
     let mut srcs: Vec<String> = Vec::new();
     let mut stack = vec![doc.root()];
@@ -3693,17 +3673,18 @@ impl<'a> Page<'a> {
             root = layout(doc, &styled, viewport_width, &measurer, &images);
         }
 
-        // E25-M1 container queries: if the first layout produced any query
-        // containers, re-style against their measured content-box sizes (so
-        // `@container` rules + `cq*` units resolve), then re-decode + re-layout.
-        // Pages without `@container` produce no containers → this is skipped and the
-        // render is byte-identical.
+        // E25-M1 container queries: styles for the measured sizes of the query containers,
+        // laid out again. E204-M1: until these are what they were measured with, one more
+        // time for each container in another.
         lap(&mut clock, "layout");
-        let mut csizes = std::collections::HashMap::new();
-        collect_container_sizes(&root, &styled, &mut csizes);
-        if !csizes.is_empty() {
-            let restyled = style_tree_containers(doc, author, vp, &csizes);
-            first_styled = Some(std::mem::replace(&mut styled, restyled));
+        for _ in 0..starfish_layout::MOST_CONTAINER_PASSES {
+            let sizes = starfish_layout::container_sizes(&root, &styled);
+            if !styled.asks_for(&sizes) {
+                break;
+            }
+            let restyled = style_tree_containers(doc, author, vp, sizes);
+            let was = std::mem::replace(&mut styled, restyled);
+            first_styled.get_or_insert(was);
             let css = !self.scripted(); // E139-M1
             if css && (at_seconds != 0.0 || author.iter().any(|s| !s.keyframes.is_empty())) {
                 starfish_style::apply_animations(doc, author, &mut styled, at_seconds, vp);

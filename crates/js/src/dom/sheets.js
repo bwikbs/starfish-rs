@@ -185,8 +185,12 @@
     _css() { return '@supports ' + this._cond + this._inner(); }
   }
   class CSSContainerRule extends CSSConditionRule {
-    get containerName() { const m = /^([\w-]+)\s+(?=\()/.exec(this._cond); return m && m[1] !== 'not' ? m[1] : ''; }
-    get containerQuery() { return this._cond.slice(this.containerName.length).trim(); }
+    get containerName() { return this._parts.length === 2 ? this._parts[0] : ''; }
+    get containerQuery() { return this._parts.length === 2 ? this._parts[1] : ''; }
+    get conditions() {
+      const p = this._parts;
+      return this._conditions || (this._conditions = Object.freeze(p.filter((_, i) => i % 2 === 0).map((name, i) => ({ name, query: p[2 * i + 1] }))));
+    }
     _css() { return '@container ' + this._cond + this._inner(); }
   }
   class CSSLayerBlockRule extends CSSGroupingRule {
@@ -311,7 +315,13 @@
     switch (at[1].toLowerCase()) {
       case 'media': return body === null ? null : children(set(new CSSMediaRule(KEY), { _cond: media(rest) }));
       case 'supports': return body === null ? null : children(set(new CSSSupportsRule(KEY), { _cond: media(rest) }));
-      case 'container': return body === null ? null : children(set(new CSSContainerRule(KEY), { _cond: media(rest) }));
+      case 'container': {
+        const parts = body === null ? null : native.container(strip(rest)); // E204-M5
+        if (!parts) return null;
+        const one = (i) => parts.slice(i, i + 2).filter(Boolean).join(' ');
+        const cond = parts.map((_, i) => (i % 2 ? '' : one(i))).filter(Boolean).join(', ');
+        return children(set(new CSSContainerRule(KEY), { _cond: cond, _parts: parts }));
+      }
       case 'scope': return body === null ? null : children(set(new CSSScopeRule(KEY), { _cond: selector(rest) }));
       case 'starting-style': return body === null ? null : children(set(new CSSStartingStyleRule(KEY), {}));
       case 'layer':

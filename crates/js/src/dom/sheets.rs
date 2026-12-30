@@ -29,6 +29,7 @@ pub(crate) fn install(ctx: &mut Context) {
             .function(NativeFunction::from_fn_ptr(adopt), js_string!("adopt"), 2)
             .function(NativeFunction::from_fn_ptr(super::style::rule_style), js_string!("style"), 1)
             .function(NativeFunction::from_fn_ptr(block), js_string!("block"), 1)
+            .function(NativeFunction::from_fn_ptr(container), js_string!("container"), 1)
             .build();
         shim.call(&JsValue::undefined(), &[native.into()], ctx).map(drop)
     };
@@ -221,6 +222,23 @@ fn adopt(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue>
         }
     });
     Ok(JsValue::undefined())
+}
+/// E204-M5: the name and the condition of each part of the prelude of a `@container`,
+/// one after the other; `null` for an invalid one.
+fn container(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let text = str_arg(args, 0, ctx)?;
+    let Some(list) = starfish_css::parse_container_queries(&text) else {
+        return Ok(JsValue::null());
+    };
+    let out = JsArray::new(ctx)?;
+    for q in list {
+        let name = q.name.map_or(String::new(), |n| n.1);
+        let query = q.condition.map_or(String::new(), |c| c.to_string());
+        for s in [name, query] {
+            out.push(JsString::from(s.as_str()), ctx)?;
+        }
+    }
+    Ok(out.into())
 }
 
 /// `block(text, font)`: declarations as a declaration block keeps them; `font`: those of

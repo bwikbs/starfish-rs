@@ -14,7 +14,7 @@ use std::rc::Rc;
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{damaged_node, relayout, LayoutBox, LayoutDamage, Rect};
 use starfish_style::{apply_overrides, restyle_interaction, Changes, Restyled}; // E139-M2, M10
-use starfish_style::{prepare_restyle, restyle_mutation, style_tree_vp, RestyleDamage, StyledTree};
+use starfish_style::{prepare_restyle, restyle_mutation, style_tree_containers, RestyleDamage, StyledTree};
 
 use super::DomState;
 
@@ -69,7 +69,8 @@ impl Shown {
             restyled.extend(more);
         }
         if starfish_layout::check_incremental() {
-            let full = style_tree_vp(doc, &self.sheets, vp);
+            let sizes = self.styled.container_sizes().clone();
+            let full = style_tree_containers(doc, &self.sheets, vp, sizes);
             if let Some(d) = self.styled.first_difference(&full) {
                 panic!("STARFISH_CHECK_INCREMENTAL: the styles scripts see: {d}");
             }
@@ -170,26 +171,7 @@ impl DomState {
         }
         self.load_fonts();
         if let Some(s) = self.shown.borrow_mut().as_mut() {
-            if s.root.is_none() || s.stale.is_some() {
-                let (nodes, mut styles, was) = s.stale.take().unwrap_or_default();
-                // The worst of each element still in the tree.
-                styles.extend(was.damage(&s.styled));
-                styles.retain(|(n, _)| s.styled.get(*n).is_some());
-                styles.sort_by_key(|&(n, d)| (n.index(), std::cmp::Reverse(d)));
-                styles.dedup_by_key(|s| s.0);
-                s.root = Some(relayout(
-                    s.root.take(),
-                    Some(LayoutDamage { nodes: &nodes, styles: &styles }),
-                    &self.doc.borrow(),
-                    &s.styled,
-                    self.viewport.get().width,
-                    &**self.measurer.borrow(),
-                    &super::resource::Images(self),
-                ));
-                s.pinned = None;
-                #[cfg(test)]
-                super::geometry::LAYOUT_REBUILDS.with(|c| c.set(c.get() + 1));
-            }
+            self.lay_out(s);
         }
         // E152-M3: again with the fonts its text needs, and then what these do not have.
         if self.load_fonts() {
@@ -208,6 +190,40 @@ impl DomState {
         Ref::map(self.shown.borrow(), |s| s.as_ref().expect("filled above"))
     }
 
+    /// Bring the boxes up to date with the styles.
+    fn lay_out(&self, s: &mut Shown) {
+        if s.root.is_none() || s.stale.is_some() {
+            let (nodes, mut styles, was) = s.stale.take().unwrap_or_default();
+            // The worst of each element still in the tree.
+            styles.extend(was.damage(&s.styled));
+            styles.retain(|(n, _)| s.styled.get(*n).is_some());
+            styles.sort_by_key(|&(n, d)| (n.index(), std::cmp::Reverse(d)));
+            styles.dedup_by_key(|s| s.0);
+            s.root = Some(relayout(
+                s.root.take(),
+                Some(LayoutDamage { nodes: &nodes, styles: &styles }),
+                &self.doc.borrow(),
+                &s.styled,
+                self.viewport.get().width,
+                &**self.measurer.borrow(),
+                &super::resource::Images(self),
+            ));
+            s.pinned = None;
+            #[cfg(test)]
+            super::geometry::LAYOUT_REBUILDS.with(|c| c.set(c.get() + 1));
+        }
+    }
+
+    /// E204-M1: whether the query containers have the sizes the styles are for.
+    fn settled(&self, s: &mut Shown) -> bool {
+        if !s.styled.has_containers() {
+            return true;
+        }
+        self.lay_out(s);
+        let sizes = starfish_layout::container_sizes(s.root.as_ref().expect("laid out"), &s.styled);
+        !s.styled.asks_for(&sizes)
+    }
+
     fn restyle(&self) {
         let version = self.doc.borrow().mutation_version();
         if self.shown.borrow().as_ref().is_some_and(|s| s.version == version) {
@@ -221,19 +237,37 @@ impl DomState {
         let kept = shown.as_mut().filter(|s| Rc::ptr_eq(&s.sheets, &sheets));
         // E139-M10: from the styles without the animations.
         let base = |s: &mut Shown| s.styled.take_off().map(|was| s.changed(was)).is_some();
-        if !kept.is_some_and(|s| base(s) && s.restyle(&doc, self)) {
-            let mut styled = style_tree_vp(&doc, &sheets, self.viewport.get());
-            prepare_restyle(&doc, &sheets, self.viewport.get(), &mut styled);
-            *shown = Some(Shown {
-                version,
-                doc: doc.clone(),
-                styled,
-                sheets,
-                root: None,
-                stale: None,
-                dirty: None,
-                pinned: None,
-            });
+        let kept = kept.is_some_and(|s| base(s) && s.restyle(&doc, self) && self.settled(s));
+        if !kept {
+            let vp = self.viewport.get();
+            // E204-M1: with the sizes of the query containers, as `Page::render` does.
+            // Those of before are mostly right.
+            // shortcut: they are those without the animations; lay the animated styles out
+            // when a page animates the size of a container and asks a script about it.
+            let mut sizes = shown.take().map(|s| s.styled.container_sizes().clone()).unwrap_or_default();
+            for _ in 0..starfish_layout::MOST_CONTAINER_PASSES {
+                let mut s = Shown {
+                    version,
+                    doc: doc.clone(),
+                    styled: style_tree_containers(&doc, &sheets, vp, sizes),
+                    sheets: sheets.clone(),
+                    root: None,
+                    stale: None,
+                    dirty: None,
+                    pinned: None,
+                };
+                if s.styled.has_containers() {
+                    starfish_layout::want_fonts(&doc, &s.styled, &**self.measurer.borrow());
+                }
+                let settled = self.settled(&mut s);
+                sizes = s.root.as_ref().map(|r| starfish_layout::container_sizes(r, &s.styled)).unwrap_or_default();
+                *shown = Some(s);
+                if settled {
+                    break;
+                }
+            }
+            let s = shown.as_mut().expect("made above");
+            prepare_restyle(&doc, &sheets, vp, &mut s.styled);
         }
         #[cfg(test)]
         super::computed::STYLE_TREE_REBUILDS.with(|c| c.set(c.get() + 1));

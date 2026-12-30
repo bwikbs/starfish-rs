@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -89,7 +89,1631 @@
   },
   {
     "kind": "testharness",
+    "ms": 377,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@container queries with aspect-ratio and size containment",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container query with aspect-ratio change after resize",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/aspect-ratio-feature-evaluation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 549,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Query condition should be valid: (width)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (min-width: 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (max-width: 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (height)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (min-height: 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (max-height: 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (aspect-ratio)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (min-aspect-ratio: 1/2)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (max-aspect-ratio: 1/2)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (orientation: portrait)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (inline-size)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (min-inline-size: 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (max-inline-size: 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (block-size)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (min-block-size: 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (max-block-size: 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (width: 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: ((width: 100px))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (not (width: 100px))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: ((width: 100px) and (height: 100px))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (((width: 40px) or (width: 50px)) and (height: 100px))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: ((width: 100px) and ((height: 40px) or (height: 50px)))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (((width: 40px) and (height: 50px)) or (height: 100px))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: ((width: 50px) or ((width: 40px) and (height: 50px)))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: ((width: 100px) and (not (height: 100px)))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (width < 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (width <= 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (width = 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (width > 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (width >= 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (100px < width)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (100px <= width)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (100px = width)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (100px > width)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (100px >= width)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (100px < width < 200px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (100px < width <= 200px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (100px <= width < 200px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (100px > width > 200px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (100px > width >= 200px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (100px >= width > 200px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (width: calc(10px))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (width: calc(10em))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (width: calc(10px + 10em))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (width < calc(10px + 10em))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (width < max(10px, 10em))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (calc(10px + 10em) < width)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (calc(10px + 10em) < width < max(30px, 30em))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (width: 100px) and (height: 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: (width: 100px) or (height: 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid: not (width: 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: foo(width)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: size(width)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (asdf)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (resolution > 100dpi)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (resolution: 150dpi)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (resolution: calc(2x))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (color)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (min-color: 1)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (color-index >= 1)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: size(grid)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (grid)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (width == 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (100px == width)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (100px = width = 200px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (100px < width > 200px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (100px <= width >= 200px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (100px <= width > 200px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (100px < width >= 200px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be valid but unknown: (100px : width : 200px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be invalid: screen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be invalid: print",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be invalid: not print",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be invalid: only print",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be invalid: screen and (width: 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be invalid: screen or (width: 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be invalid: not screen and (width: 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be invalid: not screen or (width: 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query condition should be invalid: foo (width: 100px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container rule should be valid: @container name not (width <= 500px) {} {}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container rule should be valid: @container not (width <= 500px) {} {}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container rule should be valid: @container (width: 100px), (height: 100px) {} {}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container rule should be valid: @container (width),(height) , (inline-size > 20px) {} {}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container rule should be valid: @container (width), name (height) {} {}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container rule should be valid: @container --foo {} {}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container rule should be valid: @container container {} {}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container rule should be valid: @container container, container2 {} {}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container rule should be invalid: @container {} {}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container rule should be invalid: @container (width), {} {}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container rule should be invalid: @container ,(width) {} {}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container rule should be invalid: @container (width),,(height) {} {}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: foo",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: foo",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: foo",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: Normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: Auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: foo foo",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: 1px",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: 50gil",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: name(foo)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: type(inline-size)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: \"foo\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: \"inherit\"",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: INITIAL",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: Unset",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: deFAULT",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: None",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: and",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: or",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: not",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: And",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: oR",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container name: nOt",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/at-container-parsing.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initial layout - expecting a scrollbar without overflowing content instead of overflowing content without a scrollbar",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Same result after a reflow",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/auto-scrollbars.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 294,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "em relative inline-size",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/calc-evaluation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#spanner matching container with column-width 300px, getting column-span:all",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Reducing #multicol width means #spanner no longer gets column-span:all",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Back to matching 300px and column-span:all",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/column-spanner-in-container.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initially, no containers match",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "First @container rule matches after container-name change",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Second @container rule matches after container-type change",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/comma-separated-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 243,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Should allow <general-enclosed> but match the valid query",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Invalid queries, not matching <general-enclosed>, makes the whole rule invalid",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/comma-separated-skip-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Conditionally applying container-type:initial",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/conditional-container-status.html"
+  },
+  {
+    "kind": "testharness",
     "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property container value 'initial'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container value 'inherit'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container value 'unset'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container value 'none / inline-size'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container value 'none / size'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container value 'inline-size / inline-size'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container value 'block-size / size'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container value 'foo / inline-size'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container value 'foo /inline-size'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container value 'foo/ inline-size'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container value 'foo/inline-size'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container value 'FoO / size'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container value 'foo bar / size'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container value 'foo / normal'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 396,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property container-name has initial value none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container-name does not inherit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container-type has initial value normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container-type does not inherit",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-inheritance.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 411,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Matching size container inside table inside multicol",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matching size container inside multicol with table sibling",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-inside-multicol-with-table.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 279,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Reference variable is applied",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container-name is not animatable",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container-type is not animatable",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-longhand-animation-type.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 351,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Changing a named container invalidates relevant descendants",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing container-name invalidates relevant descendants",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-name-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 289,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"initial\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"inherit\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"unset\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"revert\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"foo\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"BAR\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"foo bar\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"foo foo\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"\\\\!escaped\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"none none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"foo, bar\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"#fff\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"1px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"default\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"\\\"initial\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"\\\"inherit\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"\\\"unset\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"\\\"revert\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"\\\"none\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"\\\"foo\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"not\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"and\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"or\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"Not\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"aNd\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-name'] = \"oR\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-name-parsing.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 233,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Outer scope query should match container-name set by :host rule in shadow tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Outer scope query should match container-name set by ::slotted rule in shadow tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Inner scope query should match container-name set by :host rule in shadow tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Inner scope query containing ::slotted should match container-name set by :host rule in shadow tree",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-name-tree-scoped.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 321,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Implicit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit, outer failing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit, inner failing",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Outer named, inner named",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Outer named, inner named (reverse)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Failing outer name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Failing inner name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Outer named, inner implicit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Inner named, outer implicit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Inner named, outer implicit (reverse)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Three levels",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Three levels, middle fail",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Named inner invalidation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit outer invalidation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-nested.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 315,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "containerName without query",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "containerQuery without name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "containerName and containerQuery",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".conditions",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".conditions without name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".conditions without query",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "style()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple conditions",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-rule-cssom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "width query with (foo: bar)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "width query with foo(bar)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "style query with (foo: bar)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-selection-unknown-features.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 355,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "(width: 16px) for .size > .inline > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(height: 16px) for .inline > .size > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(width: 16px) for .inline > .size > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(height: 32px) for .size > .inline > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(height: 16px) for .size > .inline > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a (width: 32px) for .a-size > .b-size > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "b (width: 16px) for .a-size > .b-size > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "c (width) for .a-size > .b-size > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a (width: 16px) for .a-size > .a-size > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a (width: 32px) for .a-size > .a > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a (width: 32px) for .ab-size > .size > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "b (width: 32px) for .ab-size > .size > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "c (width) for .ab-size > .size > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a (width: 8px) for .a-size > .b-size > .a-inline > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "b (width: 16px) for .a-size > .b-size > .a-inline > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a (height: 32px) for .a-size > .b-size > .a-inline > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a (height) for .a-inline > .b-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a (inline-size: 8px) for .a-size > .b-size > .a-inline > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "b (inline-size: 16px) for .a-size > .b-size > .a-inline > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a (block-size: 32px) for .a-size > .b-size > .a-inline > span",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "a (block-size) for .a-inline > .b-size",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-selection.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@container: invalidation of container size after load event",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-size-invalidation-after-load.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Children respond to changes in container size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Descendants respond to changes in container size",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-size-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Queries that skip a container are invalidated correctly",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-size-nested-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initially, 1rem equals 16px, less than the container's width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing the :root font-size makes 1rem equal 30px, greater than the container's width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-size-rem-change.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Host container child invalidated with container in shadow tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Non-host container child invalidated with container in shadow tree",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-size-shadow-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property container-type value 'initial'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container-type value 'unset'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container-type value 'inline-size'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container-type value 'size'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property container-type value 'normal'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-type-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Changing the container type invalidates relevant descendants",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-type-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Changing container-type invalidates layout",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-type-layout-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"initial\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"inherit\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"unset\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"revert\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"size\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"inline-size\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"block-size\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"normal normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"normal inline-size\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"inline-size normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"inline-size inline-size\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"inline-size block-size\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"block-size inline-size\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"size inline-size\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"inline-size size\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"normal, normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"foo\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"\\\"foo\\\"\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"foo, bar\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"#fff\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"1px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"default\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"size nonsense\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"style\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"inline-size style\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"style inline-size\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['container-type'] = \"style size\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-type-parsing.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 234,
     "outcome": "pass",
     "subtests": [
       {
@@ -102,7 +1726,1854 @@
   },
   {
     "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Container relative units",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container relative units in math functions",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-units-basic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Container units are relative to the content box of the container",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container units are relative to the content box of the container (box-sizing: border-box)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-units-content-box.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Query with container-relative units are responsive to changes",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-units-in-at-container-dynamic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 289,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "/* basic */",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "display: table",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "display: table-cell",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "display: inline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "display: contents",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "display: none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container-type: normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container-type: inline-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "container-type: inline-size; writing-mode: vertical-lr",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-units-ineligible-container.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "cqi respond when selected container changes type (inline-size -> normal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cqb respond when selected container changes type (size -> normal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cqb respond when intermediate container changes type (inline-size -> size)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cqi respond when selected container changes inline-size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "cqb respond when selected container changes block-size",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-units-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Direct slotted child queries flat tree",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nondirect slotted child queries flat tree ancestors",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/container-units-shadow.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initially no queries match.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Target child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Target grandchild",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Initially no queries for registered property match.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Registered property query child",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Registered property query grandchild",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/custom-property-style-query-change.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "single-line var() fallback",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multi-line var() fallback",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "newline after comma in var() fallback",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "newline before closing parentheses in var() fallback",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "newline before var() and around fallback",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/custom-property-style-query-multiline-var.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initially the color is red",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "After display and --foo changes, style() query causes the color to be green",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/display-contents-dynamic-style-queries.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initial style() container match applies under both rendered and display:contents containers",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Restyling a descendant must not lose the style() container match when the container is display:contents",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/display-contents-style-query-descendant-restyle.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 300,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "getComputedStyle when container is display:contents",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when container becomes display:contents",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when intermediate container becomes display:contents",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/display-contents.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "getComputedStyle when element is display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when parent is display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when ancestor is display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when container is display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when element in nested container is display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when inner container is display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when intermediate ancestor is display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when outer container is display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when element becomes display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when parent becomes display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when ancestor becomes display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when container becomes display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when intermediate container becomes display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when ::before is display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when originating element is display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle on ::before when ancestor element is display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle on ::before when container is display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when in display:none with layout dirty outer element",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "getComputedStyle when display:none inner container has forced style",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/display-none.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "font-relative calc() is responsive to container font-size changes",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/font-relative-calc-dynamic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Children of fragmented inline-size container should match inline-size of first fragment",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/fragmented-container-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Calling getAnimations updates layout of parent frame if needed",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/get-animations.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check that grid items can query grid container",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/grid-container.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check that children can query grid item containers",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/grid-item-container.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Container ineligible for containment",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing containment eligibility invalidates style",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/ineligible-containment.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initial state",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test that visibility inherits via container after mutation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Return to initial state",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test that visibility inherits from container after mutation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/inheritance-from-container.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "min-width of inline-size container affects container size",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/inline-size-and-min-width.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "inline-size containment only",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/inline-size-containment-vertical-rl.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 302,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "inline-size containment only",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/inline-size-containment.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Children of multicol inline-size container should match inline-size of the container",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/multicol-container-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 367,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Should match the named outer container for width > 400px",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/multiple-size-containers-comma-separated-queries.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Should match the named outer container for --foo:bar",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match the #combined container for --foo:qux which is also a size container",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/multiple-style-containers-comma-separated-queries.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initially red",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Green after reducing width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/nested-size-style-container-invalidation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 350,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check that nested @container queries match with different candidates in different order",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/nested-style-size-container.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Size @container query against inline box never matches",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Size @container query against svg element never matches",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/never-match-container.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initial non-orthogonal width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Orthogonal width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/orthogonal-wm-container-query.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initially selects #couter as --foo container, both match",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Remove #couter --foo container-name, none match",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Make #cinner a --foo container, #inner starts matching",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/query-container-name-dynamic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "match closest named container",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "match ancestor named container",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "no match for unused container name",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "match named container in shadow",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "match named container in outer scope",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/query-container-name.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 356,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "(width)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(height)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(unknown)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "unknown(width)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((height))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((unknown))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((((width))))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((((height))))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((((unknown))))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(not (width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(not (height))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(not (unknown))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(not unknown(width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width) and (width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width) and (width) and (width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((height) and (height))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((height) and (width) and (width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width) and (height) and (width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width) and (width) and (height))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((unknown) and (width) and (width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width) and (unknown) and (width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width) and (width) and (unknown))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width) or (width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width) or (width) or (width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((height) or (height))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((height) or (width) or (width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width) or (height) or (width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width) or (width) or (height))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((unknown) or (width) or (width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width) or (unknown) or (width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width) or (width) or (unknown))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((unknown) or (height) or (width))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(not ((width) and (width)))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(not ((width) and (height)))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width) and (not ((height) or (width))))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((height) or (not ((height) and (width))))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((height) or ((height) and (width)))",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/query-evaluation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initially wider than 200px",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container query changed and inner.style applied",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/reattach-container-with-dirty-child.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 284,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Sibling style mutation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Sibling style mutation, parent is affected",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Sibling style mutation, ancestor is affected",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Sibling text mutation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/sibling-layout-dependency.html"
+  },
+  {
+    "kind": "testharness",
     "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "auto height size container matches zero height query",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/size-container-auto-height.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 397,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "(min-width: 0) can match a container with a principal box",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-width: 0) does not match a container without a principal box (display:none)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-width: 0) does not match a container without a principal box (display:contents)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "not (max-width: 0) can match a container with a principal box",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "not (max-width: 0) does not match a container without a principal box (display:none)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "not (max-width: 0) does not match a container without a principal box (display:contents)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/size-container-no-principal-box.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 284,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initial horizontal writing-mode",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Vertical writing-mode changes logical query evaluation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/size-container-writing-mode-change.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 351,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "(width < 100px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(width >= 100px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-width: 100px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-width: 101px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-width: 100px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-width: 99px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(height < 200px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(height >= 200px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-height: 200px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-height: 201px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-height: 200px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-height: 199px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(inline-size < 100px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(inline-size >= 100px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-inline-size: 100px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-inline-size: 101px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-inline-size: 100px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-inline-size: 99px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(block-size < 200px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(block-size >= 200px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-block-size: 200px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-block-size: 201px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-block-size: 200px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-block-size: 199px) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(orientation: landscape) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(orientation: portrait) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(aspect-ratio: 1/2) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(aspect-ratio: 2/1) (.horizontal)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(width < 100px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(width >= 100px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-width: 100px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-width: 101px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-width: 100px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-width: 99px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(height < 200px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(height >= 200px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-height: 200px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-height: 201px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-height: 200px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-height: 199px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(block-size < 100px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(block-size >= 100px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-block-size: 100px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-block-size: 101px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-block-size: 100px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-block-size: 99px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(inline-size < 200px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(inline-size >= 200px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-inline-size: 200px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(min-inline-size: 201px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-inline-size: 200px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(max-inline-size: 199px) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(orientation: landscape) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(orientation: portrait) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(aspect-ratio: 1/2) (.vertical)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(aspect-ratio: 2/1) (.vertical)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/size-feature-evaluation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Matching --match-zero",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matching --match-unknown",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matching --match-unknown-fallback",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matching --match-unregistered",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matching --match-unregistered-keyword",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matching --match-unregistered-number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matching --match-unregistered-number-zero",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matching --match-registered",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matching --match-registered-keyword",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matching --match-registered-number",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matching --match-registered-number-zero",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/size-query-with-var.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Basic test for container query evaluation stability",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-change-in-container.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Pre-conditions",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changed --match inherits down descendants and affects container query",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-container-invalidation-inheritance.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check that style is not sharing in the case of Container Queries",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-not-sharing-float.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 311,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initially no queries match.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Style query updates when ancestor zoom and custom property change together (child).",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Style query updates when ancestor zoom and custom property change together (grandchild).",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-query-change-with-ancestor-zoom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 402,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Start matching style() query after container-name change",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-query-container-name-change.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "style query should evaluate to true",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-query-document-element.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Querying with a guaranteed-invalid value should evaluate to false",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-query-guaranteed-invalid.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "style(--foo: var(--foo)) should match",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-query-no-cycle.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initially, 1em (16px) + 10px evaluates to 26px. Target does not match.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing the container's font-size to 10px makes 1em (10px) + 10px evaluate to 20px. Target matches.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-query-registered-custom-em-change.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Querying IACVT value for registered custom property should evaluate to false",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-query-registered-custom-invalid.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 357,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initially, 1rem * 10 evaluates to 160px",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Changing the :root font-size to 10px makes 1rem * 10 evaluate to 100px",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-query-registered-custom-rem-change.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Query matching initial value of registered property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Query no longer matching initial value after @property rule is removed",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-query-registered-custom-removed-initial.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Match style(--foo: unset) on :root element",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-query-unset-on-root.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initially container rule does not match.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container rule matches and inner changes colour",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container rule stops matching and inner changes colour back",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-query-with-container-name-custom-change.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 310,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "width query should evaluate to unknown and style query to true",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/style-query-with-unknown-width.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "SVG text querying SVG root size container",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "div in foreignObject querying SVG root size container",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/svg-root-size-container.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#dialog initially sized by #containing-block",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "#dialog sized by viewport",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/top-layer-dialog-container.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#container initially wider than 200px",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "#container changed to 200px",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Modal dialog still has parent as query container while in top layer",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Container changes width while dialog is in top layer",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/top-layer-dialog.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Dialogs initially not matching for container queries",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Dialogs still not matching after showModal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@container queries start matching",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/top-layer-nested-dialog.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Scrollbars do not cause a transition of background-color",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/transition-scrollbars.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#inner color change to red triggers a step transition starting at green",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/transition-style-change-event-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Container Queries - Style Change Event for transitions",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/transition-style-change-event.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 264,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "(width > 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(height > 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((height > 0px) or (width > 0px))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width > 0px) or (height > 0px))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((orientation: landscape) or (width > 0px))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((width > 0px) or (orientation: landscape))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((height > 0px) or (orientation: landscape))",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "((height > 0px) or (orientation: landscape)), with contain:size",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(inline-size > 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(block-size > 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(block-size > 0px), with writing-mode:vertical-rl",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "not (width < 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "not (height < 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "not (inline-size < 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "not (block-size < 0px)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "not (orientation)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/unsupported-axis.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 269,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "inline-size with var-substitution",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/var-evaluation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Match width with vw",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Match width with vh",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-conditional/container-queries/viewport-units.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -160,7 +3631,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 262,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {

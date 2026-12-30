@@ -130,7 +130,8 @@ pub fn prepare_restyle(doc: &Document, author_sheets: &[Stylesheet], vp: Viewpor
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
     let active = active_sheets(&ua, author_sheets, vp);
     let of = (std::iter::once(ua.id).chain(author_sheets.iter().map(|s| s.id)).collect(), vp);
-    if let Some(reach) = Reach::of(active.iter(), &crate::scope_blocks(&ua, author_sheets, vp)) {
+    let contained = crate::container::Blocks::new(author_sheets, &[], vp).rules(); // E204-M1
+    if let Some(reach) = Reach::of(active.iter().chain(&contained), &crate::scope_blocks(&ua, author_sheets, vp)) {
         if !reach.asks.is_empty() {
             reach.ask(doc, &large(doc), &mut tree.has_answers);
         }
@@ -609,6 +610,8 @@ pub fn restyle_mutation(
     at_seconds: Option<f32>,
     from_tree: Option<&StyledTree>,
 ) -> Option<(Vec<(NodeId, RestyleDamage)>, Vec<crate::Restyled>)> {
+    // E204-M1: also where a `cq*` unit is new.
+    crate::UNITS_USED.set(false);
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
     // E149-M5: it may be the `color-scheme` of the page.
     if changed.keys().any(|n| doc.tag_name(*n) == Some("meta")) {
@@ -652,7 +655,8 @@ pub fn restyle_mutation(
     let kept = match kept {
         Some(kept) => kept,
         None => {
-            let lists = active.iter().chain(scoped.lists.iter().flat_map(|l| &l[1..]));
+            let contained = crate::container::Blocks::new(author_sheets, &owned, vp).rules();
+            let lists = active.iter().chain(scoped.lists.iter().flat_map(|l| &l[1..])).chain(&contained);
             Rc::new(KeptReach { of, reach: Reach::of(lists, &crate::scope_blocks(&ua, author_sheets, vp))? })
         }
     };
@@ -1050,6 +1054,9 @@ pub fn restyle_mutation(
         doc, author_sheets, &active, vp, tree, dirty, forced, at_seconds, from_tree,
         Default::default(),
     )?;
+    if !tree.queries && crate::UNITS_USED.get() {
+        return None; // E204-M1
+    }
     tree.raised = raised;
     reach.ask(doc, root_element(doc).as_slice(), &mut answers);
     tree.has_answers = answers;

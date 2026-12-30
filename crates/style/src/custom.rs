@@ -148,6 +148,11 @@ impl CustomProps {
         self.registered.get(name).is_none_or(|r| r.0)
     }
 
+    /// E204-M2: what `name` is where nothing gives it a value.
+    pub(crate) fn initial_value(&self, name: &str) -> Option<Vec<Component>> {
+        self.registered.get(name)?.1.as_ref().map(|v| v.to_vec())
+    }
+
     pub(crate) fn set(&mut self, name: &str, value: &[Component]) {
         if self.values.get(name).is_none_or(|v| **v != *value) {
             self.values.insert(name, value.into());
