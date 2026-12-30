@@ -363,7 +363,7 @@ http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-min-
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-minimum-contribution-with-percentages.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-percentage-rows-indefinite-height-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-percentage-rows-indefinite-height-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-shorthand-001.html
+http://web-platform.test:8000/css/css-grid/grid-definition/grid-shorthand-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-support-flexible-lengths-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-support-grid-template-areas-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-definition/grid-support-grid-template-columns-rows-001.html

@@ -65,7 +65,8 @@ const STYLE_PROPS: &[&str] = &[
     "fill-opacity", "fill-rule", "filter", "flex", "flex-basis", "flex-direction", "flex-flow",
     "flex-grow", "flex-shrink", "flex-wrap", "float", "font", "font-family",
     "font-feature-settings", "font-kerning", "font-optical-sizing", "font-palette", "font-size",
-    "font-size-adjust", "font-stretch", "font-style", "font-synthesis", "font-variant",
+    "font-size-adjust", "font-stretch", "font-style", "font-synthesis", "font-synthesis-small-caps",
+    "font-synthesis-style", "font-synthesis-weight", "font-variant",
     "font-variant-alternates", "font-variant-caps", "font-variant-east-asian",
     "font-variant-ligatures", "font-variant-numeric", "font-variant-position",
     "font-variation-settings", "font-weight", "forced-color-adjust", "gap", "grid", "grid-area",
@@ -110,12 +111,12 @@ const STYLE_PROPS: &[&str] = &[
     "stroke-dasharray", "stroke-dashoffset", "stroke-linecap", "stroke-linejoin",
     "stroke-miterlimit", "stroke-opacity", "stroke-width", "tab-size", "table-layout",
     "text-align", "text-align-last", "text-anchor", "text-decoration", "text-decoration-color",
-    "text-decoration-line", "text-decoration-style", "text-decoration-thickness",
+    "text-decoration-line", "text-decoration-skip-ink", "text-decoration-style", "text-decoration-thickness",
     "text-emphasis", "text-emphasis-color", "text-emphasis-position", "text-emphasis-style",
     "text-indent", "text-justify", "text-orientation", "text-overflow", "text-shadow",
     "text-size-adjust", "text-spacing-trim", "text-transform", "text-underline-offset",
     "text-underline-position", "text-wrap", "text-wrap-mode", "text-wrap-style", "top",
-    "touch-action", "transform", "transform-origin", "transform-style", "transition",
+    "touch-action", "transform", "transform-box", "transform-origin", "transform-style", "transition",
     "transition-behavior", "transition-delay", "transition-duration", "transition-property",
     "transition-timing-function", "translate", "unicode-bidi", "user-select", "vector-effect",
     "vertical-align", "view-transition-name", "visibility", "white-space",
@@ -168,7 +169,7 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     let lower = raw.to_ascii_lowercase();
     // E110-M5: a math function must have the property's type.
     let time = prop.ends_with("-delay") || prop.ends_with("-duration");
-    let width = prop.starts_with("border") && prop.ends_with("-width") || prop == "outline-width";
+    let width = prop.starts_with("border") && prop.ends_with("-width") && prop != "border-image-width" || prop == "outline-width";
     let typed = |&(t, pct): &(&str, bool)| match () {
         _ if time => t == "time" && !pct,
         _ if width => t == "length" && !pct,
@@ -201,6 +202,32 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     // E113-M2: canonical orders.
     let words = starfish_css::split_ws_top(&lower);
     match (prop, words.as_slice()) {
+        // E200-M2
+        (_, ["first", "baseline"]) if prop.starts_with("align-") || prop.starts_with("justify-") => {
+            return Some("baseline".into());
+        }
+        ("justify-items", [side @ ("left" | "right" | "center"), "legacy"]) => return Some(format!("legacy {side}")),
+        ("mask-size" | "background-size", _) if !lower.contains(['(', '/']) => {
+            let both = |l: &str| match *starfish_css::split_ws_top(l) {
+                [one] if !matches!(one, "auto" | "cover" | "contain") => format!("{one} auto"),
+                ["auto", "auto"] => "auto".into(),
+                _ => l.trim().to_string(),
+            };
+            return Some(lower.split(',').map(both).collect::<Vec<_>>().join(", "));
+        }
+        ("counter-reset" | "counter-set" | "counter-increment", _) if lower != "none" && !raw.contains('(') => {
+            let by = if prop == "counter-increment" { "1" } else { "0" };
+            let words = starfish_css::split_ws_top(raw);
+            let number = |w: &str| w.parse::<i32>().is_ok();
+            let mut out = Vec::new();
+            for (i, w) in words.iter().enumerate() {
+                out.push(*w);
+                if !number(w) && !words.get(i + 1).is_some_and(|n| number(n)) {
+                    out.push(by);
+                }
+            }
+            return Some(out.join(" "));
+        }
         ("color-scheme", ["only", rest @ ..]) => return Some(format!("{} only", rest.join(" "))),
         ("text-wrap", _) => {
             let mode = words.iter().find(|w| matches!(**w, "wrap" | "nowrap")).copied().unwrap_or("wrap");

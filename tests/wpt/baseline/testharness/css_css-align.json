@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 819,
+    "ms": 458,
     "outcome": "pass",
     "subtests": [
       {
@@ -639,7 +639,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 595,
+    "ms": 330,
     "outcome": "pass",
     "subtests": [
       {
@@ -847,7 +847,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 997,
+    "ms": 602,
     "outcome": "pass",
     "subtests": [
       {
@@ -1845,7 +1845,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 718,
+    "ms": 427,
     "outcome": "pass",
     "subtests": [
       {
@@ -2273,7 +2273,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 423,
     "outcome": "pass",
     "subtests": [
       {
@@ -2481,7 +2481,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1099,
+    "ms": 594,
     "outcome": "pass",
     "subtests": [
       {
@@ -3479,7 +3479,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 339,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -3522,7 +3522,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 293,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -3565,7 +3565,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 289,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -3588,7 +3588,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 488,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -3616,7 +3616,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 453,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -3824,7 +3824,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 332,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -4037,7 +4037,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 375,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -4120,7 +4120,1095 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 321,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Checking place-content: normal normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe flex-end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe flex-end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe flex-end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe flex-end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe flex-end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe flex-end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe flex-end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe flex-end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe flex-end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe flex-end space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe flex-end space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe flex-end space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe end space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe end space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe end space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe end space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe end space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe end space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe flex-start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe flex-start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe flex-start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe flex-start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe flex-start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe flex-start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe flex-start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe flex-start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe flex-start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe flex-start space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe flex-start space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: unsafe flex-start space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe center normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe center left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe center right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe center start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe center end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe center center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe center flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe center flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe center stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe center space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe center space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: safe center space-evenly",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 235,
     "outcome": "pass",
     "subtests": [
       {
@@ -4138,7 +5226,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -4181,7 +5269,813 @@
   },
   {
     "kind": "testharness",
-    "ms": 500,
+    "ms": 306,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check place-content: inherit - align-content resolved value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check place-content: inherit - justify-content resolved value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-005.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 403,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Checking place-content: normal normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: normal space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: start space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: end space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: center space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-start space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: flex-end space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: stretch space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-around space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-between space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: space-evenly space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: baseline space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: first baseline space-evenly",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline space-around",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline space-between",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-content: last baseline space-evenly",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/content-distribution/place-content-shorthand-006.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -4334,7 +6228,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 478,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -4502,7 +6396,100 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Checking place-items: normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: safe center",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/default-alignment/place-items-shorthand-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -4520,7 +6507,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 330,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -4548,7 +6535,966 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check place-items: inherit - align-items resolved value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check place-items: inherit - justify-items resolved value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/default-alignment/place-items-shorthand-005.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 382,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Checking place-items: normal left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: normal right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: normal normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: normal stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: normal start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: normal end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: normal self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: normal self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: normal center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: normal flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: normal flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: normal baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: normal first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: normal last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: stretch last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: start last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: end last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-start last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: self-end last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: center last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-start last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: flex-end last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: baseline last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: first baseline last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-items: last baseline last baseline",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/default-alignment/place-items-shorthand-006.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"alignContent\":\"center\",\"shorthand\":\"center normal\"}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"alignContent\":\"baseline safe right\",\"shorthand\":\"\"}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"justifyContent\":\"safe start\",\"shorthand\":\"normal safe start\"}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"justifyContent\":\"unsafe start\",\"shorthand\":[\"normal unsafe start\"]}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"justifyContent\":\"space-evenly start\",\"shorthand\":\"\"}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"alignContent\":\"start\",\"justifyContent\":\"end\",\"shorthand\":\"start end\"}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"alignItems\":\"center\",\"shorthand\":\"center legacy\"}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"alignItems\":\"baseline\",\"shorthand\":\"baseline legacy\"}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"justifyItems\":\"safe start\",\"shorthand\":\"normal safe start\"}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"justifyItems\":\"unsafe start\",\"shorthand\":[\"normal unsafe start\"]}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"justifyItems\":\"stretch\",\"shorthand\":\"normal stretch\"}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"justifyItems\":\"left legacy\",\"shorthand\":\"normal legacy left\"}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"alignItems\":\"stretch\",\"justifyItems\":\"end\",\"shorthand\":\"stretch end\"}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"alignSelf\":\"self-end safe\",\"shorthand\":\"\"}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"justifySelf\":\"unsafe start\",\"shorthand\":[\"auto start\",\"auto unsafe start\"]}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"justifySelf\":\"last baseline start\",\"shorthand\":\"\"}",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "test shorthand serialization {\"alignSelf\":\"baseline\",\"justifySelf\":\"last baseline\",\"shorthand\":\"baseline last baseline\"}",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/default-alignment/shorthand-serialization-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -4561,7 +7507,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 473,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {
@@ -4574,7 +7520,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 273,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -4587,7 +7533,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 427,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -4600,7 +7546,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -4613,7 +7559,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 234,
     "outcome": "pass",
     "subtests": [
       {
@@ -4626,7 +7572,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 455,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {
@@ -4639,7 +7585,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -4677,7 +7623,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 293,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -4765,7 +7711,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -4788,7 +7734,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 479,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -4801,7 +7747,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 459,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -4814,7 +7760,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 284,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -4827,7 +7773,513 @@
   },
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property align-content value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-content value 'baseline'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-content value 'last baseline'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-content value 'space-between'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-content value 'space-around'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-content value 'space-evenly'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-content value 'stretch'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-content value 'center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-content value 'start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-content value 'end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-content value 'flex-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-content value 'flex-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-content value 'unsafe end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-content value 'safe flex-start'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/align-content-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"first baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"last baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"space-between\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"space-around\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"space-evenly\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"stretch\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"flex-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"flex-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"unsafe end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-content'] = \"safe flex-start\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/align-content-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property align-items value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-items value 'stretch'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-items value 'baseline'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-items value 'last baseline'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-items value 'center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-items value 'start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-items value 'end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-items value 'self-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-items value 'self-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-items value 'flex-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-items value 'flex-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-items value 'unsafe center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-items value 'safe self-end'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/align-items-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['align-items'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-items'] = \"stretch\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-items'] = \"baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-items'] = \"first baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-items'] = \"last baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-items'] = \"center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-items'] = \"start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-items'] = \"end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-items'] = \"self-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-items'] = \"self-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-items'] = \"flex-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-items'] = \"flex-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-items'] = \"unsafe center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-items'] = \"safe self-end\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/align-items-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 291,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property align-self value 'auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-self value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-self value 'stretch'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-self value 'baseline'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-self value 'last baseline'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-self value 'center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-self value 'start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-self value 'end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-self value 'self-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-self value 'self-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-self value 'flex-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-self value 'flex-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-self value 'unsafe center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property align-self value 'safe self-end'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/align-self-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"stretch\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"first baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"last baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"self-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"self-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"flex-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"flex-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"unsafe center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['align-self'] = \"safe self-end\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/align-self-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property column-gap value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property column-gap value 'calc(10px + 0.5em)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property column-gap value 'calc(10px - 0.5em)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property column-gap value '40%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property column-gap value 'calc(50% + 60px)'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/column-gap-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -4860,7 +8312,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -4898,7 +8350,70 @@
   },
   {
     "kind": "testharness",
-    "ms": 454,
+    "ms": 336,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property gap value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property gap value '10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property gap value '20%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property gap value 'calc(20% + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property gap value 'calc(-0.5em + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property gap value 'calc(0.5em + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property gap value 'normal 10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property gap value '10px 20%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property gap value '20% calc(20% + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property gap value 'calc(20% + 10px) normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property gap value 'calc(-0.5em + 10px) calc(0.5em + 10px)'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/gap-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -4926,7 +8441,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 469,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -4994,7 +8509,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -5047,7 +8562,40 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property grid-column-gap value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-column-gap value 'calc(10px + 0.5em)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-column-gap value 'calc(10px - 0.5em)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-column-gap value '40%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-column-gap value 'calc(50% + 60px)'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/grid-column-gap-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 323,
     "outcome": "pass",
     "subtests": [
       {
@@ -5080,7 +8628,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 418,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -5118,7 +8666,70 @@
   },
   {
     "kind": "testharness",
-    "ms": 292,
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property grid-gap value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-gap value '10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-gap value '20%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-gap value 'calc(20% + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-gap value 'calc(-0.5em + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-gap value 'calc(0.5em + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-gap value 'normal 10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-gap value '10px 20%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-gap value '20% calc(20% + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-gap value 'calc(20% + 10px) normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-gap value 'calc(-0.5em + 10px) calc(0.5em + 10px)'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/grid-gap-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -5146,7 +8757,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 371,
     "outcome": "pass",
     "subtests": [
       {
@@ -5214,7 +8825,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 347,
     "outcome": "pass",
     "subtests": [
       {
@@ -5267,7 +8878,45 @@
   },
   {
     "kind": "testharness",
-    "ms": 252,
+    "ms": 288,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property grid-row-gap value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-row-gap value '10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-row-gap value '20%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-row-gap value 'calc(20% + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-row-gap value 'calc(-0.5em + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property grid-row-gap value 'calc(0.5em + 10px)'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/grid-row-gap-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 350,
     "outcome": "pass",
     "subtests": [
       {
@@ -5295,7 +8944,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 392,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -5328,7 +8977,85 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property justify-content value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-content value 'space-between'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-content value 'space-around'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-content value 'space-evenly'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-content value 'stretch'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-content value 'center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-content value 'start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-content value 'end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-content value 'flex-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-content value 'flex-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-content value 'unsafe end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-content value 'safe flex-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-content value 'left'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-content value 'unsafe right'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/justify-content-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -5406,7 +9133,203 @@
   },
   {
     "kind": "testharness",
-    "ms": 458,
+    "ms": 438,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"stretch\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"first baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"last baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"self-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"self-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"flex-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"flex-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"unsafe center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"safe self-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"right\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"safe left\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"legacy\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"left legacy\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"right legacy\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-items'] = \"center legacy\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/justify-items-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property justify-self value 'auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'stretch'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'baseline'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'last baseline'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'self-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'self-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'flex-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'flex-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'unsafe center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'safe self-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'left'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property justify-self value 'unsafe right'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/justify-self-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -5499,7 +9422,382 @@
   },
   {
     "kind": "testharness",
-    "ms": 447,
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"stretch\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"first baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"last baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"self-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"self-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"flex-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"flex-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"unsafe center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"safe self-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"left\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['justify-self'] = \"unsafe right\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/justify-self-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 444,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property place-self value 'auto auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'stretch'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'first baseline'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'last baseline last baseline'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'center center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'self-start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'flex-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'unsafe center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'safe self-end safe self-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'auto last baseline'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'baseline flex-end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'unsafe center stretch'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'normal right'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property place-self value 'baseline unsafe left'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/place-self-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"normal\" should set align-self",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"normal\" should set justify-self",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"normal\" should not set unrelated longhands",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"first baseline\" should set align-self",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"first baseline\" should set justify-self",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"first baseline\" should not set unrelated longhands",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"last baseline flex-start\" should set align-self",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"last baseline flex-start\" should set justify-self",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"last baseline flex-start\" should not set unrelated longhands",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"unsafe self-start stretch\" should set align-self",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"unsafe self-start stretch\" should set justify-self",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"unsafe self-start stretch\" should not set unrelated longhands",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/place-self-shorthand.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"auto auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"normal\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"stretch\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"first baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"last baseline last baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"center center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"self-start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"flex-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"unsafe center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"safe self-end safe self-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"auto last baseline\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"baseline flex-end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"unsafe center stretch\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"normal right\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['place-self'] = \"baseline unsafe left\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/place-self-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property row-gap value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property row-gap value '10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property row-gap value '20%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property row-gap value 'calc(20% + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property row-gap value 'calc(-0.5em + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property row-gap value 'calc(0.5em + 10px)'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/parsing/row-gap-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 266,
     "outcome": "pass",
     "subtests": [
       {
@@ -5560,7 +9858,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 437,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -5708,7 +10006,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 381,
     "outcome": "pass",
     "subtests": [
       {
@@ -5846,7 +10144,1913 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Checking place-self: auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/self-alignment/place-self-shorthand-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 407,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Checking place-self: auto left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe flex-end safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe end safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe end safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: unsafe flex-start safe center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center safe flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center unsafe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center safe end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center unsafe flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: safe center safe center",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/self-alignment/place-self-shorthand-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -5864,7 +12068,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -5889,5 +12093,1006 @@
       }
     ],
     "url": "http://web-platform.test:8000/css/css-align/self-alignment/place-self-shorthand-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check place-self: inherit - align-self resolved value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check place-self: inherit - justify-self resolved value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/self-alignment/place-self-shorthand-005.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 352,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Checking place-self: auto left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: auto last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: normal last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: stretch last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: start last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: end last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-start last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: self-end last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: center last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-start last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: flex-end last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: baseline last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: first baseline last baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline right",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline stretch",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline self-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline self-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline center",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline flex-start",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline flex-end",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline first baseline",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking place-self: last baseline last baseline",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-align/self-alignment/place-self-shorthand-006.html"
   }
 ]

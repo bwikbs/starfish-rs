@@ -17,7 +17,7 @@ http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-color-v
 http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-shorthand.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-ink-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-ink-valid.html
+http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-ink-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-spaces-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-spaces-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-spaces-valid.html
@@ -25,12 +25,12 @@ http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-style-c
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-style-invalid.html
 http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-style-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-emphasis-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-emphasis-position-computed.html
+http://web-platform.test:8000/css/css-text-decor/parsing/text-emphasis-computed.html
+http://web-platform.test:8000/css/css-text-decor/parsing/text-emphasis-position-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/parsing/text-emphasis-position-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-emphasis-position-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-emphasis-style-computed-vertical-lr.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-emphasis-style-computed.html
+http://web-platform.test:8000/css/css-text-decor/parsing/text-emphasis-style-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-underline-position-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/parsing/text-underline-position-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-underline-position-valid.html

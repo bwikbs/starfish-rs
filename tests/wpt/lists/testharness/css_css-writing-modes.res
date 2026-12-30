@@ -64,7 +64,7 @@ http://web-platform.test:8000/css/css-writing-modes/parsing/writing-mode-valid.h
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-parsing-digits-002.html
 http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-parsing-invalid-001.html
 http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-parsing-invalid-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-parsing-valid-001.html
+http://web-platform.test:8000/css/css-writing-modes/text-combine-upright-parsing-valid-001.html
 http://web-platform.test:8000/css/css-writing-modes/text-orientation-parsing-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/text-orientation-parsing-sideways-right-001.html
 http://web-platform.test:8000/css/css-writing-modes/unicode-bidi-parsing-001.html

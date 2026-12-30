@@ -66,7 +66,7 @@ http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/animation/co
 http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-033.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-logical-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/forget-on-disconnect-in-iframe.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/parsing/contain-intrinsic-size-computed.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/parsing/contain-intrinsic-size-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/parsing/contain-intrinsic-size-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/parsing/contain-intrinsic-size-valid.html
 http://web-platform.test:8000/css/css-sizing/fit-content-percentage-padding.html

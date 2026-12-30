@@ -79,7 +79,7 @@ http://web-platform.test:8000/css/css-values/calc-size/animation/interpolate-siz
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-size/calc-size-typed-om.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-size/calc-size-width-box-sizing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-size/calc-size-width.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-size/interpolate-size-computed.html
+http://web-platform.test:8000/css/css-values/calc-size/interpolate-size-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-size/interpolate-size-parsing.html
 http://web-platform.test:8000/css/css-values/calc-unit-analysis.html
 http://web-platform.test:8000/css/css-values/calc-z-index-fractions-001.html

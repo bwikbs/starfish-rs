@@ -50,12 +50,22 @@ pub fn value(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<Strin
 
 /// A longhand's value: what the engine computes, or Chrome's initial one.
 fn longhand(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String> {
-    // E140-M8: a legacy name alias (CSS Text 3 §5.5).
-    if name == "word-wrap" {
-        return longhand(c, used, "overflow-wrap");
+    // E140-M8: a legacy name alias (CSS Text 3 §5.5); E200-M2: and CSS Box Alignment 3 §8.4.
+    let of = match name {
+        "word-wrap" => Some("overflow-wrap"),
+        "grid-row-gap" => Some("row-gap"),
+        "grid-column-gap" => Some("column-gap"),
+        _ => None,
+    };
+    if let Some(of) = of {
+        return longhand(c, used, of);
     }
     if let Some(physical) = physical(c, name) {
         return longhand(c, used, &physical);
+    }
+    // E200-M1: what the engine takes for another value that lays out the same.
+    if let Some(v) = c.kept(name).filter(|_| crate::kept::is_own(name)) {
+        return Some(v.into());
     }
     if let Some(v) = computed(c, used, name) {
         return Some(v);
@@ -63,6 +73,10 @@ fn longhand(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
     // E139-M3: what the element declares; the inheriting is the painter's.
     if let Some(v) = c.svg_text(name).filter(|v| !matches!(v.as_str(), "inherit" | "initial")) {
         return Some(v);
+    }
+    // E200-M1
+    if let Some(v) = c.kept(name) {
+        return Some(v.into());
     }
     // Chrome lists these among the longhands; they are written from theirs.
     if matches!(name, "text-decoration" | "font-variant" | "contain-intrinsic-size") {
@@ -129,6 +143,8 @@ pub fn num(n: f32) -> String {
     if !n.is_finite() {
         return if n > 0.0 { "infinity".into() } else { "-infinity".into() };
     }
+    // E200-M2: 6 digits are what these have too.
+    let n = if n.abs() >= 1e21 { format!("{n:.5e}").parse().unwrap_or(n) } else { n };
     let digits = if n == 0.0 { 0 } else { (5 - n.abs().log10().floor() as i32).clamp(0, 6) as usize };
     let s = format!("{n:.digits$}");
     let s = if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.') } else { &s };
@@ -164,7 +180,7 @@ fn px(n: f32) -> String {
     num(n) + "px"
 }
 
-fn color(c: Rgba) -> String {
+pub(crate) fn color(c: Rgba) -> String {
     starfish_css::serialize_rgba(c)
 }
 
@@ -172,7 +188,7 @@ fn seconds(s: f32) -> String {
     num(s) + "s"
 }
 
-fn degrees(rad: f32) -> String {
+pub(crate) fn degrees(rad: f32) -> String {
     num(rad.to_degrees()) + "deg"
 }
 
@@ -193,7 +209,7 @@ fn keyword(v: &impl std::fmt::Debug) -> Option<String> {
     Some(out.replacen("safe-", "safe ", 1))
 }
 
-fn quoted(s: &str) -> String {
+pub(crate) fn quoted(s: &str) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
@@ -351,6 +367,18 @@ fn matrix(fns: &[TransformFn], size: (f32, f32)) -> String {
     format!("matrix({})", m.map(num).join(", "))
 }
 
+fn bg_size(s: &BgSize) -> String {
+    let axis = |a: &BgSizeAxis| match a {
+        BgSizeAxis::Auto => "auto".to_string(),
+        BgSizeAxis::Length(l) => length_pct(l),
+    };
+    match s {
+        BgSize::Explicit(BgSizeAxis::Auto, BgSizeAxis::Auto) => "auto".into(),
+        BgSize::Explicit(a, b) => format!("{} {}", axis(a), axis(b)),
+        s => keyword(s).unwrap_or_default(),
+    }
+}
+
 fn shadows(s: &[BoxShadow]) -> String {
     list(s, "none", |s| {
         let inset = if s.inset { " inset" } else { "" };
@@ -418,6 +446,8 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
     let layer = |f: &dyn Fn(&BackgroundLayer) -> String| -> Option<String> {
         (!layers.is_empty()).then(|| layers.iter().map(f).collect::<Vec<_>>().join(", "))
     };
+    let mask = |f: &dyn Fn(&MaskLists) -> String| f(c.mask_lists.as_deref().unwrap_or(&MaskLists::default()));
+    let border_image = c.border_image.as_deref();
     Some(match name {
         "display" if c.list_item && c.display == Display::Block => "list-item".into(),
         // E125-M1: the legacy box, whichever display it lays out as.
@@ -548,20 +578,58 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "background-position" => layer(&|l| format!("{} {}", length_pct(&l.position.0), length_pct(&l.position.1)))?,
         "background-position-x" => layer(&|l| length_pct(&l.position.0)).unwrap_or("0%".into()),
         "background-position-y" => layer(&|l| length_pct(&l.position.1)).unwrap_or("0%".into()),
-        "background-size" => layer(&|l| match l.size {
-            BgSize::Explicit(a, b) => {
-                let axis = |a: BgSizeAxis| match a {
-                    BgSizeAxis::Auto => "auto".to_string(),
-                    BgSizeAxis::Length(l) => length_pct(&l),
-                };
-                if b == BgSizeAxis::Auto { axis(a) } else { format!("{} {}", axis(a), axis(b)) }
-            }
-            s => keyword(&s).unwrap_or_default(),
-        })?,
+        "background-size" => layer(&|l| bg_size(&l.size))?,
         "background-repeat" => layer(&|l| keyword(&l.repeat).unwrap_or_default())?,
         "background-origin" => layer(&|l| keyword(&l.origin).unwrap_or_default())?,
         "background-clip" => layer(&|l| keyword(&l.clip).unwrap_or_default())?,
         "background-attachment" => layer(&|l| keyword(&l.attachment).unwrap_or_default())?,
+        // E200-M1
+        "mask-size" => mask(&|l| list(&l.layer.size, "auto", bg_size)),
+        "mask-position" => mask(&|l| {
+            list(&l.layer.position, "0% 0%", |p| format!("{} {}", length_pct(&p.0), length_pct(&p.1)))
+        }),
+        "mask-repeat" => mask(&|l| list(&l.layer.repeat, "repeat", |v| keyword(v).unwrap_or_default())),
+        "mask-origin" => mask(&|l| list(&l.layer.origin, "border-box", |v| keyword(v).unwrap_or_default())),
+        "mask-clip" => mask(&|l| list(&l.layer.clip, "border-box", |v| keyword(v).unwrap_or_default())),
+        "mask-composite" => mask(&|l| list(&l.composite, "add", |v| keyword(v).unwrap_or_default())),
+        "border-image-slice" if border_image.is_some() => {
+            let s = &border_image?.slice;
+            let sides = [s.top, s.right, s.bottom, s.left];
+            let one = |i: usize| if s.percent[i] { num(sides[i] * 100.0) + "%" } else { num(sides[i]) };
+            four(std::array::from_fn(one)) + if s.fill { " fill" } else { "" }
+        }
+        "border-image-width" | "border-image-outset" if border_image.is_some() => {
+            let b = border_image?;
+            let of = if name == "border-image-width" { &b.width } else { &b.outset };
+            four(of.map(|v| match v {
+                BorderImageWidth::Auto => "auto".into(),
+                BorderImageWidth::Number(n) => num(n),
+                BorderImageWidth::Length(v) => px(v),
+                BorderImageWidth::Percent(p) => num(p * 100.0) + "%",
+                BorderImageWidth::Calc(px, p) => length_pct(&LengthPct::Calc { px, percent: p * 100.0 }),
+            }))
+        }
+        "border-image-repeat" if border_image.is_some() => {
+            let [h, v] = border_image?.repeat.map(|r| keyword(&r).unwrap_or_default());
+            two(h, v)
+        }
+        "clip" => c.clip.as_ref().map_or("auto".into(), |r| {
+            format!("rect({})", r.map(|v| v.map_or("auto".into(), px)).join(", "))
+        }),
+        "font-variation-settings" => {
+            let axes = c.font_variations().iter().copied().filter(|v| v.0[0] != 0);
+            let axes: Vec<_> = axes.collect::<std::collections::BTreeMap<_, _>>().into_iter().collect();
+            list(&axes, "normal", |(tag, v)| format!("{} {}", quoted(&String::from_utf8_lossy(tag)), num(*v)))
+        }
+        "font-feature-settings" => {
+            // The last value of a tag is the one it has.
+            let on: std::collections::BTreeMap<_, _> = c.font_feature_settings.iter().flat_map(|f| f.iter().copied()).collect();
+            let on: Vec<_> = on.into_iter().collect();
+            list(&on, "normal", |(tag, v)| {
+                let tag = quoted(&String::from_utf8_lossy(tag));
+                if *v == 1 { tag } else { format!("{tag} {v}") }
+            })
+        }
         "opacity" => num(c.opacity),
         "z-index" => c.z_index.map_or("auto".into(), |z| z.to_string()),
         "width" | "height" => {
@@ -1008,7 +1076,7 @@ pub fn shorthand(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
         "overscroll-behavior" => two(get("overscroll-behavior-x"), get("overscroll-behavior-y")),
         "flex" => format!("{} {} {}", get("flex-grow"), get("flex-shrink"), get("flex-basis")),
         "flex-flow" => format!("{} {}", get("flex-direction"), get("flex-wrap")),
-        "gap" => two(get("row-gap"), get("column-gap")),
+        "gap" | "grid-gap" => two(get("row-gap"), get("column-gap")),
         "place-content" => two(get("align-content"), get("justify-content")),
         "place-items" => two(get("align-items"), get("justify-items")),
         "place-self" => two(get("align-self"), get("justify-self")),

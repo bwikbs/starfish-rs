@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -49,7 +49,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -97,13 +97,13 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
-    "outcome": "fail",
+    "ms": 265,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_true: The element border-image-width should be 50px expected true got false",
+        "message": null,
         "name": "CSS Background Border Test: \"border-image-repeat:repeat-x;height:200px;width:200px;border-image-source:none;border-image-width:50px\" on test div",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-backgrounds/border-image-repeat_repeatnegx_none_50px.html"

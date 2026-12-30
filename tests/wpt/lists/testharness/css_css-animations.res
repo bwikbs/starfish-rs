@@ -69,7 +69,7 @@ http://web-platform.test:8000/css/css-animations/parsing/animation-composition-c
 http://web-platform.test:8000/css/css-animations/parsing/animation-composition-invalid.tentative.html
 http://web-platform.test:8000/css/css-animations/parsing/animation-composition-valid.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/parsing/animation-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/parsing/animation-delay-computed.html
+http://web-platform.test:8000/css/css-animations/parsing/animation-delay-computed.html
 http://web-platform.test:8000/css/css-animations/parsing/animation-delay-invalid.html
 http://web-platform.test:8000/css/css-animations/parsing/animation-delay-valid.html
 http://web-platform.test:8000/css/css-animations/parsing/animation-direction-computed.html
@@ -82,7 +82,7 @@ http://web-platform.test:8000/css/css-animations/parsing/animation-fill-mode-com
 http://web-platform.test:8000/css/css-animations/parsing/animation-fill-mode-invalid.html
 http://web-platform.test:8000/css/css-animations/parsing/animation-fill-mode-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-animations/parsing/animation-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/parsing/animation-iteration-count-computed.html
+http://web-platform.test:8000/css/css-animations/parsing/animation-iteration-count-computed.html
 http://web-platform.test:8000/css/css-animations/parsing/animation-iteration-count-invalid.html
 http://web-platform.test:8000/css/css-animations/parsing/animation-iteration-count-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/parsing/animation-name-computed.html

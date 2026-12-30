@@ -463,6 +463,7 @@ pub fn not_animatable(name: &str) -> bool {
                 | "text-orientation"
                 | "unicode-bidi"
                 | "will-change"
+                | "interpolate-size" // E200-M1
                 | "writing-mode"
                 | "container-name"
                 | "container-type"
@@ -1053,6 +1054,16 @@ fn mix_text(prop: &str, a: &str, b: &str, (wa, wb): (f32, f32)) -> Option<String
     if a == "none" && b == "none" {
         return Some(a);
     }
+    // E200-M2: four sides of each.
+    if matches!(prop, "border-image-slice" | "border-image-width" | "border-image-outset") {
+        let sides = |v: &str| {
+            let (v, fill) = v.strip_suffix(" fill").map_or((v, ""), |v| (v, " fill"));
+            let w = starfish_css::split_ws_top(v);
+            let at = |i: usize| w.get(i).or(w.get(i % 2)).unwrap_or(&w[0]).to_string();
+            [0, 1, 2, 3].map(at).join(" ") + fill
+        };
+        (a, b) = (sides(&a), sides(&b));
+    }
     if prop.starts_with("background-") || prop.starts_with("mask-") {
         let (x, y) = (shorthands::commas(&a), shorthands::commas(&b));
         if x.len() != y.len() && a != "none" && b != "none" {
@@ -1125,13 +1136,22 @@ fn mix_text(prop: &str, a: &str, b: &str, (wa, wb): (f32, f32)) -> Option<String
         };
         match (a, b) {
             (Token::Number(x, u), Token::Number(y, v)) if u == v => {
-                out += &(num(x * wa + y * wb) + u)
+                // (Wide, as one of the two may be too big for an f32.)
+                let v = f64::from(*x) * f64::from(wa) + f64::from(*y) * f64::from(wb);
+                out += &(num(v.clamp(f32::MIN.into(), f32::MAX.into()) as f32) + u)
             }
             (Token::Color(x), Token::Color(y)) => {
                 let c = interpolate::mix_rgba(*x, *y, wa, wb);
                 out += &starfish_css::serialize_rgba(c);
             }
             (Token::Text(x), Token::Text(y)) if x == y => out += x,
+            // E200-M2: nothing of the other: `0%`, not `0px`.
+            (Token::Number(x, u), Token::Number(..)) if wb == 0.0 && parts(b).is_some() => {
+                out += &(num(x * wa) + u)
+            }
+            (Token::Number(..), Token::Number(y, u)) if wa == 0.0 && parts(a).is_some() => {
+                out += &(num(y * wb) + u)
+            }
             _ => {
                 let ((ap, aq), (bp, bq)) = (parts(a)?, parts(b)?);
                 let (px, percent) = (ap * wa + bp * wb, aq * wa + bq * wb);
@@ -2242,6 +2262,14 @@ mod tests {
         assert_eq!(
             mixed("background-position", "0% 10px", "100% 20px", 0.25),
             "25% 12.5px"
+        );
+        assert_eq!(mixed("border-image-slice", "10 fill", "20 30 40 fill", 0.5), "15 20 25 fill");
+        assert_eq!(mixed("border-image-width", "10%", "20px", 0.5), "calc(5% + 10px)");
+        assert_eq!(mixed("border-image-width", "calc(13% + -6px)", "0px", 0.0), "calc(13% - 6px)");
+        assert_eq!(mixed("mask-position", "0% 0%", "20px 20px", 0.0), "0% 0%");
+        assert_eq!(
+            mixed("font-variation-settings", "'aaaa' 30, 'bbbb' 20", "'aaaa' 20, 'bbbb' 30", 3.40282e38),
+            "\"aaaa\" -340282001837565597733306976381245063168, \"bbbb\" 340282001837565597733306976381245063168"
         );
         assert_eq!(
             mixed("text-shadow", "none", "rgb(0, 0, 0) 4px 2px 8px", 0.5),

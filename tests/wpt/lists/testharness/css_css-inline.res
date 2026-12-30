@@ -37,7 +37,7 @@ http://web-platform.test:8000/css/css-inline/inline-crash-chrome-001.html
 http://web-platform.test:8000/css/css-inline/parsing/dominant-baseline-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/parsing/dominant-baseline-invalid.html
 http://web-platform.test:8000/css/css-inline/parsing/dominant-baseline-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/line-height-computed.html
+http://web-platform.test:8000/css/css-inline/parsing/line-height-computed.html
 http://web-platform.test:8000/css/css-inline/parsing/line-height-invalid.html
 http://web-platform.test:8000/css/css-inline/parsing/line-height-valid.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/parsing/vertical-align-computed.html

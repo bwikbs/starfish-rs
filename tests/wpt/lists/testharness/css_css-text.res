@@ -220,7 +220,7 @@ http://web-platform.test:8000/css/css-text/overflow-wrap/overflow-wrap-break-wor
 http://web-platform.test:8000/css/css-text/overflow-wrap/word-wrap-alias.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/hanging-punctuation-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/hanging-punctuation-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/hyphenate-character-computed.html
+http://web-platform.test:8000/css/css-text/parsing/hyphenate-character-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/hyphenate-character-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/hyphenate-character-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/hyphenate-limit-chars-computed.html
@@ -239,14 +239,14 @@ http://web-platform.test:8000/css/css-text/parsing/line-break-valid.html
 http://web-platform.test:8000/css/css-text/parsing/overflow-wrap-computed.html
 http://web-platform.test:8000/css/css-text/parsing/overflow-wrap-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/overflow-wrap-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/tab-size-computed.html
+http://web-platform.test:8000/css/css-text/parsing/tab-size-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/tab-size-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/tab-size-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-align-all-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-align-all-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-align-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-align-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-align-last-computed.html
+http://web-platform.test:8000/css/css-text/parsing/text-align-last-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text/parsing/text-align-last-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/text-align-last-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/text-align-valid.html
@@ -284,7 +284,7 @@ http://web-platform.test:8000/css/css-text/parsing/text-wrap-style-computed.html
 http://web-platform.test:8000/css/css-text/parsing/text-wrap-style-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/text-wrap-style-valid.html
 http://web-platform.test:8000/css/css-text/parsing/text-wrap-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text/parsing/white-space-collapse-computed.html
+http://web-platform.test:8000/css/css-text/parsing/white-space-collapse-computed.html
 http://web-platform.test:8000/css/css-text/parsing/white-space-collapse-invalid.html
 http://web-platform.test:8000/css/css-text/parsing/white-space-collapse-valid.html
 http://web-platform.test:8000/css/css-text/parsing/white-space-computed.html

@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 317,
+    "ms": 318,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1599,
+    "ms": 1795,
     "outcome": "pass",
     "subtests": [
       {
@@ -2332,7 +2332,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 398,
+    "ms": 419,
     "outcome": "pass",
     "subtests": [
       {
@@ -2350,7 +2350,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 456,
+    "ms": 448,
     "outcome": "pass",
     "subtests": [
       {
@@ -2408,7 +2408,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 442,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [
       {
@@ -2421,7 +2421,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 415,
     "outcome": "pass",
     "subtests": [
       {
@@ -2434,7 +2434,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 299,
+    "ms": 424,
     "outcome": "pass",
     "subtests": [
       {
@@ -2447,7 +2447,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 371,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [
       {
@@ -2460,7 +2460,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 401,
+    "ms": 304,
     "outcome": "pass",
     "subtests": [
       {
@@ -2473,7 +2473,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -2486,7 +2486,297 @@
   },
   {
     "kind": "testharness",
-    "ms": 475,
+    "ms": 449,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property counter-increment value 'none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-increment value 'myCounter'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-increment value 'myCounter 5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-increment value 'myCounter 7 otherCounter 8'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-increment value 'myCounter otherCounter -8'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-increment value 'myCounter 7 otherCounter'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-increment value 'myCounter calc(10 + (sign(2cqw - 10px) * 5))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-increment value 'myCounter calc(10 + (sign(2cqw - 10px) * 10)) otherCounter calc(15 + (sign(2cqw - 10px) * 5))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-increment value 'a 1 b 2 c 3 d 4 e 5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-increment value 'a 1 b 2 c 3 a 4 b 5'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/counter-increment-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 332,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"chapter\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"section -1\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"first -1 second third 99\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"section calc(1)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"section calc(-2.5)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"section calc(10 + (5 * sign(2cqw - 10px)))\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"a 1 b 2 c 3 d 4 e 5\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"a 1 b 2 c 3 a 4 b 5\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-increment'] = \"a\\\\ 8 9\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/counter-increment-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 347,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property counter-reset value 'none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-reset value 'myCounter'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-reset value 'myCounter 5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-reset value 'myCounter 7 otherCounter 8'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-reset value 'myCounter otherCounter -8'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-reset value 'myCounter 7 otherCounter'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-reset value 'myCounter calc(10 + (sign(2cqw - 10px) * 5))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-reset value 'myCounter calc(10 + (sign(2cqw - 10px) * 5)) otherCounter calc(15 + (sign(2cqw - 10px) * 5))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-reset value 'a 1 b 2 c 3 d 4 e 5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-reset value 'a 1 b 2 c 3 a 4 b 5'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/counter-reset-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 345,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property counter-set value 'none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-set value 'myCounter'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-set value 'myCounter 5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-set value 'myCounter 7 otherCounter 8'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-set value 'myCounter otherCounter 8'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-set value 'myCounter 7 otherCounter'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-set value 'myCounter calc(10 + (sign(2cqw - 10px) * 5))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-set value 'myCounter calc(10 + (sign(2cqw - 10px) * 5)) otherCounter calc(15 + (sign(2cqw - 10px) * 5))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-set value 'a 1 b 2 c 3 d 4 e 5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property counter-set value 'a 1 b 2 c 3 a 4 b 5'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/counter-set-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 382,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"none\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"chapter\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"section -1\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"first -1 second third 99\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"section calc(1)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"section calc(-2.5)\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"section calc(10 + (5 * sign(2cqw - 10px)))\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"a 1 b 2 c 3 d 4 e 5\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"a 1 b 2 c 3 a 4 b 5\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['counter-set'] = \"a\\\\ 8 9\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-lists/parsing/counter-set-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 314,
     "outcome": "pass",
     "subtests": [
       {
@@ -2509,7 +2799,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 347,
+    "ms": 444,
     "outcome": "pass",
     "subtests": [
       {
@@ -2527,7 +2817,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 446,
     "outcome": "fail",
     "subtests": [
       {
@@ -2545,7 +2835,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 367,
+    "ms": 454,
     "outcome": "pass",
     "subtests": [
       {
@@ -2563,7 +2853,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 328,
     "outcome": "pass",
     "subtests": [
       {

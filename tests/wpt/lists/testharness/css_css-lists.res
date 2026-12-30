@@ -12,15 +12,15 @@ http://web-platform.test:8000/css/css-lists/list-and-margin-collapse-002.html
 http://web-platform.test:8000/css/css-lists/list-inside-contain.html
 http://web-platform.test:8000/css/css-lists/nested-list-with-list-style-type-none.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/content-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/counter-increment-computed.html
+http://web-platform.test:8000/css/css-lists/parsing/counter-increment-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/counter-increment-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/counter-increment-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/counter-reset-computed.html
+http://web-platform.test:8000/css/css-lists/parsing/counter-increment-valid.html
+http://web-platform.test:8000/css/css-lists/parsing/counter-reset-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/counter-reset-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/counter-reset-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/counter-set-computed.html
+http://web-platform.test:8000/css/css-lists/parsing/counter-set-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-lists/parsing/counter-set-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/counter-set-valid.html
+http://web-platform.test:8000/css/css-lists/parsing/counter-set-valid.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-lists/parsing/list-style-computed.sub.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-lists/parsing/list-style-image-computed.sub.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-lists/parsing/list-style-image-invalid.html
