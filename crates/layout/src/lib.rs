@@ -165,25 +165,101 @@ impl LayoutBox {
     }
 
     /// The `scrollWidth` and `scrollHeight` of the box: how far what is in it
-    /// reaches right and down from its padding box, at least that box.
+    /// reaches right and down from its padding box, at least that box. E207-M1: or left and
+    /// up, where its content starts at the other side.
     pub fn scroll_extent(&self, styled: &StyledTree) -> (f32, f32) {
         let pad = self.dimensions.padding_box();
-        let mut to = (pad.x + pad.width, pad.y + pad.height);
+        let far = self.scrolls_back(styled);
+        let mut to = ends(pad, far);
+        // What is before the start of a scroll container is not scrolled to.
+        let never = f32::NEG_INFINITY;
+        let from = if !self.overflow(styled).scrolls() { (never, never) } else { (if far[0] { -pad.x - pad.width } else { pad.x }, if far[1] { -pad.y - pad.height } else { pad.y }) };
+        let toward = Toward { far, from };
         let at = Place { space: lens(self, styled, (0.0, 0.0)), plane: None }; // E148-M3
-        self.reach(styled, self.holds(styled), at, &mut to);
-        // A scroll container's end padding comes after what flows in it.
-        if self.overflow(styled).scrolls() {
-            let flows = |c: &&LayoutBox| c.style(styled).is_some_and(boxtree::is_normal_flow);
-            for c in self.children.iter().filter(flows) {
-                let (m, p) = (c.dimensions.margin_box(), self.dimensions.padding);
-                let m = Rect { x: m.x - c.stuck.0, y: m.y - c.stuck.1, ..m };
-                if m.width > 0.0 && m.height > 0.0 {
-                    to.0 = to.0.max(m.x + m.width + p.right);
-                    to.1 = to.1.max(m.y + m.height + p.bottom);
+        self.reach(styled, self.holds(styled), at, toward, &mut to);
+        // The end padding comes after what flows in it (E207-M4: also in a box that does
+        // not scroll).
+        if !matches!(self.kind, BoxKind::InlineBox | BoxKind::TextRun | BoxKind::LineBox) {
+            for c in &self.children {
+                self.flows_to(c, styled, far, &mut to);
+                if c.kind == BoxKind::LineBox {
+                    let boxes = c.children.iter().filter(|c| c.kind == BoxKind::InlineBlock);
+                    boxes.for_each(|c| self.flows_to(c, styled, far, &mut to));
                 }
             }
         }
-        (to.0 - pad.x, to.1 - pad.y)
+        let over = ends(pad, far);
+        (to.0 - over.0 + pad.width, to.1 - over.1 + pad.height)
+    }
+
+    /// Grow `to` to the end of `c`, which flows in the box, with its margin and the padding
+    /// of the box after that; from where it was before `position: relative` (E207-M4).
+    fn flows_to(&self, c: &LayoutBox, styled: &StyledTree, far: [bool; 2], to: &mut (f32, f32)) {
+        let Some(s) = c.style(styled) else { return };
+        let float = s.float != starfish_style::Float::None;
+        if matches!(s.position, starfish_style::Position::Absolute | starfish_style::Position::Fixed) {
+            return;
+        }
+        let (mut m, p) = (c.dimensions.margin_box(), self.dimensions.padding);
+        let content = self.dimensions.content;
+        if let Some(s) = c.own_style(styled).filter(|_| c.kind != BoxKind::LineBox) {
+            // A block that is too wide has the margin it asks for there.
+            let margin = c.dimensions.margin;
+            let (end, used) = if far[0] { (&s.margin_left, margin.left) } else { (&s.margin_right, margin.right) };
+            let asked = block::resolve_or_zero(end, content.width) - used;
+            if c.kind == BoxKind::BlockContainer && asked > 0.0 {
+                m.width += asked;
+                m.x -= if far[0] { asked } else { 0.0 };
+            }
+            // Only a scroll container scrolls to margins, though negative ones count.
+            if !self.overflow(styled).scrolls() {
+                let (b, x, y) = (c.dimensions.border_box(), m.x, m.y);
+                let right = (b.x + b.width).min(x + m.width);
+                let bottom = (b.y + b.height).min(y + m.height);
+                (m.x, m.y) = (b.x.max(x), b.y.max(y));
+                (m.width, m.height) = ((right - m.x).max(0.0), (bottom - m.y).max(0.0));
+            }
+            let (x, y) = block::relative_offset(s, content.width, c.cb_height, c.cb_rtl);
+            (m.x, m.y) = (m.x - c.stuck.0 - x, m.y - c.stuck.1 - y);
+        }
+        if m.width > 0.0 || m.height > 0.0 {
+            let end = ends(m, far);
+            let after = |i: usize| match [far[i], i == 0] {
+                _ if float => 0.0,
+                [false, true] => p.right,
+                [false, false] => p.bottom,
+                [true, true] => p.left,
+                [true, false] => p.top,
+            };
+            to.0 = to.0.max(end.0 + after(0));
+            to.1 = to.1.max(end.1 + after(1));
+        }
+    }
+
+    /// E207-M3: whether `position: sticky` moved it.
+    pub fn is_stuck(&self) -> bool {
+        self.stuck != (0.0, 0.0)
+    }
+
+    /// E207-M4: whether it is the box of a table.
+    pub fn is_table(&self, styled: &StyledTree) -> bool {
+        self.own_style(styled).is_some_and(|s| matches!(s.display, Display::Table | Display::InlineTable))
+    }
+
+    /// E207-M1: whether what is in the box starts at the right, and at the bottom, so that
+    /// it scrolls from 0 to the left, and up.
+    fn scrolls_back(&self, styled: &StyledTree) -> [bool; 2] {
+        self.own_style(styled).map_or([false; 2], |s| grid::Axes::of_content(s).far)
+    }
+
+    /// E207-M1: the least and the greatest scroll offset on each axis.
+    pub fn scroll_range(&self, styled: &StyledTree) -> [(f32, f32); 2] {
+        let (pad, (w, h)) = (self.dimensions.padding_box(), self.scroll_extent(styled));
+        let far = self.scrolls_back(styled);
+        let open = self.overflow(styled).axes();
+        let axis = |over: f32, far: bool| if far { (0.0 - over.max(0.0), 0.0) } else { (0.0, over.max(0.0)) };
+        let over = [w - pad.width, h - pad.height];
+        std::array::from_fn(|i| axis(if open[i] { over[i] } else { 0.0 }, far[i]))
     }
 
     /// E108-M4: the size of the page this root box lays out, at least the
@@ -192,7 +268,7 @@ impl LayoutBox {
         let margin = self.dimensions.margin_box();
         let mut to = (min.0, min.1.max(margin.y + margin.height));
         // The root's own `overflow` is the window's.
-        self.reach(styled, (true, false), Place::default(), &mut to);
+        self.reach(styled, (true, false), Place::default(), Toward::default(), &mut to);
         to
     }
 
@@ -208,7 +284,7 @@ impl LayoutBox {
         })
     }
 
-    /// Grow `to` to the right and bottom of everything in the box that it
+    /// Grow `to` to the `ends` of everything in the box that it
     /// would scroll to; `held`: an ancestor up to it is the containing
     /// block of absolutely positioned boxes, of fixed ones. E142-M2: `at`: the
     /// place of what is in the box, seen from the scroll container.
@@ -217,8 +293,10 @@ impl LayoutBox {
         styled: &StyledTree,
         held: (bool, bool),
         at: Place,
+        toward: Toward,
         to: &mut (f32, f32),
     ) {
+        let Toward { far, from } = toward;
         for c in &self.children {
             // A line, a text or an anonymous box borrows its element's style.
             let own = !matches!(c.kind, BoxKind::LineBox | BoxKind::AnonymousBlock | BoxKind::TextRun);
@@ -229,14 +307,17 @@ impl LayoutBox {
                 _ => {}
             }
             // E108-M6: a stuck box overflows from where it was (Chrome).
-            let (sx, sy) = c.stuck;
+            let (sx, sy) = (if far[0] { -c.stuck.0 } else { c.stuck.0 }, if far[1] { -c.stuck.1 } else { c.stuck.1 });
             let at = at.of(c, styled, None);
             let m = at.map();
             let seen_at = |r: Rect| m.map_or(r, |m| m.rect(r));
             let b = seen_at(c.dimensions.border_box());
-            // An empty box overflows nothing.
-            if b.width > 0.0 && b.height > 0.0 {
-                *to = (to.0.max(b.x - sx + b.width), to.1.max(b.y - sy + b.height));
+            // An empty box overflows nothing, nor does one that cannot be scrolled to
+            // (E207-M4: on either axis).
+            let end = ends(b, far);
+            let past = |size: f32, end: f32, from: f32| end > from || size <= 0.0 && end == from;
+            if (b.width > 0.0 || b.height > 0.0) && past(b.width, end.0, from.0) && past(b.height, end.1, from.1) {
+                *to = (to.0.max(end.0 - sx), to.1.max(end.1 - sy));
             }
             let overflow = if own { c.overflow(styled) } else { Overflows::VISIBLE };
             // E142-M1: what overflows a box with layout containment is only seen.
@@ -244,15 +325,15 @@ impl LayoutBox {
                 let holds = c.holds(styled);
                 let mut inner = (to.0 + sx, to.1 + sy);
                 let held = (held.0 || holds.0, held.1 || holds.1);
-                c.reach(styled, held, at.inside(c, styled), &mut inner);
-                let edge = seen_at(c.clip_edge(styled));
+                c.reach(styled, held, at.inside(c, styled), toward, &mut inner);
+                let edge = ends(seen_at(c.clip_edge(styled)), far);
                 // E142-M1: what is clipped is scrolled to as far as it is seen.
                 let seen = |o, inner: f32, to: f32, edge: f32| match o {
                     Overflow::Clip => to.max(inner.min(edge)),
                     _ => inner,
                 };
-                to.0 = seen(overflow.x, inner.0, to.0 + sx, edge.x + edge.width) - sx;
-                to.1 = seen(overflow.y, inner.1, to.1 + sy, edge.y + edge.height) - sy;
+                to.0 = seen(overflow.x, inner.0, to.0 + sx, edge.0) - sx;
+                to.1 = seen(overflow.y, inner.1, to.1 + sy, edge.1) - sy;
             }
         }
     }
@@ -264,6 +345,20 @@ impl LayoutBox {
             child.walk(f);
         }
     }
+}
+
+/// E207-M4: where a box scrolls to: whether to the left and up, and from where, as `ends`
+/// has it.
+#[derive(Clone, Copy, Default)]
+struct Toward {
+    far: [bool; 2],
+    from: (f32, f32),
+}
+
+/// E207-M1: the right and the bottom of `r`; the left and the top, counted that way, on an
+/// axis that is `far`.
+fn ends(r: Rect, far: [bool; 2]) -> (f32, f32) {
+    (if far[0] { -r.x } else { r.x + r.width }, if far[1] { -r.y } else { r.y + r.height })
 }
 
 /// First element child of the document root (typically `<html>`).
@@ -8131,6 +8226,62 @@ mod tests {
         let back = "position:absolute;margin-left:80px;transform:translateX(-80px)";
         assert_eq!(extent(back), (100.0, 100.0));
         assert_eq!(extent("transform-origin:0 0;transform:scale(3)"), (180.0, 150.0));
+    }
+
+    /// E207-M1: content that starts at the right or the bottom scrolls from 0 to the left or
+    /// up; an axis that is only clipped does not scroll.
+    #[test]
+    fn scroll_ranges_go_where_the_content_does() {
+        let range = |css: &str| {
+            let (doc, t) = build(
+                "<div id='s'><div id='c'></div></div>",
+                &format!(
+                    "body{{margin:0}} #s{{width:100px;height:100px;overflow:hidden;{css}}} \
+                     #c{{width:300px;height:250px;flex:none}}"
+                ),
+            );
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            box_for(&root, find_id(&doc, "s")).unwrap().scroll_range(&t)
+        };
+        assert_eq!(range(""), [(0.0, 200.0), (0.0, 150.0)]);
+        assert_eq!(range("direction:rtl"), [(-200.0, 0.0), (0.0, 150.0)]);
+        assert_eq!(range("writing-mode:vertical-rl"), [(-200.0, 0.0), (0.0, 150.0)]);
+        assert_eq!(range("display:flex;flex-direction:column-reverse"), [(0.0, 200.0), (-150.0, 0.0)]);
+        assert_eq!(range("overflow:clip scroll"), [(0.0, 0.0), (0.0, 150.0)]);
+    }
+
+    /// E207-M4: the end margin and padding count from where a box is without
+    /// `position: relative`, and a box before the start is not scrolled to.
+    #[test]
+    fn end_margins_in_the_scrollable_overflow() {
+        let extent = |css: &str| {
+            let (doc, t) = build(
+                "<div id='s'><div id='c'></div></div>",
+                &format!(
+                    "body{{margin:0}} #s{{width:100px;height:100px;padding:10px 5px;overflow:hidden}} #c{{{css}}}"
+                ),
+            );
+            let root = layout(&doc, &t, 800.0, &DefaultMeasurer, &NoImages);
+            box_for(&root, find_id(&doc, "s")).unwrap().scroll_extent(&t)
+        };
+        let up = "width:0;height:200px;margin-bottom:50px;position:relative;top:-1000px";
+        assert_eq!(extent(up), (110.0, 270.0));
+        assert_eq!(extent("width:300px;height:20px;transform:translate(0,-300px)").1, 120.0);
+        let above = "position:absolute;top:-1000px;width:900px;height:20px";
+        assert_eq!(extent(above), (110.0, 120.0));
+    }
+
+    /// E207-M5: the columns of a table go from the right to the left in rtl.
+    #[test]
+    fn rtl_tables_start_at_the_right() {
+        let (doc, t) = build(
+            "<table id='t'><tr><td id='a'></td><td id='b' colspan=2></td></tr></table>",
+            "body{margin:0} table{direction:rtl;border-spacing:0} td{padding:0;height:10px} \
+             #a{width:30px} #b{width:70px}",
+        );
+        let root = layout(&doc, &t, 100.0, &DefaultMeasurer, &NoImages);
+        let x = |id| box_for(&root, find_id(&doc, id)).unwrap().dimensions.border_box().x;
+        assert_eq!(x("a") - x("b"), 70.0);
     }
 
     /// E142-M3: the x, y, width and height of the border boxes of `#id`.

@@ -1,70 +1,77 @@
 [
   {
     "kind": "reftest",
-    "ms": 750,
+    "ms": 725,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom-view/add-background-attachment-fixed-during-smooth-scroll.html"
   },
   {
     "kind": "reftest",
-    "ms": 354,
+    "ms": 440,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom-view/cssom-getBoundingClientRect-vertical-rl.html"
   },
   {
     "kind": "reftest",
-    "ms": 331,
+    "ms": 452,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom-view/getClientRects-inline.html"
   },
   {
     "kind": "reftest",
-    "ms": 436,
+    "ms": 387,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom-view/long_scroll_composited.html"
   },
   {
     "kind": "reftest",
-    "ms": 422,
+    "ms": 365,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom-view/offsetTopLeft-inline.html"
   },
   {
     "kind": "reftest",
-    "ms": 516,
+    "ms": 377,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/cssom-view/scrollIntoView-should-treat-slot-as-scroll-container.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 370,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom-view/scrollTo-zoom.html"
   },
   {
     "kind": "reftest",
-    "ms": 337,
+    "ms": 480,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom-view/scrollTop-display-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 311,
+    "ms": 433,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom-view/scrollingElement-quirks-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 442,
+    "ms": 427,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom-view/scrollingElement-quirks-dynamic-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 457,
+    "ms": 549,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/cssom-view/window-scrollBy-display-change.html"

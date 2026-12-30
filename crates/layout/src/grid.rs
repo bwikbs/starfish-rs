@@ -245,6 +245,18 @@ impl Axes {
         let block = s.writing_mode == WritingMode::VerticalRl;
         Axes { far: if vertical { [block, rtl] } else { [rtl, false] }, vertical }
     }
+
+    /// E207-M1: where what is in the box starts: also as `row-reverse` and `wrap-reverse`
+    /// turn it.
+    pub(crate) fn of_content(s: &ComputedStyle) -> Axes {
+        let mut axes = Axes::of(s);
+        if matches!(s.display, Display::Flex | Display::InlineFlex) {
+            let main = usize::from(!crate::flex::main_is_horizontal(s));
+            axes.far[main] ^= s.flex_direction.is_reverse();
+            axes.far[1 - main] ^= s.flex_wrap == starfish_style::FlexWrap::WrapReverse;
+        }
+        axes
+    }
 }
 
 /// E202-M3: the sides an item names by its own axes, or by a line, on the physical axis

@@ -15,13 +15,13 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use boa_engine::{Context, JsNativeError, JsResult, JsValue};
-use starfish_dom::{Document, NodeId, NodeKind};
+use starfish_dom::{Document, DocumentMode, NodeId, NodeKind};
 use starfish_layout::{
     has_plane, preserves_3d, transform_of, BoxKind, BoxStyleRef, Contents, DefaultMeasurer,
     Dimensions, LayoutBox, Line, Place, Rect, Rects,
     TextMeasurer,
 };
-use starfish_style::{ComputedStyle, PointerEvents, Position, StyledTree, Visibility};
+use starfish_style::{ComputedStyle, Direction, PointerEvents, Position, StyledTree, Visibility, WritingMode};
 
 use super::{wrap_opt, DomState, NodeHandle};
 
@@ -44,6 +44,9 @@ pub struct Painting {
     #[allow(clippy::type_complexity)]
     pub shapes_at:
         fn(&Document, &StyledTree, &dyn TextMeasurer, NodeId, Rect, (f32, f32)) -> Vec<NodeId>,
+    /// E207-M4: whether a point is in a border box with the corners of this style; with
+    /// these borders, in the padding box.
+    pub within: fn(&ComputedStyle, Rect, Option<starfish_layout::EdgeSizes>, (f32, f32)) -> bool,
     /// The box around the text of a `<text>`, or an element in one, in its user space.
     pub text_box: fn(&Document, &StyledTree, &dyn TextMeasurer, NodeId) -> Option<Rect>,
 }
@@ -99,6 +102,7 @@ impl std::ops::Deref for Boxes<'_> {
 
 /// `with_layout`, with the styles of the boxes.
 fn with_tree<R>(ctx: &mut Context, f: impl FnOnce(&Boxes, &StyledTree) -> R) -> JsResult<R> {
+    crate::frames::fit(ctx);
     super::animation::flush(ctx); // E139-M1
     let host = ctx.realm().host_defined();
     let state = host
@@ -112,6 +116,7 @@ fn with_tree<R>(ctx: &mut Context, f: impl FnOnce(&Boxes, &StyledTree) -> R) -> 
 /// E108-M7: the rectangles of `id` (one per line for an inline element) on the
 /// page; `seen`: as scrolled and transformed there.
 fn rects_of(ctx: &mut Context, id: NodeId, area: fn(&Dimensions) -> Rect, seen: bool) -> JsResult<Vec<Rect>> {
+    crate::frames::fit(ctx);
     super::animation::flush(ctx); // E139-M1
     let host = ctx.realm().host_defined();
     let state = host
@@ -136,10 +141,11 @@ fn around(a: Rect, b: Rect) -> Rect {
 
 /// As [`border_rect_of`] but returns the padding box (content + padding); none
 /// for an inline element.
-fn padding_rect_of(root: &Boxes, id: starfish_dom::NodeId) -> Option<Rect> {
+fn padding_rect_of(root: &Boxes, styled: &StyledTree, id: starfish_dom::NodeId) -> Option<Rect> {
     let b = box_for(root, id).filter(|b| !matches!(b.kind(), BoxKind::InlineBox | BoxKind::TextRun))?;
-    // E108-M7: collapsed borders are in the table.
-    let collapsed = b.border_lines.is_some();
+    // E108-M7: collapsed borders are in the table. E207-M4: a table is in a box without borders
+    // of its own (CSS Tables 3 §3.1), with its captions.
+    let collapsed = b.border_lines.is_some() || b.is_table(styled);
     Some(if collapsed { b.dimensions().border_box() } else { b.dimensions().padding_box() })
 }
 
@@ -253,8 +259,8 @@ pub(crate) fn get_client_width(
     if let Some(window) = window_of(ctx, id) {
         return Ok(round_px(window.0).into());
     }
-    let v = with_layout(ctx, |root| {
-        padding_rect_of(root, id).map_or(0, |r| round_px(r.width))
+    let v = with_tree(ctx, |root, styled| {
+        padding_rect_of(root, styled, id).map_or(0, |r| round_px(r.width))
     })?;
     Ok(JsValue::from(v))
 }
@@ -268,8 +274,8 @@ pub(crate) fn get_client_height(
     if let Some(window) = window_of(ctx, id) {
         return Ok(round_px(window.1).into());
     }
-    let v = with_layout(ctx, |root| {
-        padding_rect_of(root, id).map_or(0, |r| round_px(r.height))
+    let v = with_tree(ctx, |root, styled| {
+        padding_rect_of(root, styled, id).map_or(0, |r| round_px(r.height))
     })?;
     Ok(JsValue::from(v))
 }
@@ -294,19 +300,28 @@ pub(crate) fn get_scroll_height(
 
 // --- E105-M3b: the geometry behind `view.js` ---
 
-/// `scrollWidth` / `scrollHeight`; the root element's are the page's.
+/// `scrollWidth` / `scrollHeight`; those of what stands for the window are the page's.
 fn scroll_size(ctx: &mut Context, id: NodeId) -> JsResult<(f32, f32)> {
-    if is_root(ctx, id) {
+    let quirks = in_quirks(ctx);
+    if !quirks && is_root(ctx, id) || quirks && scrolling_body(ctx)? == Some(id) {
         return page_extent(ctx);
     }
-    with_tree(ctx, |root, styled| box_for(root, id).map_or((0.0, 0.0), |b| b.scroll_extent(styled)))
+    with_tree(ctx, |root, styled| {
+        let Some(b) = box_for(root, id) else { return (0.0, 0.0) };
+        let (w, h) = b.scroll_extent(styled);
+        let border = b.dimensions().border_box();
+        if b.is_table(styled) { (w.max(border.width), h.max(border.height)) } else { (w, h) }
+    })
 }
 
-/// The size of the window, `id` being the root element (whose `client*` and
-/// `scroll*` are the window's).
+/// The size of the window, `id` being the root element or, in quirks mode, the `<body>`
+/// (whose `client*` are the window's).
 fn window_of(ctx: &Context, id: NodeId) -> Option<(f32, f32)> {
-    let vp = ctx.realm().host_defined().get::<DomState>()?.viewport.get();
-    is_root(ctx, id).then_some((vp.width, vp.height))
+    let host = ctx.realm().host_defined();
+    let state = host.get::<DomState>()?;
+    let (vp, quirks) = (state.viewport.get(), in_quirks(ctx));
+    let body = || body_of(&state.doc.borrow()) == Some(id);
+    (if quirks { body() } else { is_root(ctx, id) }).then_some((vp.width, vp.height))
 }
 
 fn is_root(ctx: &Context, id: NodeId) -> bool {
@@ -348,27 +363,27 @@ pub(crate) fn is_scroller(ctx: &mut Context, id: NodeId, clips: bool) -> JsResul
     })
 }
 
-/// Scroll the element `id` to `to`, as far as it goes. Returns whether that
-/// moved it.
-pub(crate) fn scroll_to(ctx: &mut Context, id: NodeId, to: (f32, f32)) -> JsResult<bool> {
-    let max = with_tree(ctx, |root, styled| {
+/// Scroll the element `id` to `to`, as far as it goes. Returns where that is, if it is
+/// somewhere else. `only_ask`: do not move it.
+pub(crate) fn scroll_to(ctx: &mut Context, id: NodeId, to: (f32, f32), only_ask: bool) -> JsResult<Option<(f32, f32)>> {
+    let range = with_tree(ctx, |root, styled| {
         let b = box_for(root, id)?;
-        let pad = b.dimensions().padding_box();
-        let (w, h) = b.scroll_extent(styled);
-        let scrolls = b.overflow(styled).scrolls();
-        scrolls.then_some((w - pad.width, h - pad.height))
+        b.overflow(styled).scrolls().then(|| b.scroll_range(styled))
     })?;
-    let Some(max) = max else {
-        return Ok(false);
+    let Some([x, y]) = range else {
+        return Ok(None);
     };
-    let to = (to.0.min(max.0).max(0.0), to.1.min(max.1).max(0.0));
+    let to = (to.0.clamp(x.0, x.1), to.1.clamp(y.0, y.1));
     let host = ctx.realm().host_defined();
     let Some(state) = host.get::<DomState>() else {
-        return Ok(false);
+        return Ok(None);
     };
     let mut doc = state.doc.borrow_mut();
     if doc.scroll_offset(id) == to {
-        return Ok(false);
+        return Ok(None);
+    }
+    if only_ask {
+        return Ok(Some(to));
     }
     let old = doc.mutation_version();
     doc.set_scroll_offset(id, to.0, to.1);
@@ -377,7 +392,121 @@ pub(crate) fn scroll_to(ctx: &mut Context, id: NodeId, to: (f32, f32)) -> JsResu
     if let Some(s) = state.shown.borrow_mut().as_mut() {
         s.scrolled(old, now);
     }
-    Ok(true)
+    Ok(Some(to))
+}
+
+/// E207-M4: the scroll offset `at` of `id` within what there is to scroll now.
+pub(crate) fn in_range(ctx: &mut Context, id: NodeId, at: (f32, f32)) -> JsResult<(f32, f32)> {
+    if at == (0.0, 0.0) {
+        return Ok(at); // the common case needs no layout
+    }
+    let range = with_tree(ctx, |root, styled| box_for(root, id).map(|b| b.scroll_range(styled)))?;
+    Ok(range.map_or(at, |[x, y]| (at.0.clamp(x.0, x.1), at.1.clamp(y.0, y.1))))
+}
+
+/// E207-M2: whether the element (`None`: the window) has `scroll-behavior: smooth`.
+pub(crate) fn scrolls_smoothly(ctx: &mut Context, id: Option<NodeId>) -> JsResult<bool> {
+    with_tree(ctx, |root, styled| {
+        let style = styled.get(id.unwrap_or(root.style.node()));
+        let behavior = style.and_then(|s| s.scroll_snap.as_ref()?.behavior.as_deref());
+        behavior.is_some_and(|b| b.eq_ignore_ascii_case("smooth"))
+    })
+}
+
+/// E207-M3: the scroll containers that move `id`, from the inside: those its containing
+/// blocks are in; last what stands for the window, unless `id` is fixed to that.
+pub(crate) fn scrollers(ctx: &mut Context, id: NodeId) -> JsResult<Vec<NodeId>> {
+    fn way<'a>(b: &'a LayoutBox, id: NodeId, line: &Line, path: &mut Vec<&'a LayoutBox>) -> bool {
+        path.push(b);
+        let found = b.style.node() == id && b.kind() != BoxKind::LineBox
+            || b.children().iter().any(|c| line.may_hold(c) && way(c, id, line, path));
+        if !found {
+            path.pop();
+        }
+        found
+    }
+    let window = match in_quirks(ctx) {
+        true => scrolling_body(ctx)?,
+        false => with_tree(ctx, |root, _| Some(root.style.node()))?,
+    };
+    with_tree(ctx, |root, styled| {
+        let (mut path, mut out) = (Vec::new(), Vec::new());
+        // (What has no box of its own, a shape or an empty inline element, is in one.)
+        for n in std::iter::successors(Some(id), |&n| root.doc.composed_parent(n)) {
+            if way(root.root, n, &Line::of(root.doc, n), &mut path) {
+                break;
+            }
+        }
+        let position = |b: &LayoutBox| b.own_style(styled).map_or(Position::Static, |s| s.position);
+        let Some(mut held) = path.pop().map(position) else { return out };
+        // (What the root has holds nothing in the window.)
+        for b in path.iter().skip(1).rev() {
+            let (absolute, fixed) = b.holds(styled);
+            if held == Position::Absolute && !absolute || held == Position::Fixed && !fixed {
+                continue;
+            }
+            if matches!(b.kind(), BoxKind::LineBox | BoxKind::AnonymousBlock) {
+                continue;
+            }
+            if b.overflow(styled).scrolls() {
+                out.push(b.style.node());
+            }
+            held = position(b);
+        }
+        if held != Position::Fixed {
+            out.extend(window);
+        }
+        out
+    })
+}
+
+/// E207-M3: on which axes the content of `id` starts at the right and at the bottom,
+/// whether its lines are vertical, its `scroll-margin` and its `scroll-padding`.
+#[allow(clippy::type_complexity)]
+pub(crate) fn scroll_area(ctx: &mut Context, id: NodeId) -> JsResult<([bool; 2], bool, [f32; 4], [f32; 4], bool)> {
+    let vp = ctx.realm().host_defined().get::<DomState>().map(|s| s.viewport.get());
+    let window = vp.filter(|_| is_root(ctx, id)).map(|vp| (vp.width, vp.height));
+    with_tree(ctx, |root, styled| {
+        let Some(s) = styled.get(id) else { return Default::default() };
+        let port = || box_for(root, id).map(|b| b.dimensions().padding_box());
+        let port = window.or_else(|| port().map(|p| (p.width, p.height))).unwrap_or_default();
+        let p = s.scroll_padding();
+        let padding = [p[0].resolve(port.1), p[1].resolve(port.0), p[2].resolve(port.1), p[3].resolve(port.0)];
+        let (rtl, vertical) = (s.direction == Direction::Rtl, s.writing_mode.is_vertical());
+        let far = if vertical { [s.writing_mode == WritingMode::VerticalRl, rtl] } else { [rtl, false] };
+        let sticky = |&n: &NodeId| styled.get(n).is_some_and(|s| s.position == Position::Sticky);
+        let around = std::iter::successors(Some(id), |&n| root.doc.composed_parent(n)).find(sticky);
+        let stuck = around.and_then(|n| box_for(root, n)).is_some_and(LayoutBox::is_stuck);
+        (far, vertical, s.scroll_margin(), padding, stuck)
+    })
+}
+
+fn in_quirks(ctx: &Context) -> bool {
+    let host = ctx.realm().host_defined();
+    host.get::<DomState>().is_some_and(|s| s.doc.borrow().mode() == DocumentMode::Quirks)
+}
+
+fn root_of(doc: &Document) -> Option<NodeId> {
+    doc.children(doc.root()).into_iter().find(|&n| doc.tag_name(n).is_some())
+}
+
+/// E207-M4: "the body element".
+fn body_of(doc: &Document) -> Option<NodeId> {
+    let html = |n: NodeId, tag| !doc.has_own_namespace(n) && doc.tag_name(n) == Some(tag);
+    let root = root_of(doc).filter(|&n| html(n, "html"))?;
+    doc.children(root).into_iter().find(|&n| html(n, "body"))
+}
+
+/// E207-M4: the `<body>` when it stands for the window, in a document in quirks mode: it
+/// does unless it is a scroll container of its own ("potentially scrollable").
+pub(crate) fn scrolling_body(ctx: &mut Context) -> JsResult<Option<NodeId>> {
+    with_tree(ctx, |root, styled| {
+        let body = body_of(root.doc)?;
+        let own = |n| styled.get(n).map(|s| s.overflow);
+        let around = own(root.doc.parent(body)?).is_some_and(|o| !o.visible());
+        let own = own(body).is_some_and(|o| o.scrolls()) && box_for(root, body).is_some();
+        (!(around && own)).then_some(body)
+    })
 }
 
 /// The "border" / "padding" / "content" boxes of `id` in the window: where the
@@ -419,14 +548,17 @@ pub(crate) fn range_boxes(
     let past = if is_text(end.0) { after(end.0) } else { at(end) };
     let around: HashSet<_> = up(start.0).chain(up(end.0)).collect();
     let next = |&n: &NodeId| doc.first_child(n).or_else(|| after(n));
-    let (mut order, mut elements, mut texts) = (Vec::new(), HashSet::new(), HashMap::new());
+    let (mut boxless, mut order, mut elements, mut texts) = (HashSet::new(), Vec::new(), HashSet::new(), HashMap::new());
     for n in std::iter::successors(first, next).take_while(|n| Some(*n) != past) {
         if is_text(n) {
             let from = if n == start.0 { start.1 } else { 0 };
             texts.insert(n, (from, if n == end.0 { end.1 } else { u32::MAX }));
         } else if doc.tag_name(n).is_none() || around.contains(&n) {
             continue;
-        } else if doc.parent(n).is_none_or(|p| around.contains(&p)) {
+        } else if shown.styled.get(n).is_some_and(|s| s.display == starfish_style::Display::Contents) {
+            boxless.insert(n); // E207-M4: what is in it stands for it
+            continue;
+        } else if doc.parent(n).is_none_or(|p| around.contains(&p) || boxless.contains(&p)) {
             elements.insert(n);
         }
         order.push(n);
@@ -447,7 +579,6 @@ pub(crate) fn client_box(ctx: &mut Context, id: NodeId, which: &str) -> JsResult
 
 /// The elements with a box at the point `at` of the window, the last painted
 /// first; the root element is everywhere.
-// shortcut: rounded corners are not cut off; do that when a page misses its target.
 pub(crate) fn elements_at(ctx: &mut Context, at: (f32, f32)) -> JsResult<Vec<NodeId>> {
     let vp = ctx.realm().host_defined().get::<DomState>().map(|s| s.viewport.get());
     if vp.is_none_or(|vp| at.0 < 0.0 || at.1 < 0.0 || at.0 >= vp.width || at.1 >= vp.height) {
@@ -553,7 +684,15 @@ fn hits(
             };
             styled.get(n).is_some_and(takes) && !b.ellipsis_hidden && !doc.is_inert(n)
         };
-        if element && taken(id) && (node || !own.hidden) && inside(b.dimensions().border_box()) {
+        // E207-M4: nor are the rows of a table hit, but its cells (as in browsers).
+        let row = |s: &ComputedStyle| s.display.is_row_group() || s.display == starfish_style::Display::TableRow;
+        let row = node && b.own_style(styled).is_some_and(row);
+        let cornered = |inner| {
+            let border = b.dimensions().border_box();
+            let style = b.own_style(styled).filter(|s| s.border_radius != [0.0; 4] || s.border_radius_pct != [0.0; 4]);
+            style.zip(PAINTING.get()).is_none_or(|(s, p)| (p.within)(s, border, inner, at))
+        };
+        if element && !row && taken(id) && (node || !own.hidden) && inside(b.dimensions().border_box()) && cornered(None) {
             // E178-M2: the area of an image map is there in place of the image.
             let content = b.dimensions().content;
             let area = doc.area_at(id, (at.0 - content.x, at.1 - content.y));
@@ -578,7 +717,8 @@ fn hits(
             by = doc.scroll_offset(id);
             let (x, y) = by;
             // Nothing in it is out there, but what is not held by it.
-            let cut = page.target.is_none() && !inside(b.clip_edge(styled)); // E142-M1
+            let border = b.dimensions().border;
+            let cut = page.target.is_none() && !(inside(b.clip_edge(styled)) && cornered(Some(border))); // E142-M1
             hit.at = if cut { (f32::NAN, f32::NAN) } else { (at.0 + x, at.1 + y) };
         }
         let places = hit.place.within(outer.map(|h| h.place), b, styled, by);
@@ -619,7 +759,8 @@ fn hits(
     })?;
     out.reverse();
     let mut seen = std::collections::HashSet::new();
-    out.retain(|n| seen.insert(*n));
+    // (Without a root element, that is the document.)
+    out.retain(|n| shared.borrow().tag_name(*n).is_some() && seen.insert(*n));
     Ok((out, in_target))
 }
 
@@ -656,14 +797,31 @@ fn offset_parent(ctx: &mut Context, id: NodeId) -> JsResult<Option<NodeId>> {
     if is_root(ctx, id) || body_id(&shared.borrow()) == Some(id) {
         return Ok(None);
     }
+    // E207-M4: an empty inline element has no box, but a place.
+    let there = !rects_of(ctx, id, Dimensions::border_box, false)?.is_empty();
     with_tree(ctx, |root, styled| {
         let position = |n| styled.get(n).map_or(Position::Static, |s| s.position);
-        box_for(root, id).filter(|_| position(id) != Position::Fixed)?;
+        if !there {
+            return None;
+        }
         let doc = shared.borrow();
+        let fixed = position(id) == Position::Fixed;
         let mut up = doc.parent(id);
+        // E207-M4: `<body>` elements have none, where they are.
+        if doc.tag_name(id) == Some("body") && !doc.has_own_namespace(id) {
+            return None;
+        }
         while let Some(n) = up {
             let table = matches!(doc.tag_name(n), Some("td" | "th" | "table"));
             let transformed = || box_for(root, n).is_some_and(|b| b.holds(styled).0);
+            // What is fixed is in what holds that, if anything does.
+            if fixed {
+                if Some(n) != root_of(&doc) && box_for(root, n).is_some_and(|b| b.holds(styled).1) {
+                    return Some(n);
+                }
+                up = doc.parent(n);
+                continue;
+            }
             if position(n) != Position::Static
                 || transformed()
                 || doc.tag_name(n) == Some("body")

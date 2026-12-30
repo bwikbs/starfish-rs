@@ -488,7 +488,7 @@ http://web-platform.test:8000/css/css-overflow/scrollbar-large-scale-in-iframe.h
 http://web-platform.test:8000/css/css-overflow/scrollbars-chrome-bug-001.html
 http://web-platform.test:8000/css/css-overflow/select-size-overflow-001.html
 http://web-platform.test:8000/css/css-overflow/single-axis-overflow-clip-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/single-axis-overflow-scroll-to-clip.html
+http://web-platform.test:8000/css/css-overflow/single-axis-overflow-scroll-to-clip.html
 http://web-platform.test:8000/css/css-overflow/table-max-content-with-scrollable-descendant.html
 http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-002.html

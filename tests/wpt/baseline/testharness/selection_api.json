@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 382,
+    "ms": 474,
     "outcome": "fail",
     "subtests": [
       {
@@ -10,9 +10,9 @@
         "pass": false
       },
       {
-        "message": "assert_equals: expected 0 but got 1",
+        "message": null,
         "name": "Caret position should be correct in moving up horizontal div when selection was right to left with line granularity",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -129,7 +129,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 474,
+    "ms": 478,
     "outcome": "pass",
     "subtests": [
       {
@@ -437,7 +437,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 402,
+    "ms": 470,
     "outcome": "pass",
     "subtests": [
       {
@@ -595,7 +595,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 346,
     "outcome": "fail",
     "subtests": [
       {
@@ -608,7 +608,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 361,
+    "ms": 417,
     "outcome": "pass",
     "subtests": [
       {
@@ -621,7 +621,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 290,
     "outcome": "fail",
     "subtests": [
       {
@@ -634,7 +634,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 468,
+    "ms": 411,
     "outcome": "pass",
     "subtests": [
       {
@@ -732,7 +732,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 357,
     "outcome": "fail",
     "subtests": [
       {
@@ -745,7 +745,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 234,
+    "ms": 265,
     "outcome": "fail",
     "subtests": [
       {
@@ -763,7 +763,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 300,
     "outcome": "fail",
     "subtests": [
       {
@@ -781,7 +781,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 422,
     "outcome": "fail",
     "subtests": [
       {
@@ -799,7 +799,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 279,
     "outcome": "fail",
     "subtests": [
       {
@@ -842,7 +842,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 280,
     "outcome": "fail",
     "subtests": [
       {
@@ -860,7 +860,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 410,
     "outcome": "fail",
     "subtests": [
       {
@@ -878,7 +878,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 266,
     "outcome": "fail",
     "subtests": [
       {
@@ -891,7 +891,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 262,
     "outcome": "fail",
     "subtests": [
       {
@@ -904,7 +904,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 391,
     "outcome": "fail",
     "subtests": [
       {
@@ -922,7 +922,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 279,
     "outcome": "error",
     "subtests": [
       {
@@ -940,7 +940,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 254,
     "outcome": "fail",
     "subtests": [
       {
@@ -968,7 +968,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 391,
     "outcome": "pass",
     "subtests": [
       {
@@ -986,7 +986,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 411,
     "outcome": "fail",
     "subtests": [
       {
@@ -1014,7 +1014,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 264,
     "outcome": "fail",
     "subtests": [
       {

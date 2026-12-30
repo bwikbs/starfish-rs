@@ -1559,6 +1559,9 @@ fn run_step(ctx: &mut Context, step: &dom::timer::TimerStep, errors: &mut Vec<Sc
     if frame && !frames::attached(&step.realm) {
         return;
     }
+    if step.is_raf && frames::any_in(ctx) && dom::view::may_fit_frames(ctx, frames::stamp(ctx)) {
+        frames::resize_all(ctx); // E207-M4
+    }
     let old = frame.then(|| frames::enter(ctx, step.realm.clone()));
     let call = |ctx: &mut Context| step.callback.call(&JsValue::undefined(), &step.args, ctx);
     if let Err(e) = frames::run_as(step.by.as_ref(), ctx, call) {

@@ -490,17 +490,18 @@ impl Overflows {
 
     /// Whether it is a scroll container, also one just scripts scroll.
     pub fn scrolls(self) -> bool {
-        let scrolls = |o| !matches!(o, Overflow::Visible | Overflow::Clip);
-        scrolls(self.x) || scrolls(self.y)
+        self.axes().contains(&true)
+    }
+
+    /// E207-M4: whether it scrolls horizontally, and vertically.
+    pub fn axes(self) -> [bool; 2] {
+        [self.x, self.y].map(|o| !matches!(o, Overflow::Visible | Overflow::Clip))
     }
 
     /// What it computes to.
     pub(crate) fn computed(self) -> Overflows {
-        let next_to = |o| match o {
-            Overflow::Visible => Overflow::Auto,
-            Overflow::Clip => Overflow::Hidden,
-            o => o,
-        };
+        // E207-M4: `clip` stays: nothing scrolls that way (CSS Overflow 3 §3.1).
+        let next_to = |o| if o == Overflow::Visible { Overflow::Auto } else { o };
         if self.scrolls() { Overflows { x: next_to(self.x), y: next_to(self.y) } } else { self }
     }
 }

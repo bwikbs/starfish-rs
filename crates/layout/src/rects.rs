@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 
 use starfish_dom::{Document, NodeId};
-use starfish_style::{ComputedStyle, Display, Float, Position, StyledTree, TransformFn};
+use starfish_style::{ComputedStyle, Direction, Display, Float, Position, StyledTree, TransformFn};
 
 use crate::boxtree::{is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::dimensions::{Dimensions, Rect};
@@ -125,6 +125,16 @@ impl Line {
     }
 }
 
+/// What of an element is looked for.
+#[derive(Clone, Copy, PartialEq)]
+enum Seek {
+    Box,
+    /// Its parts on the lines.
+    Inline,
+    /// E207-M4: nothing of it is there: where that is in the box of this block.
+    Empty(NodeId),
+}
+
 /// Finds the boxes of an element.
 pub struct Rects<'a> {
     pub doc: &'a Document,
@@ -138,12 +148,15 @@ pub struct Rects<'a> {
 
 impl Rects<'_> {
     /// The rectangles of the element `id`, in the order of the lines.
-    // shortcut: none for an inline element without content.
     pub fn of(&self, root: &LayoutBox, id: NodeId) -> Vec<Rect> {
         let inline = self.styled.get(id).is_some_and(|s| s.display == Display::Inline);
         let along = |line: &Line| {
             let mut out = Vec::new();
-            self.walk(root, (id, line), inline, (&mut out, &mut Position::Static));
+            let seek = if inline { Seek::Inline } else { Seek::Box };
+            self.walk(root, (id, line), seek, (&mut out, &mut Position::Static));
+            if let Some(block) = self.block_of(id).filter(|_| inline && out.is_empty()) {
+                self.walk(root, (id, line), Seek::Empty(block), (&mut out, &mut Position::Static));
+            }
             out
         };
         let out = along(&Line::of(self.doc, id));
@@ -167,14 +180,16 @@ impl Rects<'_> {
         &self,
         b: &LayoutBox,
         (id, up): (NodeId, &Line),
-        inline: bool,
+        seek: Seek,
         (out, position): (&mut Vec<(Rect, Option<Map>)>, &mut Position),
     ) -> bool {
-        let from = out.len();
+        let (from, inline) = (out.len(), seek == Seek::Inline);
         let element = matches!(b.style, BoxStyleRef::Node(_))
             && !matches!(b.kind, BoxKind::LineBox | BoxKind::TextRun | BoxKind::InlineBox);
         if element && b.style.node() == id {
             out.push(((self.area)(&b.dimensions), None));
+        } else if element && seek == Seek::Empty(b.style.node()) {
+            out.push((self.nothing(b, id), None));
         } else if inline && b.kind == BoxKind::LineBox {
             self.line(b, (id, up), out);
         } else {
@@ -194,7 +209,7 @@ impl Rects<'_> {
                         out.push((Rect { x: line.x, width: line.width, ..r }, None));
                     }
                 } else if up.may_hold(c)
-                    && self.walk(c, (id, up), inline, (&mut *out, &mut *position))
+                    && self.walk(c, (id, up), seek, (&mut *out, &mut *position))
                     && !columns
                 {
                     break;
@@ -316,6 +331,137 @@ impl Rects<'_> {
         std::iter::successors(Some(n), |&n| self.doc.parent(n)).any(|n| n == id)
     }
 
+    /// E207-M4: the block that the inline element `id` is in; none if it has no box.
+    fn block_of(&self, id: NodeId) -> Option<NodeId> {
+        const REPLACED: [&str; 7] = ["svg", "math", "canvas", "video", "audio", "object", "select"];
+        for n in std::iter::successors(self.doc.composed_parent(id), |&n| self.doc.composed_parent(n)) {
+            if self.doc.tag_name(n).is_some_and(|t| REPLACED.contains(&t)) {
+                return None;
+            }
+            match self.styled.get(n)?.display {
+                Display::None => return None,
+                Display::Inline | Display::Contents => {}
+                _ => return Some(n),
+            }
+        }
+        None
+    }
+
+    /// E207-M4: where the inline element `id`, of which nothing is on a line (it is empty,
+    /// or a `<br>`), is in its block `b`: before what comes next on its line, or else after
+    /// what comes before it.
+    // shortcut: looks through the whole block, and takes no notice of `::after` or of
+    // preserved line feeds; let the layout keep the place when a page asks for many.
+    fn nothing(&self, b: &LayoutBox, id: NodeId) -> Rect {
+        /// A thing in the block: a part of a line, or a block.
+        struct Thing<'a> {
+            at: usize,
+            line: Option<usize>,
+            b: &'a LayoutBox,
+        }
+        let (doc, block) = (self.doc, b.style.node());
+        let after = |n: NodeId| {
+            let mut up = std::iter::successors(Some(n), |&n| doc.parent(n)).take_while(|&n| n != block);
+            up.find_map(|n| doc.next_sibling(n))
+        };
+        let next = |&n: &NodeId| doc.first_child(n).or_else(|| after(n));
+        let order: Vec<NodeId> = std::iter::successors(doc.first_child(block), next).collect();
+        let places: std::collections::HashMap<NodeId, usize> = order.iter().copied().zip(0..).collect();
+        let (mut lines, mut things): (Vec<&LayoutBox>, Vec<Thing>) = (Vec::new(), Vec::new());
+        let mut stack: Vec<(&LayoutBox, bool)> = b.children.iter().rev().map(|c| (c, false)).collect();
+        // How much text of each element was seen, to know which of its texts a run is of.
+        let mut read: std::collections::HashMap<NodeId, usize> = Default::default();
+        let len = |t: &str| t.chars().filter(|c| !c.is_whitespace()).count();
+        while let Some((c, on_line)) = stack.pop() {
+            let on_line = match c.kind {
+                BoxKind::LineBox => {
+                    lines.push(c);
+                    true
+                }
+                BoxKind::AnonymousBlock => false,
+                BoxKind::InlineBox if !c.children.is_empty() => on_line,
+                _ => {
+                    let style = style_of(self.styled, c);
+                    let flows = c.kind == BoxKind::TextRun || !is_out_of_flow(&style) && style.float == Float::None;
+                    let mut node = c.style.node();
+                    if c.kind == BoxKind::TextRun && !matches!(c.style, BoxStyleRef::Generated { .. }) {
+                        let read = read.entry(node).or_default();
+                        let from = *read;
+                        *read += c.text.as_deref().map_or(0, len);
+                        let mut to = 0;
+                        let of = |n: &NodeId| {
+                            to += if let starfish_dom::NodeKind::Text(t) = doc.kind(*n) { len(t) } else { 0 };
+                            to > from
+                        };
+                        node = doc.children(node).into_iter().find(of).unwrap_or(node);
+                    }
+                    if let Some(&at) = places.get(&node).filter(|_| flows) {
+                        things.push(Thing { at, line: on_line.then(|| lines.len() - 1), b: c });
+                    }
+                    continue;
+                }
+            };
+            stack.extend(c.children.iter().rev().map(|c| (c, on_line)));
+        }
+        let content = b.dimensions.content;
+        let (Some(&at), Some(style)) = (places.get(&id), self.styled.get(id)) else {
+            return Rect { width: 0.0, height: 0.0, ..content };
+        };
+        let before = things.iter().filter(|t| t.at < at).max_by_key(|t| t.at);
+        let then = things.iter().filter(|t| t.at > at).min_by_key(|t| t.at);
+        let breaks = |from: usize, to: usize| {
+            order[from.min(to)..to].iter().filter(|&&n| doc.tag_name(n) == Some("br")).count()
+        };
+        let (vertical, rtl) = (style.writing_mode.is_vertical(), style.direction == Direction::Rtl);
+        // At the start (or the end) of `r` on `line`, whose baseline is there.
+        let on = |line: &LayoutBox, r: Rect, end: bool, baseline: f32| {
+            if vertical {
+                let y = if end { r.y + r.height } else { r.y };
+                return Rect { y, height: 0.0, ..r };
+            }
+            let lm = style_line_metrics(style, self.measurer);
+            let x = if end { r.x + r.width } else { r.x };
+            let height = if line.children.is_empty() && r.height == 0.0 { 0.0 } else { lm.ascent + lm.descent };
+            Rect { x, y: baseline - lm.ascent, width: 0.0, height }
+        };
+        let beside = |t: &Thing, line: usize, end: bool| {
+            let (line, r) = (lines[line], t.b.dimensions.margin_box());
+            let mut baseline = line.dimensions.content.y + line.baseline;
+            let mut back = rtl;
+            if t.b.kind == BoxKind::TextRun {
+                let own = style_of(self.styled, t.b);
+                baseline = t.b.dimensions.content.y + style_line_metrics(&own, self.measurer).ascent;
+                // Text goes its own way on the line.
+                back = t.b.text.as_deref().is_some_and(|t| crate::bidi::plaintext(t) == Direction::Rtl);
+            }
+            on(line, r, end != back, baseline)
+        };
+        let next_on_line = then.and_then(|t| Some((t, t.line?))).filter(|(t, _)| breaks(at, t.at) == 0);
+        if let Some((t, line)) = next_on_line {
+            return beside(t, line, false);
+        }
+        let gone = breaks(before.map_or(0, |t| t.at), at);
+        match before {
+            Some(t) if gone == 0 => match t.line {
+                Some(line) => beside(t, line, true),
+                None => {
+                    let r = t.b.dimensions.border_box();
+                    Rect { x: content.x, y: r.y + r.height, width: 0.0, height: 0.0 }
+                }
+            },
+            _ => {
+                let first = before.and_then(|t| t.line).unwrap_or(0);
+                match lines.get(first + gone) {
+                    Some(line) => {
+                        let r = line.dimensions.content;
+                        on(line, r, rtl, r.y + line.baseline)
+                    }
+                    None => Rect { width: 0.0, height: 0.0, ..content },
+                }
+            }
+        }
+    }
+
     /// The part of the inline element `id` on a line.
     fn line(
         &self,
@@ -342,7 +488,7 @@ impl Rects<'_> {
                     BoxKind::TextRun => {}
                     _ if b.style.node() != id && self.is_in(b, id) => {} // E146-M4: as in `walk`
                     _ => {
-                        self.walk(b, (id, up), true, (out, &mut Position::Static));
+                        self.walk(b, (id, up), Seek::Inline, (out, &mut Position::Static));
                     }
                 }
                 continue;

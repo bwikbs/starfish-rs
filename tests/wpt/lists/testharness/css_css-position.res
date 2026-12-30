@@ -99,9 +99,9 @@ http://web-platform.test:8000/css/css-position/sticky/position-sticky-right.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-root-scroller.html
 # [vacuous-pass:POSITION_STICKY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-scrollIntoView.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-scrolled-remove-sibling.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-single-axis-basic.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-single-axis-dynamic.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-single-axis-nested.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-single-axis-basic.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-single-axis-dynamic.html
+http://web-platform.test:8000/css/css-position/sticky/position-sticky-single-axis-nested.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/sticky/position-sticky-single-axis-used-values.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-and-bottom-overconstrained.html
 http://web-platform.test:8000/css/css-position/sticky/position-sticky-top-and-bottom.html

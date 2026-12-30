@@ -125,13 +125,27 @@ impl Pin<'_> {
         }
         let mut inner = scroller;
         if !inline && b.overflow(self.styled).scrolls() {
-            let (pad, by) = (b.dimensions.padding_box(), (self.scrolled)(b));
+            let by = (self.scrolled)(b);
             // As in browsers, its padding is not in view.
-            inner = Some(Rect { x: content.x + by.0, y: content.y + by.1, ..content });
+            let mut seen = Rect { x: content.x + by.0, y: content.y + by.1, ..content };
+            // E207-M4: along an axis that is only cut off it is in view of what is around.
+            let axes = b.overflow(self.styled).axes();
+            if axes.contains(&false) {
+                self.follows |= scroller.is_none();
+                let around = scroller.unwrap_or(self.window);
+                if axes[0] {
+                    (seen.y, seen.height) = (around.y, around.height);
+                } else {
+                    (seen.x, seen.width) = (around.x, around.width);
+                }
+            }
+            inner = Some(seen);
             // What is straight in a scroll container has all of its content to go.
-            let (w, h) = b.scroll_extent(self.styled);
-            at.block.width += w - pad.width;
-            at.block.height += h - pad.height;
+            let [(left, right), (up, down)] = b.scroll_range(self.styled);
+            at.block.x += left;
+            at.block.width += right - left;
+            at.block.y += up;
+            at.block.height += down - up;
         }
         let (absolute, fixed) = b.holds(self.styled);
         // E108-M6: what the root has holds nothing in the window (Chrome).
@@ -157,6 +171,8 @@ fn stick(b: &LayoutBox, s: &ComputedStyle, seen: Rect, within: Rect) -> (f32, f3
             *m = 0.0;
         }
     }
+    // E207-M4: nor what is left of the line after a box narrower than that.
+    right = right.min(resolve_or_zero(&s.margin_right, within.width).max(0.0));
     let axis = |from: &Length, to: &Length, view: (f32, f32), b: (f32, f32), margins: (f32, f32), cb: (f32, f32)| {
         // How far it can go each way.
         let (back, on) = ((cb.0 - (b.0 - margins.0)).min(0.0), (cb.0 + cb.1 - (b.0 + b.1 + margins.1)).max(0.0));

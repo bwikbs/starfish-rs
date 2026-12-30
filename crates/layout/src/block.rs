@@ -1515,9 +1515,12 @@ fn layout_vertical_blocks(
             child.oof_on_line = true;
             child.dimensions = Dimensions::default();
             child.dimensions.content.x = d.content.x + cursor;
-            child.dimensions.content.y = d.content.y;
+            // E207-M1: and at the bottom in rtl.
+            let rtl = self_style.direction == Direction::Rtl;
+            child.dimensions.content.y = d.content.y + if rtl { own_h } else { 0.0 };
             let vrl = self_style.writing_mode == WritingMode::VerticalRl;
-            child.static_align = vrl.then_some((0.0, 0.0, [(1.0, None), (0.0, None)]));
+            let ends = [vrl, rtl].map(|end| (if end { 1.0 } else { 0.0 }, None));
+            child.static_align = (vrl || rtl).then_some((0.0, 0.0, ends));
             continue;
         }
         // Floats/clear in vertical mode are deferred: treat every child as
@@ -1537,7 +1540,10 @@ fn layout_vertical_blocks(
         child.dimensions.margin.right = resolve_or_zero(&cstyle.margin_right, cbw);
         let margins = [&cstyle.margin_top, &cstyle.margin_bottom];
         let justify = justify.filter(|_| !margins.iter().any(|l| **l == Length::Auto));
-        let dy = justify.map_or(0.0, |a| a.shift(own_h - child.dimensions.margin_box().height));
+        // E207-M1: its lines start at the bottom in rtl.
+        let rtl = self_style.direction == Direction::Rtl;
+        let room = own_h - child.dimensions.margin_box().height;
+        let dy = justify.map_or(if rtl { room } else { 0.0 }, |a| a.shift(room));
         translate_box(child, cursor, dy);
         cursor += child.dimensions.margin_box().width;
     }

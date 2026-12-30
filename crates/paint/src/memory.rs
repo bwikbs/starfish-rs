@@ -43,7 +43,7 @@ impl Page<'_> {
     /// `MemoryReport` of each part for what it leaves out. The page keeps no
     /// pixmap: a frame's pixels belong to the caller of `render`.
     // Leaves out: the resource loader and its cache, the script animations,
-    // `scroll_max`, `caret_box`, the frame handles, and what a retired
+    // `scroll_range`, `caret_box`, the frame handles, and what a retired
     // frame (`stale`) holds besides its styles.
     pub fn memory(&self) -> Vec<(String, usize)> {
         let mut out = Vec::new();

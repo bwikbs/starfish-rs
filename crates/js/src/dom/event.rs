@@ -759,7 +759,13 @@ fn run_listeners(
         }
         if let Err(e) = result {
             set_hidden(event, "threw", true, ctx); // E106-M2: IndexedDB aborts
+            // E207-M4: the window hears of it that the listener is from.
+            let own = l.by.clone().and_then(|w| crate::frames::realm_of(ctx, Some(&w.into())));
+            let own = own.filter(|r| r != ctx.realm()).map(|r| crate::frames::enter(ctx, r));
             record_throw(&e, ctx);
+            if let Some(old) = own {
+                crate::frames::leave(ctx, old);
+            }
         }
         crate::after_callback(ctx);
         if flag(event, "imm", ctx) {

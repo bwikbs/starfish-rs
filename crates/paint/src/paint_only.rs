@@ -6,7 +6,7 @@
 //!   `RestyleDamage::Repaint` (`Damage`): the frame's layout is kept (no
 //!   image decoding unless an image-bearing property changed, no layout).
 //! * **Lists**: `PageInfo::hit` / `scrollers` / `links` / `anchors` (and
-//!   `Page::scroll_max`, `caret_box`) are read off the boxes with their
+//!   `Page::scroll_range`, `caret_box`) are read off the boxes with their
 //!   transforms, clips, `visibility`, `pointer-events`, `z-index`…, so they
 //!   are kept only when every changed style differs in nothing but the
 //!   properties of `LISTS_IGNORE` (colours, backgrounds, shadows, outlines,
