@@ -369,9 +369,20 @@ impl Rects<'_> {
         let places: std::collections::HashMap<NodeId, usize> = order.iter().copied().zip(0..).collect();
         let (mut lines, mut things): (Vec<&LayoutBox>, Vec<Thing>) = (Vec::new(), Vec::new());
         let mut stack: Vec<(&LayoutBox, bool)> = b.children.iter().rev().map(|c| (c, false)).collect();
-        // How much text of each element was seen, to know which of its texts a run is of.
-        let mut read: std::collections::HashMap<NodeId, usize> = Default::default();
+        // The texts of each element with how much there is up to the end of each, and how much
+        // was seen: which of them a run is of.
+        type Texts = (usize, Vec<(usize, NodeId)>);
+        let mut read: std::collections::HashMap<NodeId, Texts> = Default::default();
         let len = |t: &str| t.chars().filter(|c| !c.is_whitespace()).count();
+        let texts = |n: NodeId| {
+            let mut to = 0;
+            let text = |n: NodeId| {
+                let starfish_dom::NodeKind::Text(t) = doc.kind(n) else { return None };
+                to += len(t);
+                Some((to, n))
+            };
+            (0, doc.children(n).into_iter().filter_map(text).collect())
+        };
         while let Some((c, on_line)) = stack.pop() {
             let on_line = match c.kind {
                 BoxKind::LineBox => {
@@ -385,15 +396,10 @@ impl Rects<'_> {
                     let flows = c.kind == BoxKind::TextRun || !is_out_of_flow(&style) && style.float == Float::None;
                     let mut node = c.style.node();
                     if c.kind == BoxKind::TextRun && !matches!(c.style, BoxStyleRef::Generated { .. }) {
-                        let read = read.entry(node).or_default();
-                        let from = *read;
-                        *read += c.text.as_deref().map_or(0, len);
-                        let mut to = 0;
-                        let of = |n: &NodeId| {
-                            to += if let starfish_dom::NodeKind::Text(t) = doc.kind(*n) { len(t) } else { 0 };
-                            to > from
-                        };
-                        node = doc.children(node).into_iter().find(of).unwrap_or(node);
+                        let (seen, texts) = read.entry(node).or_insert_with(|| texts(node));
+                        let of = texts.get(texts.partition_point(|t| t.0 <= *seen));
+                        *seen += c.text.as_deref().map_or(0, len);
+                        node = of.map_or(node, |t| t.1);
                     }
                     if let Some(&at) = places.get(&node).filter(|_| flows) {
                         things.push(Thing { at, line: on_line.then(|| lines.len() - 1), b: c });
