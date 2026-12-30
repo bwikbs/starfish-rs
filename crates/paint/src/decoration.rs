@@ -2,7 +2,7 @@
 
 use starfish_css::Rgba;
 use starfish_layout::{FontQuery, LayoutBox, Rect};
-use starfish_style::{BlendMode, ComputedStyle, DecorationPaint, TextDecorationLine, TextDecorationStyle, TextOrientation, UnderlinePosition};
+use starfish_style::{BlendMode, ComputedStyle, DecorationPaint, TextDecorationLine, TextDecorationStyle, UnderlinePosition};
 use tiny_skia::{Path, PathBuilder, PathSegment, Point};
 
 use crate::display::PaintCmd;
@@ -51,8 +51,8 @@ impl Run<'_> {
                     continue;
                 }
                 let t = p.thickness;
-                let right = self.vertical && self.style.text_orientation != TextOrientation::Sideways;
-                let under = self.vertical || p.position == UnderlinePosition::Under;
+                let right = self.vertical && !self.style.on_its_side();
+                let under = right || p.position == UnderlinePosition::Under;
                 // `second`: how far another line is, for `double` and `wavy`.
                 let (y, second) = match which {
                     TextDecorationLine::UNDERLINE if right && p.position == UnderlinePosition::Right => {

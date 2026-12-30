@@ -5,8 +5,8 @@ http://web-platform.test:8000/css/css-writing-modes/bidi-line-break-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/forms/color-input-appearance-native-computed-style.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/forms/date-input-appearance-native-computed-style.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/forms/file-input-computed-style.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/forms/input-range-block-size.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/forms/input-range-inline-size.html
+http://web-platform.test:8000/css/css-writing-modes/forms/input-range-block-size.html
+http://web-platform.test:8000/css/css-writing-modes/forms/input-range-inline-size.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/forms/meter-appearance-native-computed-style.optional.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/forms/progress-appearance-native-computed-style.optional.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/forms/select-appearance-native-computed-style.html
@@ -19,32 +19,32 @@ http://web-platform.test:8000/css/css-writing-modes/forms/text-input-baseline.ht
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-writing-modes/forms/text-input-vertical-overflow-no-scroll.html
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-writing-modes/forms/textarea-rows-cols-sizing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/inheritance.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001.html
+http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001a.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001b.html
 http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001c.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001d.html
+http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001d.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001e.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001f.html
 http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001g.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001h.html
+http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001h.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001i.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001j.html
 http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001k.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001l.html
+http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001l.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001m.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001n.html
 http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001o.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001p.html
+http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001p.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001q.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001r.html
 http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001s.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001t.html
+http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001t.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001u.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001v.html
 http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001w.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001x.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/padding-percent-orthogonal-dynamic.html
+http://web-platform.test:8000/css/css-writing-modes/orthogonal-parent-shrink-to-fit-001x.html
+http://web-platform.test:8000/css/css-writing-modes/padding-percent-orthogonal-dynamic.html
 http://web-platform.test:8000/css/css-writing-modes/parsing/direction-computed.html
 http://web-platform.test:8000/css/css-writing-modes/parsing/direction-invalid.html
 http://web-platform.test:8000/css/css-writing-modes/parsing/direction-valid.html
@@ -72,10 +72,10 @@ http://web-platform.test:8000/css/css-writing-modes/unicode-bidi-parsing-002.htm
 http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-computed-direction-001.html
 http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-computed-direction-002.html
 http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-computed-root.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-computed-writing-mode.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-scroll-offset-vertical-lr.html
+http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-computed-writing-mode.html
+http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-scroll-offset-vertical-lr.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/wm-propagation-body-scroll-offset-vertical-rl.html
 http://web-platform.test:8000/css/css-writing-modes/writing-mode-parsing-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/writing-mode-parsing-sideways-lr-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/writing-mode-parsing-sideways-rl-001.html
+http://web-platform.test:8000/css/css-writing-modes/writing-mode-parsing-sideways-lr-001.html
+http://web-platform.test:8000/css/css-writing-modes/writing-mode-parsing-sideways-rl-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-writing-modes/writing-mode-parsing-svg1-001.html

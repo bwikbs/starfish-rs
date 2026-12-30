@@ -22,7 +22,6 @@ pub(crate) enum MeasureKind {
     GridHeight,
     /// E202-M1: the first baseline of a grid item from the top of its margin box.
     GridBaseline,
-    GridWidth, // E202-M2: of an item in a vertical grid, at `cb_height`
     GridLastBaseline, // E202-M3: the last one from its bottom
     TableCellHeight,
     TableCellBaseline, // E108-M7
@@ -44,6 +43,11 @@ pub(crate) struct MeasureKey {
     /// E140-M6: `LayoutCache::at_min` where the box is measured, which changes how
     /// its text breaks. Set by `LayoutCache::keyed`.
     at_min: bool,
+    /// E208-M2: `LayoutCache::frame` there. Set by the same.
+    frame: crate::turn::Frame,
+    /// E208-M4: what else a box across the lines around it is measured by: `edge_base` and,
+    /// on a page with vertical lines, `LayoutCache::room` (set by the same).
+    across: [Option<u32>; 3],
 }
 
 impl MeasureKey {
@@ -64,6 +68,8 @@ impl MeasureKey {
             def_h: None,
             subgrid: b.subgrid_cols.is_some() || b.subgrid_rows.is_some(),
             at_min: false,
+            frame: Default::default(),
+            across: [b.edge_base.map(f32::to_bits), None, None],
         })
     }
 }
@@ -71,10 +77,20 @@ impl MeasureKey {
 pub(crate) type Measures = HashMap<MeasureKey, f32>;
 
 #[derive(Default)]
-pub(crate) struct LayoutCache {
-    /// E141-M6: the height of the viewport, the most a vertical line takes where
-    /// nothing else gives its length.
-    pub(crate) viewport_height: f32,
+pub(crate) struct LayoutCache<'a> {
+    /// E141-M6: the size of the viewport, the most a line takes in a box across the others
+    /// where nothing else gives its length.
+    pub(crate) viewport: (f32, f32),
+    /// E208-M2: how the page lies, its styles while it lies otherwise, and those for each
+    /// way.
+    pub(crate) frame: std::cell::Cell<crate::turn::Frame>,
+    /// Whether anything on the page has vertical lines.
+    pub(crate) vertical: bool,
+    pub(crate) page: Option<&'a starfish_style::StyledTree>,
+    pub(crate) turned: [std::cell::OnceCell<starfish_style::StyledTree>; 5],
+    /// E208-M4: how high the block around the boxes being laid out may be, and the scroll
+    /// container around them, where that is known.
+    pub(crate) room: std::cell::Cell<(Option<f32>, Option<f32>)>,
     pub(crate) measures: RefCell<Measures>,
     /// E142-M3: of a multi-column box in a column: how far below the top of its
     /// content that column ends, and how high those after it are.
@@ -207,12 +223,14 @@ impl crate::ImageSource for SeenImages<'_> {
     }
 }
 
-impl LayoutCache {
+impl LayoutCache<'_> {
     /// E140-M6: `key` as `measures` has it. (The content widths are measured in a
     /// state of their own: `intrinsic::content_widths`.)
     fn keyed(&self, key: MeasureKey) -> MeasureKey {
         let own = matches!(key.kind, MeasureKind::MaxContent | MeasureKind::MinContent);
-        MeasureKey { at_min: self.at_min.get() && !own, ..key }
+        let (block, scroller) = if self.vertical { self.room.get() } else { (None, None) };
+        let across = [key.across[0], block.map(f32::to_bits), scroller.map(f32::to_bits)];
+        MeasureKey { at_min: self.at_min.get() && !own, frame: self.frame.get(), across, ..key }
     }
 
     /// The measurement of `key`, if there is one.

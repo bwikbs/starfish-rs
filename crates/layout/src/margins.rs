@@ -75,6 +75,7 @@ pub(crate) fn independent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree,
                 || s.container_type != ContainerType::Normal
                 || s.content_visibility != ContentVisibility::Visible)
         || s.writing_mode.is_vertical()
+        || matches!(s.writing_mode, starfish_style::WritingMode::Parallel(_))
 }
 
 /// The margins of `b` and what is in it that meet at its top edge, in a

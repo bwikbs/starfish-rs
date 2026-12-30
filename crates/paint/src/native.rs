@@ -3,7 +3,7 @@
 use starfish_css::Rgba;
 use starfish_dom::{Document, NodeId};
 use starfish_layout::Rect;
-use starfish_style::{BlendMode, ComputedStyle, Direction};
+use starfish_style::{BlendMode, ComputedStyle};
 
 use crate::display::{emit_shape, to_pixels, PaintCmd, SvgGeom};
 
@@ -285,7 +285,7 @@ impl Slider {
     pub const THUMB: f32 = 8.0;
 
     pub fn of(style: &ComputedStyle) -> Slider {
-        Slider { vertical: style.writing_mode.is_vertical(), back: style.direction == Direction::Rtl }
+        Slider { vertical: style.writing_mode.is_vertical(), back: style.starts_far() }
     }
 
     /// How far the thumb can go in the content box `r`.

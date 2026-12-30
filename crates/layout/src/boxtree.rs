@@ -252,8 +252,8 @@ pub struct LayoutBox {
     pub static_align: Option<(f32, f32, [(f32, Option<f32>); 2])>,
     /// E141-M4: an abs child of a grid with lines: the edges of its area from the
     /// grid's content box, (left, right) then (top, bottom); `None`: the
-    /// padding edge.
-    pub(crate) grid_area: Option<crate::grid::AreaEdges>,
+    /// padding edge; E208-M2: in the frame the grid was laid out in.
+    pub(crate) grid_area: Option<(crate::grid::AreaEdges, crate::turn::Frame)>,
     /// E116-M3: past a line's `text-overflow` ellipsis: laid out, not painted
     /// (nor hit or selected).
     pub ellipsis_hidden: bool,
@@ -281,6 +281,9 @@ pub struct LayoutBox {
     /// E108-M7: in a table with collapsed borders, the half of them this table
     /// or cell lays out with, in place of its style's.
     pub(crate) borders: Option<EdgeSizes>,
+    /// E208-M4: what percentages of its margins and paddings are of, where that is not the
+    /// width of its containing block, as in a box with lines across those around it.
+    pub(crate) edge_base: Option<f32>,
     /// E108-M7: the borders to paint in place of the box's own: those of a
     /// table with collapsed borders (its cells have none), relative to its grid.
     pub border_lines: Option<Vec<crate::BorderLine>>,
@@ -290,9 +293,9 @@ pub struct LayoutBox {
     /// E142-M3: a multi-column box laid out in rows that end where the columns
     /// around it do.
     pub(crate) in_rows: bool,
-    /// E108-M7: the heights of a table's captions above and below its grid,
+    /// E108-M7: the sizes of a table's captions above and below its grid (or beside it),
     /// which its backgrounds and borders leave out.
-    pub(crate) captions: (f32, f32),
+    pub(crate) captions: EdgeSizes,
     /// E108-M7: on a `<fieldset>`, its `<legend>`: how much higher that is than
     /// the border it stands on, and where the gap in the border is from the
     /// left border edge (start, width).
@@ -361,8 +364,10 @@ impl LayoutBox {
             d.border.top -= extra;
             d.padding.top += extra / 2.0;
         }
-        d.content.y += self.captions.0;
-        d.content.height -= self.captions.0 + self.captions.1;
+        let c = self.captions;
+        (d.content.x, d.content.y) = (d.content.x + c.left, d.content.y + c.top);
+        d.content.width -= c.left + c.right;
+        d.content.height -= c.top + c.bottom;
         d
     }
 
@@ -412,10 +417,11 @@ impl LayoutBox {
             part: None,
             missing: None,
             borders: None,
+            edge_base: None,
             border_lines: None,
             column_rules: Vec::new(),
             in_rows: false,
-            captions: (0.0, 0.0),
+            captions: EdgeSizes::default(),
             legend: None,
             grid_cols: None,     // E108-M4
             window: None,        // E108-M4
@@ -2267,7 +2273,10 @@ pub(crate) fn style_of<'a>(styled: &'a StyledTree, b: &LayoutBox) -> Cow<'a, Com
             styled
                 .get(*id)
                 .map_or_else(ComputedStyle::initial, |s| {
+                    let bidi = s.unicode_bidi;
                     let mut s = ComputedStyle::inherit_from(s);
+                    // (What a block says of its lines goes for those in an anonymous one.)
+                    s.unicode_bidi = bidi;
                     s.display = b.part.unwrap_or(s.display); // E108-M7
                     s
                 }),

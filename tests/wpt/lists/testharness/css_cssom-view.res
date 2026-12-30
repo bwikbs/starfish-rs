@@ -45,9 +45,9 @@ http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-htb-ltr.ht
 http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-htb-rtl.html
 http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-nested.html
 http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-vlr-ltr.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-vlr-rtl.html
+http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-vlr-rtl.html
 http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-vrl-ltr.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-vrl-rtl.html
+http://web-platform.test:8000/css/cssom-view/elementsFromPoint-inline-vrl-rtl.html
 http://web-platform.test:8000/css/cssom-view/elementsFromPoint-invalid-cases.html
 http://web-platform.test:8000/css/cssom-view/elementsFromPoint-shadowroot.html
 http://web-platform.test:8000/css/cssom-view/elementsFromPoint-simple.html
@@ -151,9 +151,9 @@ http://web-platform.test:8000/css/cssom-view/scrollIntoView-shadow.html
 http://web-platform.test:8000/css/cssom-view/scrollIntoView-smooth.html
 http://web-platform.test:8000/css/cssom-view/scrollIntoView-stuck.tentative.html
 http://web-platform.test:8000/css/cssom-view/scrollIntoView-svg-shape.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-vertical-lr-writing-mode-and-rtl-direction.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-vertical-lr-writing-mode.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-vertical-rl-writing-mode.html
+http://web-platform.test:8000/css/cssom-view/scrollIntoView-vertical-lr-writing-mode-and-rtl-direction.html
+http://web-platform.test:8000/css/cssom-view/scrollIntoView-vertical-lr-writing-mode.html
+http://web-platform.test:8000/css/cssom-view/scrollIntoView-vertical-rl-writing-mode.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollLeft-of-scroller-with-wider-scrollbar.html
 http://web-platform.test:8000/css/cssom-view/scrollLeftTop.html
 http://web-platform.test:8000/css/cssom-view/scrollParent-quirks-mode.html

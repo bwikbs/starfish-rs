@@ -37,13 +37,14 @@ pub use table::BorderLine; // E108-M7
 mod tracks;
 
 use starfish_dom::{Document, NodeKind};
-use starfish_style::{BgGeometryBox, ContentVisibility, Display, Overflow, Overflows, StyledTree};
+use starfish_style::{BgGeometryBox, ContentVisibility, Display, Length, Overflow, Overflows, StyledTree};
 #[cfg(test)]
 use starfish_style::Viewport;
 
 pub use boxtree::{takes_emphasis_mark, transform_node_text, transform_text}; // E105-M5
 pub use boxtree::{parse_view_box, BoxKind, BoxStyleRef, LayoutBox, ViewBox};
 mod containers;
+mod turn;
 pub use containers::{container_sizes, MOST_CONTAINER_PASSES}; // E204-M1
 pub use dimensions::{Dimensions, EdgeSizes, Rect};
 pub use fragments::{Contents, TextCursor}; // E151-M3
@@ -67,7 +68,7 @@ pub use starfish_style::{ComputedStyle, FontKerning, FontStyle, FontWeight};
 pub use starfish_style::{FONT_SLANT, FONT_STRETCH, NO_BOLD, NO_OBLIQUE, NO_OPTICAL_SIZE};
 pub use starfish_style::{SIZE_ADJUST, SMALL_CAPS};
 
-use block::{layout_absolutes, layout_block};
+use block::layout_absolutes;
 use boxtree::build_box_tree;
 use cache::LayoutCache;
 use float::FloatContext;
@@ -205,11 +206,19 @@ impl LayoutBox {
         if let Some(s) = c.own_style(styled).filter(|_| c.kind != BoxKind::LineBox) {
             // A block that is too wide has the margin it asks for there.
             let margin = c.dimensions.margin;
-            let (end, used) = if far[0] { (&s.margin_left, margin.left) } else { (&s.margin_right, margin.right) };
-            let asked = block::resolve_or_zero(end, content.width) - used;
+            // (E208-M2: at the end of its lines, which go down in a vertical box.)
+            let down = self.own_style(styled).is_some_and(|s| s.writing_mode.is_vertical());
+            let (end, used) = match (down, far[usize::from(down)]) {
+                (false, false) => (&s.margin_right, margin.right),
+                (false, true) => (&s.margin_left, margin.left),
+                (true, false) => (&s.margin_bottom, margin.bottom),
+                (true, true) => (&s.margin_top, margin.top),
+            };
+            let asked = block::resolve_or_zero(end, if down { content.height } else { content.width }) - used;
             if c.kind == BoxKind::BlockContainer && asked > 0.0 {
-                m.width += asked;
-                m.x -= if far[0] { asked } else { 0.0 };
+                let (size, at) = if down { (&mut m.height, &mut m.y) } else { (&mut m.width, &mut m.x) };
+                *size += asked;
+                *at -= if far[usize::from(down)] { asked } else { 0.0 };
             }
             // Only a scroll container scrolls to margins, though negative ones count.
             if !self.overflow(styled).scrolls() {
@@ -388,11 +397,30 @@ pub fn layout(
         return LayoutBox::new(BoxKind::BlockContainer, BoxStyleRef::Anonymous(doc.root()));
     };
 
+    let principal = principal_styles(doc, styled, root_el);
+    let styled = principal.as_ref().unwrap_or(styled);
     // E15-M2: thread the render viewport so responsive `<img>` source selection
     // (srcset/sizes/`<picture>`) resolves against it inside `build_box_tree`.
     let vp = styled.viewport(viewport_width);
     let root = build_box_tree(doc, styled, root_el, vp, images);
     lay_out(root, doc, styled, viewport_width, measurer, images, None, Default::default()).0
+}
+
+/// The `<body>` of the root element `html`, if neither is contained: what it has for the
+/// page is the window's.
+fn window_body(doc: &Document, styled: &StyledTree, html: NodeId) -> Option<NodeId> {
+    let contained = |n| {
+        styled.get(n).is_none_or(|s: &ComputedStyle| {
+            s.contains() || s.display == starfish_style::Display::None
+        })
+    };
+    let body = doc.children(html).into_iter().find(|&n| doc.tag_name(n) == Some("body"));
+    body.filter(|&n| !contained(html) && !contained(n))
+}
+
+/// E208-M2: the principal writing mode is the `<body>`'s (CSS Writing Modes 4 §8).
+fn principal_styles(doc: &Document, styled: &StyledTree, html: NodeId) -> Option<StyledTree> {
+    styled.with_lines_of(html, window_body(doc, styled, html)?)
 }
 
 /// E103-M3: the layout of `root`, a tree `build_box_tree` made (the part of
@@ -428,7 +456,9 @@ fn lay_out(
 
     // E12-M1: one cache shared across this whole layout() pass (stack-local).
     let mut cache = LayoutCache {
-        viewport_height: vp.height,
+        viewport: (viewport_width, vp.height),
+        page: Some(styled),
+        vertical: styled.has(|s| s.writing_mode.is_vertical()),
         measures: measures.into(),
         ..Default::default()
     };
@@ -451,9 +481,25 @@ fn lay_out(
         });
     }
     let mut floats = FloatContext::default();
-    layout_block(
+    // E208-M2: lines down the page are as long as the window is high, and the first of
+    // `vertical-rl` is at its right.
+    // shortcut: a page wider than that starts at its left end; upgrade when the window
+    // can be scrolled to the left of where it starts.
+    let (def_h, right) = {
+        let s = boxtree::style_of(styled, &root);
+        let edge = |l: &Length| block::resolve_or_zero(l, viewport_width);
+        let edges = edge(&s.margin_top) + edge(&s.margin_bottom) + edge(&s.padding_top)
+            + edge(&s.padding_bottom) + s.border_top_width + s.border_bottom_width;
+        let fills = s.writing_mode.is_vertical() && s.height == Length::Auto;
+        let right = viewport_width - edge(&s.margin_right);
+        (fills.then(|| (vp.height - edges).max(0.0)), s.writing_mode.from_right().then_some(right))
+    };
+    block::layout_block_sized(
         &mut root,
         initial_cb,
+        None,
+        None,
+        def_h,
         styled,
         doc,
         measurer,
@@ -461,6 +507,10 @@ fn lay_out(
         &mut floats,
         &cache,
     );
+    if let Some(right) = right {
+        let at = root.dimensions.border_box();
+        inline::translate_box(&mut root, (right - at.x - at.width).max(0.0), 0.0);
+    }
     // E71-M1: collect anchor-name → border-box rects (page space) before phase 2,
     // so anchor()-positioned abs boxes can reference them. Empty map ⇒ no anchors.
     let mut anchors = std::collections::HashMap::new();
@@ -488,14 +538,8 @@ fn lay_out(
     drop_sources(&mut root); // E108-M4
     // Whose `overflow` is the window's (CSS Overflow 3 §3.3).
     let html = root.style.node();
-    let contained = |n| {
-        styled.get(n).is_none_or(|s: &ComputedStyle| {
-            s.contains() || s.display == starfish_style::Display::None
-        })
-    };
     root.window = Some(html);
-    let body = doc.children(html).into_iter().find(|&n| doc.tag_name(n) == Some("body"));
-    if let Some(n) = body.filter(|&n| !contained(html) && !contained(n)) {
+    if let Some(n) = window_body(doc, styled, html) {
         let body = root.children.iter_mut().find(|c| c.style == BoxStyleRef::Node(n));
         body.into_iter().for_each(|c| c.window = Some(html));
     }
@@ -620,6 +664,8 @@ pub fn relayout(
     let (Some(damage), Some(root_el)) = (damage, root_element(doc)) else {
         return layout(doc, styled, viewport_width, measurer, images);
     };
+    let principal = principal_styles(doc, styled, root_el);
+    let styled = principal.as_ref().unwrap_or(styled);
     let vp = styled.viewport(viewport_width);
     let asked = cache::AskedImages { inner: images, asked: Default::default() };
     let mut prev = prev;
@@ -8986,5 +9032,66 @@ mod tests {
         assert_eq!(border_boxes(html, css, &["f"])[0].2, 65.0);
         let css = "#f{display:flex;flex-flow:column wrap;float:left;height:20px} p{margin:0;width:30px;height:15px}";
         assert_eq!(border_boxes(html, css, &["f"])[0].2, 60.0);
+    }
+
+    #[test]
+    fn an_override_turns_letters_with_their_marks() {
+        // E208-M3: from left to right; what is shaped from right to left is turned before.
+        let doc = parse("<p>ab\u{5d0}\u{5b0}\u{5d1}c</p>");
+        let styled = style_tree(&doc, &[parse_stylesheet("p{unicode-bidi:bidi-override}")]);
+        let root = layout_default(&doc, &styled, 200.0);
+        let mut out = Vec::new();
+        texts(&root, &mut out);
+        assert_eq!(out, ["ab", "\u{5d1}\u{5d0}\u{5b0}", "c"]);
+    }
+
+    #[test]
+    fn a_box_is_laid_out_the_way_its_lines_go() {
+        // E208-M2: a float where the lines start, one block after it, margins between that
+        // collapse; the box is 100 × 50 at the left of a page of 200.
+        let html = "<div id=v><p id=a></p><i id=f></i><p id=b></p></div>";
+        let at = |mode: &str, dir: &str| {
+            let css = format!(
+                "#v{{writing-mode:{mode};direction:{dir};width:100px;height:50px;display:flow-root}} \
+                 p{{margin:0;margin-block:0 8px;block-size:10px}} #b{{margin-block-start:5px}} \
+                 i{{float:inline-start;inline-size:12px;block-size:6px}}"
+            );
+            border_boxes(html, &css, &["a", "f", "b"])
+        };
+        let right = [(90.0, 0.0, 10.0, 50.0), (76.0, 0.0, 6.0, 12.0), (72.0, 0.0, 10.0, 50.0)];
+        let left = [(0.0, 0.0, 10.0, 50.0), (18.0, 0.0, 6.0, 12.0), (18.0, 0.0, 10.0, 50.0)];
+        let float = |mut boxes: [(f32, f32, f32, f32); 3], y: f32| {
+            boxes[1].1 = y;
+            boxes
+        };
+        assert_eq!(at("vertical-rl", "ltr"), right);
+        assert_eq!(at("vertical-rl", "rtl"), float(right, 38.0));
+        assert_eq!(at("vertical-lr", "ltr"), left);
+        assert_eq!(at("sideways-rl", "ltr"), right);
+        assert_eq!(at("sideways-lr", "ltr"), float(left, 38.0));
+        assert_eq!(at("sideways-lr", "rtl"), left);
+    }
+
+    #[test]
+    fn a_box_across_the_lines_around_it_fits_its_content() {
+        // E208-M4: in a vertical block one with horizontal lines, and the other way round.
+        let html = "<div id=v><div id=h><p></p></div></div><div id=w><p></p></div>";
+        let css = "#v{writing-mode:vertical-rl;height:50px} #h{writing-mode:horizontal-tb} \
+                   #w{writing-mode:vertical-lr} p{margin:0;width:30px;height:20px}";
+        let boxes = border_boxes(html, css, &["v", "h", "w"]);
+        assert_eq!(boxes[0], (0.0, 0.0, 30.0, 50.0));
+        assert_eq!(boxes[1], (0.0, 0.0, 30.0, 20.0));
+        assert_eq!(boxes[2], (0.0, 50.0, 30.0, 20.0));
+    }
+
+    #[test]
+    fn a_subgrid_across_its_grid_takes_the_tracks_of_the_other_axis() {
+        // E208-M2: its rows are the columns of the grid, from the right.
+        let html = "<div id=g><div id=s><p id=a></p><p id=b></p></div></div>";
+        let css = "#g{display:grid;grid-template-columns:30px 50px;width:80px} \
+                   #s{display:grid;grid-column:1/3;grid-template-rows:subgrid;writing-mode:vertical-rl} \
+                   p{margin:0;height:7px}";
+        let boxes = border_boxes(html, css, &["a", "b"]);
+        assert_eq!(boxes, [(30.0, 0.0, 50.0, 7.0), (0.0, 0.0, 30.0, 7.0)]);
     }
 }

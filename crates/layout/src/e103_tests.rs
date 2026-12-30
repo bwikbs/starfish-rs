@@ -440,6 +440,27 @@ fn a_box_its_container_moved_or_collapsed_is_laid_out_again() {
     }
 }
 
+/// E208-M4: vertical lines are as long as the scroller around them is high, also where
+/// only that changes.
+#[test]
+fn vertical_lines_follow_the_height_of_their_scroller() {
+    let sheets = [parse_stylesheet(
+        "section { height: 200px; overflow: scroll } .c { height: 50px } b { float: left } i { writing-mode: vertical-rl; display: block }",
+    )];
+    let mut doc = parse("<body><section id=s><div><b><i>some words on lines that go down</i></b></div></section></body>");
+    let mut styled = style_tree(&doc, &sheets);
+    let none = LayoutDamage { nodes: &[], styles: &[] };
+    let prev = relayout(None, Some(none), &doc, &styled, 400.0, &Fixed, &NoImages);
+    let old = doc.clone();
+    let el = nodes(&doc).0.into_iter().find(|&e| doc.get_attribute(e, "id") == Some("s"));
+    doc.set_attribute(el.unwrap(), "class", "c");
+    let old_styled = std::mem::replace(&mut styled, style_tree(&doc, &sheets));
+    let (nodes, styles) = (doc.changed_since(&old), styled.damage_since(&old_styled));
+    let damage = LayoutDamage { nodes: &nodes, styles: &styles };
+    let root = relayout(Some(prev), Some(damage), &doc, &styled, 400.0, &Fixed, &NoImages);
+    assert_eq!(first_difference(&root, &layout(&doc, &styled, 400.0, &Fixed, &NoImages)), None);
+}
+
 /// E146-M3: a change below a `::first-letter` or in a ruby builds the box that is
 /// made of it all again.
 #[test]

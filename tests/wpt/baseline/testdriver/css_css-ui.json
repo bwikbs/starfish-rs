@@ -1,7 +1,7 @@
 [
   {
     "kind": "testdriver",
-    "ms": 336,
+    "ms": 483,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 321,
+    "ms": 372,
     "outcome": "error",
     "subtests": [
       {
@@ -27,7 +27,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 350,
+    "ms": 376,
     "outcome": "fail",
     "subtests": [
       {
@@ -70,7 +70,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 555,
+    "ms": 377,
     "outcome": "fail",
     "subtests": [
       {
@@ -113,7 +113,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 403,
+    "ms": 448,
     "outcome": "fail",
     "subtests": [
       {
@@ -221,7 +221,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 478,
+    "ms": 322,
     "outcome": "pass",
     "subtests": [
       {
@@ -234,7 +234,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 464,
+    "ms": 413,
     "outcome": "pass",
     "subtests": [
       {
@@ -272,7 +272,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 332,
+    "ms": 491,
     "outcome": "pass",
     "subtests": [
       {
@@ -300,7 +300,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 336,
+    "ms": 472,
     "outcome": "pass",
     "subtests": [
       {
@@ -313,7 +313,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 285,
+    "ms": 366,
     "outcome": "fail",
     "subtests": [
       {
@@ -331,7 +331,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 310,
+    "ms": 301,
     "outcome": "fail",
     "subtests": [
       {
@@ -355,7 +355,7 @@
         "pass": false
       },
       {
-        "message": "assert_equals: before requestFullscreen expected \"inert\" but got \"auto\"",
+        "message": "promise_test: Unhandled rejection with value: object \"TypeError: Permissions check failed\"",
         "name": "Author 'interactivity:inert' overrides UA :fullscreen 'interactivity:auto' rule",
         "pass": false
       }
@@ -364,7 +364,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 356,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [
       {
@@ -422,7 +422,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 321,
+    "ms": 427,
     "outcome": "pass",
     "subtests": [
       {
@@ -435,7 +435,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 396,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -448,7 +448,7 @@
   },
   {
     "kind": "testdriver",
-    "ms": 318,
+    "ms": 422,
     "outcome": "pass",
     "subtests": [
       {

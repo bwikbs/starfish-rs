@@ -852,6 +852,14 @@ fn finish_webkit_box(style: &mut ComputedStyle) {
     }
 }
 
+/// E208-M2: an inline box whose lines go another way than those it is on is a block with
+/// its own (CSS Writing Modes 4 §3.2).
+fn finish_writing_mode(style: &mut ComputedStyle, parent: &ComputedStyle) {
+    if style.display == crate::Display::Inline && style.writing_mode != parent.writing_mode {
+        style.display = crate::Display::InlineBlock;
+    }
+}
+
 /// E108-M9: name the images as `image-orientation` wants them.
 fn finish_images(style: &mut ComputedStyle, parent: &ComputedStyle) {
     if !style.image_orientation_none && !parent.image_orientation_none {
@@ -1238,12 +1246,13 @@ fn apply_rules(
 
     finish_borders(style, border_color_set);
     finish_webkit_box(style);
+    finish_writing_mode(style, parent);
     style.overflow = style.overflow.computed();
     // E142-M1: containment has no effect on the parts of a ruby (CSS Contain 2 §3).
     // shortcut: `getComputedStyle` has none there either; upgrade with ruby boxes.
     if matches!(doc.tag_name(element), Some("rt" | "rb" | "rtc" | "rbc" | "rp")) {
         (style.contain_size, style.contain_inline_size) = (false, false);
-        (style.contain_layout, style.contain_paint) = (false, false);
+        (style.contain_layout, style.contain_paint, style.contain_style) = (false, false, false);
     }
     finish_images(style, parent);
     style.appearance_fallback = disables_appearance(&matched, || crate::matching::is_drop_down(doc, element));
@@ -1637,6 +1646,7 @@ pub(crate) fn cascade_pseudo(
     }
     finish_borders(&mut style, border_color_set);
     finish_webkit_box(&mut style);
+    finish_writing_mode(&mut style, element_style);
     style.overflow = style.overflow.computed();
     finish_images(&mut style, element_style);
 

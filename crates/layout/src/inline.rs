@@ -19,9 +19,10 @@ use crate::block::{
 use crate::boxtree::{is_normal_flow, is_out_of_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::LayoutCache;
 use crate::dimensions::{Dimensions, Rect};
-use crate::float::{FloatContext, FloatSide};
+use crate::float::FloatContext;
 use crate::intrinsic::edge_base;
 use crate::measure::{FontQuery, ImageSource, NaturalSize, LineMetrics, TextMeasurer};
+use crate::turn::{self, Frame};
 
 /// Used line-height in px for a style in a font (§4.3).
 pub fn used_line_height(style: &ComputedStyle, lm: &LineMetrics) -> f32 {
@@ -213,11 +214,9 @@ struct Collector<'a> {
     styled: &'a StyledTree,
     m: &'a dyn TextMeasurer,
     images: &'a dyn ImageSource,
-    cache: &'a LayoutCache,
+    cache: &'a LayoutCache<'a>,
     /// Containing block for laying out inline-block sub-boxes.
     cb: Dimensions,
-    /// The lines run down the page.
-    vertical: bool,
     out: Vec<CollectedItem>,
     /// Pre-laid-out inline-block sub-boxes, indexed by `CollectedItem::Atomic`.
     atomics: Vec<LayoutBox>,
@@ -235,11 +234,7 @@ impl Collector<'_> {
     /// Add the laid out atomic inline `sub`.
     fn push_atomic(&mut self, sub: LayoutBox) {
         let mb = sub.dimensions.margin_box();
-        // E140-M4, E141-M6: along the line and across it; a vertical line goes down.
-        let (width, height) = match self.vertical {
-            true => (mb.height, mb.width),
-            false => (mb.width, mb.height),
-        };
+        let (width, height) = (mb.width, mb.height);
         self.out.push(CollectedItem::Atomic {
             atom: self.atomics.len(),
             width,
@@ -282,6 +277,41 @@ pub(crate) fn align_fraction(align: TextAlign, dir: Direction) -> f32 {
 /// inline-blocks are laid out as atoms; a leading marker is pulled aside.
 fn collect_items(c: &mut Collector, b: &LayoutBox) {
     for child in &b.children {
+        // E208-M2: what has no lines is as it is on the page.
+        let replaced = matches!(
+            child.kind,
+            BoxKind::Image | BoxKind::Svg | BoxKind::Media | BoxKind::Canvas | BoxKind::Embed | BoxKind::FormControl
+        );
+        if replaced && !child.replaced_block && c.cache.frame.get() != Frame::Page {
+            let mut sub = child.clone();
+            sub.cb_height = Some(c.cb.content.width);
+            // (A percentage of a width that is not known is `auto`.)
+            let width = child.cb_height.unwrap_or(crate::intrinsic::MAX_PROBE);
+            turn::within(&mut sub, Frame::Page, c.doc, c.cache, |sub, styled| {
+                let cb = Dimensions { content: Rect { width, ..Rect::default() }, ..Dimensions::default() };
+                let mut on_page = Collector {
+                    doc: c.doc,
+                    styled,
+                    m: c.m,
+                    images: c.images,
+                    cache: c.cache,
+                    cb,
+                    out: Vec::new(),
+                    atomics: Vec::new(),
+                    pending_space: None,
+                    marker: None,
+                    inside_marker: None,
+                    decos: Vec::new(),
+                };
+                let mut host = LayoutBox::new(BoxKind::AnonymousBlock, sub.style.clone());
+                host.children.push(sub.clone());
+                collect_items(&mut on_page, &host);
+                on_page.atomics.pop().into_iter().for_each(|a| *sub = a);
+            });
+            sub.cb_height = child.cb_height;
+            c.push_atomic(sub);
+            continue;
+        }
         // E91-M3: an out-of-flow child of an inline box rides the line as a 0×0
         // atom, invisible to white-space collapsing; `layout_inline` places a
         // float, the commit gives an abs box its static position.
@@ -594,8 +624,7 @@ fn collect_inline_box(c: &mut Collector, ib: &LayoutBox) {
         || (!style.outline.style.is_none() && style.outline.width > 0.0)
         // E108-M7: the boxes in it are placed against it; E108-M6: `pin` moves it.
         || matches!(style.position, Position::Relative | Position::Sticky);
-    // shortcut: horizontal writing modes only; add vertical when a page needs it.
-    if style.writing_mode.is_vertical() || !(visible || left != 0.0 || right != 0.0) {
+    if !(visible || left != 0.0 || right != 0.0) {
         collect_items(c, ib);
         return;
     }
@@ -1724,18 +1753,14 @@ fn justify_line(line: &mut [PlacedItem], slack: f32) {
 }
 
 /// E67-M1 balance guard: true when the first line's band has no float inset
-/// (the full inline extent `avail` is usable). Vertical mode always qualifies
-/// (no float insets). Balancing across float-narrowed bands is a non-goal.
+/// (the full inline extent `avail` is usable). Balancing across float-narrowed bands is
+/// a non-goal.
 fn band_inset_free(
-    vertical: bool,
     floats: &FloatContext,
     origin: Rect,
     band_h: f32,
     avail: f32,
 ) -> bool {
-    if vertical {
-        return true;
-    }
     let left = floats.left_offset(origin.y, band_h, origin.x);
     let right = floats.right_offset(origin.y, band_h, origin.x + avail);
     left == 0.0 && right == 0.0
@@ -1827,17 +1852,7 @@ pub(crate) fn layout_inline(
 ) -> f32 {
     let container_style = style_of(styled, b);
     let origin = b.dimensions.content;
-    // E18-M3 vertical writing modes: the inline axis runs along Y, the block axis
-    // (line stacking) along X. The wrap measure is the container's inline extent:
-    // height in vertical, width in horizontal.
-    let vertical = container_style.writing_mode.is_vertical();
-    let avail = if vertical {
-        origin.height
-    } else {
-        origin.width
-    };
-    // In vertical mode, text-align MVP is treated as start (slack distribution
-    // skipped below).
+    let avail = origin.width;
     let align = container_style.text_align;
 
     let mut collector = Collector {
@@ -1847,7 +1862,6 @@ pub(crate) fn layout_inline(
         images,
         cache,
         cb: b.dimensions,
-        vertical,
         out: Vec::new(),
         atomics: Vec::new(),
         pending_space: None,
@@ -1861,19 +1875,17 @@ pub(crate) fn layout_inline(
         CollectedItem::Word { text, style_ref, .. } => Some((text.as_str(), style_ref.node())),
         _ => None,
     });
-    // E159-M3: (shortcut: one direction for all lines of the block, not each paragraph.)
     let dir = match container_style.unicode_bidi {
         UnicodeBidi::Plaintext => crate::bidi::plaintext(&texts().map(|t| t.0).collect::<String>()),
         _ => container_style.direction,
     };
     let bidi = crate::bidi::Bidi { doc, styled, m, container: b.style.node(), style: &container_style, dir };
     // Whether a line can have another order than that of its text.
-    let turns = !vertical
-        && (dir == Direction::Rtl
+    let turns = dir == Direction::Rtl
             || container_style.unicode_bidi == UnicodeBidi::BidiOverride
             || texts().any(|t| t.0.chars().any(|c| c >= '\u{590}'))
             || collector.atomics.iter().any(|a| a.cb_rtl)
-            || texts().fold((None, false), |(last, any), t| (Some(t.1), any || last != Some(t.1) && bidi.turns(t.1))).1);
+            || texts().fold((None, false), |(last, any), t| (Some(t.1), any || last != Some(t.1) && bidi.turns(t.1))).1;
     let mut atomics = std::mem::take(&mut collector.atomics);
     let marker = collector.marker.take();
     let marker_at = collector.inside_marker;
@@ -1916,7 +1928,7 @@ pub(crate) fn layout_inline(
     let decos = std::mem::take(&mut collector.decos);
     // Provisional band height for float queries (§3.4): the container's used
     // line-height. Lines below a float return to full width.
-    let aligner = Aligner::new(b.style.node(), &container_style, doc, styled, m);
+    let aligner = Aligner::new(b.style.node(), &container_style, doc, styled, m, cache.frame.get() == Frame::Left);
     let list_item = b.kind == BoxKind::BlockContainer && container_style.list_item;
     let band_h = aligner.root.line_height;
     // The width of a space of the run `r`.
@@ -2056,12 +2068,8 @@ pub(crate) fn layout_inline(
         let mut cursor_x = 0.0f32;
         let mut line_y = 0.0f32;
 
-        // Band for the current (in-progress) line. In vertical mode floats are
-        // deferred, so the band is the full inline extent with no insets.
+        // Band for the current (in-progress) line.
         let band = |line: usize, y: &mut f32| -> (f32, f32) {
-            if vertical {
-                return (0.0, wrap_avail);
-            }
             let (least, h) = spot(line);
             *y = y.max(least);
             let (left_inset, right_inset) = insets(floats, *y, h, wrap_avail);
@@ -2073,7 +2081,7 @@ pub(crate) fn layout_inline(
         // text-indent: first line only (see above).
         if text_indent != 0.0 {
             // E134-M5: at the start of the line, which is the right in `rtl`.
-            if vertical || container_style.direction != Direction::Rtl {
+            if container_style.direction != Direction::Rtl {
                 line_start += text_indent;
             }
             line_avail = (line_avail - text_indent).max(0.0);
@@ -2115,11 +2123,7 @@ pub(crate) fn layout_inline(
                     *x = right;
                 }
             }
-            let (height, baseline, deco_ys) = if vertical {
-                (aligner.vertical_line(&items), 0.0, Vec::new())
-            } else {
-                aligner.line(&mut items, atomics, &decos, forced_end, list_item)
-            };
+            let (height, baseline, deco_ys) = aligner.line(&mut items, atomics, &decos, forced_end, list_item);
             lines.push(Line {
                 items,
                 start: *line_start,
@@ -2730,7 +2734,7 @@ pub(crate) fn layout_inline(
     }
         at.set(count);
         // (E108-M7: a marker makes a line, too.)
-        if !cur.is_empty() || items_empty && marker.is_some() && !vertical {
+        if !cur.is_empty() || items_empty && marker.is_some() {
             commit_line(&mut cur, &mut line_start, &mut line_avail, &mut line_y, false);
         }
         (lines, line_y)
@@ -2741,7 +2745,7 @@ pub(crate) fn layout_inline(
         spots.borrow_mut().clear();
         loop {
             let (lines, end) = break_lines(floats, atomics, avail, items.to_vec());
-            let moved = lines.iter().enumerate().filter(|_| !vertical).find_map(|(i, l)| {
+            let moved = lines.iter().enumerate().find_map(|(i, l)| {
                 let (least, h) = spot(i);
                 let (left, right) = insets(floats, l.y, h, avail);
                 let (l2, r2) = insets(floats, l.y, l.height.max(h), avail);
@@ -2781,7 +2785,7 @@ pub(crate) fn layout_inline(
         }
         let first = matches!(items.first(), Some(CollectedItem::Atomic { atom, .. }) if *atom == i);
         // The top of its line, what is left there, the line's bottom.
-        let (y, room, below) = if vertical || first {
+        let (y, room, below) = if first {
             (0.0, f32::INFINITY, 0.0)
         } else {
             let on = |it: &PlacedItem| matches!(it, PlacedItem::Atomic { atom, .. } if *atom == i);
@@ -2807,16 +2811,6 @@ pub(crate) fn layout_inline(
                 break;
             }
             floats.truncate(before);
-        }
-        if vertical {
-            // E141-M6: at the first line, its side the top or the bottom.
-            // shortcut: the lines do not go around it.
-            let (mb, end) = (atomics[i].dimensions.margin_box(), b.dimensions.content);
-            let first = container_style.writing_mode == WritingMode::VerticalRl;
-            let x = if first { origin.x + end.width - mb.width } else { origin.x };
-            let to_end = crate::block::float_side(st.float, atomics[i].cb_rtl) == FloatSide::Right;
-            let y = if to_end { origin.y + end.height - mb.height } else { origin.y };
-            translate_box(&mut atomics[i], x - mb.x, y - mb.y);
         }
     }
     // E115-M3: the first line in the first-line styles. Broken once with every
@@ -2850,13 +2844,13 @@ pub(crate) fn layout_inline(
     // break before the last line.
     const BALANCE_LINE_CAP: usize = 10;
     let l = lines.len();
-    let first_band = band_inset_free(vertical, floats, origin, band_h, avail);
+    let first_band = band_inset_free(floats, origin, band_h, avail);
     let has_early_forced = lines
         .iter()
         .take(l.saturating_sub(1))
         .any(|l| l.forced);
     let guards_ok =
-        !vertical && first_band && text_indent == 0.0 && (2..=BALANCE_LINE_CAP).contains(&l) && !has_early_forced;
+        first_band && text_indent == 0.0 && (2..=BALANCE_LINE_CAP).contains(&l) && !has_early_forced;
 
     // Shared helper: binary-search the smallest wrap width that still produces
     // exactly `l` lines, then re-break at it. Returns the re-broken `(lines, y)`
@@ -2943,9 +2937,9 @@ pub(crate) fn layout_inline(
     // E22-M3 -webkit-line-clamp: keep at most `n` lines; the rest are dropped and
     // the returned block height shrinks to the bottom of the nth kept line. The
     // nth line gets a trailing ellipsis applied after geometry is built (below).
-    // Skipped in vertical mode (MVP). No-op when line_clamp is None.
+    // No-op when line_clamp is None.
     let clamp_idx = match container_style.clamp_lines() {
-        Some(n) if !vertical && n >= 1 && lines.len() > n as usize => {
+        Some(n) if n >= 1 && lines.len() > n as usize => {
             let keep = n as usize;
             // E125-M2: an out-of-flow box on a line dropped stays (on the last).
             let oof = |i: &PlacedItem| {
@@ -2966,15 +2960,27 @@ pub(crate) fn layout_inline(
     // Where the decorated inline boxes are on each line.
     let mut line_deco_ys: Vec<Vec<f32>> = Vec::new();
 
-    // vertical-rl mirror reference: the right edge of the block-axis extent. Use
-    // the larger of the container's content width and the total line stack so it
-    // works for both definite-width and auto-width vertical containers.
-    let vrl = vertical && container_style.writing_mode == WritingMode::VerticalRl;
-    let block_right = origin.x + origin.width.max(line_y);
-
     let n_lines = lines.len();
     let text_justify = container_style.text_justify;
+    // E208-M3: a paragraph goes on over its lines.
+    let ends: Vec<_> = lines.iter().filter(|_| turns).map(|l| (bidi.strong(&l.items, false), bidi.strong(&l.items, true), l.forced)).collect();
+    // And with `plaintext` each has its own direction.
+    let mut dirs = vec![dir; lines.len()];
+    if container_style.unicode_bidi == UnicodeBidi::Plaintext {
+        let mut from = 0;
+        for paragraph in lines.split_inclusive(|l| l.forced) {
+            let words = paragraph.iter().flat_map(|l| &l.items).filter_map(|i| match i {
+                PlacedItem::Word { text, .. } => Some(text.as_str()),
+                PlacedItem::Atomic { .. } => None,
+            });
+            let own = crate::bidi::plaintext(&words.collect::<String>());
+            dirs[from..from + paragraph.len()].fill(own);
+            from += paragraph.len();
+        }
+    }
     for (idx, line) in lines.into_iter().enumerate() {
+        let dir = dirs[idx];
+        let bidi = crate::bidi::Bidi { dir, ..bidi };
         let (l_start, l_avail, l_y, line_height) = (line.start, line.avail, line.y, line.height);
         let (forced_end, baseline, deco_ys, line) = (line.forced, line.baseline, line.deco_ys, line.items);
         // E108-M4: preserved spaces before its first word; no fragment has them.
@@ -2990,13 +2996,17 @@ pub(crate) fn layout_inline(
             Some(PlacedItem::Atomic { atom, .. }) => Some(*atom),
             _ => None,
         };
-        let mut line = if turns { bidi.reorder(line, &atomics, l_start) } else { line };
+        let mut line = if turns {
+            // (Past the lines without a letter.)
+            let before = ends[..idx].iter().rev().take_while(|e| !e.2).find_map(|e| e.1);
+            let after = ends[idx + 1..].iter().zip(&ends[idx..]).take_while(|(_, e)| !e.2).find_map(|(e, _)| e.0);
+            bidi.reorder(line, &atomics, l_start, (before, after))
+        } else { line };
 
         // E22-M2 justify: widen inter-word gaps so the last fragment reaches the
         // line's right edge. Only for `text-align:justify`, non-last lines (a line
         // ended by a forced break is "last") and when `text-justify != none`.
-        // Vertical mode keeps natural spacing (offset stays 0, no justify).
-        if !vertical && align == TextAlign::Justify && text_justify != TextJustify::None {
+        if align == TextAlign::Justify && text_justify != TextJustify::None {
             let is_last_line = idx + 1 == n_lines || forced_end;
             if !is_last_line {
                 let used_width = line
@@ -3008,10 +3018,7 @@ pub(crate) fn layout_inline(
             }
         }
         // text-align offset uses the line's used width relative to the line band.
-        // Vertical mode treats align as start (skip slack distribution, MVP §3).
-        let offset = if vertical {
-            0.0
-        } else {
+        let offset = {
             let used_width = line
                 .iter()
                 .map(|w| w.right_edge() - l_start)
@@ -3020,63 +3027,24 @@ pub(crate) fn layout_inline(
             slack * align_fraction(align, dir)
         };
 
-        // Map a logical (inline-pos `ip`, inline-advance `adv`, cross-size `cross`)
-        // tuple to a physical Rect, given the line's cross offset `l_y`.
-        // horizontal: (x = origin.x+offset+ip, y = origin.y+l_y, w = adv, h = cross)
-        // vertical:   the inline axis is Y, the cross (line) axis is X.
         let phys = |ip: f32, adv: f32, cross: f32| -> Rect {
-            if vertical {
-                // Block-axis (X) position of this line's left edge.
-                let lx = if vrl {
-                    block_right - (l_y + cross)
-                } else {
-                    origin.x + l_y
-                };
-                Rect {
-                    x: lx,
-                    y: origin.y + offset + ip,
-                    width: cross,
-                    height: adv,
-                }
-            } else {
-                Rect {
-                    x: origin.x + offset + ip,
-                    y: origin.y + l_y,
-                    width: adv,
-                    height: cross,
-                }
-            }
+            Rect { x: origin.x + offset + ip, y: origin.y + l_y, width: adv, height: cross }
         };
 
         let mut lb = LayoutBox::new(BoxKind::LineBox, b.style.clone());
         lb.lead = lead;
         lb.baseline = baseline;
-        lb.dimensions.content = if vertical {
-            let lx = if vrl {
-                block_right - (l_y + line_height)
-            } else {
-                origin.x + l_y
-            };
-            Rect {
-                x: lx,
-                y: origin.y,
-                width: line_height,
-                height: l_avail,
-            }
-        } else {
-            Rect {
-                x: origin.x + l_start,
-                y: origin.y + l_y,
-                width: l_avail,
-                height: line_height,
-            }
+        lb.dimensions.content = Rect {
+            x: origin.x + l_start,
+            y: origin.y + l_y,
+            width: l_avail,
+            height: line_height,
         };
-
         let mut edge = l_start; // the right of what is before
         for item in line {
             let (PlacedItem::Word { x, space_from, .. } | PlacedItem::Atomic { x, space_from, .. }) = &item;
             let gap = x - edge;
-            let space = space_from.filter(|_| gap > 0.0 && !vertical).map(|n| (n, gap));
+            let space = space_from.filter(|_| gap > 0.0).map(|n| (n, gap));
             edge = item.right_edge();
             match item {
                 PlacedItem::Word {
@@ -3089,8 +3057,7 @@ pub(crate) fn layout_inline(
                     ..
                 } => {
                     let pos = aligner.pos(&style_ref);
-                    // (A vertical line is as wide as the highest line-height.)
-                    let cross = if vertical { pos.line_height } else { pos.ascent + pos.descent };
+                    let cross = pos.ascent + pos.descent;
                     let marker = inside_marker.take_if(|m| *m == text).is_some();
                     let kind = if marker { BoxKind::Marker } else { BoxKind::TextRun };
                     let mut frag = LayoutBox::new(kind, style_ref);
@@ -3131,15 +3098,13 @@ pub(crate) fn layout_inline(
                             continue;
                         }
                         let rtl = dir == Direction::Rtl;
-                        if !vertical && !inline_level(st.display) {
+                        if !inline_level(st.display) {
                             // E133-M1: at the start edge, wherever the line starts.
                             target.x = origin.x + if rtl { origin.width } else { 0.0 };
                             target.y += if first_atom != Some(atom) { line_height } else { 0.0 };
                         }
-                        // E133-M1: in rtl its right edge is there; E141-M6: so it
-                        // is on a line of `vertical-rl`.
-                        let end = (0.0, 0.0, [(1.0, None), (0.0, None)]);
-                        sub.static_align = (rtl && !vertical || vrl).then_some(end);
+                        // E133-M1: in rtl its right edge is there.
+                        sub.static_align = rtl.then_some((0.0, 0.0, [(1.0, None), (0.0, None)]));
                     } else {
                         target.y += y;
                     }
@@ -3152,9 +3117,8 @@ pub(crate) fn layout_inline(
         line_boxes.push(lb);
         line_deco_ys.push(deco_ys);
     }
-    // Hang the marker into the left gutter of the first line (§3.2). Vertical mode
-    // keeps this horizontal-only (skipped — documented MVP limit).
-    if let (false, Some(pm)) = (vertical, marker) {
+    // Hang the marker into the left gutter of the first line (§3.2).
+    if let Some(pm) = marker {
         if let Some(first) = line_boxes.first_mut() {
             let style = match &pm.style_ref {
                 BoxStyleRef::Node(id) | BoxStyleRef::Anonymous(id) => styled.get(*id),
@@ -3224,7 +3188,7 @@ pub(crate) fn layout_inline(
     // MVP: one-glyph shift of the first fragment only (the quote moves to negative
     // x; the fragment's remaining text shifts with it). Horizontal LTR only.
     // Complete no-op when the property is off → existing fragments byte-identical.
-    if !vertical && container_style.hanging_punctuation_first {
+    if container_style.hanging_punctuation_first {
         if let Some(first_line) = line_boxes.first_mut() {
             if let Some(frag) = first_line
                 .children
@@ -3263,8 +3227,7 @@ pub(crate) fn layout_inline(
     // overflow-clipped container with `ellipsis` truncates, each line whose
     // text overflows (E116-M3: every line, wrapping or not). Complete no-op
     // otherwise → all existing pages keep byte-identical fragments.
-    if !vertical
-        && container_style.text_overflow == TextOverflow::Ellipsis
+    if container_style.text_overflow == TextOverflow::Ellipsis
         // shortcut: not in a box with a scrollbar: scrolling there has to show the
         // text, and does not lay out again.
         && matches!(container_style.overflow.x, Overflow::Hidden | Overflow::Clip)
@@ -3310,53 +3273,51 @@ pub(crate) fn layout_inline(
     // the same decorating box (CSS Text Decoration §2) — not the line's
     // trailing space nor across an atomic inline (only `TextRun` neighbours).
     // E95-M5, E159-M2: per decorating box: each the space is in.
-    if !vertical {
-        for lb in &mut line_boxes {
-            // The previous fragment's decorating boxes, if it is a `TextRun`.
-            let mut prev: Vec<NodeId> = Vec::new();
-            let mut start = 0.0;
-            for i in 0..lb.children.len() {
-                let k = &lb.children[i];
-                if k.kind != BoxKind::TextRun {
-                    prev.clear();
-                    continue;
-                }
-                let a = lb.children[i.saturating_sub(1)].dimensions.content;
-                let gap = k.dimensions.content.x - (a.x + a.width);
-                let from = k.space.map_or(k.style.node(), |s| s.0);
-                let holds = |d: &&NodeId| std::iter::successors(Some(from), |&n| doc.parent(n)).any(|n| n == **d);
-                // Outer boxes cover whenever an inner one does: a prefix.
-                let covered = prev.iter().take_while(holds).count();
-                if covered > 0 && gap > 0.0 {
-                    lb.children[i - 1].deco_trail = gap;
-                    lb.children[i - 1].deco_trail_boxes = covered as u8;
-                }
-                let now = decorating_boxes(&lb.children[i].style, styled, doc);
-                let lead = now.iter().take_while(holds).count();
-                if lead > covered && i > 0 && gap > 0.0 {
-                    lb.children[i].deco_lead = (gap, covered as u8, lead as u8);
-                }
-                let x = lb.children[i].dimensions.content.x;
-                if prev.is_empty() || now.first() != prev.first() {
-                    start = x;
-                }
-                lb.children[i].deco_start = x - start;
-                prev = now;
+    for lb in &mut line_boxes {
+        // The previous fragment's decorating boxes, if it is a `TextRun`.
+        let mut prev: Vec<NodeId> = Vec::new();
+        let mut start = 0.0;
+        for i in 0..lb.children.len() {
+            let k = &lb.children[i];
+            if k.kind != BoxKind::TextRun {
+                prev.clear();
+                continue;
             }
-            // E108-M9: the runs of one element, with nothing else between them;
-            // E134-M3: also of more, that the same boxes decorate.
-            let end = |k: &LayoutBox| k.dimensions.content.x + k.dimensions.content.width + k.deco_trail;
-            let same = |a: &LayoutBox, b: &LayoutBox| {
-                let text = a.kind == BoxKind::TextRun && b.kind == BoxKind::TextRun;
-                let boxes = |k: &LayoutBox| decorating_boxes(&k.style, styled, doc);
-                text && (b.dimensions.content.x - end(a)).abs() < 0.01
-                    && (a.style == b.style || !boxes(a).is_empty() && boxes(a) == boxes(b))
-            };
-            for runs in lb.children.chunk_by_mut(same).filter(|r| r.len() > 1) {
-                let (from, to) = (runs[0].dimensions.content.x, end(&runs[runs.len() - 1]));
-                for k in runs {
-                    k.deco_span = (k.dimensions.content.x - from, to - end(k));
-                }
+            let a = lb.children[i.saturating_sub(1)].dimensions.content;
+            let gap = k.dimensions.content.x - (a.x + a.width);
+            let from = k.space.map_or(k.style.node(), |s| s.0);
+            let holds = |d: &&NodeId| std::iter::successors(Some(from), |&n| doc.parent(n)).any(|n| n == **d);
+            // Outer boxes cover whenever an inner one does: a prefix.
+            let covered = prev.iter().take_while(holds).count();
+            if covered > 0 && gap > 0.0 {
+                lb.children[i - 1].deco_trail = gap;
+                lb.children[i - 1].deco_trail_boxes = covered as u8;
+            }
+            let now = decorating_boxes(&lb.children[i].style, styled, doc);
+            let lead = now.iter().take_while(holds).count();
+            if lead > covered && i > 0 && gap > 0.0 {
+                lb.children[i].deco_lead = (gap, covered as u8, lead as u8);
+            }
+            let x = lb.children[i].dimensions.content.x;
+            if prev.is_empty() || now.first() != prev.first() {
+                start = x;
+            }
+            lb.children[i].deco_start = x - start;
+            prev = now;
+        }
+        // E108-M9: the runs of one element, with nothing else between them;
+        // E134-M3: also of more, that the same boxes decorate.
+        let end = |k: &LayoutBox| k.dimensions.content.x + k.dimensions.content.width + k.deco_trail;
+        let same = |a: &LayoutBox, b: &LayoutBox| {
+            let text = a.kind == BoxKind::TextRun && b.kind == BoxKind::TextRun;
+            let boxes = |k: &LayoutBox| decorating_boxes(&k.style, styled, doc);
+            text && (b.dimensions.content.x - end(a)).abs() < 0.01
+                && (a.style == b.style || !boxes(a).is_empty() && boxes(a) == boxes(b))
+        };
+        for runs in lb.children.chunk_by_mut(same).filter(|r| r.len() > 1) {
+            let (from, to) = (runs[0].dimensions.content.x, end(&runs[runs.len() - 1]));
+            for k in runs {
+                k.deco_span = (k.dimensions.content.x - from, to - end(k));
             }
         }
     }
@@ -3384,6 +3345,9 @@ pub(crate) fn layout_inline(
         }
     }
 
+    if cache.frame.get() == Frame::Left {
+        line_boxes.iter_mut().for_each(turn::mirror_line);
+    }
     // E108-M7: `position: relative` moves the atomic inlines and inline boxes.
     let relative = |r: &BoxStyleRef| lookup_style(r, styled, &container_style).position == Position::Relative;
     if decos.iter().any(relative) || atomics_relative {
@@ -3700,6 +3664,8 @@ struct Aligner<'a> {
     known: RefCell<HashMap<NodeId, Vec<(BoxStyleRef, Rc<InlinePos>)>>>,
     /// E151-M15: the runs the spaces between the items of the current line are from.
     spaces: RefCell<Vec<BoxStyleRef>>,
+    /// E208-M3: what is above the line is below it here (`turn::mirror_line`).
+    mirrored: bool,
 }
 
 fn include(extents: &mut Vec<(AlignSubtree, f32, f32)>, subtree: &AlignSubtree, top: f32, bottom: f32) {
@@ -3722,11 +3688,12 @@ impl<'a> Aligner<'a> {
         doc: &'a Document,
         styled: &'a StyledTree,
         m: &'a dyn TextMeasurer,
+        mirrored: bool,
     ) -> Self {
         let quirks = doc.mode() != starfish_dom::DocumentMode::NoQuirks;
         let root = Rc::new(InlinePos { quirks, ..Self::inline_box(None, None, style, m) });
         let spaces = RefCell::default();
-        Aligner { container, style, doc, styled, m, root, known: RefCell::default(), spaces }
+        Aligner { container, style, doc, styled, m, root, known: RefCell::default(), spaces, mirrored }
     }
 
     /// The inline box styled `style`: `r` in `parent`, or the root.
@@ -3836,20 +3803,6 @@ impl<'a> Aligner<'a> {
         }
     }
 
-    /// The width of a vertical line.
-    // shortcut: its items are not aligned, all start at one edge; align them on
-    // the central baseline when a page needs it.
-    fn vertical_line(&self, items: &[PlacedItem]) -> f32 {
-        let width = |i: &PlacedItem| match i {
-            PlacedItem::Word { style_ref, .. } => self.pos(style_ref).line_height,
-            PlacedItem::Atomic { height, .. } => *height,
-        };
-        match items {
-            [] => self.root.line_height,
-            _ => items.iter().map(width).fold(0.0, f32::max),
-        }
-    }
-
     /// Set the `y` of each item. Returns the line's height, its baseline and
     /// the top of each inline box of `decos`.
     fn line(
@@ -3895,7 +3848,8 @@ impl<'a> Aligner<'a> {
                         let q = font_query(style, &features);
                         let others = !text.is_ascii() || self.m.has_ranges(&q);
                         let others = others.then(|| self.m.fallback_metrics(text, &q));
-                        for lm in others.into_iter().flatten() {
+                        for mut lm in others.into_iter().flatten() {
+                            centre(&mut lm, style);
                             let height = used_line_height(style, &lm);
                             let top = p.baseline - above_baseline(&lm, height);
                             include(&mut extents, &p.subtree, top, top + height);
@@ -3914,7 +3868,12 @@ impl<'a> Aligner<'a> {
                         let p = self.parent_of(&sub.style);
                         let style = lookup_style(&sub.style, self.styled, self.style);
                         let lh = used_line_height(style, &style_line_metrics(style, self.m));
-                        let above = atomic_baseline_from_top(sub, style, self.doc, self.styled, self.m);
+                        let own = atomic_baseline_from_top(sub, style, self.doc, self.styled, self.m);
+                        let own = own.map(|y| if self.mirrored { height - y } else { y });
+                        // E208-M3: without a line of its own on it, a box has its middle on that
+                        // of the line around it, unless all text lies on its side there.
+                        let middle = self.style.writing_mode == WritingMode::Turned && !self.style.on_its_side();
+                        let above = own.unwrap_or(if middle { height / 2.0 } else { *height });
                         let (subtree, base) = Self::align(&p, &sub.style, style, lh, above, height - above);
                         if !p.quirks {
                             join(p, &mut extents);
@@ -3989,8 +3948,20 @@ pub(crate) fn font_query<'a>(
 }
 
 /// E89-M6: query `LineMetrics` for a `ComputedStyle`.
+/// E208-M2: with the baseline of vertical lines, the middle of the text on them, unless that
+/// lies on its side.
 pub(crate) fn style_line_metrics(style: &ComputedStyle, m: &dyn TextMeasurer) -> LineMetrics {
-    m.line_metrics(&font_query(style, &style.effective_font_features()))
+    let mut lm = m.line_metrics(&font_query(style, &style.effective_font_features()));
+    centre(&mut lm, style);
+    lm
+}
+
+fn centre(lm: &mut LineMetrics, style: &ComputedStyle) {
+    if style.writing_mode == WritingMode::Turned && !style.on_its_side() {
+        let height = lm.ascent + lm.descent;
+        lm.descent = (height / 2.0).floor();
+        lm.ascent = height - lm.descent;
+    }
 }
 
 /// E89-M6: inline-level ancestor chain (outermost first) from `container_node`
@@ -4047,11 +4018,11 @@ fn atomic_baseline_from_top(
     doc: &Document,
     styled: &StyledTree,
     m: &dyn TextMeasurer,
-) -> f32 {
+) -> Option<f32> {
     let mb = sub.dimensions.margin_box();
     // E141-M6: the lines of a vertical box are not on that baseline.
     if style.writing_mode.is_vertical() && sub.kind == BoxKind::InlineBlock {
-        return mb.height;
+        return None;
     }
     // E131-M2: an anonymous inline-table has its parent's style; its first.
     let last = matches!(style.display, Display::InlineBlock | Display::Inline | Display::Block)
@@ -4068,7 +4039,7 @@ fn atomic_baseline_from_top(
     };
     let content = sub.dimensions.content;
     let found = found.or(button.then_some(content.y + content.height));
-    found.map_or(mb.height, |y| y - mb.y)
+    found.map(|y| y - mb.y)
 }
 
 /// E108-M7: the first baseline of `b` from the top of its margin box, the
@@ -4130,14 +4101,18 @@ fn control_baseline(b: &LayoutBox, style: &ComputedStyle, doc: &Document, m: &dy
 // page has several sizes on such a line.
 fn line_baseline(b: &LayoutBox, last: bool, i: usize, doc: &Document, styled: &StyledTree, m: &dyn TextMeasurer) -> Option<f32> {
     let span = |r: Rect, i: usize| if i == 0 { (r.x, r.x + r.width) } else { (r.y, r.y + r.height) };
-    let middle = |r: Rect| r.x + r.width / 2.0;
     let of = |child: &LayoutBox| match child.kind {
         // (Of boxes alone it is at the left where text lies on its side.)
-        BoxKind::LineBox if i == 0 => Some(match style_of(styled, b).text_orientation {
-            starfish_style::TextOrientation::Sideways if !child.children.iter().any(|c| c.kind == BoxKind::TextRun) => {
+        BoxKind::LineBox if i == 0 => Some(match style_of(styled, b).on_its_side() {
+            true if !child.children.iter().any(|c| c.kind == BoxKind::TextRun) => {
                 child.dimensions.content.x
             }
-            _ => middle(child.dimensions.content),
+            // (E208-M3: where the line has it, from its first side.)
+            _ if style_of(styled, b).writing_mode.from_right() => {
+                let r = child.dimensions.content;
+                r.x + r.width - child.baseline
+            }
+            _ => child.dimensions.content.x + child.baseline,
         }),
         BoxKind::LineBox => Some(child.dimensions.content.y + child.baseline),
         BoxKind::FormControl if i == 1 => control_baseline(child, &style_of(styled, child), doc, m),
@@ -4204,7 +4179,13 @@ fn line_baseline(b: &LayoutBox, last: bool, i: usize, doc: &Document, styled: &S
             false => aligned(Baseline).or(aligned(LastBaseline)).or(line.first())?,
         };
         let edge = item.dimensions.border_box();
-        let own = if i == 0 { middle(edge) } else { edge.y + edge.height };
+        // (That of upright text is its middle, also where layout has the page turned.)
+        let central = matches!(style.writing_mode, WritingMode::Parallel(_)) && !style.on_its_side();
+        let own = match i {
+            0 => edge.x + edge.width / 2.0,
+            _ if central => edge.y + edge.height / 2.0,
+            _ => edge.y + edge.height,
+        };
         return of(item).or(Some(own)).map(clamp);
     }
     if last {

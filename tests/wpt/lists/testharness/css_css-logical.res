@@ -23,9 +23,9 @@ http://web-platform.test:8000/css/css-logical/getComputedStyle-listing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-size.html
 http://web-platform.test:8000/css/css-logical/logical-values-float-clear.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-values-resize.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-block-size-vlr.html
+http://web-platform.test:8000/css/css-logical/logicalprops-block-size-vlr.html
 http://web-platform.test:8000/css/css-logical/logicalprops-block-size.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-inline-size-vlr.html
+http://web-platform.test:8000/css/css-logical/logicalprops-inline-size-vlr.html
 http://web-platform.test:8000/css/css-logical/logicalprops-inline-size.html
 # [vacuous-pass:LOGICAL_SIZE_PROPS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-logical/logicalprops-quirklength.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-with-deferred-writing-mode.html

@@ -1,959 +1,959 @@
 [
   {
     "kind": "reftest",
-    "ms": 116,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/abspos-after-spanner-static-pos.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/abspos-after-spanner.html"
   },
   {
     "kind": "reftest",
-    "ms": 131,
+    "ms": 120,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/abspos-autopos-contained-by-viewport-000.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/abspos-autopos-contained-by-viewport-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/abspos-containing-block-outside-spanner.html"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 120,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/abspos-multicol-in-second-outer-clipped.html"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/always-balancing-before-column-span.html"
   },
   {
     "kind": "reftest",
-    "ms": 326,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/ancestor-toggle-spanner-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 495,
+    "ms": 299,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/ancestor-toggle-spanner-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/as-column-flex-item.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/balance-break-avoidance-000.html"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/balance-grid-container.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/balance-orphans-widows-000.html"
   },
   {
     "kind": "reftest",
-    "ms": 115,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/baseline-000.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/baseline-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/baseline-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/baseline-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/baseline-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/baseline-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/baseline-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/baseline-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/broken-column-rule-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 486,
+    "ms": 298,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/change-fragmentainer-size-000.html"
   },
   {
     "kind": "reftest",
-    "ms": 309,
+    "ms": 403,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/change-fragmentainer-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 334,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/change-fragmentainer-size-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 451,
+    "ms": 303,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/change-fragmentainer-size-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 477,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/change-intrinsic-width.html"
   },
   {
     "kind": "reftest",
-    "ms": 406,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/change-transform-in-nested.html"
   },
   {
     "kind": "reftest",
-    "ms": 349,
+    "ms": 278,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/change-transform-in-second-column.html"
   },
   {
     "kind": "reftest",
-    "ms": 317,
+    "ms": 396,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/change-transform-in-spanner.html"
   },
   {
     "kind": "reftest",
-    "ms": 484,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/change-transform.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/column-balancing-with-span-and-oof-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/column-balancing-with-span-and-oof-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/column-count-used-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/column-fill-balance-orthog-block-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/column-height-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/column-height-026.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 100,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/column-pseudo-background-color.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/column-rule-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/column-wrap-no-constraints-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/columnfill-auto-max-height-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/columnfill-auto-max-height-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/composited-under-clip-under-multicol.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/equal-gap-and-rule.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/fixed-in-nested-multicol.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/fixed-size-child-with-overflow.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/float-and-block.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/float-with-line-after-spanner.html"
   },
   {
     "kind": "reftest",
-    "ms": 336,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/increase-prev-sibling-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/inline-block-and-column-span-all.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/intrinsic-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/intrinsic-size-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/intrinsic-size-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/intrinsic-size-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 321,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/intrinsic-width-change-column-count.html"
   },
   {
     "kind": "reftest",
-    "ms": 411,
+    "ms": 297,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/move-with-text-after-paint.html"
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-basic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 125,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-basic-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 123,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-basic-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 124,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-basic-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-basic-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 116,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-basic-006.xht"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-basic-007.xht"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-basic-008.xht"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-block-no-clip-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-block-no-clip-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 120,
+    "ms": 134,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-br-inside-avoidcolumn-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 158,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-break-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-break-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 120,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-breaking-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-breaking-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 119,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-breaking-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-breaking-nobackground-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 146,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-breaking-nobackground-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-clip-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-clip-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 778,
+    "ms": 758,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-clip-scrolled-content-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-collapsing-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 150,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-columns-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 139,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-columns-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 151,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-columns-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 153,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-columns-004.xht"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 159,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-columns-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 138,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-columns-006.xht"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 129,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-columns-007.xht"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 128,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-columns-toolong-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 140,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-contained-absolute.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-containing-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 121,
+    "ms": 145,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-containing-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-containing-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 135,
+    "ms": 131,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-count-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 143,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-count-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 131,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-count-computed-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 142,
+    "ms": 159,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-count-computed-004.xht"
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-count-computed-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 121,
+    "ms": 172,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-count-negative-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 169,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-count-negative-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 359,
+    "ms": 471,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-dynamic-add-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 318,
+    "ms": 384,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-dynamic-add-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 393,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-dynamic-add-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 349,
+    "ms": 441,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-dynamic-add-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 453,
+    "ms": 484,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-dynamic-change-inside-break-inside-avoid-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 125,
+    "ms": 174,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 135,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-auto-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-auto-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 120,
+    "ms": 133,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-auto-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-auto-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-auto-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-auto-block-children-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-auto-block-children-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 133,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 133,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 115,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 134,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 464,
+    "ms": 495,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 314,
+    "ms": 459,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-024.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 138,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-029.html"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 146,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-032.html"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 155,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-033.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-034.html"
   },
   {
     "kind": "reftest",
-    "ms": 133,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-040.html"
   },
   {
     "kind": "reftest",
-    "ms": 121,
+    "ms": 151,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-041.html"
   },
   {
     "kind": "reftest",
-    "ms": 130,
+    "ms": 141,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-nested-000.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 198,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-gap-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 152,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-gap-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 145,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-gap-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 140,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-gap-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 144,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-gap-fraction-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 114,
+    "ms": 144,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-gap-fraction-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 159,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-gap-large-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 116,
+    "ms": 141,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-gap-large-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 145,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-gap-negative-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 123,
+    "ms": 171,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-height-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 139,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-height-block-child-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-inherit-001.xht"
@@ -967,1456 +967,1463 @@
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-inherit-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 115,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-list-item-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-list-item-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-list-item-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 138,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-list-item-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-list-item-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 116,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-list-item-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 123,
+    "ms": 133,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-list-item-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 137,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-margin-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 144,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-margin-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 140,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-margin-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 120,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-margin-child-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 131,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 131,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 124,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-023.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-024.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-025.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 124,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-027.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-028.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-029.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-030.html"
   },
   {
     "kind": "reftest",
-    "ms": 116,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-031.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-032.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-033.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-column-rule-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-column-rule-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-margin-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-margin-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-nested-margin-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-oof-inline-cb-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 115,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-overflow-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-overflow-clip-auto-sized.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-overflow-clip-positioned.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-overflow-clip.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-overflowing-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-reduce-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 115,
+    "ms": 120,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-004.xht"
   },
   {
     "kind": "reftest",
-    "ms": 119,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-color-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-color-inherit-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 136,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-dashed-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 114,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-dotted-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-double-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-fraction-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 159,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-fraction-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 141,
+    "ms": 127,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-groove-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 149,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-hidden-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 124,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-inset-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 140,
+    "ms": 110,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-large-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-nested-balancing-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-nested-balancing-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-nested-balancing-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-nested-balancing-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-none-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-outset-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 121,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-percent-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 135,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-ridge-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-samelength-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 116,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-rule-solid-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-scroll-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 129,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-000.xht"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 65,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-block-sibling-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-button-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-button-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-button-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-children-height-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-children-height-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-children-height-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-children-height-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-children-height-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 499,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-add-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 343,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-add-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 480,
+    "ms": 273,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-add-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 475,
+    "ms": 339,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-add-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 361,
+    "ms": 287,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-add-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 422,
+    "ms": 272,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-add-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 334,
+    "ms": 379,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-add-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 476,
+    "ms": 342,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-add-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 487,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-add-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 332,
+    "ms": 487,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-add-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 344,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-add-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 460,
+    "ms": 471,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-add-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 492,
+    "ms": 674,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-add-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 524,
+    "ms": 963,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-add-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 496,
+    "ms": 649,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-remove-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 485,
+    "ms": 1025,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-remove-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 432,
+    "ms": 833,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-remove-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 475,
+    "ms": 574,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-remove-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 325,
+    "ms": 673,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-remove-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 492,
+    "ms": 561,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-remove-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 348,
+    "ms": 583,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-dynamic-remove-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 238,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-fieldset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 235,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-fieldset-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 233,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-fieldset-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 203,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-list-item-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 356,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-list-item-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 134,
+    "ms": 293,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-margin-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 121,
+    "ms": 391,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-margin-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 322,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-margin-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 121,
+    "ms": 517,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-margin-bottom-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 465,
+    "ms": 983,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-restyle-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 386,
+    "ms": 1288,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-restyle-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 323,
+    "ms": 1071,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-restyle-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 351,
+    "ms": 630,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-restyle-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 138,
+    "ms": 327,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-all-rule-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 115,
+    "ms": 451,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-auto-size-in-vertical-writing-mode-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 367,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-auto-size-in-vertical-writing-mode-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 120,
+    "ms": 377,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-float-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 128,
+    "ms": 309,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-float-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 133,
+    "ms": 413,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-float-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 458,
+    "ms": 883,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-float-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 409,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-span-none-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 865,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-multicol/multicol-under-vertical-rl-scroll.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 291,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-width-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 129,
+    "ms": 381,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-width-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 131,
+    "ms": 237,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-width-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 124,
+    "ms": 195,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-width-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 140,
+    "ms": 205,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-width-ch-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-width-count-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 232,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-width-count-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 123,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-width-invalid-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-width-large-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 315,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-width-large-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-width-negative-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 248,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-width-small-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 135,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/multicol-zero-height-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 196,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/named-page.html"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 227,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/nested-after-float-clearance.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 160,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/nested-at-outer-boundary-as-fieldset.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 189,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/nested-at-outer-boundary-as-float.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 195,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/nested-at-outer-boundary-as-legend.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 169,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/nested-oofs-in-relative-multicol.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 194,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/nested-past-fragmentation-line.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 160,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/nested-with-padding-and-spanner.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 198,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/nested-with-too-tall-line.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 163,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/no-balancing-after-column-span.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 162,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/oof-nested-in-single-column.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 153,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/orthogonal-writing-mode-shrink-to-fit.html"
   },
   {
     "kind": "reftest",
-    "ms": 114,
+    "ms": 145,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/orthogonal-writing-mode-spanner.html"
   },
   {
     "kind": "reftest",
-    "ms": 123,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/overflow-unsplittable-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 110,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/overflow-unsplittable-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/overflow-unsplittable-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 123,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/page-property-ignored.html"
   },
   {
     "kind": "reftest",
-    "ms": 487,
+    "ms": 427,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/paint-containment-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 136,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/parallel-flow-after-spanner-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/relative-child-overflowing-column-gap.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 165,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/relative-child-overflowing-container.html"
   },
   {
     "kind": "reftest",
-    "ms": 321,
+    "ms": 362,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/remove-child-in-strict-containment-also-spanner.html"
   },
   {
     "kind": "reftest",
-    "ms": 339,
+    "ms": 466,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/remove-inline-with-block-beside-spanners.html"
   },
   {
     "kind": "reftest",
-    "ms": 482,
+    "ms": 538,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/remove-transform-descendant-becomes-spanner.html"
   },
   {
     "kind": "reftest",
-    "ms": 123,
+    "ms": 136,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/replaced-content-spanner-auto-width.html"
   },
   {
     "kind": "reftest",
-    "ms": 306,
+    "ms": 397,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/resize-in-strict-containment-nested.html"
   },
   {
     "kind": "reftest",
-    "ms": 360,
+    "ms": 415,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/resize-multicol-with-fixed-size-children-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 493,
+    "ms": 430,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/resize-multicol-with-fixed-size-children.html"
   },
   {
     "kind": "reftest",
-    "ms": 388,
+    "ms": 380,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/resize-with-text-after-paint.html"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 133,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-fragmentation-000.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-fragmentation-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-fragmentation-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-fragmentation-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-fragmentation-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 120,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-fragmentation-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-fragmentation-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-fragmentation-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-fragmentation-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-fragmentation-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-fragmentation-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-fragmentation-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-fragmentation-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-in-child-after-parallel-flow-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-in-child-after-parallel-flow-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-in-child-after-parallel-flow-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 82,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/spanner-in-opacity.html"
   },
   {
     "kind": "reftest",
-    "ms": 141,
+    "ms": 130,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/subpixel-column-rule-width.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/table/multicol-table-cell-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/table/multicol-table-cell-height-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/table/multicol-table-cell-height-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/table/multicol-table-cell-vertical-align-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/table/table-cell-as-multicol.html"
   },
   {
     "kind": "reftest",
-    "ms": 512,
+    "ms": 283,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/table/table-cell-content-change-000.html"
   },
   {
     "kind": "reftest",
-    "ms": 513,
+    "ms": 294,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/table/table-cell-content-change-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/table/table-cell-multicol-nested-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-multicol/table/table-cell-multicol-nested-003.html"
