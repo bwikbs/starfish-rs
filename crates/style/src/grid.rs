@@ -346,7 +346,7 @@ pub(crate) fn valid(prop: &str, value: &str) -> Option<bool> {
 fn without_math(value: &str, with: &str) -> String {
     let (mut out, mut rest) = (String::new(), value);
     while let Some(open) = rest.find('(') {
-        let name = rest[..open].rfind(|c: char| !c.is_ascii_alphanumeric() && c != '-').map_or(0, |i| i + 1);
+        let name = rest[..open].trim_end_matches(|c: char| c.is_ascii_alphanumeric() || c == '-').len();
         let mut depth = 0;
         let end = rest[open..].find(|c| {
             depth += i32::from(c == '(') - i32::from(c == ')');
@@ -611,7 +611,8 @@ pub(crate) fn apply_template(style: &mut ComputedStyle, comps: &[Component], u: 
             if matches!(part.first(), None | Some(Component::Raw(_))) {
                 list.sizes.resize(strings, TrackSize::Auto);
             }
-            tracks(&text_of(part)?, u, false, &mut list)?;
+            // (The names after a row and those before the next are at one line.)
+            tracks(&text_of(part)?.replace("] [", " "), u, false, &mut list)?;
             if list.sizes.len() != strings {
                 return None;
             }
@@ -853,6 +854,12 @@ mod tests {
         }
         assert_eq!(valid("grid-template-areas", "'a a b' 'a a .'"), Some(true));
         assert_eq!(line_text("a 1").unwrap().0, "1 a");
+        assert_eq!(valid("grid-template-rows", "émin(1px"), Some(false));
+        assert_eq!(valid("grid-template-rows", "émin(1px) é("), Some(false));
+        let mut s = ComputedStyle::initial();
+        let c = parse_component_values("'a' [x] [y] 'b' / 1px");
+        apply_template(&mut s, &c, units()).expect("a set after a row and one before the next");
+        assert_eq!(s.grid_row_names.iter().map(|n| n.line).collect::<Vec<_>>(), [1, 1]);
         assert_eq!(line_text("az -2 "), Some(("-2 az".into(), false)));
         assert_eq!(line_text("AuTo"), Some(("auto".into(), false)));
         assert_eq!(specified_grid("grid-auto-flow", "dense row").as_deref(), Some("dense"));
