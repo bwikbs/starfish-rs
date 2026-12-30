@@ -4080,10 +4080,22 @@ pub(crate) fn first_baseline(
     styled: &StyledTree,
     m: &dyn TextMeasurer,
 ) -> f32 {
+    item_baseline(b, style, false, doc, styled, m)
+}
+
+/// E202-M3: the same, or the `last` baseline.
+pub(crate) fn item_baseline(
+    b: &LayoutBox,
+    style: &ComputedStyle,
+    last: bool,
+    doc: &Document,
+    styled: &StyledTree,
+    m: &dyn TextMeasurer,
+) -> f32 {
     let mb = b.dimensions.margin_box();
     let found = match b.kind {
         BoxKind::FormControl => control_baseline(b, style, doc, m),
-        _ => line_baseline(b, false, doc, styled, m),
+        _ => line_baseline(b, last, doc, styled, m),
     };
     found.map_or(mb.height - b.dimensions.margin.bottom, |y| y - mb.y)
 }

@@ -312,8 +312,14 @@ pub enum AlignItems {
     Center,
     SafeEnd, // E132-M2
     SafeCenter,
-    /// M3: simplified to flex-start (cross-start).
     Baseline,
+    LastBaseline, // E202-M3
+    /// E202-M3: the start and the end by the writing mode of the item, not of the container.
+    SelfStart,
+    SelfEnd,
+    /// E202-M3: those of a line of the container, in `justify-*` only.
+    Left,
+    Right,
 }
 
 /// `align-self` (per-item override of `align-items`). Initial `Auto`.
@@ -328,6 +334,33 @@ pub enum AlignSelf {
     SafeEnd, // E132-M2
     SafeCenter,
     Baseline,
+    LastBaseline, // E202-M3: these as in `AlignItems`
+    SelfStart,
+    SelfEnd,
+    Left,
+    Right,
+}
+
+impl AlignSelf {
+    /// E202-M3: the alignment of an item in a container with `items` for all.
+    pub fn or(self, items: AlignItems) -> AlignItems {
+        match self {
+            AlignSelf::Auto => items,
+            AlignSelf::Normal => AlignItems::Normal,
+            AlignSelf::Stretch => AlignItems::Stretch,
+            AlignSelf::FlexStart => AlignItems::FlexStart,
+            AlignSelf::FlexEnd => AlignItems::FlexEnd,
+            AlignSelf::Center => AlignItems::Center,
+            AlignSelf::SafeEnd => AlignItems::SafeEnd,
+            AlignSelf::SafeCenter => AlignItems::SafeCenter,
+            AlignSelf::Baseline => AlignItems::Baseline,
+            AlignSelf::LastBaseline => AlignItems::LastBaseline,
+            AlignSelf::SelfStart => AlignItems::SelfStart,
+            AlignSelf::SelfEnd => AlignItems::SelfEnd,
+            AlignSelf::Left => AlignItems::Left,
+            AlignSelf::Right => AlignItems::Right,
+        }
+    }
 }
 
 /// `position`. Initial `Static`; NOT inherited.

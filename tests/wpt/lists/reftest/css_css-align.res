@@ -21,8 +21,8 @@ http://web-platform.test:8000/css/css-align/abspos/justify-self-stretch-auto-mar
 http://web-platform.test:8000/css/css-align/baseline-of-scrollable-1a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/baseline-of-scrollable-1b.html
 http://web-platform.test:8000/css/css-align/baseline-of-scrollable-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/baseline-rules/grid-item-input-type-number.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/baseline-rules/grid-item-input-type-text.html
+http://web-platform.test:8000/css/css-align/baseline-rules/grid-item-input-type-number.html
+http://web-platform.test:8000/css/css-align/baseline-rules/grid-item-input-type-text.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/baseline-rules/inline-table-inline-block-baseline-vert-rl-export.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/baseline-rules/inline-table-inline-block-baseline-vert-rl-synthesis.tentative.html
 http://web-platform.test:8000/css/css-align/baseline-rules/inline-table-inline-block-baseline-vert-rl.html

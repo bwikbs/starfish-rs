@@ -1,22 +1,22 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/css_css-flexbox.res
 http://web-platform.test:8000/css/css-flexbox/abspos/abspos-descendent-001.html
 http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-content-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-001.html
+http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-003.html
+http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-005.html
+http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-005.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-006.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-007.html
+http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-007.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-008.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-rtl-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-rtl-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-rtl-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-rtl-004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-vertWM-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-vertWM-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-vertWM-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-vertWM-004.html
+http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-rtl-001.html
+http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-rtl-002.html
+http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-rtl-003.html
+http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-rtl-004.html
+http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-vertWM-001.html
+http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-vertWM-002.html
+http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-vertWM-003.html
+http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-vertWM-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-justify-content-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-justify-content-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-justify-content-003.html

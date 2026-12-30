@@ -13,7 +13,7 @@ use std::borrow::Cow;
 use starfish_dom::Document;
 use starfish_style::{
     AlignItems, AlignSelf, AutoRepeatKind, ComputedStyle, ContentSize, GridAutoRepeat, GridLine, GridPlacement,
-    Direction, Display, LineName, ListPart, NamedLine, SubgridLines,
+    Direction, Display, LineName, ListPart, NamedLine, SubgridLines, WritingMode,
     JustifyContent, Length, MinMaxSize, StyledTree, TrackSize,
 };
 
@@ -187,17 +187,9 @@ fn item_alignment(
             AlignItems::Stretch
         }
     };
-    let resolve = |sf: AlignSelf, def: AlignItems, start: bool| match sf {
-        AlignSelf::Auto if def == AlignItems::Normal => normal(start),
-        AlignSelf::Auto => def,
-        AlignSelf::Normal => normal(start),
-        AlignSelf::Stretch => AlignItems::Stretch,
-        AlignSelf::FlexStart => AlignItems::FlexStart,
-        AlignSelf::FlexEnd => AlignItems::FlexEnd,
-        AlignSelf::Center => AlignItems::Center,
-        AlignSelf::SafeEnd => AlignItems::SafeEnd, // E132-M2
-        AlignSelf::SafeCenter => AlignItems::SafeCenter,
-        AlignSelf::Baseline => AlignItems::FlexStart, // baseline → start (M2)
+    let resolve = |sf: AlignSelf, def: AlignItems, start: bool| match sf.or(def) {
+        AlignItems::Normal => normal(start),
+        a => a,
     };
     // E94-M6: stretch only applies to an auto-sized axis (Grid §6.2, Box
     // Alignment §6.1); an item with its own size aligns to start.
@@ -210,30 +202,64 @@ fn item_alignment(
         (Length::Auto, _) | (_, Length::Auto) => AlignItems::FlexStart,
         _ => a,
     };
-    let justify = sized(
-        resolve(item.justify_self, container.justify_items, replaced),
-        &item.width,
-    );
-    let justify = unless_auto(justify, &item.margin_left, &item.margin_right);
+    // E202-M2: on the physical axes: the columns run down in a vertical writing mode.
     let ratio = replaced || item.aspect_ratio.is_some();
-    let align = sized(
-        resolve(item.align_self, container.align_items, ratio),
-        &item.height,
-    );
+    let inline = (item.justify_self, container.justify_items, replaced);
+    let block = (item.align_self, container.align_items, ratio);
+    let vertical = container.writing_mode.is_vertical() && !container.grid_masonry_rows;
+    let (x, y) = if vertical { (block, inline) } else { (inline, block) };
+    let justify = sized(resolve(x.0, x.1, x.2), &item.width);
+    let justify = unless_auto(own_side(justify, item, container, 0), &item.margin_left, &item.margin_right);
+    // shortcut: there is no baseline alignment on the row axis, which only items with
+    // vertical lines have; do it with grids of vertical writing modes.
+    let justify = match justify {
+        AlignItems::Baseline => AlignItems::FlexStart,
+        AlignItems::LastBaseline => AlignItems::FlexEnd,
+        a => a,
+    };
+    let align = own_side(sized(resolve(y.0, y.1, y.2), &item.height), item, container, 1);
     (justify, unless_auto(align, &item.margin_top, &item.margin_bottom))
+}
+
+/// E202-M2: whether the columns of the grid `b`, styled `s`, run down, as its writing mode
+/// has it.
+// shortcut: those of a masonry grid and of a subgrid with tracks from its grid do not; let
+// it take them from the other axis when a page has a subgrid across its grid.
+pub(crate) fn runs_down(b: &LayoutBox, s: &ComputedStyle) -> bool {
+    let laid_out = b.grid_tracks.as_ref().is_some_and(|t| t.iter().any(|a| a.subgrid));
+    let taken = laid_out || b.subgrid_cols.is_some() || b.subgrid_rows.is_some();
+    s.writing_mode.is_vertical() && !s.grid_masonry_rows && !taken
+}
+
+/// E202-M3: whether the axis `i` (0 the horizontal one) of a box styled `s` starts at the
+/// right or the bottom.
+pub(crate) fn from_far_side(s: &ComputedStyle, i: usize) -> bool {
+    let inline = usize::from(s.writing_mode.is_vertical());
+    if i == inline { s.direction == Direction::Rtl } else { s.writing_mode == WritingMode::VerticalRl }
+}
+
+/// E202-M3: the sides an item names by its own axes, or by a line, on the physical axis
+/// `i` of its container.
+pub(crate) fn own_side(a: AlignItems, item: &ComputedStyle, container: &ComputedStyle, i: usize) -> AlignItems {
+    let far = match a {
+        AlignItems::SelfStart => from_far_side(item, i),
+        AlignItems::SelfEnd => !from_far_side(item, i),
+        AlignItems::Left => false,
+        AlignItems::Right => true,
+        _ => return a,
+    };
+    if far == from_far_side(container, i) { AlignItems::FlexStart } else { AlignItems::FlexEnd }
 }
 
 /// Position offset of an item of outer size `outer` within an `area` extent.
 fn axis_offset(align: AlignItems, area: f32, outer: f32) -> f32 {
     let free = area - outer;
     match align {
-        AlignItems::Normal | AlignItems::Stretch | AlignItems::FlexStart | AlignItems::Baseline => {
-            0.0
-        }
-        AlignItems::FlexEnd => free,
+        AlignItems::FlexEnd | AlignItems::LastBaseline => free,
         AlignItems::Center => free / 2.0,
         AlignItems::SafeEnd => free.max(0.0), // E132-M2
         AlignItems::SafeCenter => free.max(0.0) / 2.0,
+        _ => 0.0,
     }
 }
 
@@ -626,6 +652,48 @@ pub(crate) fn sub_lines(s: &ComputedStyle) -> [Option<SubgridLines>; 2] {
 }
 
 impl<'a> Grid<'a> {
+    /// How many tracks of axis `i` there are to tell of: without items the one `auto`
+    /// track is not there.
+    fn known(&self, i: usize, tracks: &Tracks) -> usize {
+        if self.placed.is_empty() && self.explicit[i] == 0 { 0 } else { tracks.count() }
+    }
+
+    /// E201-M4: where the lines of an abs box are on axis `i`, whose content box starts
+    /// `before` behind the padding edge and, `mirrored` in that length, runs from its end.
+    fn edges(
+        &self,
+        i: usize,
+        t: &Tracks,
+        lines: GridLine,
+        mirrored: Option<f32>,
+        before: f32,
+    ) -> (Option<f32>, Option<f32>) {
+        let at = self.axes[i].find(lines, self.explicit[i]);
+        let lead = self.axes[i].lead as i32;
+        let line = |n: i32| usize::try_from(n.saturating_add(lead)).ok().filter(|&n| n <= self.known(i, t));
+        let is = |side| side != GridPlacement::Auto;
+        let start = at.filter(|_| is(lines.start)).and_then(|(s, _)| line(s));
+        // (One that is the start line too is none, Grid §8.3.1.)
+        let end = at.filter(|&(s, e)| is(lines.end) && s != e).and_then(|(_, e)| line(e));
+        let start = start.map(|n| if n == t.count() { t.end_of(n) } else { t.line_offset(n) });
+        let end = end.map(|n| t.end_of(n));
+        let at = |v: Option<f32>| v.map(|v| before + mirrored.map_or(v, |size| size - v));
+        if mirrored.is_some() { (at(end), at(start)) } else { (at(start), at(end)) }
+    }
+
+    /// E201-M1: the columns and the rows as laid out.
+    fn told(&self, tracks: [&Tracks; 2], subgrid: [bool; 2]) -> std::rc::Rc<[AxisTracks; 2]> {
+        std::rc::Rc::new([0, 1].map(|i| {
+            let axis = &self.axes[i];
+            AxisTracks {
+                sizes: tracks[i].sizes[..self.known(i, tracks[i])].to_vec(),
+                names: axis.own.iter().map(|&(n, l)| (n, l + axis.lead)).collect(),
+                subgrid: subgrid[i],
+                lead: axis.lead,
+            }
+        }))
+    }
+
     /// The tracks the item `p`, a subgrid on axis `i`, takes from this grid, whose
     /// tracks there have the `sizes`; the item's area is `area` wide.
     fn hand_down(&self, p: &PlacedItem, i: usize, sizes: Option<&[f32]>, area: f32) -> SubTracks {
@@ -769,6 +837,277 @@ fn leaves<'a>(
     }
 }
 
+/// E202-M2: where an item goes: its area on the page, the sides its axes start from,
+/// and how far its baseline moves it down.
+struct Cell {
+    area: Rect,
+    from_right: bool,
+    from_bottom: bool,
+    shim: f32,
+}
+
+/// Lay out `item`, styled `s`, of the grid styled `self_style` and place it in its cell.
+#[allow(clippy::too_many_arguments)]
+fn lay_out_item(
+    item: &mut LayoutBox,
+    s: &ComputedStyle,
+    self_style: &ComputedStyle,
+    cell: &Cell,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    cache: &LayoutCache,
+) {
+    let &Cell { area: Rect { x: abs_x, y: abs_y, width: area_w, height: area_h }, from_right, from_bottom, shim } = cell;
+    let replaced =
+        item.replaced_block && !matches!(item.kind, BoxKind::FormControl | BoxKind::Embed);
+    let (justify, align) = item_alignment(s, self_style, replaced);
+    // E119-M5: an item with an `aspect-ratio` is sized as a block in the
+    // inline axis when `normal`: its width from a definite height (its own,
+    // or one it is stretched to), else filling (Grid §6.2).
+    let vertical = self_style.writing_mode.is_vertical() && !self_style.grid_masonry_rows;
+    let (own, all) = match vertical {
+        true => (s.align_self, self_style.align_items),
+        false => (s.justify_self, self_style.justify_items),
+    };
+    let normal = match own {
+        AlignSelf::Auto => all == AlignItems::Normal,
+        j => j == AlignSelf::Normal,
+    };
+    let ratio_item = !replaced && !item.replaced_block && crate::block::box_ratio(s).is_some();
+    let own_h = !matches!(s.height, Length::Auto);
+    let stretched = justify == AlignItems::Stretch;
+    let by_ratio = ratio_item && normal && stretched && (own_h || align == AlignItems::Stretch);
+    let justify = if by_ratio {
+        AlignItems::FlexStart
+    } else {
+        justify
+    };
+
+    // E141-M3: a subgrid fills its area on its grid's axes.
+    let sub = sub_lines(s).map(|l| l.is_some());
+    let justify = if sub[usize::from(vertical)] { AlignItems::Stretch } else { justify };
+    let align = if sub[usize::from(!vertical)] { AlignItems::Stretch } else { align };
+    let cb = Dimensions {
+        content: Rect {
+            x: abs_x,
+            y: abs_y,
+            width: area_w,
+            height: 0.0,
+        },
+        ..Dimensions::default()
+    };
+    let mut floats = FloatContext::default();
+    // E93-M2: the grid area is the item's containing block, and its height
+    // is definite once the rows are sized (Grid §6.1).
+    item.cb_height = Some(area_h);
+    // E95-M4: stretching respects min / max-width / -height; a replaced
+    // item aligned to start keeps its replaced used size (ratio, max-width)
+    // as `layout_block` sizes it against the area. E108-M7: an item is laid
+    // out at its used size, which is definite for what is in it.
+    // E108-M9: one stretched on one axis keeps its ratio on the other.
+    let rz = |l: &Length| resolve_or_zero(l, area_w);
+    let (margins_h, margins_v) =
+        (rz(&s.margin_left) + rz(&s.margin_right), rz(&s.margin_top) + rz(&s.margin_bottom));
+    let (hbpm, vbpm) = item_extras(s, area_w);
+    let width = if justify == AlignItems::Stretch {
+        Some((area_w - hbpm).max(0.0))
+    } else if item.replaced_block || !matches!(s.width, Length::Auto) || by_ratio && own_h
+        || s.writing_mode.is_vertical()
+    {
+        None // E108-M4: its own width, not cut to the area; E202-M2: that of its lines
+    } else {
+        let w = item_content_widths(item, area_w, styled, doc, m, images, cache);
+        Some(w.fit((area_w - hbpm).max(0.0)))
+    };
+    let width = width.map(|w| {
+        clamp_size(w, &s.min_width, &s.max_width, area_w, s.box_sizing, hbpm - margins_h)
+    });
+    let height = (align == AlignItems::Stretch).then(|| {
+        let h = (area_h - vbpm).max(0.0);
+        clamp_size(h, &s.min_height, &s.max_height, area_h, s.box_sizing, vbpm - margins_v)
+    });
+    let ratio = if replaced { crate::inline::replaced_ratio(item, s, doc, images) } else { None };
+    let width = match (by_ratio && !own_h, height) {
+        (true, Some(h)) => {
+            let (pb_h, pb_v) = (hbpm - margins_h, vbpm - margins_v);
+            crate::block::ratio_width(s, h, pb_h, pb_v).or(width)
+        }
+        _ => width,
+    };
+    let (width, height) = match (width, height, ratio) {
+        (None, Some(h), Some(r)) if matches!(s.width, Length::Auto) => (Some(h * r), height),
+        (Some(w), None, Some(r)) if matches!(s.height, Length::Auto) => (width, Some(w / r)),
+        _ => (width, height),
+    };
+    layout_block_sized(
+        item, cb, None, width, height, styled, doc, m, images, &mut floats, cache,
+    );
+    // Pin margins tight (auto → 0).
+    item.dimensions.margin.left = rz(&s.margin_left);
+    item.dimensions.margin.right = rz(&s.margin_right);
+    let (content_w, own_h) = (item.dimensions.content.width, item.dimensions.content.height);
+    let content_h = height.unwrap_or(own_h + item.legend_extra());
+    let content_h = crate::table::at_least_rows(item, s, content_h);
+    item.dimensions.content.height = content_h;
+
+    // E108-M7: `auto` margins take the space left in the area (Grid §10.2).
+    let auto = |l: &Length| matches!(l, Length::Auto);
+    let share = |free: f32, start: bool, end: bool| {
+        let each = free.max(0.0) / f32::from(u8::from(start) + u8::from(end)).max(1.0);
+        (if start { each } else { 0.0 }, if end { each } else { 0.0 })
+    };
+    let (l, r) = share(area_w - content_w - hbpm, auto(&s.margin_left), auto(&s.margin_right));
+    let (t, bottom) = share(area_h - content_h - vbpm, auto(&s.margin_top), auto(&s.margin_bottom));
+    let margin = &mut item.dimensions.margin;
+    (margin.left, margin.right) = (margin.left + l, margin.right + r);
+    (margin.top, margin.bottom) = (margin.top + t, margin.bottom + bottom);
+    let (hbpm, vbpm) = (hbpm + l + r, vbpm + t + bottom);
+
+    // Position the item's margin box within the area per the two offsets.
+    let off_x = axis_offset(justify, area_w, content_w + hbpm);
+    let off_x = if from_right { area_w - content_w - hbpm - off_x } else { off_x };
+    let off_y = axis_offset(align, area_h, content_h + vbpm);
+    let off_y = if align == AlignItems::LastBaseline { off_y - shim } else { off_y + shim };
+    let off_y = if from_bottom { area_h - content_h - vbpm - off_y } else { off_y };
+    let cur = item.dimensions.margin_box();
+    let (dx, dy) = relative_offset(s, area_w, item.cb_height, from_right); // E108-M7
+    translate_box(item, (abs_x + off_x) - (cur.x - dx), (abs_y + off_y) - (cur.y - dy));
+}
+
+/// E202-M2: `layout_grid` for a grid of a vertical writing mode: its columns are one
+/// below the other, its rows side by side. Its width is that of the rows if it has none.
+// shortcut: no subgrids and no baselines here, an item asks for the same height at least
+// and at most, and percentages of its margins are of the width of its area.
+#[allow(clippy::too_many_arguments)]
+fn layout_vertical_grid(
+    b: &mut LayoutBox,
+    self_style: &ComputedStyle,
+    def_h: Option<f32>,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    cache: &LayoutCache,
+) -> f32 {
+    let content = b.dimensions.content;
+    let avail = content.width;
+    let own_h = def_h.or_else(|| specified_content_height(b, self_style));
+    let own_w = (self_style.width != Length::Auto).then_some(avail);
+    let d = &b.dimensions;
+    let pb_h = d.padding.left + d.padding.right + d.border.left + d.border.right;
+    let content_of = |l: &Length| match l {
+        Length::Px(v) => Some(content_from_specified(*v, self_style.box_sizing, pb_h)),
+        _ => None,
+    };
+    let least_w = content_of(&self_style.min_width).unwrap_or(0.0);
+    let least_h = least_h(b, self_style);
+    let limit = |own: Option<f32>, most: Option<f32>, least: f32| match own.or(most) {
+        Some(v) => Limit::Most(v.max(least)),
+        None => Limit::Least(least),
+    };
+    let limits = [
+        limit(own_h, most_h(b, self_style), least_h),
+        limit(own_w, content_of(&self_style.max_width), least_w),
+    ];
+
+    let mut children = std::mem::take(&mut b.children);
+    let grid = place_grid(&children, self_style, [own_h, own_w], limits, [None, None], styled);
+    let placed = &grid.placed;
+    let list = |i: usize| {
+        let auto = [&self_style.grid_auto_columns, &self_style.grid_auto_rows][i];
+        with_implicit(&grid.axes[i].tracks, auto, grid.counts[i])
+    };
+    let sized = |i: usize, own: Option<f32>, least: f32, dist, need: &mut dyn FnMut(usize, Need) -> f32| {
+        let spans: Vec<_> = placed.iter().map(|p| p.range(i)).collect();
+        let room = own.map_or(Room::MaxContent(least), Room::Definite);
+        let stretch = dist == JustifyContent::Normal;
+        let (sizes, collapsed) = size_open(&grid, i, &list(i), room, &spans, need, stretch);
+        let open = sizes.len() - collapsed.iter().filter(|c| **c).count();
+        let all = sizes.iter().sum::<f32>() + grid.gaps[i] * open.saturating_sub(1) as f32;
+        let space = own.unwrap_or(least.max(all));
+        (distributed(sizes, collapsed, grid.gaps[i], dist, space), space)
+    };
+
+    // The columns, down: as high as the items are, at the width of their rows if that is
+    // known.
+    let rows = list(1);
+    let room_w = |p: &PlacedItem| {
+        let of = rows[p.row_start..p.row_end].iter().map(|t| if let TrackSize::Px(v) = t { Some(*v) } else { None });
+        let gaps = grid.gaps[1] * (p.row_end - p.row_start - 1) as f32;
+        of.sum::<Option<f32>>().map_or(avail, |w| w + gaps)
+    };
+    let mut need = |i: usize, need: Need| {
+        let (p, w) = (&placed[i], room_w(&placed[i]));
+        let extra = item_extras(&p.style, w).1;
+        match need {
+            Need::Minimum if p.style.height == Length::Auto && scrolls(&p.style) => extra,
+            _ => extra + measure_item_height(&mut children[p.idx], w, styled, doc, m, images, cache),
+        }
+    };
+    let (cols_tracks, height) = sized(0, own_h, least_h, self_style.justify_content, &mut need);
+
+    // The rows, side by side: as wide as the items are at that height.
+    let mut widths: Vec<Option<(f32, f32, f32)>> = vec![None; placed.len()];
+    let mut need = |i: usize, need: Need| {
+        let p = &placed[i];
+        let s = &p.style;
+        let item = &mut children[p.idx];
+        let (extra, extra_v) = item_extras(s, avail);
+        let w = *widths[i].get_or_insert_with(|| {
+            let own = s.width != Length::Auto || item.replaced_block || s.writing_mode.is_vertical();
+            if !own {
+                let auto = automatic_minimum(&rows[p.row_start..p.row_end], avail, grid.gaps[1]);
+                return item_widths(item, s, avail, auto, styled, doc, m, images, cache);
+            }
+            let area_h = cols_tracks.span_extent(p.col_start, p.col_end);
+            let fills = item_alignment(s, self_style, item.replaced_block).1 == AlignItems::Stretch;
+            item.cb_height = Some(area_h);
+            let key = MeasureKey::of(item, MeasureKind::GridWidth, avail);
+            let w = extra + cache.measure(key, || {
+                let item = &mut item.fresh();
+                let cb = Dimensions { content: Rect { x: 0.0, y: 0.0, width: avail, height: 0.0 }, ..Dimensions::default() };
+                let h = fills.then(|| (area_h - extra_v).max(0.0));
+                layout_block_sized(item, cb, None, None, h, styled, doc, m, images, &mut FloatContext::default(), cache);
+                item.dimensions.content.width
+            });
+            (if s.width == Length::Auto && scrolls(s) { extra } else { w }, w, w)
+        });
+        match need {
+            Need::Minimum => w.0,
+            Need::MinContent => w.1,
+            Need::MaxContent => w.2,
+        }
+    };
+    let (rows_tracks, width) = sized(1, own_w, least_w, self_style.align_content, &mut need);
+
+    let from_right = self_style.writing_mode == WritingMode::VerticalRl;
+    let from_bottom = grid.rtl;
+    for p in placed {
+        let (x, w) = (rows_tracks.line_offset(p.row_start), rows_tracks.span_extent(p.row_start, p.row_end));
+        let (y, h) = (cols_tracks.line_offset(p.col_start), cols_tracks.span_extent(p.col_start, p.col_end));
+        let x = content.x + if from_right { width - x - w } else { x };
+        let y = content.y + if from_bottom { height - y - h } else { y };
+        let cell = Cell { area: Rect { x, y, width: w, height: h }, from_right, from_bottom, shim: 0.0 };
+        lay_out_item(&mut children[p.idx], &p.style, self_style, &cell, styled, doc, m, images, cache);
+        children[p.idx].grid_cols = Some((p.row_start, p.row_end)); // those side by side
+    }
+
+    if b.holds(styled).0 {
+        let pad = b.dimensions.padding;
+        let area = |s: &ComputedStyle| {
+            let x = grid.edges(1, &rows_tracks, s.grid_row, from_right.then_some(width), pad.left);
+            [x, grid.edges(0, &cols_tracks, s.grid_column, from_bottom.then_some(height), pad.top)]
+        };
+        areas_below(&mut children, styled, &area);
+    }
+    b.grid_tracks = Some(grid.told([&cols_tracks, &rows_tracks], [false; 2]));
+    b.children = children;
+    b.dimensions.content.width = width;
+    height
+}
+
 /// Lay out a grid container's in-flow children. Returns the container's
 /// content-box height (sum of row sizes + row gaps, or the explicit height).
 #[allow(clippy::too_many_arguments)]
@@ -803,6 +1142,9 @@ pub(crate) fn layout_grid(
             b, content_x, content_y, content_w, col_gap, row_gap, &columns.tracks, styled,
             doc, m, images, cache,
         );
+    }
+    if runs_down(b, self_style) {
+        return layout_vertical_grid(b, self_style, def_h, styled, doc, m, images, cache);
     }
     // E93-M2: a percentage height resolves against the definite containing
     // block height (`cb_height`), else acts as `auto` — not against
@@ -861,6 +1203,21 @@ pub(crate) fn layout_grid(
     };
     placed.iter().for_each(|p| hand_cols(&grid, p, &mut children[p.idx]));
 
+    // E202-M1: how far each item is below the start of its area for its baseline to be
+    // that of the others in its first row (Grid §10.6, §12.5); E202-M3: above the end, in
+    // its last row, for the last one.
+    // shortcut: an item in a subgrid does not share the baselines of the rows outside.
+    let mut baselines = vec![None; children.len()];
+    for p in placed {
+        let Some(last) = by_baseline(&p.style, self_style) else { continue };
+        let width = cols_tracks.span_extent(p.col_start, p.col_end);
+        let v = measure_item_baseline(&mut children[p.idx], &p.style, last, width, styled, doc, m, images, cache);
+        baselines[p.idx] = Some(if last { grid.counts[1] + p.row_end - 1 } else { p.row_start }).map(|row| (row, v));
+    }
+    let mut of_row = vec![f32::MIN; 2 * grid.counts[1]];
+    baselines.iter().flatten().for_each(|&(row, v): &(usize, f32)| of_row[row] = of_row[row].max(v));
+    let shims: Vec<f32> = baselines.iter().map(|b| b.map_or(0.0, |(row, v)| of_row[row] - v)).collect();
+
     // --- Size rows (§3.4). ---
     let mut rows_tracks = match sub_rows {
         Some(sub) => given(sub),
@@ -870,7 +1227,7 @@ pub(crate) fn layout_grid(
                 None => Room::MaxContent(least_h(b, self_style)),
             };
             size_rows(
-                &grid, self_style, room, &cols_tracks, &mut children, styled, doc, m, images, cache,
+                &grid, self_style, room, &cols_tracks, &shims, &mut children, styled, doc, m, images, cache,
             )
         }
     };
@@ -891,7 +1248,7 @@ pub(crate) fn layout_grid(
         }
         rows_tracks = if percent {
             let room = Room::Definite(height);
-            size_rows(&grid, self_style, room, &cols_tracks, &mut children, styled, doc, m, images, cache)
+            size_rows(&grid, self_style, room, &cols_tracks, &shims, &mut children, styled, doc, m, images, cache)
         } else {
             distributed(
                 rows_tracks.sizes, rows_tracks.collapsed, grid.gaps[1], self_style.align_content, height,
@@ -910,160 +1267,28 @@ pub(crate) fn layout_grid(
         let abs_x = content_x + if rtl { content_w - col_off - area_w } else { col_off };
         let abs_y = content_y + row_off;
 
-        let s = &p.style;
         let item = &mut children[p.idx];
-        let replaced =
-            item.replaced_block && !matches!(item.kind, BoxKind::FormControl | BoxKind::Embed);
-        let (justify, align) = item_alignment(s, self_style, replaced);
-        // E119-M5: an item with an `aspect-ratio` is sized as a block in the
-        // inline axis when `normal`: its width from a definite height (its own,
-        // or one it is stretched to), else filling (Grid §6.2).
-        let normal = match s.justify_self {
-            AlignSelf::Auto => self_style.justify_items == AlignItems::Normal,
-            j => j == AlignSelf::Normal,
-        };
-        let ratio_item = !replaced && !item.replaced_block && crate::block::box_ratio(s).is_some();
-        let own_h = !matches!(s.height, Length::Auto);
-        let stretched = justify == AlignItems::Stretch;
-        let by_ratio = ratio_item && normal && stretched && (own_h || align == AlignItems::Stretch);
-        let justify = if by_ratio {
-            AlignItems::FlexStart
-        } else {
-            justify
-        };
-
-        // E141-M3: a subgrid fills its area on its grid's axes.
-        let sub = sub_lines(s).map(|l| l.is_some());
-        let justify = if sub[0] { AlignItems::Stretch } else { justify };
-        let align = if sub[1] { AlignItems::Stretch } else { align };
+        let sub = sub_lines(&p.style).map(|l| l.is_some());
         hand_cols(&grid, p, item);
         item.subgrid_rows =
             sub[1].then(|| grid.hand_down(p, 1, Some(&rows_tracks.sizes), area_w));
-        let cb = Dimensions {
-            content: Rect {
-                x: abs_x,
-                y: abs_y,
-                width: area_w,
-                height: 0.0,
-            },
-            ..Dimensions::default()
-        };
-        let mut floats = FloatContext::default();
-        // E93-M2: the grid area is the item's containing block, and its height
-        // is definite once the rows are sized (Grid §6.1).
-        item.cb_height = Some(area_h);
-        // E95-M4: stretching respects min / max-width / -height; a replaced
-        // item aligned to start keeps its replaced used size (ratio, max-width)
-        // as `layout_block` sizes it against the area. E108-M7: an item is laid
-        // out at its used size, which is definite for what is in it.
-        // E108-M9: one stretched on one axis keeps its ratio on the other.
-        let rz = |l: &Length| resolve_or_zero(l, area_w);
-        let (margins_h, margins_v) =
-            (rz(&s.margin_left) + rz(&s.margin_right), rz(&s.margin_top) + rz(&s.margin_bottom));
-        let (hbpm, vbpm) = item_extras(s, area_w);
-        let width = if justify == AlignItems::Stretch {
-            Some((area_w - hbpm).max(0.0))
-        } else if item.replaced_block || !matches!(s.width, Length::Auto) || by_ratio && own_h {
-            None // E108-M4: its own width, not cut to the area
-        } else {
-            let w = item_content_widths(item, area_w, styled, doc, m, images, cache);
-            Some(w.fit((area_w - hbpm).max(0.0)))
-        };
-        let width = width.map(|w| {
-            clamp_size(w, &s.min_width, &s.max_width, area_w, s.box_sizing, hbpm - margins_h)
-        });
-        let height = (align == AlignItems::Stretch).then(|| {
-            let h = (area_h - vbpm).max(0.0);
-            clamp_size(h, &s.min_height, &s.max_height, area_h, s.box_sizing, vbpm - margins_v)
-        });
-        let ratio = if replaced { crate::inline::replaced_ratio(item, s, doc, images) } else { None };
-        let width = match (by_ratio && !own_h, height) {
-            (true, Some(h)) => {
-                let (pb_h, pb_v) = (hbpm - margins_h, vbpm - margins_v);
-                crate::block::ratio_width(s, h, pb_h, pb_v).or(width)
-            }
-            _ => width,
-        };
-        let (width, height) = match (width, height, ratio) {
-            (None, Some(h), Some(r)) if matches!(s.width, Length::Auto) => (Some(h * r), height),
-            (Some(w), None, Some(r)) if matches!(s.height, Length::Auto) => (width, Some(w / r)),
-            _ => (width, height),
-        };
-        layout_block_sized(
-            item, cb, None, width, height, styled, doc, m, images, &mut floats, cache,
-        );
-        // Pin margins tight (auto → 0).
-        item.dimensions.margin.left = rz(&s.margin_left);
-        item.dimensions.margin.right = rz(&s.margin_right);
-        let (content_w, own_h) = (item.dimensions.content.width, item.dimensions.content.height);
-        let content_h = height.unwrap_or(own_h + item.legend_extra());
-        let content_h = crate::table::at_least_rows(item, s, content_h);
-        item.dimensions.content.height = content_h;
-
-        // E108-M7: `auto` margins take the space left in the area (Grid §10.2).
-        let auto = |l: &Length| matches!(l, Length::Auto);
-        let share = |free: f32, start: bool, end: bool| {
-            let each = free.max(0.0) / f32::from(u8::from(start) + u8::from(end)).max(1.0);
-            (if start { each } else { 0.0 }, if end { each } else { 0.0 })
-        };
-        let (l, r) = share(area_w - content_w - hbpm, auto(&s.margin_left), auto(&s.margin_right));
-        let (t, bottom) = share(area_h - content_h - vbpm, auto(&s.margin_top), auto(&s.margin_bottom));
-        let margin = &mut item.dimensions.margin;
-        (margin.left, margin.right) = (margin.left + l, margin.right + r);
-        (margin.top, margin.bottom) = (margin.top + t, margin.bottom + bottom);
-        let (hbpm, vbpm) = (hbpm + l + r, vbpm + t + bottom);
-
-        // Position the item's margin box within the area per the two offsets.
-        let off_x = axis_offset(justify, area_w, content_w + hbpm);
-        let off_x = if rtl { area_w - content_w - hbpm - off_x } else { off_x };
-        let off_y = axis_offset(align, area_h, content_h + vbpm);
-        let cur = item.dimensions.margin_box();
-        let (dx, dy) = relative_offset(s, area_w, item.cb_height, rtl); // E108-M7
-        translate_box(item, (abs_x + off_x) - (cur.x - dx), (abs_y + off_y) - (cur.y - dy));
+        let area = Rect { x: abs_x, y: abs_y, width: area_w, height: area_h };
+        let cell = Cell { area, from_right: rtl, from_bottom: false, shim: shims[p.idx] };
+        lay_out_item(item, &p.style, self_style, &cell, styled, doc, m, images, cache);
     }
 
     // E141-M4: an abs box with lines has the area between them for containing
     // block when the grid is (Grid §9), E201-M4: also one that is in an item.
     // Without a line, or with one that is not there, it is an edge of the padding box.
-    // (Without items the one `auto` track is not there.)
-    let counts = [&cols_tracks, &rows_tracks].map(Tracks::count);
-    let counts = [0, 1].map(|i| if grid.placed.is_empty() && grid.explicit[i] == 0 { 0 } else { counts[i] });
     if b.holds(styled).0 {
         let pad = b.dimensions.padding;
         let area = |s: &ComputedStyle| {
-            let lines = [s.grid_column, s.grid_row];
-            let [(l, r), (top, bottom)] = [&cols_tracks, &rows_tracks].map(|t| {
-                let i = usize::from(std::ptr::eq(t, &rows_tracks));
-                let at = grid.axes[i].find(lines[i], grid.explicit[i]);
-                let line = |n: i32| {
-                    usize::try_from(n.saturating_add(grid.axes[i].lead as i32)).ok().filter(|&n| n <= counts[i])
-                };
-                let is = |side| side != GridPlacement::Auto;
-                let start = at.filter(|_| is(lines[i].start)).and_then(|(s, _)| line(s));
-                // (One that is the start line too is none, Grid §8.3.1.)
-                let end = at.filter(|&(s, e)| is(lines[i].end) && s != e).and_then(|(_, e)| line(e));
-                let from = |n| if n == t.count() { t.end_of(n) } else { t.line_offset(n) };
-                (start.map(from), end.map(|n| t.end_of(n)))
-            });
-            let mirror = |x: Option<f32>| x.map(|x| content_w - x);
-            let (l, r) = if rtl { (mirror(r), mirror(l)) } else { (l, r) };
-            let add = |v: Option<f32>, by: f32| v.map(|v| v + by);
-            [(add(l, pad.left), add(r, pad.left)), (add(top, pad.top), add(bottom, pad.top))]
+            let x = grid.edges(0, &cols_tracks, s.grid_column, rtl.then_some(content_w), pad.left);
+            [x, grid.edges(1, &rows_tracks, s.grid_row, None, pad.top)]
         };
         areas_below(&mut children, styled, &area);
     }
-
-    // E201-M1
-    let [cols, rows] = [(&cols_tracks, 0), (&rows_tracks, 1)].map(|(t, i)| {
-        let axis = &grid.axes[i];
-        AxisTracks {
-            sizes: t.sizes[..counts[i]].to_vec(),
-            names: axis.own.iter().map(|&(n, l)| (n, l + axis.lead)).collect(),
-            subgrid: is_subgrid[i],
-            lead: axis.lead,
-        }
-    });
-    b.grid_tracks = Some(std::rc::Rc::new([cols, rows]));
+    b.grid_tracks = Some(grid.told([&cols_tracks, &rows_tracks], is_subgrid));
     b.children = children;
     explicit_h.unwrap_or(total_rows_h)
 }
@@ -1390,6 +1615,44 @@ fn most_h(b: &LayoutBox, s: &ComputedStyle) -> Option<f32> {
     Some(content_from_specified(max, s.box_sizing, pb))
 }
 
+/// E202-M1: whether the item is aligned by its baseline with those in its row, `true` for
+/// its last one.
+// shortcut: one with a percentage height is not, since that may depend on the row; ask
+// whether it does when a page aligns such items.
+fn by_baseline(item: &ComputedStyle, container: &ComputedStyle) -> Option<bool> {
+    let percent = matches!(item.height, Length::Percent(_) | Length::Calc { .. });
+    match item_alignment(item, container, false).1 {
+        _ if percent => None,
+        AlignItems::Baseline => Some(false),
+        AlignItems::LastBaseline => Some(true),
+        _ => None,
+    }
+}
+
+/// E202-M1: the first baseline of an item from the top of its margin box, or the `last`
+/// one from the bottom, `width` wide.
+#[allow(clippy::too_many_arguments)]
+fn measure_item_baseline(
+    item: &mut LayoutBox,
+    style: &ComputedStyle,
+    last: bool,
+    width: f32,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    cache: &LayoutCache,
+) -> f32 {
+    let key = MeasureKey::of(item, if last { MeasureKind::GridLastBaseline } else { MeasureKind::GridBaseline }, width);
+    cache.measure(key, || {
+        let item = &mut item.fresh();
+        let cb = Dimensions { content: Rect { x: 0.0, y: 0.0, width, height: 0.0 }, ..Dimensions::default() };
+        layout_block(item, cb, styled, doc, m, images, &mut FloatContext::default(), cache);
+        let at = crate::inline::item_baseline(item, style, last, doc, styled, m);
+        if last { item.dimensions.margin_box().height - at } else { at }
+    })
+}
+
 /// Measure an item's content height by laying it out at `width`.
 #[allow(clippy::too_many_arguments)]
 fn measure_item_height(
@@ -1507,6 +1770,7 @@ fn size_rows(
     self_style: &ComputedStyle,
     room: Room,
     cols_tracks: &Tracks,
+    shims: &[f32],
     children: &mut [LayoutBox],
     styled: &StyledTree,
     doc: &Document,
@@ -1523,6 +1787,7 @@ fn size_rows(
         size_columns(sub, s, w, &mut item.children, styled, doc, m, images, cache)
     };
     leaves(grid, children, (1, cbw), Some(cols_tracks), &around, &mut size_cols, &mut items);
+    items.iter_mut().filter(|l| l.path.is_empty() && l.style.is_some()).for_each(|l| l.extra += shims[l.idx]);
     let spans: Vec<(usize, usize)> = items.iter().map(|l| l.at).collect();
     let mut need = |i: usize, need: Need| {
         let l = &items[i];
@@ -1648,6 +1913,46 @@ pub(crate) mod e93_tests {
         let sub = "display:grid;position:relative;grid-column:1/3;grid:auto/subgrid;grid-template-areas:\"b a a a\"";
         let html = format!("<div style='display:grid;grid:9px/repeat(4,30px)'><div style='{sub}'><div id=a style='position:absolute;inset:0;grid-column:a'></div></div></div>");
         assert_eq!((content(&html, "a").x, content(&html, "a").width), (30.0, 30.0), "cut to the subgrid");
+    }
+
+    /// E202-M3
+    #[test]
+    fn an_item_names_a_side_by_its_own_direction() {
+        let x = |dir: &str, own: &str| content(&format!("<div style='display:grid;width:100px;direction:{dir}'><p id=a style='margin:0;width:10px;height:5px;{own}'></p></div>"), "a").x;
+        assert_eq!(x("ltr", "direction:rtl;justify-self:self-start"), 90.0);
+        assert_eq!(x("rtl", "direction:rtl;justify-self:self-end"), 0.0);
+        assert_eq!((x("rtl", "justify-self:left"), x("rtl", "justify-self:right")), (0.0, 90.0));
+        // The last baselines of a row are as far from its end.
+        let html = "<div style='display:grid;grid:60px/20px 20px;align-items:last baseline'><p id=a style='margin:0 0 10px;height:5px'></p><p id=b style='margin:0;height:20px'></p></div>";
+        assert_eq!((content(html, "a").y, content(html, "b").y), (45.0, 30.0));
+    }
+
+    /// E202-M2: in `vertical-rl` the first row is at the right, the columns run down.
+    #[test]
+    fn a_grid_follows_its_writing_mode() {
+        let g = |css: &str| format!("<div id=g style='display:grid;{css};grid:30px 40px/50px 60px'><p id=a style='margin:0'></p><p id=b style='margin:0;grid-area:2/2;width:10px;height:5px'></p></div>");
+        let at = |css: &str, id| { let r = content(&g(css), id); (r.x, r.y, r.width, r.height) };
+        assert_eq!(at("writing-mode:vertical-lr", "a"), (0.0, 0.0, 30.0, 50.0));
+        assert_eq!(at("writing-mode:vertical-lr", "b"), (30.0, 50.0, 10.0, 5.0));
+        assert_eq!(at("writing-mode:vertical-rl;width:100px", "a"), (70.0, 0.0, 30.0, 50.0));
+        let rl = "writing-mode:vertical-rl;width:100px;height:200px;direction:rtl;justify-content:start";
+        assert_eq!(at(rl, "b"), (60.0, 200.0 - 50.0 - 5.0, 10.0, 5.0));
+        // One stretched by the grid around it does not ask for that width.
+        let html = "<div style='display:inline-grid' id=o><div style='display:grid;writing-mode:vertical-rl;row-gap:5px'><p style='margin:0;width:80px'></p><p style='margin:0;width:9px'></p></div></div>";
+        assert_eq!(content(html, "o").width, 94.0);
+        assert_eq!((at("writing-mode:vertical-lr", "g").2, at("writing-mode:vertical-lr", "g").3), (70.0, 110.0));
+    }
+
+    /// E202-M1
+    #[test]
+    fn items_share_the_baseline_of_their_row() {
+        let g = |css: &str, items: &str| format!("<style>i{{display:block;width:10px}}</style><div style='display:grid;grid-template-columns:20px 20px 20px;{css}'>{items}</div><p id=end style='margin:0'></p>");
+        let html = g("align-items:baseline", "<i id=a style='height:20px'></i><i id=b style='height:10px;margin:30px 0 10px'></i><i id=c style='height:5px;align-self:end'></i>");
+        let y = |id| content(&html, id).y;
+        assert_eq!((y("a"), y("b"), y("c"), y("end")), (20.0, 30.0, 45.0, 50.0));
+        // An `auto` margin goes before; a row for itself has nothing to share.
+        let html = g("align-items:baseline", "<i id=a style='height:20px;margin-top:auto'></i><i style='height:50px'></i><i></i><i id=b style='height:3px'></i>");
+        assert_eq!((content(&html, "a").y, content(&html, "b").y), (30.0, 50.0));
     }
 
     /// E201-M4: percentage rows of a grid with no height are of the height it has with
