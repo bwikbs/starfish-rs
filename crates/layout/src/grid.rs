@@ -147,8 +147,8 @@ pub(crate) fn content_offsets(dist: JustifyContent, extra: f32, n: usize) -> (f3
     let nf = n as f32;
     let share = extra.max(0.0);
     match dist {
-        JustifyContent::Normal | JustifyContent::FlexStart => (0.0, 0.0),
-        JustifyContent::FlexEnd => (extra, 0.0),
+        JustifyContent::Normal | JustifyContent::FlexStart | JustifyContent::Start | JustifyContent::Left => (0.0, 0.0),
+        JustifyContent::FlexEnd | JustifyContent::End | JustifyContent::Right => (extra, 0.0),
         JustifyContent::Center => (extra / 2.0, 0.0),
         JustifyContent::SafeEnd => (extra.max(0.0), 0.0), // E132-M2
         JustifyContent::SafeCenter => (extra.max(0.0) / 2.0, 0.0),
@@ -255,6 +255,8 @@ pub(crate) fn own_side(a: AlignItems, item: &ComputedStyle, container: Axes, i: 
         AlignItems::SelfEnd => !Axes::of(item).far[i],
         AlignItems::Left => false,
         AlignItems::Right => true,
+        AlignItems::Start => return AlignItems::FlexStart, // E206-M1
+        AlignItems::End => return AlignItems::FlexEnd,
         _ => return a,
     };
     if far == container.far[i] { AlignItems::FlexStart } else { AlignItems::FlexEnd }
@@ -1657,7 +1659,7 @@ fn measure_item_baseline(
         let item = &mut item.fresh();
         let cb = Dimensions { content: Rect { x: 0.0, y: 0.0, width, height: 0.0 }, ..Dimensions::default() };
         layout_block(item, cb, styled, doc, m, images, &mut FloatContext::default(), cache);
-        let at = crate::inline::item_baseline(item, style, last, doc, styled, m);
+        let at = crate::inline::item_baseline(item, style, last, (1, false), doc, styled, m);
         if last { item.dimensions.margin_box().height - at } else { at }
     })
 }

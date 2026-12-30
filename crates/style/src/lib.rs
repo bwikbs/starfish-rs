@@ -3334,8 +3334,8 @@ mod tests {
         use computed::AlignSelf;
         let (doc, t) = style("<p>x</p>", "p { place-self: end }");
         let p = t.computed(find(&doc, "p"));
-        assert_eq!(p.align_self, AlignSelf::FlexEnd);
-        assert_eq!(p.justify_self, AlignSelf::FlexEnd);
+        assert_eq!(p.align_self, AlignSelf::End);
+        assert_eq!(p.justify_self, AlignSelf::End);
     }
 
     // --- E13-M1: box-sizing + min/max parsing ---
@@ -6436,8 +6436,8 @@ mod tests {
     fn grid_justify_items_values() {
         let cases = [
             ("center", AlignItems::Center),
-            ("start", AlignItems::FlexStart),
-            ("end", AlignItems::FlexEnd),
+            ("start", AlignItems::Start),
+            ("end", AlignItems::End),
             ("left", AlignItems::Left),
             ("self-end", AlignItems::SelfEnd),
             ("right", AlignItems::Right),
@@ -6460,7 +6460,7 @@ mod tests {
         let (doc, t) = style("<div>x</div>", "div { align-items: end }");
         assert_eq!(
             t.computed(find(&doc, "div")).align_items,
-            AlignItems::FlexEnd
+            AlignItems::End
         );
     }
 

@@ -3,7 +3,7 @@
 
 use starfish_dom::{Document, NodeId};
 use starfish_style::{
-    AlignItems, AlignSelf,
+    AlignItems,
     ComputedStyle, Direction, Display, Hyphens, Length, LineBreak, LineHeight, ListStylePosition, Overflow, OverflowWrap, Position,
     StyledTree, TabSize, TextAlign, TextJustify, TextOverflow, TextWrap, UnicodeBidi, VerticalAlign, WhiteSpace,
     TextSpacingTrim, WordBreak, WritingMode,
@@ -4063,7 +4063,7 @@ fn atomic_baseline_from_top(
     let found = match sub.kind {
         BoxKind::FormControl => control_baseline(sub, style, doc, m),
         BoxKind::InlineBlock if last && !style.overflow.visible() && !button => None,
-        BoxKind::InlineBlock => line_baseline(sub, last, doc, styled, m),
+        BoxKind::InlineBlock => line_baseline(sub, last, 1, doc, styled, m),
         _ => None,
     };
     let content = sub.dimensions.content;
@@ -4080,24 +4080,33 @@ pub(crate) fn first_baseline(
     styled: &StyledTree,
     m: &dyn TextMeasurer,
 ) -> f32 {
-    item_baseline(b, style, false, doc, styled, m)
+    item_baseline(b, style, false, (1, false), doc, styled, m)
 }
 
-/// E202-M3: the same, or the `last` baseline.
+/// E202-M3: the same, or the `last` baseline. E206-M2: that of its lines on the physical
+/// axis `i`, from the left of its margin box where they are vertical (0). If it has none
+/// there: the bottom or the left of its border box, or the middle (`central`).
 pub(crate) fn item_baseline(
     b: &LayoutBox,
     style: &ComputedStyle,
     last: bool,
+    (i, central): (usize, bool),
     doc: &Document,
     styled: &StyledTree,
     m: &dyn TextMeasurer,
 ) -> f32 {
-    let mb = b.dimensions.margin_box();
+    let (mb, edge) = (b.dimensions.margin_box(), b.dimensions.border_box());
     let found = match b.kind {
-        BoxKind::FormControl => control_baseline(b, style, doc, m),
-        _ => line_baseline(b, last, doc, styled, m),
+        BoxKind::FormControl if i == 1 => control_baseline(b, style, doc, m),
+        _ => line_baseline(b, last, i, doc, styled, m),
     };
-    found.map_or(mb.height - b.dimensions.margin.bottom, |y| y - mb.y)
+    let own = || match (i, central) {
+        (0, true) => edge.x + edge.width / 2.0,
+        (0, false) => edge.x,
+        (_, true) => edge.y + edge.height / 2.0,
+        (_, false) => edge.y + edge.height,
+    };
+    found.unwrap_or_else(own) - if i == 0 { mb.x } else { mb.y }
 }
 
 /// Where the text of a form control stands, or its bottom edge.
@@ -4115,52 +4124,88 @@ fn control_baseline(b: &LayoutBox, style: &ComputedStyle, doc: &Document, m: &dy
     }
 }
 
-/// The page y of the baseline of the first or `last` line in `b`.
-fn line_baseline(b: &LayoutBox, last: bool, doc: &Document, styled: &StyledTree, m: &dyn TextMeasurer) -> Option<f32> {
+/// The page y of the baseline of the first or `last` line in `b`; for `i` 0 the page x of
+/// that of a vertical one.
+// shortcut: the baseline of a vertical line is its middle; keep the one of its fonts when a
+// page has several sizes on such a line.
+fn line_baseline(b: &LayoutBox, last: bool, i: usize, doc: &Document, styled: &StyledTree, m: &dyn TextMeasurer) -> Option<f32> {
+    let span = |r: Rect, i: usize| if i == 0 { (r.x, r.x + r.width) } else { (r.y, r.y + r.height) };
+    let middle = |r: Rect| r.x + r.width / 2.0;
     let of = |child: &LayoutBox| match child.kind {
+        // (Of boxes alone it is at the left where text lies on its side.)
+        BoxKind::LineBox if i == 0 => Some(match style_of(styled, b).text_orientation {
+            starfish_style::TextOrientation::Sideways if !child.children.iter().any(|c| c.kind == BoxKind::TextRun) => {
+                child.dimensions.content.x
+            }
+            _ => middle(child.dimensions.content),
+        }),
         BoxKind::LineBox => Some(child.dimensions.content.y + child.baseline),
-        BoxKind::FormControl => control_baseline(child, &style_of(styled, child), doc, m),
+        BoxKind::FormControl if i == 1 => control_baseline(child, &style_of(styled, child), doc, m),
         _ if is_out_of_flow(&style_of(styled, child)) => None,
-        _ => line_baseline(child, last, doc, styled, m),
+        // E206-M2: a table has that of its rows.
+        _ if style_of(styled, child).display == Display::TableCaption => None,
+        // (That of a row is the same as its first and as its last.)
+        _ => line_baseline(child, last && style_of(styled, child).display != Display::TableRow, i, doc, styled, m),
     };
     // E142-M5: layout containment: it has none (CSS Contain 2 §3.2).
     if b.contained(styled).0 {
         return None;
     }
     let style = style_of(styled, b);
-    if style.writing_mode.is_vertical() {
+    if style.writing_mode.is_vertical() != (i == 0) {
         return None; // E141-M6
     }
     // A scroll container's is in its border box (CSS Align 3 §9.1).
-    let clamp = |y: f32| {
-        let edge = b.dimensions.border_box();
-        if b.overflow(styled).scrolls() { y.clamp(edge.y, edge.y + edge.height) } else { y }
+    let clamp = |at: f32| {
+        let (from, to) = span(b.dimensions.border_box(), i);
+        if b.overflow(styled).scrolls() { at.clamp(from, to) } else { at }
     };
-    if matches!(style.display, Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid) {
+    let flex = matches!(style.display, Display::Flex | Display::InlineFlex);
+    if flex || matches!(style.display, Display::Grid | Display::InlineGrid) {
         // E108-M7: that of the item on the first line which is aligned by it, or
         // the first one; the bottom of its border box if it has none.
-        // shortcut: the first in the source is taken for the one in the first
-        // row; look at the placement when a grid puts another there.
         let mut items: Vec<&LayoutBox> =
             b.children.iter().filter(|c| is_normal_flow(&style_of(styled, c))).collect();
         items.sort_by_key(|c| style_of(styled, c).order);
-        // Those on one line are side by side.
+        // Those on one line are beside each other on this axis.
+        let main = if flex { usize::from(!crate::flex::main_is_horizontal(&style)) } else { 1 - i };
+        let side = |c: &LayoutBox, i: usize| span(c.dimensions.margin_box(), i);
         let beside = |a: &LayoutBox, c: &LayoutBox| {
-            let (a, c) = (a.dimensions.margin_box(), c.dimensions.margin_box());
-            c.x >= a.x + a.width || a.x >= c.x + c.width
+            let (a, c) = (side(a, main), side(c, main));
+            c.0 >= a.1 || a.0 >= c.1
         };
-        let line = (1..items.len()).find(|&i| !items[..i].iter().all(|a| beside(a, items[i])));
-        let line = &items[..line.unwrap_or(items.len())];
-        let by_baseline = |c: &&&LayoutBox| match style_of(styled, c).align_self {
-            AlignSelf::Auto => style.align_items == AlignItems::Baseline,
-            own => own == AlignSelf::Baseline,
+        let mut lines: Vec<Vec<&LayoutBox>> = Vec::new();
+        for c in items {
+            match lines.last_mut() {
+                Some(line) if line.iter().all(|a| beside(a, c)) => line.push(c),
+                _ => lines.push(vec![c]),
+            }
+        }
+        // E206-M2: the first ones by the writing mode, whatever is reversed.
+        // shortcut: the first in the source is taken for the one in the first
+        // row; look at the placement when a grid puts another there.
+        let axes = crate::grid::Axes::of(&style);
+        let before = |a: &LayoutBox, c: &LayoutBox, i: usize| {
+            let by = side(a, i).0.total_cmp(&side(c, i).0);
+            if axes.far[i] { by.reverse() } else { by }
         };
+        if flex {
+            lines.sort_by(|a, c| before(a[0], c[0], 1 - main));
+            lines.iter_mut().for_each(|l| l.sort_by(|a, c| before(a, c, main)));
+        }
+        let line = if last { lines.last() } else { lines.first() }?;
+        // (Along a column nothing is aligned by it.)
+        let aligned = |to: AlignItems| {
+            line.iter().filter(|_| main != i).find(|c| style_of(styled, c).align_self.or(style.align_items) == to)
+        };
+        use AlignItems::{Baseline, LastBaseline};
         let item = match last {
-            true => items.last()?,
-            false => line.iter().find(by_baseline).or(line.first())?,
+            true => aligned(LastBaseline).or(aligned(Baseline)).or(line.last())?,
+            false => aligned(Baseline).or(aligned(LastBaseline)).or(line.first())?,
         };
         let edge = item.dimensions.border_box();
-        return of(item).or(Some(edge.y + edge.height)).map(clamp);
+        let own = if i == 0 { middle(edge) } else { edge.y + edge.height };
+        return of(item).or(Some(own)).map(clamp);
     }
     if last {
         b.children.iter().rev().find_map(of).map(clamp)

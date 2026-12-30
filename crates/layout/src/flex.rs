@@ -13,7 +13,7 @@ use std::borrow::Cow;
 use starfish_dom::Document;
 use starfish_style::{
     AlignItems, ComputedStyle, ContentSize, Direction, Display, FlexWrap, JustifyContent,
-    Length, Position, StyledTree, WritingMode,
+    Length, Position, StyledTree, TextOrientation, Visibility, WritingMode,
 };
 
 use crate::block::{
@@ -27,7 +27,7 @@ use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
 use crate::grid::content_offsets;
 use crate::inline::{
-    drop_percent, first_baseline, replaced_ratio, replaced_size, slack, translate_box,
+    drop_percent, item_baseline, replaced_ratio, replaced_size, slack, translate_box,
 };
 use crate::intrinsic::{content_widths, ContentWidths};
 use crate::measure::{ImageSource, TextMeasurer};
@@ -137,10 +137,13 @@ struct FlexItem<'a> {
     auto_cross: (bool, bool),
     /// Outer cross size after the item is laid out at its used main size.
     cross: f32,
-    /// Its baseline from the top of its margin box.
-    ascent: f32,
+    /// E206-M2: where it is aligned by it, its baseline from the left or the top of its
+    /// margin box, and whether it goes to the right or the bottom of its line.
+    baseline: Option<(f32, bool)>,
     /// It is laid out (again) at the height of its line, for what is in it.
     follows_line: bool,
+    /// E206-M4: it is collapsed.
+    strut: bool,
 }
 
 impl FlexItem<'_> {
@@ -153,7 +156,9 @@ impl FlexItem<'_> {
 struct FlexLine {
     items: std::ops::Range<usize>,
     cross: f32,
-    ascent: f32,
+    /// E206-M2: how far the baselines shared at its left or top are from there, and the
+    /// others from its right or bottom.
+    shared: [f32; 2],
 }
 
 /// Lay out a flex container's in-flow children. Returns the container's
@@ -220,65 +225,97 @@ pub(crate) fn layout_flex(
     }
     let outer = |it: &FlexItem| it.hypothetical() + it.main_edges;
 
-    // --- Lines (§9.3). ---
     let room = match main_size {
         _ if single => f32::INFINITY,
         Some(v) => v,
         None => limit_main(f32::INFINITY),
     };
-    let mut lines = collect_lines(&items, room, main_gap, &outer);
     let gaps = |l: &FlexLine| main_gap * l.items.len().saturating_sub(1) as f32;
-    let main_size = main_size.unwrap_or_else(|| {
-        let of = |l: &FlexLine| items[l.items.clone()].iter().map(outer).sum::<f32>() + gaps(l);
-        limit_main(lines.iter().map(of).fold(0.0, f32::max))
-    });
+    let own_main = main_size;
+    let mut collapses = items.iter().any(|it| it.style.visibility == Visibility::Collapse);
+    let (mut lines, main_size) = loop {
+        // --- Lines (§9.3). ---
+        let mut lines = collect_lines(&items, room, main_gap, &outer);
+        let main_size = own_main.unwrap_or_else(|| {
+            let of = |l: &FlexLine| items[l.items.clone()].iter().map(outer).sum::<f32>() + gaps(l);
+            limit_main(lines.iter().map(of).fold(0.0, f32::max))
+        });
 
-    // --- Main sizes (§9.7). ---
-    for line in &lines {
-        flex_line(&mut items[line.items.clone()], main_size - gaps(line));
-    }
-
-    // --- Cross sizes (§9.4). ---
-    for it in &mut items {
-        let child = &mut children[it.idx];
-        if row {
-            let stretched = height.filter(|_| single && it.stretch);
-            if let Some(h) = stretched {
-                cx.layout(child, Some(it.used), Some(stretched_height(it, h, content.width)));
-            } else {
-                // A box whose content follows its height may be laid out again
-                // for that of its line: take the height it had at this width
-                // before, so that nested containers do not double the work.
-                it.follows_line = it.stretch && cx.uses_height(child);
-                let key = MeasureKey::of(child, MeasureKind::FlexRowHeight, it.used)
-                    .filter(|_| it.follows_line);
-                let known = key.and_then(|k| cache.known(k));
-                if let Some(h) = known {
-                    it.cross = h + it.cross_edges;
-                    continue;
-                }
-                cx.layout(child, Some(it.used), None);
-                cache.measure(key, || child.dimensions.content.height + child.legend_extra());
-            }
-            child.dimensions.content.width = it.used;
-            it.cross = child.dimensions.margin_box().height;
-            if it.align == AlignItems::Baseline {
-                it.ascent = first_baseline(child, &it.style, doc, styled, m);
-            }
-        } else {
-            // E141-M7: in a probe an image is as wide as it is, not as the probe.
-            let own = cx.probe && child.replaced_block;
-            let width = width.filter(|_| it.stretch && single && !own);
-            layout_in_column(child, it, width, height.is_some(), &cx);
+        // --- Main sizes (§9.7). ---
+        for line in &lines {
+            flex_line(&mut items[line.items.clone()], main_size - gaps(line));
         }
-    }
-    for line in &mut lines {
-        let items = &items[line.items.clone()];
-        let by_baseline = || items.iter().filter(|it| it.align == AlignItems::Baseline);
-        let descent = by_baseline().map(|it| it.cross - it.ascent).fold(0.0, f32::max);
-        line.ascent = by_baseline().map(|it| it.ascent).fold(0.0, f32::max);
-        line.cross = items.iter().map(|it| it.cross).fold(line.ascent + descent, f32::max);
-    }
+
+        // --- Cross sizes (§9.4). ---
+        for it in &mut items {
+            let child = &mut children[it.idx];
+            if it.strut {
+                continue;
+            }
+            if row {
+                let stretched = height.filter(|_| single && it.stretch);
+                if let Some(h) = stretched {
+                    cx.layout(child, Some(it.used), Some(stretched_height(it, h, content.width)));
+                } else {
+                    // A box whose content follows its height may be laid out again
+                    // for that of its line: take the height it had at this width
+                    // before, so that nested containers do not double the work.
+                    it.follows_line = it.stretch && cx.uses_height(child);
+                    let key = MeasureKey::of(child, MeasureKind::FlexRowHeight, it.used)
+                        // (A collapsed one is not laid out again.)
+                        .filter(|_| it.follows_line && it.style.visibility != Visibility::Collapse);
+                    let known = key.and_then(|k| cache.known(k));
+                    if let Some(h) = known {
+                        it.cross = h + it.cross_edges;
+                        continue;
+                    }
+                    cx.layout(child, Some(it.used), None);
+                    cache.measure(key, || child.dimensions.content.height + child.legend_extra());
+                }
+                child.dimensions.content.width = it.used;
+                it.cross = child.dimensions.margin_box().height;
+            } else {
+                // E141-M7: in a probe an image is as wide as it is, not as the probe.
+                let own = cx.probe && child.replaced_block;
+                let width = width.filter(|_| it.stretch && single && !own);
+                layout_in_column(child, it, width, height.is_some(), &cx);
+            }
+        }
+        // (That of upright text is its middle.)
+        let central = self_style.writing_mode.is_vertical() && self_style.text_orientation != TextOrientation::Sideways;
+        for it in items.iter_mut().filter(|it| !it.strut && matches!(it.align, AlignItems::Baseline | AlignItems::LastBaseline)) {
+            let last = it.align == AlignItems::LastBaseline;
+            let at = item_baseline(&children[it.idx], &it.style, last, (usize::from(row), central), doc, styled, m);
+            it.baseline = Some((at, baseline_far(&it.style, self_style) != last));
+        }
+        for line in &mut lines {
+            let items = &items[line.items.clone()];
+            let mut around = [[0.0f32; 2]; 2];
+            for it in items {
+                let Some((at, far)) = it.baseline else { continue };
+                let [before, after] = &mut around[usize::from(far)];
+                (*before, *after) = (before.max(at), after.max(it.cross - at));
+            }
+            line.shared = [around[0][0], around[1][1]];
+            let least = around.map(|[before, after]| before + after);
+            line.cross = items.iter().map(|it| it.cross).fold(least[0].max(least[1]), f32::max);
+        }
+        if !std::mem::take(&mut collapses) {
+            break (lines, main_size);
+        }
+        // E206-M4: a collapsed item takes no room but in the cross size of its line (§4.4),
+        // which is laid out again without it.
+        // shortcut: the gap beside it stays; leave it out when a page has both.
+        for line in &lines {
+            for it in items[line.items.clone()].iter_mut().filter(|it| it.style.visibility == Visibility::Collapse) {
+                let child = &mut children[it.idx];
+                *child = child.fresh();
+                (it.base, it.min, it.max, it.used, it.main_edges, it.cross_edges) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+                (it.auto_main, it.auto_cross, it.stretch, it.baseline) = ((false, false), (false, false), false, None);
+                (it.align, it.cross, it.strut) = (AlignItems::FlexStart, line.cross, true);
+            }
+        }
+    };
     let lines_gap = cross_gap * lines.len().saturating_sub(1) as f32;
     let lines_cross = lines.iter().map(|l| l.cross).sum::<f32>() + lines_gap;
     let known = cross_size.is_some();
@@ -291,7 +328,7 @@ pub(crate) fn layout_flex(
         lines.iter_mut().for_each(|l| l.cross += each);
     } else {
         let free = cross_size - lines_cross;
-        (lead, between) = content_offsets(self_style.align_content, free, lines.len());
+        (lead, between) = content_offsets(from_start(self_style, false, free), free, lines.len());
     }
 
     // --- Stretch the items to their lines (§9.4 step 11). ---
@@ -319,7 +356,8 @@ pub(crate) fn layout_flex(
     let block_end = self_style.writing_mode == WritingMode::VerticalRl;
     let (main_end, cross_end) = if dir.is_row() { (rtl, block_end) } else { (block_end, rtl) };
     let reverse = dir.is_reverse() != main_end;
-    let flip = (self_style.flex_wrap == FlexWrap::WrapReverse) != cross_end;
+    let turned = self_style.flex_wrap == FlexWrap::WrapReverse;
+    let flip = turned != cross_end;
     let mut line_start = lead;
     for line in &lines {
         let items = &items[line.items.clone()];
@@ -327,7 +365,7 @@ pub(crate) fn layout_flex(
         let free = main_size - gaps(line) - used;
         let autos: u8 = items.iter().map(|it| u8::from(it.auto_main.0) + u8::from(it.auto_main.1)).sum();
         let (start, spread) = match autos {
-            0 => content_offsets(self_style.justify_content, free, items.len()),
+            0 => content_offsets(from_start(self_style, true, free), free, items.len()),
             _ => (0.0, 0.0),
         };
         let mut at = start;
@@ -341,9 +379,15 @@ pub(crate) fn layout_flex(
                 _ if autos > 0 => 0.0,
                 AlignItems::FlexEnd => free,
                 AlignItems::Center => free / 2.0,
-                AlignItems::SafeEnd => free.max(0.0), // E132-M2
-                AlignItems::SafeCenter => free.max(0.0) / 2.0,
-                AlignItems::Baseline => line.ascent - it.ascent,
+                // E132-M2; E206-M1: the start by the writing mode where it overflows.
+                AlignItems::SafeEnd | AlignItems::SafeCenter if free < 0.0 => if turned { free } else { 0.0 },
+                AlignItems::SafeEnd => free,
+                AlignItems::SafeCenter => free / 2.0,
+                AlignItems::Baseline | AlignItems::LastBaseline => {
+                    let (at, far) = it.baseline.unwrap_or_default();
+                    let at = if far { line.cross - line.shared[1] - at } else { line.shared[0] - at };
+                    if flip { free - at } else { at }
+                }
                 _ => 0.0,
             };
             // The outer start of the item on each axis, from the left / top.
@@ -380,6 +424,58 @@ pub(crate) fn layout_flex(
 /// physical one: a row runs down in a vertical writing mode.
 pub(crate) fn main_is_horizontal(s: &ComputedStyle) -> bool {
     s.flex_direction.is_row() != s.writing_mode.is_vertical()
+}
+
+/// E206-M1: `justify-content` (`main`) or `align-content` of the flex container `s`, whose
+/// content leaves `free` space on that axis, with the sides that the writing mode or the
+/// page names as those of the flex axis.
+pub(crate) fn from_start(s: &ComputedStyle, main: bool, free: f32) -> JustifyContent {
+    use JustifyContent::*;
+    let row = s.flex_direction.is_row();
+    let across = main_is_horizontal(s) == main;
+    let start = crate::grid::Axes::of(s).far[usize::from(!across)];
+    let reversed = if main { s.flex_direction.is_reverse() } else { s.flex_wrap == FlexWrap::WrapReverse };
+    // Whether a side at the right or the bottom, or else at the left or the top, is asked for.
+    let side = |far: bool| if far == (start != reversed) { FlexStart } else { FlexEnd };
+    let (dist, safe) = match main {
+        true => (s.justify_content, s.justify_content_safe),
+        false => (s.align_content, s.align_content_safe),
+    };
+    match dist {
+        _ if free < 0.0 && safe == Some(true) => side(start),
+        Start => side(start),
+        End => side(!start),
+        // (On an axis without a left or a right they are the start.)
+        Left | Right if !across && !row => side(start),
+        Left => side(false),
+        Right => side(true),
+        d => d,
+    }
+}
+
+/// E206-M1: `a` of an item styled `item`, with the sides of the lines of its flex container:
+/// `wrap-reverse` turns those (E202-M3), not the ones by a writing mode.
+pub(crate) fn cross_side(a: AlignItems, item: &ComputedStyle, container: &ComputedStyle) -> AlignItems {
+    use AlignItems::*;
+    let i = usize::from(main_is_horizontal(container));
+    let side = crate::grid::own_side(a, item, crate::grid::Axes::of(container), i);
+    match (side, a) {
+        (FlexStart, SelfStart | SelfEnd | Start | End) if container.flex_wrap == FlexWrap::WrapReverse => FlexEnd,
+        (FlexEnd, SelfStart | SelfEnd | Start | End) if container.flex_wrap == FlexWrap::WrapReverse => FlexStart,
+        _ => side,
+    }
+}
+
+/// E206-M2: whether the first baselines of such an item are shared at the right or the
+/// bottom of its line (CSS Align 3 §9.2): where the lines of its text begin, or without any
+/// on this axis those of its container; `wrap-reverse` turns that.
+fn baseline_far(item: &ComputedStyle, container: &ComputedStyle) -> bool {
+    let start = match item.writing_mode {
+        _ if main_is_horizontal(container) => false,
+        w if w.is_vertical() => w == WritingMode::VerticalRl,
+        _ => crate::grid::Axes::of(container).far[0],
+    };
+    start != (container.flex_wrap == FlexWrap::WrapReverse)
 }
 
 /// E135-M2: a stable sort of a flex or grid container's children by `order`.
@@ -430,20 +526,12 @@ fn flex_item<'a>(
     let (pb, main_edges, cross_edges) = if row { (pb_h, edges_h, edges_v) } else { (pb_v, edges_v, edges_h) };
     let (auto_main, auto_cross) = if row { (auto_h, auto_v) } else { (auto_v, auto_h) };
 
-    let turned = container.flex_wrap == FlexWrap::WrapReverse;
     let align = match s.align_self.or(container.align_items) {
         AlignItems::Normal => AlignItems::Stretch, // E95-M4: in flex
-        // shortcut: its fallback, the end; align last baselines when a page does.
-        AlignItems::LastBaseline => AlignItems::FlexEnd,
-        a => match (crate::grid::own_side(a, s, crate::grid::Axes::of(container), usize::from(row)), a) {
-            // E202-M3: `wrap-reverse` turns the sides of the lines, not those of the item.
-            (AlignItems::FlexStart, AlignItems::SelfStart | AlignItems::SelfEnd) if turned => AlignItems::FlexEnd,
-            (AlignItems::FlexEnd, AlignItems::SelfStart | AlignItems::SelfEnd) if turned => AlignItems::FlexStart,
-            (side, _) => side,
-        },
+        // E206-M2: it has no baseline to share then.
+        AlignItems::Baseline | AlignItems::LastBaseline if auto_cross.0 || auto_cross.1 => AlignItems::FlexStart,
+        a => cross_side(a, s, container),
     };
-    // shortcut: in a column a baseline is the start of the line.
-    let align = if align == AlignItems::Baseline && !row { AlignItems::FlexStart } else { align };
     let cross_auto = is_auto(if row { &s.height } else { &s.width });
     let stretch = align == AlignItems::Stretch && cross_auto && !auto_cross.0 && !auto_cross.1;
 
@@ -455,11 +543,11 @@ fn flex_item<'a>(
         };
         known.map(|v| content_from_specified(v.max(0.0), s.box_sizing, pb))
     };
-    let (size, min, max) =
+    let (own_size, min, max) =
         if row { (&s.width, &s.min_width, &s.max_width) } else { (&s.height, &s.min_height, &s.max_height) };
     // E108-M7: a minimum is 0 then, not the automatic one.
     let min_size = main_len(min).or(matches!(min, Length::Percent(_)).then_some(0.0));
-    let (size, max_size) = (main_len(size), main_len(max));
+    let (size, max_size) = (main_len(own_size), main_len(max));
     let max = max_size.unwrap_or(f32::INFINITY);
 
     // A ratio and a cross size give the main size.
@@ -496,7 +584,8 @@ fn flex_item<'a>(
         }),
         // (An `auto` width is fit-content then.)
         false => stretched.or_else(|| {
-            let fit = s.width == Length::Auto && ratio.is_some();
+            let percent = cx.probe && matches!(s.width, Length::Percent(_));
+            let fit = (s.width == Length::Auto || percent) && ratio.is_some();
             let w = own_cross(&s.width, Some(cx.cbw), pb_h)
                 .or_else(|| fit.then(|| cx.widths(child).fit(cx.cbw - cross_edges)))?;
             let (min, max) = (&s.min_width, &s.max_width);
@@ -585,8 +674,19 @@ fn flex_item<'a>(
         if s.overflow.scrolls() || icon {
             return 0.0;
         }
+        // E206-M5: a control that can be small counts as 0 what it asks for in percent
+        // (CSS Sizing 3 §5.2.2).
+        let percent = !matches!(own_size, Length::Auto | Length::Px(_) | Length::Content(_));
+        let small = percent && child.kind == BoxKind::FormControl && {
+            let kind = crate::form::form_control_kind(cx.doc, child.style.node());
+            !matches!(kind, None | Some(crate::form::FormControl::Button))
+        };
+        let size = if small { size.and(resolve(own_size, 0.0)).map(|v| v.max(0.0)) } else { size };
         content(child, ContentSize::Min).min(size.unwrap_or(f32::INFINITY)).min(max)
     });
+    // E206-M5: a table is at least as wide as its content, whatever it says.
+    let table = row && matches!(s.display, Display::Table | Display::InlineTable);
+    let min = if table { min.max(cx.widths(child).min) } else { min };
     FlexItem {
         idx,
         base,
@@ -600,8 +700,9 @@ fn flex_item<'a>(
         auto_main,
         auto_cross,
         cross: 0.0,
-        ascent: 0.0,
+        baseline: None,
         follows_line: false,
+        strut: false,
         style,
     }
 }
@@ -654,7 +755,7 @@ fn collect_lines(
     gap: f32,
     outer: &dyn Fn(&FlexItem) -> f32,
 ) -> Vec<FlexLine> {
-    let line = |items| FlexLine { items, cross: 0.0, ascent: 0.0 };
+    let line = |items| FlexLine { items, cross: 0.0, shared: [0.0; 2] };
     let mut lines = Vec::new();
     let (mut start, mut used) = (0, 0.0);
     for (i, it) in items.iter().enumerate() {
@@ -744,13 +845,20 @@ fn layout_in_column(child: &mut LayoutBox, it: &mut FlexItem, line: Option<f32>,
             let w = ratio_width(s, it.used, pb, it.main_edges - v_margins);
             Some(clamp(w.unwrap_or_else(|| cx.widths(child).fit(cx.cbw - it.cross_edges))))
         }
+        // E206-M3: so does that of an image (which is as wide as it is in a probe).
+        None if !cx.probe && matches!(s.width, Length::Auto) && child.kind != BoxKind::FormControl => {
+            replaced_ratio(child, s, cx.doc, cx.images).filter(|r| *r > 0.0).map(|r| clamp(it.used * r))
+        }
         None => None,
     };
     // E94-M6: in a definite-height column the post-flexing main size is
     // definite (§9.8 rule 2). Else percentages inside do not see it.
     // shortcut: those of a flex or grid container's children do.
     // E141-M2: so they do when the item has a height, which this one is instead of.
+    // E206-M5: nor does it depend on the container where it can not flex (rule 3).
+    let fixed = matches!(s.flex_basis, Length::Px(_)) && s.flex_grow == 0.0 && s.flex_shrink == 0.0;
     let sees = definite
+        || fixed
         || matches!(s.height, Length::Px(_))
         || (it.used - it.base).abs() > EPSILON && cx.fills_height(child);
     let height = sees.then_some(it.used);

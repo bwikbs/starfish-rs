@@ -8766,4 +8766,74 @@ mod tests {
         let boxes = border_boxes(html, css, &["a", "b", "c"]);
         assert_eq!((boxes[0].2, boxes[1].2, boxes[2].3), (40.0, 30.0, 5.0));
     }
+
+    #[test]
+    fn flex_items_go_to_the_sides_that_are_named() {
+        // E206-M1: `start` and `left` are not turned by `row-reverse`, `flex-start` is;
+        // `safe` shows the start of what does not fit.
+        let at = |css: &str| {
+            let css = format!("#f{{display:flex;width:100px;height:50px}} p{{margin:0;width:20px;height:10px;flex:none}} {css}");
+            let b = border_boxes("<div id=f><p id=a></p></div>", &css, &["a"])[0];
+            (b.0, b.1)
+        };
+        assert_eq!(at("#f{flex-direction:row-reverse}"), (80.0, 0.0));
+        assert_eq!(at("#f{flex-direction:row-reverse;justify-content:start}"), (0.0, 0.0));
+        assert_eq!(at("#f{direction:rtl;justify-content:left}"), (0.0, 0.0));
+        assert_eq!(at("#f{direction:rtl;justify-content:start}"), (80.0, 0.0));
+        assert_eq!(at("#f{flex-wrap:wrap-reverse;align-items:start;align-content:flex-end}"), (0.0, 0.0));
+        assert_eq!(at("#f{justify-content:center} #a{width:140px}"), (-20.0, 0.0));
+        assert_eq!(at("#f{justify-content:safe center} #a{width:140px}"), (0.0, 0.0));
+        assert_eq!(at("#f{position:relative;flex-direction:row-reverse;justify-content:start} #a{position:absolute}"), (0.0, 0.0));
+        assert_eq!(at("#f{position:relative;flex-direction:row-reverse} #a{position:absolute}"), (80.0, 0.0));
+    }
+
+    #[test]
+    fn flex_items_share_their_last_baseline_or_that_of_a_column() {
+        // E206-M2: images are 40 × 20, on a line each.
+        let html = "<div id=f><p id=a><img src=img></p><p id=b><img src=img><br><img src=img></p></div>";
+        let css = "#f{display:flex;height:200px;line-height:0} p{margin:0} ";
+        let at = |more: &str| {
+            let b = border_boxes(html, &format!("{css}{more}"), &["a", "b"]);
+            ((b[0].0, b[0].1), (b[1].0, b[1].1))
+        };
+        assert_eq!(at("#f{align-items:baseline}"), ((0.0, 0.0), (40.0, 0.0)));
+        assert_eq!(at("#f{align-items:last baseline}"), ((0.0, 180.0), (40.0, 160.0)));
+        // Side by side in a column, by the left or by the lines that go down.
+        let css = "#f{flex-direction:column;align-items:baseline} #b{margin-left:7px}";
+        assert_eq!(at(css), ((7.0, 0.0), (7.0, 20.0)));
+        // An `auto` margin comes first.
+        assert_eq!(at("#f{align-items:last baseline} #a{margin-bottom:auto}").0, (0.0, 0.0));
+    }
+
+    #[test]
+    fn a_collapsed_flex_item_leaves_its_cross_size() {
+        // E206-M4: and the others flex as if it was not there.
+        let html = "<div id=f><p id=a></p><p id=b></p></div>";
+        let css = "#f{display:flex;width:100px} p{margin:0;flex:1} #a{height:40px;visibility:collapse}";
+        let boxes = border_boxes(html, css, &["f", "a", "b"]);
+        assert_eq!(boxes[0].3, 40.0);
+        assert_eq!((boxes[1].2, boxes[1].3), (0.0, 0.0));
+        assert_eq!(boxes[2], (0.0, 0.0, 100.0, 40.0));
+        let css = "#f{display:flex;float:left} p{margin:0;width:20px} #a{height:40px;visibility:collapse}";
+        let boxes = border_boxes(html, css, &["f"]);
+        assert_eq!((boxes[0].2, boxes[0].3), (20.0, 40.0));
+    }
+
+    #[test]
+    fn flex_items_are_as_wide_as_they_need() {
+        // E206-M3: an image has its ratio at the height it was flexed to.
+        let html = "<div id=f><img id=a src=img></div>";
+        let css = "#f{display:flex;flex-direction:column;align-items:flex-start;height:100px} #a{flex-grow:1}";
+        assert_eq!(border_boxes(html, css, &["a"])[0], (0.0, 0.0, 200.0, 100.0));
+        // E206-M5: a field that asks for 100% makes room for what is beside it.
+        let html = "<div id=f><p id=a></p><input id=b></div>";
+        let css = "#f{display:flex;width:300px} p{margin:0;flex:0 0 250px} #b{width:100%;border:0;padding:0}";
+        assert_eq!(border_boxes(html, css, &["b"])[0].2, 50.0);
+        // A flex basis counts for the width of the container; so do the lines of a column.
+        let html = "<div id=f><p id=a></p><p id=b></p></div>";
+        let css = "#f{display:flex;float:left;column-gap:5px} p{margin:0;flex:0 0 30px;height:9px}";
+        assert_eq!(border_boxes(html, css, &["f"])[0].2, 65.0);
+        let css = "#f{display:flex;flex-flow:column wrap;float:left;height:20px} p{margin:0;width:30px;height:15px}";
+        assert_eq!(border_boxes(html, css, &["f"])[0].2, 60.0);
+    }
 }

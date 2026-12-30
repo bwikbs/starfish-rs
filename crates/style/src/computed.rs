@@ -291,6 +291,11 @@ pub enum JustifyContent {
     Normal,
     FlexStart,
     FlexEnd,
+    /// E206-M1: by the writing mode, whatever `flex-direction` and `flex-wrap` reverse.
+    Start,
+    End,
+    Left,
+    Right,
     Center,
     /// E132-M2: `safe`: `start` where the content overflows.
     SafeEnd,
@@ -309,6 +314,8 @@ pub enum AlignItems {
     Stretch,
     FlexStart,
     FlexEnd,
+    Start, // E206-M1: these as in `JustifyContent`
+    End,
     Center,
     SafeEnd, // E132-M2
     SafeCenter,
@@ -330,6 +337,8 @@ pub enum AlignSelf {
     Stretch,
     FlexStart,
     FlexEnd,
+    Start, // E206-M1: these as in `JustifyContent`
+    End,
     Center,
     SafeEnd, // E132-M2
     SafeCenter,
@@ -350,6 +359,8 @@ impl AlignSelf {
             AlignSelf::Stretch => AlignItems::Stretch,
             AlignSelf::FlexStart => AlignItems::FlexStart,
             AlignSelf::FlexEnd => AlignItems::FlexEnd,
+            AlignSelf::Start => AlignItems::Start,
+            AlignSelf::End => AlignItems::End,
             AlignSelf::Center => AlignItems::Center,
             AlignSelf::SafeEnd => AlignItems::SafeEnd,
             AlignSelf::SafeCenter => AlignItems::SafeCenter,
@@ -2679,6 +2690,7 @@ pub struct ComputedStyle {
     pub justify_self: AlignSelf,
     /// E203-M1: whether `align-self`, `justify-self` and `align-content` say `safe` or `unsafe`.
     pub align_content_safe: Option<bool>,
+    pub justify_content_safe: Option<bool>, // E206-M1
     pub align_self_safe: Option<bool>,
     pub justify_self_safe: Option<bool>,
     /// row-track distribution; initial `FlexStart` (= grid `start`).
@@ -2825,7 +2837,7 @@ pub const REFLOW_FIELDS: &[&str] = &[
     "scrollbar_width", "scrollbar_gutter", "line_clamp", "top", "right", "bottom", "left",
     "order", "justify_content", "align_items", "align_self", "flex_grow", "flex_shrink",
     "flex_basis", "row_gap", "column_gap", "column_rule_width", "justify_items", "justify_self",
-    "align_self_safe", "justify_self_safe", "align_content_safe",
+    "align_self_safe", "justify_self_safe", "align_content_safe", "justify_content_safe",
     "align_content", "border_spacing",
 ];
 
@@ -2980,6 +2992,7 @@ impl ComputedStyle {
                 "column_rule_width" => self.column_rule_width.clone_from(&old.column_rule_width),
                 "justify_items" => self.justify_items.clone_from(&old.justify_items),
                 "justify_self" => self.justify_self.clone_from(&old.justify_self),
+                "justify_content_safe" => self.justify_content_safe = old.justify_content_safe,
                 "align_content_safe" => self.align_content_safe = old.align_content_safe,
                 "align_self_safe" => self.align_self_safe = old.align_self_safe,
                 "justify_self_safe" => self.justify_self_safe = old.justify_self_safe,
@@ -3077,6 +3090,11 @@ impl ComputedStyle {
         }
         // E108-M7: out-of-flow boxes in it get another containing block.
         if self.holds_fixed() != old.holds_fixed() {
+            return RestyleDamage::Rebuild;
+        }
+        // E206-M4: a collapsed flex item or annotation takes no room.
+        let collapsed = |s: &ComputedStyle| s.visibility == Visibility::Collapse;
+        if collapsed(self) != collapsed(old) {
             return RestyleDamage::Rebuild;
         }
         let mut s = self.clone();
@@ -3513,6 +3531,7 @@ impl ComputedStyle {
             justify_items: AlignItems::Normal,
             justify_self: AlignSelf::Auto,
             align_content_safe: None,
+            justify_content_safe: None,
             align_self_safe: None,
             justify_self_safe: None,
             align_content: JustifyContent::Normal,

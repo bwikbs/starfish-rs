@@ -405,6 +405,41 @@ fn only_what_the_damage_moves_is_laid_out_again() {
     assert_eq!(first_difference(&root, &layout(&doc, &styled, 400.0, &Fixed, &NoImages)), None);
 }
 
+/// E206-M6: what `align-content` moved is not moved again, and a collapsed flex item is as
+/// high as it was.
+#[test]
+fn a_box_its_container_moved_or_collapsed_is_laid_out_again() {
+    let sheets = [parse_stylesheet(
+        "p { margin: 0 } section { height: 90px; align-content: end } main { display: flex } main p { flex: 1 } \
+         .c { visibility: collapse }",
+    )];
+    let html = "<body><section><div>a</div><div><p id=t>b</p></div></section>\
+        <main><p id=c class=c>c<br>d</p><p id=u>e</p></main></body>";
+    let mut doc = parse(html);
+    let mut styled = style_tree(&doc, &sheets);
+    let none = LayoutDamage { nodes: &[], styles: &[] };
+    let mut prev = relayout(None, Some(none), &doc, &styled, 400.0, &Fixed, &NoImages);
+    for id in ["t", "u", "t", "c", "c"] {
+        let old = doc.clone();
+        let el = nodes(&doc).0.into_iter().find(|&e| doc.get_attribute(e, "id") == Some(id));
+        if id == "c" {
+            // It comes and goes.
+            let class = if doc.get_attribute(el.unwrap(), "class") == Some("c") { "" } else { "c" };
+            doc.set_attribute(el.unwrap(), "class", class);
+        } else {
+            let text = doc.children(el.unwrap())[0];
+            doc.set_character_data(text, "other");
+            doc.append_text(el.unwrap(), " text");
+        }
+        let old_styled = std::mem::replace(&mut styled, style_tree(&doc, &sheets));
+        let (nodes, styles) = (doc.changed_since(&old), styled.damage_since(&old_styled));
+        let damage = LayoutDamage { nodes: &nodes, styles: &styles };
+        let root = relayout(Some(prev), Some(damage), &doc, &styled, 400.0, &Fixed, &NoImages);
+        assert_eq!(first_difference(&root, &layout(&doc, &styled, 400.0, &Fixed, &NoImages)), None, "{id}");
+        prev = root;
+    }
+}
+
 /// E146-M3: a change below a `::first-letter` or in a ruby builds the box that is
 /// made of it all again.
 #[test]

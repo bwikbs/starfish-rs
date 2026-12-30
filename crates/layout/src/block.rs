@@ -496,7 +496,14 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
     // E202-M3: on the physical axis `i`.
     let axes = Axes::of(s);
     let of = |c: &ComputedStyle, own: AlignSelf, def: AlignItems, i: usize| {
-        match crate::grid::own_side(own.or(def), c, axes, i) {
+        let side = match own.or(def) {
+            // E206-M2: alone on its line.
+            AlignItems::Baseline if flex => crate::flex::cross_side(AlignItems::Start, c, s),
+            AlignItems::LastBaseline if flex => crate::flex::cross_side(AlignItems::End, c, s),
+            a if flex => crate::flex::cross_side(a, c, s),
+            a => crate::grid::own_side(a, c, axes, i),
+        };
+        match side {
             AlignItems::FlexEnd | AlignItems::LastBaseline => (1.0, false),
             AlignItems::Center => (0.5, false),
             AlignItems::SafeEnd => (1.0, true),
@@ -513,14 +520,12 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
         }
         // On the inline axis, then on the block axis.
         let f = if flex {
-            let main = match s.justify_content {
+            let main = match crate::flex::from_start(s, true, 0.0) {
                 JustifyContent::FlexEnd => (1.0, false),
                 JustifyContent::SafeEnd => (1.0, true),
-                JustifyContent::Center => (0.5, false),
-                // (`space-*` fall back to `safe center`.)
-                JustifyContent::SafeCenter
-                | JustifyContent::SpaceAround
-                | JustifyContent::SpaceEvenly => (0.5, true),
+                // (E206-M1: `space-*` fall back to `center`, which is not `safe` here.)
+                JustifyContent::Center | JustifyContent::SpaceAround | JustifyContent::SpaceEvenly => (0.5, false),
+                JustifyContent::SafeCenter => (0.5, true),
                 _ => (0.0, false),
             };
             use FlexDirection::{ColumnReverse, RowReverse};
@@ -636,7 +641,7 @@ impl Align {
 fn content_shift(a: JustifyContent, safe: bool, free: f32) -> f32 {
     let free = if safe { free.max(0.0) } else { free };
     match a {
-        JustifyContent::FlexEnd | JustifyContent::SafeEnd => free,
+        JustifyContent::FlexEnd | JustifyContent::End | JustifyContent::SafeEnd => free,
         JustifyContent::Center => free / 2.0,
         JustifyContent::SafeCenter | JustifyContent::SpaceAround | JustifyContent::SpaceEvenly => free.max(0.0) / 2.0,
         _ => 0.0,
