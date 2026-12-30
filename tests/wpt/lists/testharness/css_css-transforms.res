@@ -49,7 +49,7 @@ http://web-platform.test:8000/css/css-transforms/css-transform-property-existenc
 http://web-platform.test:8000/css/css-transforms/css-transform-style-evaluation-validation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/hittest-preserve-3d-2.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/hittest-preserve-3d.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/inheritance.html
+http://web-platform.test:8000/css/css-transforms/inheritance.html
 # [vacuous-pass:BACKFACE_VISIBILITY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-transforms/inline-with-filter-and-hidden-backface.html
 http://web-platform.test:8000/css/css-transforms/parsing/backface-visibility-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-transforms/parsing/backface-visibility-invalid.html
@@ -64,9 +64,9 @@ http://web-platform.test:8000/css/css-transforms/parsing/perspective-origin-comp
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/scale-parsing-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-transforms/parsing/scale-parsing-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/scale-parsing-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/transform-box-computed.html
+http://web-platform.test:8000/css/css-transforms/parsing/transform-box-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-transforms/parsing/transform-box-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/transform-box-valid.html
+http://web-platform.test:8000/css/css-transforms/parsing/transform-box-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/transform-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transforms/parsing/transform-invalid.html
 http://web-platform.test:8000/css/css-transforms/parsing/transform-origin-computed.html

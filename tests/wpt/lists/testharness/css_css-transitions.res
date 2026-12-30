@@ -79,7 +79,7 @@ http://web-platform.test:8000/css/css-transitions/parsing/transition-shorthand.h
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transitions/properties-value-003.html
 http://web-platform.test:8000/css/css-transitions/properties-value-implicit-001.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transitions/properties-value-inherit-001.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-transitions/properties-value-inherit-002.html
+http://web-platform.test:8000/css/css-transitions/properties-value-inherit-002.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-transitions/properties-value-inherit-003.html
 http://web-platform.test:8000/css/css-transitions/pseudo-elements-001.html
 http://web-platform.test:8000/css/css-transitions/pseudo-elements-002.html

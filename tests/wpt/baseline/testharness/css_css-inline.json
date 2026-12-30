@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 753,
+    "ms": 438,
     "outcome": "pass",
     "subtests": [
       {
@@ -219,7 +219,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 538,
+    "ms": 456,
     "outcome": "pass",
     "subtests": [
       {
@@ -377,7 +377,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 636,
+    "ms": 537,
     "outcome": "pass",
     "subtests": [
       {
@@ -595,7 +595,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 547,
+    "ms": 555,
     "outcome": "pass",
     "subtests": [
       {
@@ -813,7 +813,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 541,
+    "ms": 364,
     "outcome": "pass",
     "subtests": [
       {
@@ -831,7 +831,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 760,
+    "ms": 354,
     "outcome": "pass",
     "subtests": [
       {
@@ -899,7 +899,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 556,
+    "ms": 391,
     "outcome": "pass",
     "subtests": [
       {
@@ -1117,7 +1117,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 444,
+    "ms": 403,
     "outcome": "pass",
     "subtests": [
       {
@@ -1130,7 +1130,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 429,
+    "ms": 339,
     "outcome": "pass",
     "subtests": [
       {
@@ -1143,7 +1143,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 466,
+    "ms": 318,
     "outcome": "pass",
     "subtests": [
       {
@@ -1196,7 +1196,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 615,
+    "ms": 315,
     "outcome": "pass",
     "subtests": [
       {
@@ -1249,7 +1249,80 @@
   },
   {
     "kind": "testharness",
-    "ms": 508,
+    "ms": 440,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property line-height value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property line-height value '0'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property line-height value '2'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property line-height value '0px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property line-height value '10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property line-height value '0%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property line-height value '200%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property line-height value 'calc(200% + 10px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property line-height value 'calc(10px - 0.5em)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property line-height value 'calc(10px + 0.5em)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property line-height value 'calc(10 + (sign(2cqw - 10px) * 5))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property line-height value 'calc(10% + (sign(2cqw - 10px) * 5%))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property line-height value 'calc(10px + (sign(2cqw - 10px) * 5px))'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/parsing/line-height-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 436,
     "outcome": "fail",
     "subtests": [
       {
@@ -1297,7 +1370,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 396,
+    "ms": 339,
     "outcome": "pass",
     "subtests": [
       {

@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 370,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [
       {
@@ -49,8 +49,8 @@
   },
   {
     "kind": "testharness",
-    "ms": 408,
-    "outcome": "fail",
+    "ms": 296,
+    "outcome": "pass",
     "subtests": [
       {
         "message": null,
@@ -58,26 +58,26 @@
         "pass": true
       },
       {
-        "message": "assert_equals: expected \"subtract\" but got \"add\"",
+        "message": null,
         "name": "Property mask-composite value 'subtract'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"intersect\" but got \"add\"",
+        "message": null,
         "name": "Property mask-composite value 'intersect'",
-        "pass": false
+        "pass": true
       },
       {
-        "message": "assert_equals: expected \"exclude\" but got \"add\"",
+        "message": null,
         "name": "Property mask-composite value 'exclude'",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-masking/parsing/mask-composite-computed.html"
   },
   {
     "kind": "testharness",
-    "ms": 408,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -155,7 +155,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 400,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -188,7 +188,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 595,
+    "ms": 423,
     "outcome": "pass",
     "subtests": [
       {
@@ -556,7 +556,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1235,
+    "ms": 916,
     "outcome": "pass",
     "subtests": [
       {
@@ -2184,7 +2184,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 829,
+    "ms": 548,
     "outcome": "pass",
     "subtests": [
       {
@@ -2912,7 +2912,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1713,
+    "ms": 1815,
     "outcome": "pass",
     "subtests": [
       {
@@ -6520,7 +6520,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 859,
+    "ms": 809,
     "outcome": "pass",
     "subtests": [
       {
@@ -8058,7 +8058,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2532,
+    "ms": 1935,
     "outcome": "pass",
     "subtests": [
       {
@@ -11526,7 +11526,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1580,
+    "ms": 1128,
     "outcome": "pass",
     "subtests": [
       {
@@ -13334,7 +13334,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1013,
+    "ms": 1302,
     "outcome": "pass",
     "subtests": [
       {
@@ -15382,7 +15382,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 320,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [
       {
@@ -15600,7 +15600,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 608,
+    "ms": 678,
     "outcome": "pass",
     "subtests": [
       {
@@ -16588,7 +16588,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 919,
+    "ms": 724,
     "outcome": "pass",
     "subtests": [
       {
@@ -17436,7 +17436,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 347,
     "outcome": "pass",
     "subtests": [
       {
@@ -17654,7 +17654,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 393,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property clip value 'auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property clip value 'rect(10px, 20px, -30px, 40px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property clip value 'rect(10px, 20px, calc(-1em + 10px), 1em)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property clip value 'rect(10px, -20px, auto, auto)'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-masking/parsing/clip-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -17682,7 +17710,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 276,
     "outcome": "fail",
     "subtests": [
       {
@@ -17930,7 +17958,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 258,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property clip-rule value 'nonzero'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property clip-rule value 'evenodd'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-masking/parsing/clip-rule-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -17948,7 +17994,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 381,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [
       {
@@ -17971,7 +18017,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 275,
     "outcome": "fail",
     "subtests": [
       {
@@ -18094,7 +18140,60 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['mask-size'] = \"1px\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mask-size'] = \"1px auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mask-size'] = \"2% 3%\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mask-size'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mask-size'] = \"auto auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mask-size'] = \"auto 4%\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mask-size'] = \"contain\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mask-size'] = \"cover\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['mask-size'] = \"auto 1px, 2% 3%, contain\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-masking/parsing/mask-size-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 271,
     "outcome": "fail",
     "subtests": [
       {
@@ -18112,7 +18211,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [
       {
@@ -18135,7 +18234,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 271,
     "outcome": "fail",
     "subtests": [
       {

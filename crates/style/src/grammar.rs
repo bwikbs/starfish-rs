@@ -25,6 +25,11 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
         "justify-self" => Some(self_align(&w, true)),
         "align-content" => Some(content(&w, false)),
         "justify-content" => Some(content(&w, true)),
+        // E200-M2
+        "place-content" | "place-items" | "place-self" => {
+            let parts = crate::shorthands::expand(prop, &lower);
+            Some(parts.is_some_and(|p| !p.is_empty() && p.iter().all(|(n, v)| check(n, v) != Some(false))))
+        }
         "box-shadow" => Some(lower.trim() == "none" || top_commas(value).iter().all(|s| shadow(s))),
         // A bare string is not an `<image>` (only `url("…")` is).
         "background-image" | "list-style-image" | "border-image-source" | "mask-image" => {

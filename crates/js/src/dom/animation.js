@@ -147,7 +147,7 @@
   // --- keyframes (§5.10.3 "process a keyframes argument") ---
   // E108-M6: `offset`, `composite` and `easing` are the keyframe's own (the
   // `offset` property is `cssOffset`), not the `style` accessors of that name.
-  const NOT_ANIMATABLE = /^(animation|transition)|^(contain|direction|textCombineUpright|textOrientation|unicodeBidi|willChange|writingMode|offset|composite|easing)$/;
+  const NOT_ANIMATABLE = /^(animation|transition)|^(contain|direction|interpolateSize|textCombineUpright|textOrientation|unicodeBidi|willChange|writingMode|offset|composite|easing)$/;
   // shortcut: the animatable properties are the `style` accessors the
   // engine knows (`CSSStyleDeclaration`); extend that list to animate more.
   function animatable(k) {

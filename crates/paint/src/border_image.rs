@@ -55,6 +55,7 @@ pub(crate) fn emit(b: &LayoutBox, style: &ComputedStyle, src: Sources<'_>, out: 
         BorderImageWidth::Number(n) => n * widths[i],
         BorderImageWidth::Length(l) => l,
         BorderImageWidth::Percent(p) => p * side(i, (area.width, area.height)),
+        BorderImageWidth::Calc(px, p) => (px + p * side(i, (area.width, area.height))).max(0.0),
         BorderImageWidth::Auto if matches!(image, BgImage::Url(_)) => slices[i],
         BorderImageWidth::Auto => widths[i],
     });

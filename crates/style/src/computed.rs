@@ -1198,6 +1198,8 @@ pub enum BorderImageWidth {
     Number(f32),
     Length(f32),
     Percent(f32),
+    /// E200-M2: px and a fraction, added.
+    Calc(f32, f32),
 }
 
 /// `border-image` (E68-M1; E68-M2 adds `repeat`/`width`; E68-M3 adds `outset`
@@ -2088,8 +2090,11 @@ fn eval_linear_points(pts: &[(f32, f32)], t: f32) -> f32 {
 /// One axis of a cubic Bézier with fixed endpoints `0` and `1`: B(s) =
 /// 3(1-s)²s·p1 + 3(1-s)s²·p2 + s³.
 fn bezier_axis(p1: f32, p2: f32, s: f32) -> f32 {
+    // (E200-M2: in f64, a control point may be near the biggest f32.)
+    let [p1, p2, s] = [p1, p2, s].map(f64::from);
     let mt = 1.0 - s;
-    3.0 * mt * mt * s * p1 + 3.0 * mt * s * s * p2 + s * s * s
+    let v = 3.0 * mt * mt * s * p1 + 3.0 * mt * s * s * p2 + s * s * s;
+    v.clamp(f32::MIN.into(), f32::MAX.into()) as f32
 }
 
 /// Solve `x(s) = t` for `s` in `[0,1]`: Newton's method seeded at `s=t`
@@ -2409,6 +2414,8 @@ pub struct ComputedStyle {
     pub anchor: Option<Box<AnchorData>>,
     /// E137-M1: the SVG properties declared on it (see [`crate::svg`]).
     pub(crate) svg: crate::svg::SvgProps,
+    /// E200-M1: what only `getComputedStyle` reads (see [`crate::kept`]).
+    pub(crate) kept: crate::kept::Kept,
 
     // containment (E31-M1) — NOT inherited.
     pub content_visibility: ContentVisibility,
@@ -2754,6 +2761,7 @@ pub const REPAINT_FIELDS: &[&str] = &[
     "visibility", "cursor", "user_select", "touch_action", "column_rule_color", "clip_path", "clip",
     "clip_geometry_box", "appearance_fallback", // E116-M1
     "svg", // E137-M1
+    "kept", // E200-M1
     "takes_parent", // E164-M1
 ];
 
@@ -2852,6 +2860,7 @@ impl ComputedStyle {
                 "clip_path" => self.clip_path.clone_from(&old.clip_path),
                 "clip" => self.clip.clone_from(&old.clip),
                 "svg" => self.svg.clone_from(&old.svg),
+                "kept" => self.kept.clone_from(&old.kept),
                 "clip_geometry_box" => self.clip_geometry_box.clone_from(&old.clip_geometry_box),
                 "width" => self.width.clone_from(&old.width),
                 "height" => self.height.clone_from(&old.height),
@@ -3496,6 +3505,7 @@ impl ComputedStyle {
             border_image: None, // E68-M1
             offset: None,       // E69-M1
             svg: None,          // E137-M1
+            kept: None,         // E200-M1
             anchor: None,       // E71-M1
         }
     }
@@ -3594,6 +3604,7 @@ impl ComputedStyle {
         // E15-M1 image-rendering is inherited; object-fit/position are NOT.
         child.image_rendering = self.image_rendering;
         child.image_orientation_none = self.image_orientation_none;
+        child.kept = crate::kept::inherited(&self.kept); // E200-M1
         child
     }
 }

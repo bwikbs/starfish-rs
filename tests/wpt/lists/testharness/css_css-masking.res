@@ -37,13 +37,13 @@ http://web-platform.test:8000/css/css-masking/clip-rule/clip-rule-no-interpolati
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/hit-test/clip-path-shape-polygon-and-box-shadow.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/hit-test/clip-path-svg-geometry-box.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/idlharness.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/parsing/clip-computed.html
+http://web-platform.test:8000/css/css-masking/parsing/clip-computed.html
 http://web-platform.test:8000/css/css-masking/parsing/clip-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/parsing/clip-path-computed.html
 http://web-platform.test:8000/css/css-masking/parsing/clip-path-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/parsing/clip-path-shape-parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/parsing/clip-path-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/parsing/clip-rule-computed.html
+http://web-platform.test:8000/css/css-masking/parsing/clip-rule-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-masking/parsing/clip-rule-invalid.html
 http://web-platform.test:8000/css/css-masking/parsing/clip-rule-valid.html
 http://web-platform.test:8000/css/css-masking/parsing/clip-valid.html
@@ -55,7 +55,7 @@ http://web-platform.test:8000/css/css-masking/parsing/mask-position-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/parsing/mask-repeat-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/parsing/mask-size-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-masking/parsing/mask-size-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/parsing/mask-size-valid.html
+http://web-platform.test:8000/css/css-masking/parsing/mask-size-valid.html
 http://web-platform.test:8000/css/css-masking/parsing/mask-type-computed.html
 http://web-platform.test:8000/css/css-masking/parsing/mask-type-invalid.html
 http://web-platform.test:8000/css/css-masking/parsing/mask-type-valid.html

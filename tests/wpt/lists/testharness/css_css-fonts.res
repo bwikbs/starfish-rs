@@ -25,10 +25,10 @@ http://web-platform.test:8000/css/css-fonts/discrete-no-interpolation.html
 http://web-platform.test:8000/css/css-fonts/font-face-range-order.html
 http://web-platform.test:8000/css/css-fonts/font-face-style-normal.html
 http://web-platform.test:8000/css/css-fonts/font-family-src-quoted.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-feature-settings-serialization-001.html
+http://web-platform.test:8000/css/css-fonts/font-feature-settings-serialization-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-feature-values-map-live.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-feature-values-sameobject.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-palette-vs-shorthand.html
+http://web-platform.test:8000/css/css-fonts/font-palette-vs-shorthand.html
 http://web-platform.test:8000/css/css-fonts/font-shorthand-serialization-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-shorthand-serialization-font-stretch.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-shorthand-serialization-prevention.html
@@ -42,8 +42,8 @@ http://web-platform.test:8000/css/css-fonts/font-style-angle.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-style-sign-function.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-variant-alternates-parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-variation-settings-calc.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-variation-settings-serialization-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-variation-settings-serialization-002.html
+http://web-platform.test:8000/css/css-fonts/font-variation-settings-serialization-001.html
+http://web-platform.test:8000/css/css-fonts/font-variation-settings-serialization-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-weight-sign-function.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font_feature_values_map_iteration.html
 http://web-platform.test:8000/css/css-fonts/format-specifiers-variations.html
@@ -68,7 +68,7 @@ http://web-platform.test:8000/css/css-fonts/mvs-shaping.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-family-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-family-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-family-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-feature-settings-computed.html
+http://web-platform.test:8000/css/css-fonts/parsing/font-feature-settings-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-feature-settings-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-feature-settings-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-invalid.html
@@ -81,7 +81,7 @@ http://web-platform.test:8000/css/css-fonts/parsing/font-kerning-valid.html
 http://web-platform.test:8000/css/css-fonts/parsing/font-optical-sizing-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-optical-sizing-invalid.html
 http://web-platform.test:8000/css/css-fonts/parsing/font-optical-sizing-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-palette-computed.html
+http://web-platform.test:8000/css/css-fonts/parsing/font-palette-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-palette-invalid.html
 http://web-platform.test:8000/css/css-fonts/parsing/font-palette-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-palette-values-invalid.html
@@ -102,12 +102,12 @@ http://web-platform.test:8000/css/css-fonts/parsing/font-size-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-synthesis-position-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-synthesis-position-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-synthesis-small-caps-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-synthesis-small-caps-valid.html
+http://web-platform.test:8000/css/css-fonts/parsing/font-synthesis-small-caps-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-synthesis-style-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-synthesis-style-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-synthesis-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-synthesis-weight-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-synthesis-weight-valid.html
+http://web-platform.test:8000/css/css-fonts/parsing/font-synthesis-weight-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-variant-alternates-invalid.html
 http://web-platform.test:8000/css/css-fonts/parsing/font-variant-alternates-valid.html
@@ -127,12 +127,12 @@ http://web-platform.test:8000/css/css-fonts/parsing/font-variant-ligatures-valid
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-variant-numeric-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-variant-numeric-invalid.html
 http://web-platform.test:8000/css/css-fonts/parsing/font-variant-numeric-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-variant-position-computed.html
+http://web-platform.test:8000/css/css-fonts/parsing/font-variant-position-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-variant-position-invalid.html
 http://web-platform.test:8000/css/css-fonts/parsing/font-variant-position-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-variant-serialization.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-variant-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-variation-settings-computed.html
+http://web-platform.test:8000/css/css-fonts/parsing/font-variation-settings-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-fonts/parsing/font-variation-settings-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-variation-settings-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-weight-computed.html
@@ -154,7 +154,7 @@ http://web-platform.test:8000/css/css-fonts/variations/font-opentype-collections
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/font-stretch.html
 http://web-platform.test:8000/css/css-fonts/variations/font-style-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/font-style-parsing.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/font-variation-settings-inherit.html
+http://web-platform.test:8000/css/css-fonts/variations/font-variation-settings-inherit.html
 http://web-platform.test:8000/css/css-fonts/variations/font-weight-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/font-weight-lighter-bolder.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/variations/font-weight-matching-installed-fonts.html

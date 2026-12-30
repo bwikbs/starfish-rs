@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 1444,
+    "ms": 1644,
     "outcome": "pass",
     "subtests": [
       {
@@ -2509,7 +2509,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 459,
+    "ms": 643,
     "outcome": "pass",
     "subtests": [
       {
@@ -2867,7 +2867,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1200,
+    "ms": 1068,
     "outcome": "pass",
     "subtests": [
       {
@@ -3575,7 +3575,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 423,
+    "ms": 473,
     "outcome": "pass",
     "subtests": [
       {
@@ -3723,7 +3723,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 525,
+    "ms": 453,
     "outcome": "pass",
     "subtests": [
       {
@@ -3871,7 +3871,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1034,
+    "ms": 839,
     "outcome": "pass",
     "subtests": [
       {
@@ -4804,7 +4804,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 382,
+    "ms": 609,
     "outcome": "pass",
     "subtests": [
       {
@@ -5112,7 +5112,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1498,
+    "ms": 1321,
     "outcome": "pass",
     "subtests": [
       {
@@ -6910,7 +6910,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 307,
+    "ms": 438,
     "outcome": "pass",
     "subtests": [
       {
@@ -6923,7 +6923,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 287,
+    "ms": 328,
     "outcome": "pass",
     "subtests": [
       {
@@ -6936,7 +6936,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1986,
+    "ms": 2285,
     "outcome": "pass",
     "subtests": [
       {
@@ -9674,7 +9674,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 369,
+    "ms": 375,
     "outcome": "pass",
     "subtests": [
       {
@@ -9687,7 +9687,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 447,
+    "ms": 334,
     "outcome": "pass",
     "subtests": [
       {
@@ -9715,7 +9715,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 470,
+    "ms": 318,
     "outcome": "fail",
     "subtests": [
       {
@@ -9728,7 +9728,53 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 346,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "font-feature-settings should be serialized with double quotes, and the default value of 1 should be omitted",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "font-feature-settings should serialize 0 instead of off, given it's shorter",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/font-feature-settings-serialization-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 371,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Fonts Module Level 4: interaction of font-palette and font shorthand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Fonts Module Level 4: interaction of font-palette and font shorthand 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Fonts Module Level 4: interaction of font-palette and font shorthand 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Fonts Module Level 4: interaction of font-palette and font shorthand 3",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/font-palette-vs-shorthand.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 370,
     "outcome": "pass",
     "subtests": [
       {
@@ -9741,7 +9787,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 476,
     "outcome": "pass",
     "subtests": [
       {
@@ -9814,7 +9860,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 340,
     "outcome": "pass",
     "subtests": [
       {
@@ -9827,7 +9873,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 412,
+    "ms": 374,
     "outcome": "pass",
     "subtests": [
       {
@@ -9855,7 +9901,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 256,
+    "ms": 401,
     "outcome": "pass",
     "subtests": [
       {
@@ -9868,7 +9914,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 422,
+    "ms": 377,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "font-variation-settings should be serialized to not include duplicates",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/font-variation-settings-serialization-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 453,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check if font variation settings serialization is sorted.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/font-variation-settings-serialization-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 377,
     "outcome": "pass",
     "subtests": [
       {
@@ -10116,7 +10188,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 320,
+    "ms": 368,
     "outcome": "pass",
     "subtests": [
       {
@@ -10234,7 +10306,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 382,
+    "ms": 364,
     "outcome": "pass",
     "subtests": [
       {
@@ -10257,7 +10329,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 374,
+    "ms": 349,
     "outcome": "pass",
     "subtests": [
       {
@@ -10290,7 +10362,65 @@
   },
   {
     "kind": "testharness",
-    "ms": 406,
+    "ms": 415,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property font-feature-settings value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-feature-settings value '\"dlig\"'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-feature-settings value '\"smcp\"'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-feature-settings value '\"c2sc\"'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-feature-settings value '\"liga\" 0'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-feature-settings value '\"tnum\", \"hist\"'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-feature-settings value '\"PKRN\"'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-feature-settings value '\"dlig\", \"smcp\", \"dlig\" 0'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-feature-settings value '\"liga\" calc(10 + (sign(2cqw - 10px) * 5))'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-feature-settings value '\"liga\" calc(10 + (sign(2cqw - 10px) * 5)), \"dlig\" calc(20 + (sign(2cqw - 10px) * 5))'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/parsing/font-feature-settings-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 322,
     "outcome": "pass",
     "subtests": [
       {
@@ -10313,7 +10443,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 391,
+    "ms": 442,
     "outcome": "pass",
     "subtests": [
       {
@@ -10331,7 +10461,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 395,
     "outcome": "pass",
     "subtests": [
       {
@@ -10354,7 +10484,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 380,
+    "ms": 469,
     "outcome": "pass",
     "subtests": [
       {
@@ -10372,7 +10502,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 332,
+    "ms": 378,
     "outcome": "pass",
     "subtests": [
       {
@@ -10390,7 +10520,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 391,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property font-palette value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-palette value 'light'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-palette value 'dark'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-palette value '--pitchfork'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/parsing/font-palette-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 417,
     "outcome": "pass",
     "subtests": [
       {
@@ -10423,7 +10581,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 408,
+    "ms": 462,
     "outcome": "pass",
     "subtests": [
       {
@@ -10536,7 +10694,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 380,
     "outcome": "pass",
     "subtests": [
       {
@@ -10609,7 +10767,43 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 469,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['font-synthesis-small-caps'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['font-synthesis-small-caps'] = \"none\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/parsing/font-synthesis-small-caps-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 423,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['font-synthesis-weight'] = \"auto\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['font-synthesis-weight'] = \"none\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/parsing/font-synthesis-weight-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 533,
     "outcome": "pass",
     "subtests": [
       {
@@ -10632,7 +10826,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 386,
+    "ms": 639,
     "outcome": "pass",
     "subtests": [
       {
@@ -10675,7 +10869,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 366,
+    "ms": 577,
     "outcome": "pass",
     "subtests": [
       {
@@ -10718,7 +10912,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 474,
     "outcome": "pass",
     "subtests": [
       {
@@ -10786,7 +10980,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 399,
+    "ms": 635,
     "outcome": "pass",
     "subtests": [
       {
@@ -10844,7 +11038,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 406,
+    "ms": 533,
     "outcome": "pass",
     "subtests": [
       {
@@ -10907,7 +11101,30 @@
   },
   {
     "kind": "testharness",
-    "ms": 243,
+    "ms": 888,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property font-variant-position value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-variant-position value 'sub'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-variant-position value 'super'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/parsing/font-variant-position-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 454,
     "outcome": "pass",
     "subtests": [
       {
@@ -10930,7 +11147,55 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 472,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property font-variation-settings value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-variation-settings value '\"wght\" 700'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-variation-settings value '\"AB@D\" 0.5'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-variation-settings value '\"wght\" 700, \"wght\" 500' duplicate values should be removed, keeping the rightmost occurrence.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-variation-settings value '\"wght\" 700, \"XHGT\" 0.7'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-variation-settings value '\"wght\" 100, \"wdth\" 200' values should be sorted alphabetically by tag.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-variation-settings value '\"wght\" 100, \"wdth\" 200, \"wght\" 300, \"wdth\" 400' duplicate values should be removed, keeping the rightmost occurrence, and sorted alphabetically by tag.",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property font-variation-settings value '\"XHGT\" calc(0.4 + 0.3)'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/parsing/font-variation-settings-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 812,
     "outcome": "pass",
     "subtests": [
       {
@@ -10943,7 +11208,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 749,
     "outcome": "pass",
     "subtests": [
       {
@@ -10956,7 +11221,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 351,
+    "ms": 623,
     "outcome": "pass",
     "subtests": [
       {
@@ -10974,7 +11239,30 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 616,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Test font-variation-settings for duplicates using 'yyyy' 1, 'yyyy' 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test font-variation-settings for child inheritance",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Test font-variation-settings for child override",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/variations/font-variation-settings-inherit.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 642,
     "outcome": "pass",
     "subtests": [
       {

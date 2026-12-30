@@ -211,8 +211,8 @@ pub(crate) fn eval_math_fn(
 
 /// E108-M7: the value of a math function without units, as in
 /// `line-height: calc(1.3)`.
-pub(crate) fn eval_number(name: &str, raw_args: &str) -> Option<f32> {
-    match eval_term(name, raw_args, 16.0, 16.0, Viewport::default())? {
+pub(crate) fn eval_number(name: &str, raw_args: &str, em: f32, rem: f32, vp: Viewport) -> Option<f32> {
+    match eval_term(name, raw_args, em, rem, vp)? {
         Term::Lin { px, pure: true, .. } => Some(px),
         _ => None,
     }
@@ -227,14 +227,15 @@ fn eval_term(name: &str, raw_args: &str, em_basis: f32, rem: f32, vp: Viewport) 
         rem,
         vp,
     };
-    if name.eq_ignore_ascii_case("calc") {
+    let term = if name.eq_ignore_ascii_case("calc") {
         let t = p.sum(0)?;
         // Trailing tokens (other than whitespace) → malformed.
         p.skip_ws();
         (p.pos == p.toks.len()).then_some(t)
     } else {
         p.math_fn_args(name, 0, true)
-    }
+    };
+    term.filter(|t| !matches!(t, Term::Lin { px, percent, .. } if !px.is_finite() || !percent.is_finite()))
 }
 
 /// Tokenize a string fully (dropping the trailing Eof).
@@ -354,6 +355,10 @@ impl Eval<'_> {
             let rhs = self.value(depth)?;
             if op == '*' {
                 // One side must be a pure number; scale the other.
+                let numbers = pure_of(&acc).is_some() && pure_of(&rhs).is_some();
+                if !numbers && [&acc, &rhs].iter().any(|t| pure_of(t).is_some_and(|k| !k.is_finite())) {
+                    return None;
+                }
                 if let Some(k) = pure_of(&acc) {
                     acc = scale(rhs, k);
                 } else if let Some(k) = pure_of(&rhs) {
@@ -364,7 +369,9 @@ impl Eval<'_> {
             } else {
                 // Divisor must be a pure non-zero number.
                 match pure_of(&rhs) {
-                    Some(k) if k != 0.0 => acc = scale(acc, 1.0 / k),
+                    // E200-M2: a number by 0 is an infinite one, for a function around it.
+                    // shortcut: infinite as a whole is invalid, upgrade when values are clamped.
+                    Some(k) if k != 0.0 || pure_of(&acc).is_some() => acc = scale(acc, 1.0 / k),
                     _ => return None,
                 }
             }
@@ -595,7 +602,7 @@ fn build_math_fn(name: &str, mut args: Vec<Term>) -> Option<Term> {
         // E42-M1: constant-folding functions. Every arg must be a basis-free
         // constant (a linear term with no percent); a percent-bearing or tree
         // arg makes the call unsupported (`None` → leniently dropped). Results
-        // are pure numbers, except abs/sign which preserve the arg's purity (so
+        // are pure numbers, except abs which preserves the arg's purity (so
         // `abs(-5px)` stays a 5px length, while `sqrt(16)` is a number).
         "abs" | "sign" | "sqrt" | "exp" | "log" | "sin" | "cos" | "tan" | "asin" | "acos"
         | "atan" => {
@@ -605,7 +612,8 @@ fn build_math_fn(name: &str, mut args: Vec<Term>) -> Option<Term> {
             let (x, pure) = const_arg(&args[0])?;
             let (r, keep_pure) = match lname.as_str() {
                 "abs" => (x.abs(), pure),
-                "sign" => (x.signum(), pure),
+                // E200-M2: a number, also of a length; 0 for 0.
+                "sign" => (if x == 0.0 { x } else { x.signum() }, true),
                 "sqrt" => (x.sqrt(), true),
                 "exp" => (x.exp(), true),
                 "log" => (x.ln(), true),
@@ -788,7 +796,7 @@ fn scale(t: Term, k: f32) -> Term {
     match t {
         Term::Lin { px, percent, pure } => Term::Lin {
             px: px * k,
-            percent: percent * k,
+            percent: if percent == 0.0 { 0.0 } else { percent * k },
             pure,
         },
         Term::Tree(e) => Term::Tree(MathExpr::Scale(k, Box::new(e))),

@@ -1,7 +1,80 @@
 [
   {
     "kind": "testharness",
-    "ms": 628,
+    "ms": 408,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property color-scheme value 'normal'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property color-scheme value 'light dark'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property color-scheme value 'dark light'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property color-scheme value 'light unknown'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property color-scheme value 'only light'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property color-scheme value 'only light dark'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property color-scheme value 'light light'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property color-scheme value 'light only'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property color-scheme value 'none'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property color-scheme value 'initial'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property color-scheme value 'inherit'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property color-scheme value 'unset'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property color-scheme value 'revert'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-color-adjust/parsing/color-scheme-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -89,7 +162,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 387,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {

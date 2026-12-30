@@ -322,6 +322,7 @@ pub(crate) fn declaration_supported(decl: &Declaration, vp: Viewport) -> bool {
     // NOTE: apply_declaration's bool return is border-color-specific — the
     // probe compares whole styles instead.
     apply_declaration(&mut probe, decl, ctx, &Default::default());
+    probe.kept = None; // E200-M1: keeping a value is no support of it
     probe != before
 }
 
@@ -363,6 +364,7 @@ pub fn declaration_valid(name: &str, value: &str) -> Option<bool> {
             counter_styles: &no_counter_styles,
         };
         apply_declaration(&mut probe, &decl, ctx, &Default::default());
+        probe.kept.clone_from(&base.kept); // E200-M1
         probe != *base
     };
     if changes(&initial) || changes(&perturbed) {
@@ -504,7 +506,9 @@ pub(crate) fn apply_declaration(
     let with_numbers; // E108-M7
     let number = |c: &Component| match c {
         Component::Function { name, raw_args } if crate::calc::is_math_fn(name) => {
-            crate::calc::eval_number(name, raw_args).map(Component::Number)
+            // (E200-M2: `sign(20rem - 20px)` is a number of lengths.)
+            let (em, rem) = (style.font_size, ctx.root_font_size);
+            crate::calc::eval_number(name, raw_args, em, rem, ctx.viewport).map(Component::Number)
         }
         _ => None,
     };
@@ -527,6 +531,9 @@ pub(crate) fn apply_declaration(
     }
     let vp = ctx.viewport;
     let u = grid::Units { em: em_basis, rem, vp }; // E108-M7
+
+    // E200-M1
+    crate::kept::apply(style, &decl.name, comps, &|c| as_length(c, em_basis, rem, vp));
 
     // E87-M2: every `border[-side][-width|-style|-color]` property.
     if let Some((sides, part)) = border_sides(style, &decl.name) {
@@ -1053,6 +1060,18 @@ pub(crate) fn apply_declaration(
         "white-space" => {
             if let Some(w) = white_space_of(comps) {
                 style.white_space = w;
+                set_wrap(style, w == WhiteSpace::Nowrap || w == WhiteSpace::Pre);
+            } else if let Some((collapse, nowrap)) = white_space_parts(comps) {
+                style.white_space = collapse;
+                set_wrap(style, nowrap);
+            }
+        }
+        // E200-M2: CSS Text 4 §3.
+        "white-space-collapse" => {
+            if let Some((collapse, false)) = white_space_parts(comps).filter(|_| comps.len() == 1 && !is_kw(&comps[0], "wrap")) {
+                let nowrap = no_wrap(style);
+                style.white_space = collapse;
+                set_wrap(style, nowrap);
             }
         }
         "word-break" => {
@@ -1114,6 +1133,7 @@ pub(crate) fn apply_declaration(
         // E67-M3: `text-wrap` is the shorthand for `text-wrap-mode` + `text-wrap-style`.
         "text-wrap" => {
             if let Some(w) = text_wrap_shorthand_of(comps) {
+                set_wrap(style, w == TextWrap::Nowrap);
                 style.text_wrap = w;
             }
         }
@@ -1124,7 +1144,7 @@ pub(crate) fn apply_declaration(
         // to Wrap. Real cascade independence of the two longhands is a non-goal.
         "text-wrap-mode" => {
             if let Some(w) = text_wrap_mode_of(comps) {
-                style.text_wrap = w;
+                set_wrap(style, w == TextWrap::Nowrap);
             }
         }
         // E67-M3: `text-wrap-style: auto | balance | stable | pretty` longhand.
@@ -2360,6 +2380,16 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             }
         };
     }
+    // One of the lists of `mask-*`.
+    macro_rules! mask {
+        ($($p:ident).+) => {
+            if dst.mask_lists.is_some() || src.mask_lists.is_some() {
+                let list = src.mask_lists.as_ref().map(|l| l.$($p).+.clone());
+                dst.mask_lists.get_or_insert_default().$($p).+ = list.unwrap_or_default();
+                lay_mask(dst);
+            }
+        };
+    }
     // A flow-relative side / size: each style maps it to its own physical field.
     macro_rules! side {
         ($fam:ident, $inline:expr, $start:expr) => {
@@ -2371,6 +2401,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             copy_slot(dst, src, |s| size_slot(s, SizeKind::$kind, $inline))
         };
     }
+    crate::kept::copy(dst, src, name); // E200-M1
     match name {
         // `all` resets everything but custom properties, `direction` and
         // `unicode-bidi` (excluded per spec).
@@ -2501,7 +2532,21 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "word-spacing" => c!(word_spacing),
         "initial-letter" => c!(initial_letter),
         "text-transform" => c!(text_transform),
-        "white-space" => c!(white_space),
+        // E200-M2
+        "white-space" => {
+            dst.white_space = src.white_space;
+            set_wrap(dst, no_wrap(src));
+        }
+        "white-space-collapse" => {
+            let nowrap = no_wrap(dst);
+            dst.white_space = src.white_space;
+            set_wrap(dst, nowrap);
+        }
+        "text-wrap-mode" => set_wrap(dst, no_wrap(src)),
+        "text-wrap" => {
+            dst.text_wrap = src.text_wrap;
+            set_wrap(dst, no_wrap(src));
+        }
         "word-break" => c!(word_break),
         "line-break" => c!(line_break),
         "text-spacing-trim" => c!(text_spacing_trim),
@@ -2509,7 +2554,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "tab-size" => c!(tab_size),
         "hyphens" => c!(hyphens),
         "hanging-punctuation" => c!(hanging_punctuation_first),
-        "text-wrap" | "text-wrap-mode" | "text-wrap-style" => c!(text_wrap),
+        "text-wrap-style" => c!(text_wrap),
         "-webkit-line-clamp" | "line-clamp" => c!(line_clamp, line_clamp_legacy),
         "-webkit-box-orient" => c!(box_orient_vertical),
         "perspective" => b!(space: perspective),
@@ -2801,7 +2846,22 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "background-blend-mode" => c!(background_blend_mode),
         "isolation" => c!(isolation),
         "z-index" => c!(z_index),
-        "mask-image" | "mask" => c!(mask, mask_lists),
+        "mask" => c!(mask, mask_lists),
+        // E200-M2
+        "mask-image" => {
+            dst.mask = src.mask.clone();
+            if !dst.mask.is_empty() {
+                dst.mask_lists.get_or_insert_default(); // not laid as the lists of `src` say
+            }
+            lay_mask(dst);
+        }
+        "mask-size" => mask!(layer.size),
+        "mask-position" => mask!(layer.position),
+        "mask-repeat" => mask!(layer.repeat),
+        "mask-origin" => mask!(layer.origin),
+        "mask-clip" => mask!(layer.clip),
+        "mask-mode" => mask!(mode),
+        "mask-composite" => mask!(composite),
         "backdrop-filter" => c!(backdrop_filter),
         "object-fit" => c!(object_fit),
         "object-position" => c!(object_position),
@@ -2954,7 +3014,7 @@ fn single_time(comps: &[Component]) -> Option<f32> {
         // shortcut: a unitless number in it is taken as seconds, upgrade when calc
         // knows time types.
         [Component::Function { name, raw_args }] if crate::calc::is_math_fn(name) => {
-            crate::calc::eval_number(name, &in_seconds(raw_args))
+            crate::calc::eval_number(name, &in_seconds(raw_args), 16.0, 16.0, Viewport::default())
         }
         _ => None,
     }
@@ -3227,7 +3287,10 @@ fn apply_animation_names(style: &mut ComputedStyle, comps: &[Component], raw: &s
     let names: Vec<String> = comps
         .split(|c| matches!(c, Component::Comma))
         .enumerate()
-        .map(|(i, seg)| first_ident(seg).or_else(|| color_name(raw, i)).unwrap_or_default())
+        .map(|(i, seg)| match seg {
+            [Component::Str(s)] => s.clone(), // E200-M2
+            _ => first_ident(seg).or_else(|| color_name(raw, i)).unwrap_or_default(),
+        })
         .collect();
     if names.is_empty() {
         return;
@@ -4202,7 +4265,7 @@ fn as_basis(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Optio
         [Component::Keyword(k)] if k.eq_ignore_ascii_case("content") => {
             Some(Length::Content(ContentSize::Max))
         }
-        _ => as_sizing(comps, em_basis, rem, vp),
+        _ => as_sizing(comps, em_basis, rem, vp).map(|l| in_range(l, comps)),
     }
 }
 
@@ -4532,6 +4595,7 @@ fn set_mask_list<T>(style: &mut ComputedStyle, list: fn(&mut MaskLists) -> &mut 
 fn lay_mask(style: &mut ComputedStyle) {
     let Some(lists) = &style.mask_lists else { return };
     for (i, m) in style.mask.iter_mut().enumerate() {
+        *m = MaskSpec::new(m.layer.image.clone()); // E200-M2: a list may be gone
         lay(&lists.layer, i, &mut m.layer);
         nth(&lists.mode, i, &mut m.mode);
         nth(&lists.composite, i, &mut m.composite);
@@ -5807,11 +5871,20 @@ fn single_number(comps: &[Component]) -> Option<f32> {
     }
 }
 
+/// E200-M2: what a math function gives is brought into `[0,∞]` (CSS Values 4 §10.12).
+fn in_range(l: Length, comps: &[Component]) -> Length {
+    match (l, comps) {
+        (Length::Px(v), [Component::Function { .. }]) => Length::Px(v.max(0.0)),
+        (Length::Percent(v), [Component::Function { .. }]) => Length::Percent(v.max(0.0)),
+        (l, _) => l,
+    }
+}
+
 /// One value of `gap`. E141-M3: `normal` is `Length::Auto`.
 fn gap_of(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
     match comps {
         [Component::Keyword(k)] if k.eq_ignore_ascii_case("normal") => Some(Length::Auto),
-        _ => as_length_no_auto(comps, em_basis, rem, vp),
+        _ => as_length_no_auto(comps, em_basis, rem, vp).map(|l| in_range(l, comps)),
     }
 }
 
@@ -6336,9 +6409,10 @@ fn line_height_of(
         // E108-M7
         [Component::Function { name, raw_args }] if crate::calc::is_math_fn(name) => {
             match crate::calc::eval_math_fn(name, raw_args, em_basis, rem, vp)? {
-                Length::Px(v) => Some(LineHeight::Px(v)),
-                Length::Percent(p) => Some(LineHeight::Px(p / 100.0 * em_basis)),
-                Length::Calc { px, percent } => Some(LineHeight::Px(px + percent / 100.0 * em_basis)),
+                // (E200-M2: what a math function gives is brought into the range.)
+                Length::Px(v) => Some(LineHeight::Px(v.max(0.0))),
+                Length::Percent(p) => Some(LineHeight::Px((p / 100.0 * em_basis).max(0.0))),
+                Length::Calc { px, percent } => Some(LineHeight::Px((px + percent / 100.0 * em_basis).max(0.0))),
                 Length::Math(m) => Some(LineHeight::Px(m.resolve(em_basis))),
                 Length::Auto | Length::Content(_) => None,
             }
@@ -6451,14 +6525,11 @@ fn apply_container_shorthand(style: &mut ComputedStyle, comps: &[Component]) {
 
 /// The first two keyword components (block-axis value, then inline-axis value).
 /// A single value applies to both axes.
-fn align_pair(comps: &[Component]) -> Option<(&Component, &Component)> {
-    let ks: Vec<&Component> = comps
-        .iter()
-        .filter(|c| matches!(c, Component::Keyword(_)))
-        .collect();
-    let first = *ks.first()?;
-    let second = ks.get(1).copied().unwrap_or(first);
-    Some((first, second))
+pub(crate) fn align_pair(comps: &[Component]) -> Option<(&[Component], &[Component])> {
+    // E200-M1: `safe center`, `last baseline` are of two words.
+    let two = |c: &Component| ["first", "last", "safe", "unsafe"].iter().any(|k| is_kw(c, k));
+    let (first, second) = comps.split_at_checked(1 + usize::from(two(comps.first()?)))?;
+    Some((first, if second.is_empty() { first } else { second }))
 }
 
 /// `place-content: <align-content> [<justify-content>]`.
@@ -6466,10 +6537,10 @@ fn apply_place_content(style: &mut ComputedStyle, comps: &[Component]) {
     let Some((a, j)) = align_pair(comps) else {
         return;
     };
-    if let Some(v) = justify_content_of(std::slice::from_ref(a)) {
+    if let Some(v) = justify_content_of(a) {
         style.align_content = v;
     }
-    if let Some(v) = justify_content_of(std::slice::from_ref(j)) {
+    if let Some(v) = justify_content_of(j) {
         style.justify_content = v;
     }
 }
@@ -6479,10 +6550,10 @@ fn apply_place_items(style: &mut ComputedStyle, comps: &[Component]) {
     let Some((a, j)) = align_pair(comps) else {
         return;
     };
-    if let Some(v) = align_items_of(std::slice::from_ref(a)) {
+    if let Some(v) = align_items_of(a) {
         style.align_items = v;
     }
-    if let Some(v) = align_items_of(std::slice::from_ref(j)) {
+    if let Some(v) = align_items_of(j) {
         style.justify_items = v;
     }
 }
@@ -6492,10 +6563,10 @@ fn apply_place_self(style: &mut ComputedStyle, comps: &[Component]) {
     let Some((a, j)) = align_pair(comps) else {
         return;
     };
-    if let Some(v) = align_self_of(std::slice::from_ref(a)) {
+    if let Some(v) = align_self_of(a) {
         style.align_self = v;
     }
-    if let Some(v) = align_self_of(std::slice::from_ref(j)) {
+    if let Some(v) = align_self_of(j) {
         style.justify_self = v;
     }
 }
@@ -7176,6 +7247,49 @@ fn white_space_of(comps: &[Component]) -> Option<WhiteSpace> {
     }
 }
 
+/// E200-M2: `<white-space-collapse> || <text-wrap-mode>`; the second: `nowrap`.
+// shortcut: no `preserve-spaces` nor `discard`; `WhiteSpace` has no such value.
+fn white_space_parts(comps: &[Component]) -> Option<(WhiteSpace, bool)> {
+    let (mut collapse, mut nowrap) = (None, None);
+    for c in comps {
+        let Component::Keyword(k) = c else { return None };
+        let twice = match k.to_ascii_lowercase().as_str() {
+            "wrap" => nowrap.replace(false).is_some(),
+            "nowrap" => nowrap.replace(true).is_some(),
+            "collapse" => collapse.replace(WhiteSpace::Normal).is_some(),
+            "preserve" => collapse.replace(WhiteSpace::PreWrap).is_some(),
+            "preserve-breaks" => collapse.replace(WhiteSpace::PreLine).is_some(),
+            "break-spaces" => collapse.replace(WhiteSpace::BreakSpaces).is_some(),
+            _ => return None,
+        };
+        if twice {
+            return None;
+        }
+    }
+    let any = collapse.is_some() || nowrap.is_some();
+    any.then(|| (collapse.unwrap_or(WhiteSpace::Normal), nowrap.unwrap_or(false)))
+}
+
+fn no_wrap(style: &ComputedStyle) -> bool {
+    matches!(style.white_space, WhiteSpace::Nowrap | WhiteSpace::Pre) || style.text_wrap == TextWrap::Nowrap
+}
+
+/// E200-M2: `text-wrap-mode`, which is in `white_space` as in `text_wrap`.
+fn set_wrap(style: &mut ComputedStyle, nowrap: bool) {
+    style.white_space = match (style.white_space, nowrap) {
+        (WhiteSpace::Normal, true) => WhiteSpace::Nowrap,
+        (WhiteSpace::PreWrap, true) => WhiteSpace::Pre,
+        (WhiteSpace::Nowrap, false) => WhiteSpace::Normal,
+        (WhiteSpace::Pre, false) => WhiteSpace::PreWrap,
+        (w, _) => w,
+    };
+    style.text_wrap = match (style.text_wrap, nowrap) {
+        (_, true) => TextWrap::Nowrap,
+        (TextWrap::Nowrap, false) => TextWrap::Wrap,
+        (w, _) => w,
+    };
+}
+
 fn word_break_of(comps: &[Component]) -> Option<WordBreak> {
     match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
@@ -7204,9 +7318,10 @@ fn overflow_wrap_of(comps: &[Component]) -> Option<OverflowWrap> {
 fn tab_size_of(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<TabSize> {
     match comps {
         [Component::Number(n)] if *n >= 0.0 => Some(TabSize::Number(*n)),
-        _ => as_px_with(comps, em_basis, rem, vp)
-            .filter(|p| *p >= 0.0)
-            .map(TabSize::Px),
+        _ => as_length(comps, em_basis, rem, vp).and_then(|l| match in_range(l, comps) {
+            Length::Px(v) if v >= 0.0 => Some(TabSize::Px(v)),
+            _ => None,
+        }),
     }
 }
 
@@ -8552,10 +8667,11 @@ fn parse_border_image_width(
                 Some(BorderImageWidth::Percent(*value / 100.0))
             }
             // A length unit (px/em/rem/vw/…) folds to absolute px.
-            Component::Dimension { .. } => {
-                as_px_with(std::slice::from_ref(c), em_basis, rem, vp).map(BorderImageWidth::Length)
-            }
-            _ => None,
+            _ => match comp_length_pct(c, em_basis, rem, vp)? {
+                LengthPct::Px(v) => Some(BorderImageWidth::Length(v)),
+                LengthPct::Percent(p) => Some(BorderImageWidth::Percent(p / 100.0)),
+                LengthPct::Calc { px, percent } => Some(BorderImageWidth::Calc(px, percent / 100.0)),
+            },
         }
     };
     let mut vals: Vec<BorderImageWidth> = Vec::with_capacity(4);
@@ -9197,19 +9313,6 @@ mod css_wide_tests {
         "background-clip",
         "-webkit-background-clip",
         "background-attachment",
-        "mask-mode",
-        "mask-composite",
-        "-webkit-mask-mode",
-        "mask-size",
-        "-webkit-mask-size",
-        "mask-position",
-        "-webkit-mask-position",
-        "mask-repeat",
-        "-webkit-mask-repeat",
-        "mask-origin",
-        "-webkit-mask-origin",
-        "mask-clip",
-        "-webkit-mask-clip",
         "transition-behavior",
         "transition-property",
         "transition-duration",

@@ -76,7 +76,7 @@ http://web-platform.test:8000/css/cssom-view/getClientRects-inline-inline-child.
 http://web-platform.test:8000/css/cssom-view/historical.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/idlharness.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/image-x-y-zoom.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/inheritance.html
+http://web-platform.test:8000/css/cssom-view/inheritance.html
 http://web-platform.test:8000/css/cssom-view/interrupt-hidden-smooth-scroll.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/matchMedia-display-none-iframe.html
 http://web-platform.test:8000/css/cssom-view/matchMedia.html
@@ -96,7 +96,7 @@ http://web-platform.test:8000/css/cssom-view/offsetTopLeft-table-caption.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/offsetTopLeft-trailing-space-inline.html
 http://web-platform.test:8000/css/cssom-view/offsetTopLeftInScrollableParent.html
 http://web-platform.test:8000/css/cssom-view/outer-svg.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/parsing/scroll-behavior-computed.html
+http://web-platform.test:8000/css/cssom-view/parsing/scroll-behavior-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/cssom-view/parsing/scroll-behavior-invalid.html
 http://web-platform.test:8000/css/cssom-view/parsing/scroll-behavior-valid.html
 http://web-platform.test:8000/css/cssom-view/position-sticky-root-scroller-with-scroll-behavior.html

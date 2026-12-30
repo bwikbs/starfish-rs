@@ -56,7 +56,7 @@ http://web-platform.test:8000/css/css-ui/parsing/box-sizing-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/cursor-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/parsing/cursor-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/cursor-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-ui/parsing/field-sizing-computed.html
+http://web-platform.test:8000/css/css-ui/parsing/field-sizing-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-ui/parsing/field-sizing-invalid.html
 http://web-platform.test:8000/css/css-ui/parsing/field-sizing-valid.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-ui/parsing/interactivity-computed.html
