@@ -1780,6 +1780,7 @@ pub(crate) fn apply_declaration(
         "align-self" => {
             if let Some(a) = align_self_of(comps, false) {
                 style.align_self = a;
+                style.align_self_safe = overflow_word(comps);
             }
         }
         "flex-grow" => {
@@ -1985,11 +1986,13 @@ pub(crate) fn apply_declaration(
         "justify-self" => {
             if let Some(a) = align_self_of(comps, true) {
                 style.justify_self = a;
+                style.justify_self_safe = overflow_word(comps);
             }
         }
         "align-content" => {
             if let Some(j) = justify_content_of(comps, false) {
                 style.align_content = j;
+                style.align_content_safe = overflow_word(comps);
             }
         }
         // E25-M3: place-* shorthands → the align/justify longhand pair.
@@ -2722,7 +2725,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "order" => c!(order),                         // E107-M5
         "justify-content" => c!(justify_content),
         "align-items" => c!(align_items),
-        "align-self" => c!(align_self),
+        "align-self" => c!(align_self, align_self_safe),
         "flex-grow" => c!(flex_grow),
         "flex-shrink" => c!(flex_shrink),
         "flex-basis" => c!(flex_basis),
@@ -2779,11 +2782,11 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "grid-row-start" => c!(grid_row.start),
         "grid-row-end" => c!(grid_row.end),
         "justify-items" => c!(justify_items),
-        "justify-self" => c!(justify_self),
-        "align-content" => c!(align_content),
-        "place-content" => c!(align_content, justify_content),
+        "justify-self" => c!(justify_self, justify_self_safe),
+        "align-content" => c!(align_content, align_content_safe),
+        "place-content" => c!(align_content, align_content_safe, justify_content),
         "place-items" => c!(align_items, justify_items),
-        "place-self" => c!(align_self, justify_self),
+        "place-self" => c!(align_self, align_self_safe, justify_self, justify_self_safe),
         "grid-template-areas" => c!(grid_template_areas),
         "grid-area" => c!(grid_column, grid_row),
         // E107-M5
@@ -5778,6 +5781,15 @@ fn justify_content_of(comps: &[Component], justify: bool) -> Option<JustifyConte
     let side = |k: &str| k.eq_ignore_ascii_case("left") || k.eq_ignore_ascii_case("right");
     match comps {
         [Component::Keyword(k)] if !justify && side(k) => None, // E202-M3
+        // E203-M3: what they fall back to: the content has no others beside it.
+        [Component::Keyword(b)] if !justify && b.eq_ignore_ascii_case("baseline") => Some(JustifyContent::FlexStart),
+        [Component::Keyword(k), Component::Keyword(b)] if !justify && b.eq_ignore_ascii_case("baseline") => {
+            match k.to_ascii_lowercase().as_str() {
+                "first" => Some(JustifyContent::FlexStart),
+                "last" => Some(JustifyContent::SafeEnd),
+                _ => None,
+            }
+        }
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "normal" | "stretch" => Some(JustifyContent::Normal),
             "flex-start" | "start" | "left" => Some(JustifyContent::FlexStart),
@@ -5795,7 +5807,8 @@ fn justify_content_of(comps: &[Component], justify: bool) -> Option<JustifyConte
 }
 
 /// E202-M3: `left` and `right` are for `justify-items` and `justify-self`.
-// shortcut: `safe` is not kept with `self-start`, `self-end`, `left` and `right`.
+// shortcut: the items of grids and flex containers do not heed `safe` with `self-start`,
+// `self-end`, `left` and `right`; ask `align_self_safe` there when a page needs it.
 fn align_items_of(comps: &[Component], justify: bool) -> Option<AlignItems> {
     let (safe, comps) = overflow_position(comps);
     match comps {
@@ -5873,6 +5886,15 @@ fn overflow_position(comps: &[Component]) -> (bool, &[Component]) {
     }
 }
 
+/// E203-M1: whether `comps` starts with `safe` or with `unsafe`.
+fn overflow_word(comps: &[Component]) -> Option<bool> {
+    match comps {
+        [Component::Keyword(k), _] if k.eq_ignore_ascii_case("safe") => Some(true),
+        [Component::Keyword(k), _] if k.eq_ignore_ascii_case("unsafe") => Some(false),
+        _ => None,
+    }
+}
+
 /// A single bare number (used by `flex-grow`/`flex-shrink`).
 fn single_number(comps: &[Component]) -> Option<f32> {
     match comps {
@@ -5894,7 +5916,9 @@ fn in_range(l: Length, comps: &[Component]) -> Length {
 fn gap_of(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
     match comps {
         [Component::Keyword(k)] if k.eq_ignore_ascii_case("normal") => Some(Length::Auto),
-        _ => as_length_no_auto(comps, em_basis, rem, vp).map(|l| in_range(l, comps)),
+        _ => as_length_no_auto(comps, em_basis, rem, vp)
+            .map(|l| in_range(l, comps))
+            .filter(|l| !matches!(l, Length::Px(v) | Length::Percent(v) if *v < 0.0)), // E203-M4
     }
 }
 
@@ -6549,8 +6573,11 @@ fn apply_place_content(style: &mut ComputedStyle, comps: &[Component]) {
     };
     if let Some(v) = justify_content_of(a, false) {
         style.align_content = v;
+        style.align_content_safe = overflow_word(a);
     }
-    if let Some(v) = justify_content_of(j, true) {
+    // E203-M4: there is no baseline to share on the inline axis: `start`.
+    let baseline = a.last().is_some_and(|k| is_kw(k, "baseline")) && comps.len() == a.len();
+    if let Some(v) = justify_content_of(j, true).or(baseline.then_some(JustifyContent::FlexStart)) {
         style.justify_content = v;
     }
 }
@@ -6575,9 +6602,11 @@ fn apply_place_self(style: &mut ComputedStyle, comps: &[Component]) {
     };
     if let Some(v) = align_self_of(a, false) {
         style.align_self = v;
+        style.align_self_safe = overflow_word(a);
     }
     if let Some(v) = align_self_of(j, true) {
         style.justify_self = v;
+        style.justify_self_safe = overflow_word(j);
     }
 }
 

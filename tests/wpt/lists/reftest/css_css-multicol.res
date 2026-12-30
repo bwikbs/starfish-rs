@@ -198,7 +198,7 @@ http://web-platform.test:8000/css/css-multicol/multicol-gap-fraction-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-gap-fraction-002.html
 http://web-platform.test:8000/css/css-multicol/multicol-gap-large-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-gap-large-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-gap-negative-001.xht
+http://web-platform.test:8000/css/css-multicol/multicol-gap-negative-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-height-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-height-block-child-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-inherit-001.xht

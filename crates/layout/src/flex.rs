@@ -435,7 +435,7 @@ fn flex_item<'a>(
         AlignItems::Normal => AlignItems::Stretch, // E95-M4: in flex
         // shortcut: its fallback, the end; align last baselines when a page does.
         AlignItems::LastBaseline => AlignItems::FlexEnd,
-        a => match (crate::grid::own_side(a, s, container, usize::from(row)), a) {
+        a => match (crate::grid::own_side(a, s, crate::grid::Axes::of(container), usize::from(row)), a) {
             // E202-M3: `wrap-reverse` turns the sides of the lines, not those of the item.
             (AlignItems::FlexStart, AlignItems::SelfStart | AlignItems::SelfEnd) if turned => AlignItems::FlexEnd,
             (AlignItems::FlexEnd, AlignItems::SelfStart | AlignItems::SelfEnd) if turned => AlignItems::FlexStart,

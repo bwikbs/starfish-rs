@@ -28,16 +28,16 @@ http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-des
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-004.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-005.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-006.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-007.html
+http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-007.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-008.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-009.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-010.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-011.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-012.html
+http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-012.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-013.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-014.html
+http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-014.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-015.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-016.html
+http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-descendants-016.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-descendants-001.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-descendants-002.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-descendants-003.html

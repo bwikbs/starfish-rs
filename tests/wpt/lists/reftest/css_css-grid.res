@@ -90,17 +90,17 @@ http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-ite
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-004.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-005.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-007.html
+http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-007.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-009.html
+http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-009.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-010.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-011.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-013.html
+http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-013.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-014.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-015.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-017.html
+http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-017.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-descendants-017.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-001.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-002.html

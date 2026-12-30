@@ -337,7 +337,7 @@ fn put_absolutes(
         }
         let none = Rect::default();
         let anchors = Default::default();
-        layout_absolutes(c, (none, false), none, None, styled, doc, m, images, cache, &anchors);
+        layout_absolutes(c, (none, crate::grid::Axes::default()), none, None, styled, doc, m, images, cache, &anchors);
         fn settle(b: &mut LayoutBox) {
             b.settled = true;
             b.children.iter_mut().for_each(settle);

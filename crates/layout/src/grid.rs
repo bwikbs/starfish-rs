@@ -209,7 +209,7 @@ fn item_alignment(
     let vertical = container.writing_mode.is_vertical() && !container.grid_masonry_rows;
     let (x, y) = if vertical { (block, inline) } else { (inline, block) };
     let justify = sized(resolve(x.0, x.1, x.2), &item.width);
-    let justify = unless_auto(own_side(justify, item, container, 0), &item.margin_left, &item.margin_right);
+    let justify = unless_auto(own_side(justify, item, Axes::of(container), 0), &item.margin_left, &item.margin_right);
     // shortcut: there is no baseline alignment on the row axis, which only items with
     // vertical lines have; do it with grids of vertical writing modes.
     let justify = match justify {
@@ -217,7 +217,7 @@ fn item_alignment(
         AlignItems::LastBaseline => AlignItems::FlexEnd,
         a => a,
     };
-    let align = own_side(sized(resolve(y.0, y.1, y.2), &item.height), item, container, 1);
+    let align = own_side(sized(resolve(y.0, y.1, y.2), &item.height), item, Axes::of(container), 1);
     (justify, unless_auto(align, &item.margin_top, &item.margin_bottom))
 }
 
@@ -231,24 +231,33 @@ pub(crate) fn runs_down(b: &LayoutBox, s: &ComputedStyle) -> bool {
     s.writing_mode.is_vertical() && !s.grid_masonry_rows && !taken
 }
 
-/// E202-M3: whether the axis `i` (0 the horizontal one) of a box styled `s` starts at the
-/// right or the bottom.
-pub(crate) fn from_far_side(s: &ComputedStyle, i: usize) -> bool {
-    let inline = usize::from(s.writing_mode.is_vertical());
-    if i == inline { s.direction == Direction::Rtl } else { s.writing_mode == WritingMode::VerticalRl }
+/// E203-M1: how the axes of a box lie on the page.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Axes {
+    /// E202-M3: whether the horizontal and the vertical one start at the right or the bottom.
+    pub far: [bool; 2],
+    pub vertical: bool,
+}
+
+impl Axes {
+    pub(crate) fn of(s: &ComputedStyle) -> Axes {
+        let (rtl, vertical) = (s.direction == Direction::Rtl, s.writing_mode.is_vertical());
+        let block = s.writing_mode == WritingMode::VerticalRl;
+        Axes { far: if vertical { [block, rtl] } else { [rtl, false] }, vertical }
+    }
 }
 
 /// E202-M3: the sides an item names by its own axes, or by a line, on the physical axis
 /// `i` of its container.
-pub(crate) fn own_side(a: AlignItems, item: &ComputedStyle, container: &ComputedStyle, i: usize) -> AlignItems {
+pub(crate) fn own_side(a: AlignItems, item: &ComputedStyle, container: Axes, i: usize) -> AlignItems {
     let far = match a {
-        AlignItems::SelfStart => from_far_side(item, i),
-        AlignItems::SelfEnd => !from_far_side(item, i),
+        AlignItems::SelfStart => Axes::of(item).far[i],
+        AlignItems::SelfEnd => !Axes::of(item).far[i],
         AlignItems::Left => false,
         AlignItems::Right => true,
         _ => return a,
     };
-    if far == from_far_side(container, i) { AlignItems::FlexStart } else { AlignItems::FlexEnd }
+    if far == container.far[i] { AlignItems::FlexStart } else { AlignItems::FlexEnd }
 }
 
 /// Position offset of an item of outer size `outer` within an `area` extent.
