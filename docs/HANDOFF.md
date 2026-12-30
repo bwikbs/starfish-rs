@@ -397,7 +397,7 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
       트리에서 조상을 따라 찾습니다. 크기는 `StyledTree::sizes`에 있고 `asks_for`가 다르다고 하면 다시 스타일합니다
       (`Page::render`, `DomState::restyle`). 남은 것은 `docs/ROADMAP-epic204.md`.
     - 205: `@scope`와 캐스케이드 순서. 규칙(`Rule`)이 자기 범위(`scope`)와 컨테이너 조건(`queries`)을 들고 시트의 제자리에
-      있습니다. 범위의 시작은 `matching.rs`의 `scope_roots`가 바깥 범위부터 한 번씩 찾습니다. `revert` 세 가지는
+      있습니다. 범위의 시작은 `matching.rs`의 `in_scope`가 바깥 범위부터 한 번씩 찾습니다. `revert` 세 가지는
       `cascade.rs`의 `Before`가 출처·레이어·규칙이 시작될 때의 값을 기억했다가 되돌립니다(`docs/ROADMAP-epic205.md`).
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.

@@ -2,7 +2,7 @@
 
 use starfish_css::{
     AttrOp, AttrSelector, Combinator, Compound, Nth, PseudoClass, PseudoElement, RelativeSelector,
-    Rule, Scope, Selector, SelectorPart,
+    Rule, Selector, SelectorPart,
 };
 use crate::validity;
 use starfish_dom::{Document, NodeId};
@@ -30,8 +30,8 @@ pub fn with_scope<T>(scope: NodeId, f: impl FnOnce() -> T) -> T {
 /// How near the root of the `@scope` of `rule` that `hit` holds in is to `element`
 /// (CSS Cascade 6 §2.6; larger is nearer): 0 where the rule is in none, `None` where it does
 /// not hold. `sr`: the shadow tree the rule is in, where `element` is its host.
-// shortcut: found again for each rule of a scope; keep them by scope and element when a
-// page with many scoped rules is slow.
+// shortcut: where the scopes around it begin is found again for each rule; keep that by scope
+// and element when a page with many scopes in each other is slow.
 pub(crate) fn in_scope(
     doc: &Document,
     element: NodeId,
@@ -40,13 +40,6 @@ pub(crate) fn in_scope(
     hit: impl Fn() -> bool,
 ) -> Option<u32> {
     let Some(scope) = &rule.scope else { return hit().then_some(0) };
-    let found = scope_roots(doc, element, sr, scope).into_iter().find(|r| with_scope(r.0, &hit));
-    found.map(|(_, steps)| u32::MAX - steps)
-}
-
-/// The roots of `scope` that `element` is in the scope of, the nearest first, and how many
-/// steps up each is.
-fn scope_roots(doc: &Document, element: NodeId, sr: Option<NodeId>, scope: &Scope) -> Vec<(NodeId, u32)> {
     // Each with the shadow tree it is seen from inside, if it is the host of that.
     let up = |&(n, sr): &(NodeId, Option<NodeId>)| {
         let p = doc.parent(n).filter(|_| sr.is_none())?;
@@ -63,7 +56,7 @@ fn scope_roots(doc: &Document, element: NodeId, sr: Option<NodeId>, scope: &Scop
         })
     };
     // The outermost scope first: for each of `path`, which ones are the roots it is in.
-    let mut chain: Vec<_> = std::iter::successors(Some(scope), |s| s.outer.as_deref()).collect();
+    let mut chain: Vec<_> = std::iter::successors(Some(&**scope), |s| s.outer.as_deref()).collect();
     let mut inside: Option<Vec<Vec<usize>>> = None;
     while let Some(scope) = chain.pop() {
         let begins = |k: usize| {
@@ -82,6 +75,12 @@ fn scope_roots(doc: &Document, element: NodeId, sr: Option<NodeId>, scope: &Scop
                 None => here(),
             }
         };
+        // The nearest one it is in, looking for a limit last: that is what takes long.
+        if chain.is_empty() {
+            let limited = |k: usize| path[..=k].iter().any(|&p| is(p, &scope.limits));
+            let holds = |k: usize| begins(k) && with_scope(path[k].0, || hit() && (scope.limits.is_empty() || !limited(k)));
+            return (0..path.len()).find(|&k| holds(k)).map(|k| u32::MAX - k as u32);
+        }
         let begins: Vec<usize> = (0..path.len()).filter(|&k| begins(k)).collect();
         // The last one before each root that is not in it.
         let ends = |&k: &usize| {
@@ -90,12 +89,9 @@ fn scope_roots(doc: &Document, element: NodeId, sr: Option<NodeId>, scope: &Scop
         };
         let ends: Vec<_> = begins.iter().map(ends).collect();
         let roots = |i: usize| begins.iter().zip(&ends).filter(|(&k, end)| i <= k && end.is_none_or(|e| i > e)).map(|r| *r.0).collect();
-        // (Only the element itself is asked about in the last one.)
-        let asked = if chain.is_empty() { 1 } else { path.len() };
-        inside = Some((0..asked).map(roots).collect());
+        inside = Some((0..path.len()).map(roots).collect());
     }
-    let roots = inside.and_then(|i| i.into_iter().next()).unwrap_or_default();
-    roots.into_iter().map(|k| (path[k].0, k as u32)).collect()
+    None
 }
 
 /// Whether `element` (guaranteed an Element node) matches `selector`.
