@@ -7,6 +7,8 @@
 //! Parsing is infallible/lenient — malformed input recovers, never panics.
 
 mod color;
+pub mod container;
+pub use container::{parse_container_queries, ContainerCondition, ContainerFeature, ContainerQuery};
 pub mod model;
 
 pub use color::{split_ws_top, ColorMix, parse_color, serialize_rgba, serialize_specified_color}; // E107-M6
@@ -24,7 +26,7 @@ pub mod tokenizer;
 
 pub use model::{
     font_stretch_keyword, property_name, FaceDescriptors, PREFIXED,
-    ColorScheme, Component, ContainerBlock, ContainerQuery, Contrast, CounterStyleRule, Declaration,
+    ColorScheme, Component, ContainerBlock, Contrast, CounterStyleRule, Declaration,
     FontFaceRule, FontFaceStyle, FontSrc, Gate, Import, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, PointerKind, PropertyRule, RangeAxis,
     RangeBound, RangeFeature, Rgba, Rule, ScopeBlock, SheetId, Stylesheet,

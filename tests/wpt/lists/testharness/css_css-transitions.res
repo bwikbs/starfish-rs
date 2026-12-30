@@ -15,7 +15,7 @@ http://web-platform.test:8000/css/css-transitions/KeyframeEffect-getKeyframes.te
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transitions/KeyframeEffect-setKeyframes.tentative.html
 http://web-platform.test:8000/css/css-transitions/KeyframeEffect-target.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transitions/after-change-style-inherited-try-fallback.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transitions/after-change-style-inherited.html
+http://web-platform.test:8000/css/css-transitions/after-change-style-inherited.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-transitions/all-interpolates-same-as-explicit-property.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-transitions/animations/animate-with-color-mix.html
 http://web-platform.test:8000/css/css-transitions/animations/change-duration-during-transition.html

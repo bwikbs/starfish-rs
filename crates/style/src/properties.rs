@@ -4078,16 +4078,6 @@ fn as_length(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Opti
             "vh" => Some(Length::Px(*value / 100.0 * vp.height)),
             "vmin" => Some(Length::Px(*value / 100.0 * vp.width.min(vp.height))),
             "vmax" => Some(Length::Px(*value / 100.0 * vp.width.max(vp.height))),
-            // container query units (E25-M1) → against the nearest query
-            // container; cqw/cqi share the inline basis, cqh/cqb the block.
-            "cqw" | "cqi" => Some(Length::Px(*value / 100.0 * vp.container_inline)),
-            "cqh" | "cqb" => Some(Length::Px(*value / 100.0 * vp.container_block)),
-            "cqmin" => Some(Length::Px(
-                *value / 100.0 * vp.container_inline.min(vp.container_block),
-            )),
-            "cqmax" => Some(Length::Px(
-                *value / 100.0 * vp.container_inline.max(vp.container_block),
-            )),
             // E107-M5: absolute / font-relative / logical viewport units.
             u => crate::calc::extra_unit_px(u, em_basis, vp).map(|f| Length::Px(*value * f)),
         },
@@ -4118,7 +4108,7 @@ fn split_first_top_comma(s: &str) -> Option<&str> {
 }
 
 /// Length but `auto` is coerced to `Px(0)` (padding can't be auto).
-fn as_length_no_auto(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
+pub(crate) fn as_length_no_auto(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
     match as_length(comps, em_basis, rem, vp) {
         Some(Length::Auto) => Some(Length::Px(0.0)),
         other => other,
@@ -6534,7 +6524,7 @@ fn container_type_of(comps: &[Component]) -> Option<ContainerType> {
 /// `none`/empty.
 fn container_name_of(comps: &[Component]) -> Option<String> {
     let names = comps.iter().filter_map(|c| match c {
-        Component::Keyword(k) if !k.eq_ignore_ascii_case("none") => Some(k.to_ascii_lowercase()),
+        Component::Keyword(k) if !k.eq_ignore_ascii_case("none") => Some(k.clone()),
         _ => None,
     });
     names.reduce(|all, name| all + " " + &name)
@@ -6550,9 +6540,7 @@ fn apply_container_shorthand(style: &mut ComputedStyle, comps: &[Component]) {
         None => (comps, &[][..]),
     };
     style.container_name = container_name_of(name_part);
-    if let Some(t) = container_type_of(type_part) {
-        style.container_type = t;
-    }
+    style.container_type = container_type_of(type_part).unwrap_or(ContainerType::Normal);
 }
 
 // --- E25-M3: place-* shorthands ---

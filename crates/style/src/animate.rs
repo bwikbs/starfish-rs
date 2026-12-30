@@ -1378,10 +1378,10 @@ pub fn apply_overrides(
     let mut own_styles = HashMap::new();
     let root_font_size = root_font_size(doc, tree);
     let no_counter_styles = HashMap::new();
-    let ctx = |parent: &ComputedStyle| EmContext {
+    let ctx = |parent: &ComputedStyle, viewport: Viewport| EmContext {
         parent_font_size: parent.font_size,
         root_font_size,
-        viewport: vp,
+        viewport,
         counter_styles: &no_counter_styles,
     };
     let initial = Rc::new(ComputedStyle::initial());
@@ -1408,6 +1408,9 @@ pub fn apply_overrides(
                 1 + (e.property != "font-size") as u8
             }
         });
+        let from = doc.flat_parent(id);
+        let around = crate::container::Around { doc, tree, from, rem: root_font_size, vp };
+        let own_vp = around.viewport(); // E204-M3
         let old = was.own.get(&id).filter(|[s, p, _]| {
             was.overrides.effects.get(&id) == Some(effects)
                 && Rc::ptr_eq(s, &style)
@@ -1430,7 +1433,7 @@ pub fn apply_overrides(
         } else if !own.is_empty() {
             let to = Rc::make_mut(tree.styles.get_mut(&id).expect("checked above"));
             for e in own {
-                apply(to, &parent, e, ctx(&parent));
+                apply(to, &parent, e, ctx(&parent, own_vp));
             }
             to.opacity = to.opacity.clamp(0.0, 1.0);
             #[cfg(test)]
@@ -1455,13 +1458,15 @@ pub fn apply_overrides(
             if *side == PseudoElement::Marker && !of_marker(&e.property) {
                 continue;
             }
+            let around = crate::container::Around { doc, tree, from: Some(*id), rem: root_font_size, vp };
+            let own_vp = around.viewport();
             if let Some(entry) = tree.pseudo_mut(*id, side) {
                 log.push(Restyled {
                     node: *id,
                     style: own.clone(),
                     pseudos: vec![(side.clone(), Some(Box::new(entry.clone())))],
                 });
-                apply(&mut entry.0, &own, e, ctx(&own));
+                apply(&mut entry.0, &own, e, ctx(&own, own_vp));
                 entry.0.opacity = entry.0.opacity.clamp(0.0, 1.0);
             }
         }

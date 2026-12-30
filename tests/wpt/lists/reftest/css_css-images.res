@@ -444,8 +444,8 @@ http://web-platform.test:8000/css/css-images/object-view-box-svg-img-no-size.htm
 http://web-platform.test:8000/css/css-images/out-of-range-color-stop-conic.html
 http://web-platform.test:8000/css/css-images/radial-gradient-container-relative-units-001.html
 http://web-platform.test:8000/css/css-images/radial-gradient-container-relative-units-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/radial-gradient-container-relative-units-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/radial-gradient-container-relative-units-004.html
+http://web-platform.test:8000/css/css-images/radial-gradient-container-relative-units-003.html
+http://web-platform.test:8000/css/css-images/radial-gradient-container-relative-units-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/radial-gradient-line-height-relative-units-001.html
 http://web-platform.test:8000/css/css-images/radial-gradient-line-height-relative-units-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-images/radial-gradient-line-height-relative-units-003.html

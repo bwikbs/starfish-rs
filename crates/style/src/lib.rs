@@ -37,7 +37,7 @@ mod ua;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use starfish_css::{ContainerBlock, KeyframesRule, Rule, Stylesheet};
+use starfish_css::{KeyframesRule, Rule, Stylesheet};
 use starfish_dom::{Document, Interaction};
 
 pub use calc::MathExpr;
@@ -116,12 +116,13 @@ pub(crate) const UNLAYERED: u32 = u32::MAX;
 pub struct Viewport {
     pub width: f32,
     pub height: f32,
-    /// Nearest query container's content-box size, for `cq*` units (E25-M1).
-    /// `(0, 0)` when no query container is in scope (so `cq*` resolves to 0).
-    /// `container_inline` is also the basis `cqw`/`cqi` share (horizontal-tb
-    /// mapping for the MVP); `container_block` backs `cqh`/`cqb`.
-    pub container_inline: f32,
-    pub container_block: f32,
+    /// The size of the query containers, for the `cq*` units (E25-M1); E204-M3: `None`
+    /// where there is no container for that axis.
+    pub container_width: Option<f32>,
+    pub container_height: Option<f32>,
+    /// Whether the inline axis of what the units are on is the vertical one.
+    // shortcut: that of its parent; pass its own when a page changes both on one element.
+    pub container_vertical: bool,
     /// User-preference + interaction features for `@media` (E27-M2).
     pub prefs: MediaPrefs,
     /// E108-M4: of the font the value at hand is for.
@@ -250,21 +251,35 @@ impl Viewport {
         Viewport {
             width,
             height: width * 0.75,
-            container_inline: 0.0,
-            container_block: 0.0,
+            container_width: None,
+            container_height: None,
+            container_vertical: false,
             prefs: MediaPrefs::default(),
             font: FontUnits::default(),
         }
     }
 
-    /// Copy of this viewport with the query-container size set (E25-M1).
-    pub fn with_container(self, inline: f32, block: f32) -> Viewport {
-        Viewport {
-            container_inline: inline,
-            container_block: block,
-            ..self
-        }
+    /// E204-M3: px per one of a `cq*` unit.
+    pub(crate) fn container_unit(self, unit: &str) -> Option<f32> {
+        let (w, h) = (self.container_width.unwrap_or(self.width), self.container_height.unwrap_or(self.height));
+        let (inline, block) = if self.container_vertical { (h, w) } else { (w, h) };
+        let of = match unit {
+            "cqw" => w,
+            "cqh" => h,
+            "cqi" => inline,
+            "cqb" => block,
+            "cqmin" => w.min(h),
+            "cqmax" => w.max(h),
+            _ => return None,
+        };
+        UNITS_USED.set(true);
+        Some(of / 100.0)
     }
+}
+
+thread_local! {
+    /// E204-M1: a `cq*` unit was read since this was reset.
+    static UNITS_USED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Side table mapping each styled element to its computed style.
@@ -328,6 +343,11 @@ pub struct StyledTree {
     reach: Option<Rc<restyle_mutation::KeptReach>>,
     /// E163-M6: what each of its `asks` said of an element. Not part of `==`.
     has_answers: HashMap<(usize, NodeId), bool>,
+    /// E204-M1: the size of the content box of each query container, as the styles have
+    /// it. Not part of `==`.
+    sizes: HashMap<NodeId, (f32, f32)>,
+    /// Whether they depend on containers (`@container`, `cq*`). Not part of `==`.
+    queries: bool,
 }
 
 // E95-M2: equal when they render the same (`unsampled` aside).
@@ -349,6 +369,21 @@ impl PartialEq for StyledTree {
 }
 
 impl StyledTree {
+    /// E204-M1: whether the styles may be others with `sizes` for the query containers.
+    pub fn asks_for(&self, sizes: &HashMap<NodeId, (f32, f32)>) -> bool {
+        self.queries && self.sizes != *sizes
+    }
+
+    /// E204-M1: whether they depend on a query container.
+    pub fn has_containers(&self) -> bool {
+        self.queries && self.styles.values().any(|s| s.container_type != ContainerType::Normal)
+    }
+
+    /// The sizes the styles have the query containers in.
+    pub fn container_sizes(&self) -> &HashMap<NodeId, (f32, f32)> {
+        &self.sizes
+    }
+
     /// E105-M3b: the viewport to lay the tree out in, `width` wide.
     pub fn viewport(&self, width: f32) -> Viewport {
         self.viewport.filter(|vp| vp.width == width).unwrap_or(Viewport::from_width(width))
@@ -530,7 +565,7 @@ impl StyledTree {
                         Some(i) => (&scoped.lists[i], &mut scoped_caches[i]),
                         None => (sheets, &mut *cache),
                     };
-                    let foreign = foreign_rules(doc, c, None, &scoped);
+                    let foreign = foreign_rules(doc, c, None, &scoped, None);
                     let v = cascade_shared(doc, c, sheets, ctx, &x_fl, cache, none, &foreign, &[]);
                     self.first_line_of.insert(c, Box::new(((*v).clone(), String::new())));
                     stack.push((c, v));
@@ -627,29 +662,18 @@ pub fn style_tree(doc: &Document, author_sheets: &[Stylesheet]) -> StyledTree {
 /// stylesheets (their @media-active rules flattened in true source order),
 /// applying inheritance. Infallible.
 pub fn style_tree_vp(doc: &Document, author_sheets: &[Stylesheet], vp: Viewport) -> StyledTree {
-    style_tree_impl(doc, author_sheets, vp, None)
+    style_tree_containers(doc, author_sheets, vp, HashMap::new())
 }
 
-/// Container-aware second pass (E25-M1): same as [`style_tree_vp`] but each
-/// element's `@container` rules and `cq*` units resolve against the measured
-/// content-box sizes in `sizes` (keyed by the container element's `NodeId`).
-/// Only called when the first pass found query containers; otherwise the
-/// regular path is byte-identical.
+/// [`style_tree_vp`], where the query containers have these measured content-box `sizes`
+/// (E25-M1).
 pub fn style_tree_containers(
     doc: &Document,
     author_sheets: &[Stylesheet],
     vp: Viewport,
-    sizes: &HashMap<NodeId, (f32, f32)>,
+    sizes: HashMap<NodeId, (f32, f32)>,
 ) -> StyledTree {
-    style_tree_impl(doc, author_sheets, vp, Some(sizes))
-}
-
-fn style_tree_impl(
-    doc: &Document,
-    author_sheets: &[Stylesheet],
-    vp: Viewport,
-    sizes: Option<&HashMap<NodeId, (f32, f32)>>,
-) -> StyledTree {
+    UNITS_USED.set(false);
     // E90-M5: a quirks-mode document gets the quirks UA rules too.
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
     // Precedence-base order: UA first, then author sheets in given order. Each
@@ -658,25 +682,9 @@ fn style_tree_impl(
     // every per-element cascade and the match cache see the same rule sequence.
     let active = active_sheets(&ua, author_sheets, vp);
 
-    // E25-M1: gather every `@container` block (UA + author) in precedence order.
-    // Empty on pages without `@container`, so the per-element loop stays on the
-    // byte-identical path. Only consulted when `sizes` is `Some` (second pass).
-    let mut container_blocks: Vec<(Origin, u32, &ContainerBlock)> = Vec::new();
-    for cb in &ua.container_blocks {
-        container_blocks.push((Origin::UserAgent, UNLAYERED, cb));
-    }
-    let layers = layer_names(author_sheets, vp);
-    for s in author_sheets.iter().filter(|s| applies(s, vp)) {
-        for cb in s.container_blocks.iter().filter(|b| gates_match(&b.gates, vp)) {
-            let rank = layer_rank(&layers, cb.layer.as_ref().or(s.layer.as_ref()));
-            container_blocks.push((Origin::Author, rank, cb));
-        }
-    }
-
     // E62-M1: gather every `@scope` block (UA + author) in precedence order.
     // Empty on pages without `@scope`, so the per-element cascade stays on the
-    // byte-identical path. Unlike `@container`, scope membership is independent
-    // of measured sizes, so these apply on both passes.
+    // byte-identical path.
     let scope_blocks = scope_blocks(&ua, author_sheets, vp);
 
     // E11-M2: memoize per-element selector matches across the whole walk.
@@ -702,7 +710,8 @@ fn style_tree_impl(
     let raised = doc.raised();
     let scopes: HashMap<_, _> = shadow_owned.iter().cloned().collect();
     let scopes = Rc::new(scopes);
-    let mut tree = StyledTree { viewport: Some(vp), shadow_version, raised, scopes, ..StyledTree::default() };
+    let container_blocks = container::Blocks::new(author_sheets, &shadow_owned, vp);
+    let mut tree = StyledTree { viewport: Some(vp), shadow_version, raised, scopes, sizes, ..StyledTree::default() };
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
     let parent_initial = Rc::new(root_parent_style(doc, author_sheets, vp));
     let counter_styles = counter_style_map(author_sheets);
@@ -734,11 +743,11 @@ fn style_tree_impl(
             &container_blocks,
             &scope_blocks, // E62-M1
             None,
-            sizes,
             &counter_styles,
         );
     }
     tree.derive_first_lines(doc, &active, &mut cache, vp, &counter_styles, None); // E115-M3
+    tree.queries = !container_blocks.is_empty() || UNITS_USED.get();
     tree
 }
 
@@ -793,6 +802,7 @@ pub fn restyle_interaction(
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
     let now = doc.interaction();
     let nodes = [old.hover, old.active, old.focus, old.target, now.hover, now.active, now.focus, now.target];
+    UNITS_USED.set(false);
     if tree.shadow_version != doc.shadow_version() {
         return None;
     }
@@ -807,7 +817,8 @@ pub fn restyle_interaction(
     };
     let scoped = scoped::Scoped::new(&ua, &owned, vp);
     let (mut reach, mut used) = (Vec::new(), 0);
-    for (_, rules) in active.iter().chain(scoped.lists.iter().flat_map(|l| &l[1..])) {
+    let contained = container::Blocks::new(author_sheets, &owned, vp).rules(); // E204-M1
+    for (_, rules) in active.iter().chain(scoped.lists.iter().flat_map(|l| &l[1..])).chain(&contained) {
         for (rule, _) in rules {
             let mut states = 0;
             for sel in &rule.selectors {
@@ -893,6 +904,7 @@ pub fn restyle_interaction(
         doc, author_sheets, &active, vp, tree, dirty, forced, at_seconds, from_tree,
         Default::default(),
     );
+    let run = run.filter(|_| tree.queries || !UNITS_USED.get()); // E204-M1
     run.map(|r| r.1) // E103-M5: the changed elements
 }
 
@@ -948,6 +960,7 @@ fn restyle_marked(
     };
     let scoped = scoped::Scoped::new(&ua, &owned, vp);
     let scope_blocks = scope_blocks(&ua, author_sheets, vp);
+    let containers = container::Blocks::new(author_sheets, &owned, vp);
     let mut walk = Restyle {
         doc,
         sheets: active,
@@ -961,6 +974,7 @@ fn restyle_marked(
         scoped: &scoped,
         scoped_caches: scoped.caches(),
         scope_blocks: &scope_blocks,
+        containers: &containers,
         counter_styles: &counter_styles,
         dirty,
         forced,
@@ -1085,6 +1099,7 @@ struct Restyle<'a> {
     scoped: &'a scoped::Scoped<'a>,
     scoped_caches: Vec<CascadeCache>,
     scope_blocks: &'a [(Origin, &'a starfish_css::ScopeBlock)],
+    containers: &'a container::Blocks<'a>,
     counter_styles: &'a HashMap<String, CounterStyleData>,
     /// Elements entering / leaving a state.
     dirty: HashSet<NodeId>,
@@ -1158,13 +1173,15 @@ impl Restyle<'_> {
             Some(i) => (&self.scoped.lists[i], &mut self.scoped_caches[i]),
             None => (self.sheets, &mut self.cache),
         };
+        let blocks = self.containers.of(doc, node);
+        let around = container::Around { doc, tree, from: doc.flat_parent(node), rem: rfs, vp: self.vp };
         let ctx = EmContext {
             parent_font_size: parent.font_size,
             root_font_size: rfs,
-            viewport: self.vp,
+            viewport: around.viewport(),
             counter_styles: self.counter_styles,
         };
-        let none = ContainerEnv::none(); // the first (container-unaware) pass
+        let cenv = ContainerEnv { blocks, around: Some(around) };
         cache.props = old_raw.map(|s| s.custom_props.clone()); // E154-M5
         let style = element_style(
             doc,
@@ -1173,8 +1190,8 @@ impl Restyle<'_> {
             sheets,
             ctx,
             cache,
-            none,
-            &foreign_rules(doc, node, None, self.scoped),
+            cenv,
+            &foreign_rules(doc, node, None, self.scoped, Some((self.containers, around))),
             self.scope_blocks,
         );
         let (index, anc) = (cache.index.clone(), cache.anc.clone());
@@ -1196,9 +1213,27 @@ impl Restyle<'_> {
         {
             return Err(());
         }
+        // E204-M1: what the elements in it may ask it as a container.
+        // shortcut: such a change styles the page in full; force what is in the element
+        // when a page changes the custom properties of many of those.
+        if restyled && tree.queries {
+            let asked = |a: &ComputedStyle, b: &ComputedStyle| {
+                a.container_type != b.container_type
+                    || a.container_name != b.container_name
+                    || a.writing_mode != b.writing_mode
+                    || a.font_size != b.font_size
+                    || a.custom_props != b.custom_props
+            };
+            let new = |s: &ComputedStyle| s.container_type != ContainerType::Normal || s.container_name.is_some();
+            // (A new element that is like the one around it changes no answer.)
+            if old_raw.map_or_else(|| new(&style) || asked(&style, parent), |o| asked(&style, o)) {
+                return Err(());
+            }
+        }
         let sampled = self.sample(&style, parent, |t| t.get(node))?;
         let changed = old.is_none_or(|o| sampled.as_ref().unwrap_or(&*style) != &**o);
         let mut pseudos = Vec::with_capacity(PSEUDO_SIDES.len());
+        let within = container::Around { from: Some(node), ..around };
         let mut pseudo_changed = false;
         for side in PSEUDO_SIDES {
             // E154-M5: the state it started with, which is what it was: what changes a
@@ -1213,9 +1248,10 @@ impl Restyle<'_> {
                 sheets,
                 &index,
                 &anc,
-                ctx,
+                EmContext { viewport: within.viewport(), ..ctx },
+                ContainerEnv { blocks, around: Some(within) },
                 &mut counters,
-                &foreign_rules(doc, node, Some(&side), self.scoped),
+                &foreign_rules(doc, node, Some(&side), self.scoped, Some((self.containers, within))),
             );
             let read = counters.touched.take().is_some();
             if counted.map_or(read, |c| c.1 .1 != counters) {
@@ -1666,13 +1702,11 @@ fn style_node(
     cache: &mut CascadeCache,
     scopes: &mut Scopes,
     counters: &mut counters::CounterState,
-    // E25-M1 container-query threading: all blocks, the nearest query
-    // container's size/name, and the measured-size map (Some on the 2nd pass).
-    container_blocks: &[(Origin, u32, &ContainerBlock)],
+    container_blocks: &container::Blocks, // E25-M1
     // E62-M1: all `@scope` blocks (UA + author); empty on the byte-identical path.
     scope_blocks: &[(Origin, &starfish_css::ScopeBlock)],
-    cq: Option<&container::Container>,
-    sizes: Option<&HashMap<NodeId, (f32, f32)>>,
+    // E204-M2: the element its box is in.
+    parent: Option<NodeId>,
     // E42-M3: the document's registered `@counter-style` map.
     counter_styles: &HashMap<String, CounterStyleData>,
 ) {
@@ -1681,23 +1715,15 @@ fn style_node(
         return;
     }
 
-    // cq* units resolve against the nearest query container (0 on the 1st pass).
-    let vp_eff = cq.map_or(vp, |c| vp.with_container(c.inline, c.block));
+    let blocks = container_blocks.of(doc, node);
+    let around = container::Around { doc, tree, from: parent, rem: *root_font_size, vp };
     let ctx = EmContext {
         parent_font_size: parent_style.font_size,
         root_font_size: *root_font_size,
-        viewport: vp_eff,
+        viewport: around.viewport(),
         counter_styles, // E42-M3
     };
-    // Container rules are only evaluated on the 2nd pass (sizes known).
-    let cenv = if sizes.is_some() && !container_blocks.is_empty() {
-        ContainerEnv {
-            blocks: container_blocks,
-            at: cq,
-        }
-    } else {
-        ContainerEnv::none()
-    };
+    let cenv = ContainerEnv { blocks, around: Some(around) };
     // E33-M3: pick the scope-appropriate sheets + cache by the node's PHYSICAL
     // position. A node inside a shadow tree matches that scope's sheets only
     // (encapsulation); a light node keeps the document scope (byte-identical
@@ -1720,7 +1746,7 @@ fn style_node(
         ctx,
         scope_cache,
         cenv,
-        &foreign_rules(doc, node, None, scopes.scoped_active),
+        &foreign_rules(doc, node, None, scopes.scoped_active, Some((container_blocks, around))),
         scope_blocks, // E62-M1
     );
 
@@ -1729,6 +1755,8 @@ fn style_node(
         *root_font_size = style.font_size;
     }
 
+    // E204-M2: what is in it may ask about it.
+    tree.styles.insert(node, style.clone());
     // E16-M1: apply this element's counter operations. `counter-reset` opens a
     // scope; `counter-increment` accumulates and persists for later siblings.
     // E120-M2: an element that is not displayed changes none.
@@ -1747,6 +1775,8 @@ fn style_node(
     // a `close-quote` in `::after` lowers it once the subtree is done (correct
     // nesting for `<q><q></q></q>`).
     let mut counted = Vec::new(); // E103-M2, E154-M5
+    // E204-M4: the element itself is a container of them.
+    let rem = *root_font_size;
     for side in [
         PseudoElement::Before,
         PseudoElement::Marker,
@@ -1763,9 +1793,10 @@ fn style_node(
             scope_sheets,
             &index,
             &anc,
-            ctx,
+            EmContext { viewport: container::Around { doc, tree, from: Some(node), rem, vp }.viewport(), ..ctx },
+            ContainerEnv { blocks, around: Some(container::Around { doc, tree, from: Some(node), rem, vp }) },
             counters,
-            &foreign_rules(doc, node, Some(&side), scopes.scoped_active),
+            &foreign_rules(doc, node, Some(&side), scopes.scoped_active, Some((container_blocks, container::Around { doc, tree, from: Some(node), rem, vp }))),
         );
         counted.extend(counters.take_touched().map(|c| (side.clone(), c)));
         if let Some(entry) = entry {
@@ -1785,24 +1816,6 @@ fn style_node(
             };
         }
     }
-
-    // E25-M1: if this element is a query container, its measured content-box
-    // size becomes the scope for descendants (block extent only for `size`
-    // containers; `inline-size` containers leave the block axis unqueryable).
-    // Otherwise descendants inherit the current nearest container.
-    let own = sizes.filter(|_| style.container_type != ContainerType::Normal);
-    let own = own.and_then(|m| m.get(&node));
-    // shortcut: `width` and `cqw` are those of the inline axis, also in vertical text;
-    // tell them apart if a page asks a vertical container for its width.
-    let vertical = style.writing_mode.is_vertical();
-    let own = own.map(|&(w, h)| if vertical { (h, w) } else { (w, h) });
-    let own = own.map(|(inline, block)| container::Container {
-        inline,
-        block: if style.container_type == ContainerType::Size { block } else { 0.0 },
-        name: style.container_name.as_deref(),
-        outer: cq,
-    });
-    let within = own.as_ref().or(cq);
 
     // E33-M2: composed-tree walk. A shadow host recurses into its shadow tree
     // and a `<slot>` expands to its assigned light children (or fallback content
@@ -1824,8 +1837,7 @@ fn style_node(
             counters,
             container_blocks,
             scope_blocks, // E62-M1
-            within,
-            sizes,
+            Some(node),
             counter_styles,
         );
     }
@@ -1841,9 +1853,10 @@ fn style_node(
         scope_sheets,
         &index,
         &anc,
-        ctx,
+        EmContext { viewport: container::Around { doc, tree, from: Some(node), rem, vp }.viewport(), ..ctx },
+        ContainerEnv { blocks, around: Some(container::Around { doc, tree, from: Some(node), rem, vp }) },
         counters,
-        &foreign_rules(doc, node, Some(&PseudoElement::After), scopes.scoped_active),
+        &foreign_rules(doc, node, Some(&PseudoElement::After), scopes.scoped_active, Some((container_blocks, container::Around { doc, tree, from: Some(node), rem, vp }))),
     ) {
         tree.after.insert(node, entry);
     }
@@ -1854,8 +1867,6 @@ fn style_node(
 
     // E120-M2: what its pseudo-elements and children made ends here.
     counters.leave();
-
-    tree.styles.insert(node, style);
 }
 
 // --- E17-M1: animation sampling pass ---
@@ -2924,7 +2935,7 @@ mod tests {
             &doc,
             &[parse_stylesheet(css)],
             Viewport::from_width(800.0),
-            &wide,
+            wide,
         );
         assert_eq!(t.computed(find(&doc, "p")).color, red());
         // Narrow container → it does not.
@@ -2933,7 +2944,7 @@ mod tests {
             &doc,
             &[parse_stylesheet(css)],
             Viewport::from_width(800.0),
-            &narrow,
+            narrow,
         );
         assert_eq!(t2.computed(find(&doc, "p")).color, black());
     }
@@ -2949,7 +2960,7 @@ mod tests {
             &doc,
             &[parse_stylesheet(css)],
             Viewport::from_width(800.0),
-            &sizes,
+            sizes,
         );
         assert_eq!(t.computed(find(&doc, "p")).width, Length::Px(200.0));
     }
@@ -2967,7 +2978,7 @@ mod tests {
             &doc,
             &[parse_stylesheet(css)],
             Viewport::from_width(800.0),
-            &sizes,
+            sizes,
         );
         assert_eq!(t.computed(find(&doc, "p")).color, black());
     }
@@ -2987,7 +2998,7 @@ mod tests {
                  @container {condition} {{ p{{color:red}} }}"
             );
             let vp = Viewport::from_width(1200.0);
-            let t = style_tree_containers(&doc, &[parse_stylesheet(&css)], vp, &sizes);
+            let t = style_tree_containers(&doc, &[parse_stylesheet(&css)], vp, sizes.clone());
             t.computed(find(&doc, "p")).color == red()
         };
         for q in [
@@ -3013,9 +3024,52 @@ mod tests {
             let css = "div{container-type:size;writing-mode:vertical-lr}";
             let css = format!("{css} p{{ @container ({q}) {{ color:red }} }}");
             let vp = Viewport::from_width(800.0);
-            let t = style_tree_containers(&doc, &[parse_stylesheet(&css)], vp, &sizes);
+            let t = style_tree_containers(&doc, &[parse_stylesheet(&css)], vp, sizes.clone());
             assert_eq!(t.computed(find(&doc, "p")).color == red(), holds, "{q}");
         }
+    }
+
+    /// E204-M2, -M3, -M4: which container a condition or a unit is about, `style()`, and
+    /// the pseudo-elements of a container.
+    #[test]
+    fn containers_are_found_by_what_is_asked_of_them() {
+        let doc = parse("<section><div><p>x</p></div></section>");
+        let (outer, inner, p) = (find(&doc, "section"), find(&doc, "div"), find(&doc, "p"));
+        let sizes = container_sizes(&[(outer, (400.0, 200.0)), (inner, (100.0, 50.0))]);
+        let vp = Viewport::from_width(800.0);
+        let base = "section{container:a b/size;--x:3px;font-size:20px} div{container:B/inline-size;--y:var(--x)}";
+        let styled = |css: &str| {
+            let sheet = parse_stylesheet(&format!("{base} {css}"));
+            style_tree_containers(&doc, &[sheet], vp, sizes.clone())
+        };
+        for (q, holds) in [
+            ("(width: 100px)", true),
+            ("(height: 200px)", true), // of the outer one: the inner one has no height
+            ("(width: 100px) and (height: 200px)", false),
+            ("a (width: 400px)", true),
+            ("b (width: 400px)", true), // names are case-sensitive
+            ("B", true),
+            ("c", false),
+            ("c, B", true),
+            ("a (width: 20em)", true),
+            ("a (width: 100cqw)", false),
+            ("a (width: calc(var(--x) + 397px))", true),
+            ("a (aspect-ratio: 2 / 1) and (orientation: landscape)", true),
+            ("(width: 100px) or (x: 1)", false),
+            ("not (color)", false),
+            ("style(--x: 3px)", true),
+            ("style(--y: 3px) and (width < 101px)", true),
+            ("style(not (--z))", true),
+            ("style(1px < --x <= 3px)", true),
+            ("style(--z > 1px)", false),
+        ] {
+            let t = styled(&format!("@container {q} {{ p {{ color: red }} }}"));
+            assert_eq!(t.computed(p).color == red(), holds, "{q}");
+        }
+        let t = styled("p{width:10cqw;height:10cqh} @container (width: 100px) { div::before { content: 'a' } } section{width:10cqw}");
+        assert_eq!((&t.computed(p).width, &t.computed(p).height), (&Length::Px(10.0), &Length::Px(20.0)));
+        assert_eq!(t.computed(outer).width, Length::Px(80.0)); // of the viewport
+        assert!(t.pseudo(inner, PseudoElement::Before).is_some());
     }
 
     #[test]
@@ -3027,7 +3081,7 @@ mod tests {
             &doc,
             &[parse_stylesheet("p { width: 10px }")],
             Viewport::from_width(800.0),
-            &empty,
+            empty,
         );
         assert_eq!(t.computed(find(&doc, "p")).width, Length::Px(10.0));
         assert_eq!(t2.computed(find(&doc, "p")).width, Length::Px(10.0));

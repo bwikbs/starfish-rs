@@ -166,7 +166,7 @@ pub(crate) fn extra_unit_px(unit: &str, em: f32, vp: Viewport) -> Option<f32> {
         "vb" | "svh" | "lvh" | "dvh" | "svb" | "lvb" | "dvb" => h,
         "svmin" | "lvmin" | "dvmin" => w.min(h),
         "svmax" | "lvmax" | "dvmax" => w.max(h),
-        _ => return None,
+        u => return vp.container_unit(u), // E204-M3
     })
 }
 
@@ -430,15 +430,6 @@ impl Eval<'_> {
                     "vh" => value / 100.0 * self.vp.height,
                     "vmin" => value / 100.0 * self.vp.width.min(self.vp.height),
                     "vmax" => value / 100.0 * self.vp.width.max(self.vp.height),
-                    // container query units (E25-M1).
-                    "cqw" | "cqi" => value / 100.0 * self.vp.container_inline,
-                    "cqh" | "cqb" => value / 100.0 * self.vp.container_block,
-                    "cqmin" => {
-                        value / 100.0 * self.vp.container_inline.min(self.vp.container_block)
-                    }
-                    "cqmax" => {
-                        value / 100.0 * self.vp.container_inline.max(self.vp.container_block)
-                    }
                     // E107-M5: absolute / font-relative / logical viewport units.
                     u => value * extra_unit_px(u, self.em_basis, self.vp)?,
                 };

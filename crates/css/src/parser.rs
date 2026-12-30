@@ -2,9 +2,10 @@
 //! from malformed input the way CSS error handling does.
 
 use crate::color;
+use crate::container::ContainerQuery;
 use crate::model::{property_name, SheetId};
 use crate::model::{
-    ColorScheme, Component, ContainerBlock, ContainerQuery, Contrast, CounterStyleRule, Declaration,
+    ColorScheme, Component, ContainerBlock, Contrast, CounterStyleRule, Declaration,
     FaceDescriptors, FontFaceRule, FontFaceStyle, FontSrc, Gate, Import, Keyframe, KeyframesRule,
         LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, PointerKind, PropertyRule, RangeAxis,
@@ -503,7 +504,16 @@ impl<'a> Parser<'a> {
                     self.toks[prelude_start..prelude_end].iter().map(|s| s.tok.clone()).collect();
                 Around::Gate(Gate::Media(parse_media_query_tokens(&prelude)))
             }
-            "container" => Around::Container(self.container_query(prelude_start, prelude_end)),
+            "container" => {
+                let text = self.slice_raw(prelude_start, prelude_end);
+                match crate::container::parse_container_queries(&text) {
+                    Some(queries) => Around::Container(queries),
+                    None => {
+                        self.skip_block(); // E204-M2: an invalid one is dropped
+                        return None;
+                    }
+                }
+            }
             _ => Around::Gate(Gate::Supports(self.parse_supports_condition(prelude_start, prelude_end))),
         })
     }
@@ -961,40 +971,6 @@ impl<'a> Parser<'a> {
             prefix,
             suffix,
         })
-    }
-
-    // --- E25-M1: @container capture ---
-
-    /// The prelude of a `@container`, the tokens `[lo, hi)`: an optional container name
-    /// followed by a size condition; the rules are evaluated per element against the
-    /// nearest query container (not here).
-    fn container_query(&self, lo: usize, hi: usize) -> ContainerQuery {
-        let (mut lo, hi) = self.trim_ws_range(lo, hi);
-        // Optional leading container name (an ident that isn't `not`).
-        let mut name = None;
-        if let Some(Token::Ident(id)) = self.toks.get(lo).map(|s| &s.tok) {
-            if !id.eq_ignore_ascii_case("not") {
-                name = Some(id.to_ascii_lowercase());
-                lo = self.trim_ws_range(lo + 1, hi).0;
-            }
-        }
-        // E151-M21: a condition is one of `@media` with the names of these sizes.
-        let named = |t: &Token| match t {
-            Token::Ident(n) => {
-                let n = n.to_ascii_lowercase();
-                Token::Ident(n.replace("inline-size", "width").replace("block-size", "height"))
-            }
-            t => t.clone(),
-        };
-        let toks: Vec<Token> = self.toks[lo..hi].iter().map(|s| named(&s.tok)).collect();
-        let toks: Vec<&Token> = toks.iter().filter(|t| !matches!(t, Token::Whitespace)).collect();
-        let condition = match &toks[..] {
-            [Token::Ident(not), rest @ ..] if not == "not" => {
-                MediaFeature::Not(Box::new(MediaFeature::All(media_features(rest))))
-            }
-            _ => MediaFeature::All(media_features(&toks)),
-        };
-        ContainerQuery { name, condition }
     }
 
     // --- E24-M2: @layer capture ---
@@ -2515,7 +2491,7 @@ struct RawBlock {
 #[derive(Clone)]
 enum Around {
     Gate(Gate),
-    Container(ContainerQuery),
+    Container(Vec<ContainerQuery>),
 }
 
 /// E121-M2: a block [`Parser::parse_conditional`] read.
@@ -2532,7 +2508,7 @@ enum Nested {
 struct Place {
     gates: Vec<Gate>,
     layer: Option<String>,
-    queries: Vec<ContainerQuery>,
+    queries: Vec<Vec<ContainerQuery>>,
 }
 
 impl Place {

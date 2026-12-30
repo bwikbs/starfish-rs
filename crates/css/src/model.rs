@@ -1,5 +1,7 @@
 //! Stylesheet data model: the flat owned tree produced by the parser.
 
+use crate::container::ContainerQuery;
+
 /// E108-M3: see `Stylesheet::id`. Its `Debug` is always the same, so sheets
 /// parsed from one text still print the same.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -309,13 +311,6 @@ pub struct MediaBlock {
     pub gates: Vec<Gate>,
 }
 
-/// The prelude of a `@container`: an optional container name and a size condition.
-#[derive(Debug, Clone)]
-pub struct ContainerQuery {
-    pub name: Option<String>,
-    pub condition: MediaFeature,
-}
-
 /// A captured `@container` block (E25-M1): its queries, the inner rules, and the
 /// source position (interleaving rules like `@media`). Unlike `@media`, a condition
 /// is evaluated per element against its nearest query container, not the viewport.
@@ -325,7 +320,8 @@ pub struct ContainerBlock {
     pub gates: Vec<Gate>,
     pub layer: Option<String>,
     /// E151-M21: its own and those of the `@container` blocks it is in.
-    pub queries: Vec<ContainerQuery>,
+    /// (E204-M2: each a list of which one has to hold.)
+    pub queries: Vec<Vec<ContainerQuery>>,
     pub rules: Vec<Rule>,
     pub source_index: usize,
     pub at_ordinal: usize,

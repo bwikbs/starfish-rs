@@ -241,7 +241,7 @@ probed declarations that failed.
 | A5 | `@namespace` | yes | none | later | ref:css_css-namespaces | ref 3/8 | `at-rule namespace ignored` (no `namespace` in `css/src/parser.rs`) |
 | A6 | `@charset` | yes | done | — | ref:encoding | ref 1/1 | `@charset` at byte 0, then the document encoding (`decode_subresource`, E98-M2) |
 | A7 | `@counter-style` | no (stub) | done | — | ref:css_css-counter-styles | ref 10/34 | beyond C++: captured (E42-M3, `css/src/parser.rs`) and used by `style/src/counters.rs` |
-| A8 | `@layer`, `@container`, `@scope`, `@property` | no | partial | later | ref:css_css-cascade, ref:css_css-contain, ref:css_css-properties-values-api | ref 7/11, ref 131/175, ref 1/1 | beyond C++: `at-rule layer applied`, `at-rule scope applied`; `@container` handled in `style/src/container.rs` (probe can't see it); `@property` parsed only |
+| A8 | `@layer`, `@container`, `@scope`, `@property` | no | partial | later | ref:css_css-cascade, ref:css_css-contain, ref:css_css-properties-values-api | ref 7/11, ref 131/175, ref 1/1 | beyond C++: `at-rule layer applied`, `at-rule scope applied`; `@container` handled in `style/src/container.rs`, also for scripts (E204); `@property` parsed only |
 | A9 | `@page`, `@starting-style`, `@document`, other | no | none | later | crash:css_css-page | crash 11/11 | `at-rule starting ignored`, `at-rule document ignored`; no `"page"` in `css/src/parser.rs` |
 
 ## Media queries (§@media query features, §CSS — Media Queries rows)

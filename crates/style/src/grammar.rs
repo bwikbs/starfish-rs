@@ -41,6 +41,13 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
         "background-image" | "list-style-image" | "border-image-source" | "mask-image" => {
             (w.iter().any(|t| t.starts_with(['"', '\'']))).then_some(false)
         }
+        // E204-M2
+        "container-type" => Some(matches!(w[..], ["normal" | "size" | "inline-size"])),
+        "container-name" => Some(container_names(value)),
+        "container" => Some(match value.split_once('/') {
+            Some((names, kind)) => container_names(names) && check("container-type", kind) == Some(true),
+            None => container_names(value),
+        }),
         // CSS Box Alignment 3 §8: `normal | <length-percentage [0,∞]>`.
         "row-gap" | "column-gap" | "grid-row-gap" | "grid-column-gap" => Some(matches!(w.as_slice(), [g] if gap(g))),
         // E140-M8: CSS Text 4 §8.1, §8.2.
@@ -663,6 +670,13 @@ const REFERRER_POLICIES: &[&str] = &[
     "no-referrer", "no-referrer-when-downgrade", "same-origin", "origin", "strict-origin",
     "origin-when-cross-origin", "strict-origin-when-cross-origin", "unsafe-url",
 ];
+
+/// E204-M2: `none` or names.
+fn container_names(value: &str) -> bool {
+    let mut names = value.split_ascii_whitespace().peekable();
+    let none = value.trim().eq_ignore_ascii_case("none");
+    none || names.peek().is_some() && names.all(|n| starfish_css::container::container_name(n).is_some())
+}
 
 /// Every `url(…)` in `value`: a quoted URL, then modifiers, each named once:
 /// `cross-origin(anonymous | use-credentials)`, `integrity(<string>)`,

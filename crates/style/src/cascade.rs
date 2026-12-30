@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use starfish_css::{
-    Component, Compound, ContainerBlock, Declaration, PseudoClass, PseudoElement, Rule, ScopeBlock,
+    Component, Compound, Declaration, PseudoClass, PseudoElement, Rule, ScopeBlock,
     Selector, SelectorPart, Specificity,
 };
 use starfish_dom::{Document, NodeId};
@@ -17,23 +17,43 @@ use crate::properties::{
 };
 use crate::rule_index::{AncestorMemo, RuleIndex, RuleMatch};
 
-/// The query-container context for one element's cascade (E25-M1): the global
-/// list of `@container` blocks plus this element's nearest container size/name.
-/// `blocks` empty (or no scope) ⇒ no container rules apply — the byte-identical
-/// path for pages without `@container`.
+/// The `@container` blocks that may style an element, and the containers around it
+/// (E25-M1).
 #[derive(Clone, Copy)]
 pub(crate) struct ContainerEnv<'a> {
-    pub blocks: &'a [(Origin, u32, &'a ContainerBlock)],
-    pub at: Option<&'a crate::container::Container<'a>>,
+    pub blocks: &'a [crate::container::Entry<'a>],
+    pub around: Option<crate::container::Around<'a>>,
 }
 
 impl ContainerEnv<'_> {
-    /// An empty environment (no container blocks): used by pseudo cascades and
-    /// the container-unaware first pass.
     pub(crate) fn none() -> Self {
-        ContainerEnv {
-            blocks: &[],
-            at: None,
+        ContainerEnv { blocks: &[], around: None }
+    }
+
+    /// The declarations of the rules in blocks that hold, for the element or its `side`.
+    // shortcut: they come after all the other rules, also those later in the sheet;
+    // number both together when a page has a later rule that must win.
+    fn push<'d>(&'d self, doc: &Document, element: NodeId, side: Option<&PseudoElement>, matched: &mut Vec<MatchedDecl<'d>>, source_order: &mut usize) {
+        for (origin, rank, cb) in self.blocks {
+            if !self.around.is_some_and(|a| a.applies(cb)) {
+                continue;
+            }
+            for rule in &cb.rules {
+                let of = rule.selectors.iter().filter(|s| s.pseudo_element() == side && matches(doc, element, s));
+                let Some(specificity) = of.map(|s| s.specificity).max() else { continue };
+                for declaration in &rule.declarations {
+                    matched.push(MatchedDecl {
+                        origin: *origin,
+                        inline: false,
+                        layer: *rank,
+                        specificity,
+                        source_order: *source_order,
+                        declaration,
+                        context: 0,
+                    });
+                    *source_order += 1;
+                }
+            }
         }
     }
 }
@@ -92,6 +112,7 @@ pub(crate) fn foreign_rules<'a>(
     node: NodeId,
     pe: Option<&PseudoElement>,
     scoped: &'a crate::scoped::Scoped<'a>,
+    containers: Option<(&'a crate::container::Blocks<'a>, crate::container::Around)>,
 ) -> Vec<ForeignRule<'a>> {
     if scoped.is_empty() {
         return Vec::new();
@@ -119,6 +140,16 @@ pub(crate) fn foreign_rules<'a>(
             let best = rule.selectors.iter().filter(hit).map(|s| s.specificity).max();
             if let Some(specificity) = best {
                 out.push(ForeignRule { rule, layer, specificity, context });
+            }
+        }
+        // E204-M4
+        let Some((blocks, around)) = containers else { continue };
+        for &(_, layer, cb) in blocks.within(Some(sr)).iter().filter(|b| around.applies(b.2)) {
+            for rule in &cb.rules {
+                let best = rule.selectors.iter().filter(hit).map(|s| s.specificity).max();
+                if let Some(specificity) = best {
+                    out.push(ForeignRule { rule, layer, specificity, context });
+                }
             }
         }
     }
@@ -493,7 +524,7 @@ struct ShareKey {
     parent: usize,
     rules: Vec<(u32, u32, u32, u32, u32)>,
     rfs: u32,
-    cq: (u32, u32),
+    cq: (Option<u32>, Option<u32>),
 }
 
 impl SheetFacts {
@@ -943,8 +974,8 @@ pub(crate) fn cascade_shared(
             .collect(),
         rfs: ctx.root_font_size.to_bits(),
         cq: (
-            ctx.viewport.container_inline.to_bits(),
-            ctx.viewport.container_block.to_bits(),
+            ctx.viewport.container_width.map(f32::to_bits),
+            ctx.viewport.container_height.map(f32::to_bits),
         ),
     });
     if let Some(hit) = key.as_ref().and_then(|k| cache.shared.get(k)) {
@@ -1112,39 +1143,7 @@ fn apply_rules(
         }
     }
 
-    // @container blocks (E25-M1): for each block whose name (if any) matches the
-    // element's nearest query container and whose size condition holds against
-    // that container, match its inner rules against this element and append
-    // their declarations. Appended after source-order rules (and inline), so a
-    // matching container rule wins ties — the intended effect. Skipped entirely
-    // when there are no blocks (byte-identical path).
-    for (origin, rank, cb) in containers.blocks {
-        if !crate::container::applies(cb, containers.at, ctx.viewport) {
-            continue;
-        }
-        for rule in &cb.rules {
-            let mut best: Option<Specificity> = None;
-            for sel in &rule.selectors {
-                if sel.pseudo_element().is_none() && matches(doc, element, sel) {
-                    best =
-                        Some(best.map_or(sel.specificity, |b: Specificity| b.max(sel.specificity)));
-                }
-            }
-            let Some(spec) = best else { continue };
-            for decl in &rule.declarations {
-                matched.push(MatchedDecl {
-                    origin: *origin,
-                    inline: false,
-                    layer: *rank,
-                    specificity: spec,
-                    source_order,
-                    declaration: decl,
-                    context: 0,
-                });
-                source_order += 1;
-            }
-        }
-    }
+    containers.push(doc, element, None, &mut matched, &mut source_order); // E25-M1
 
     // E62-M1: `@scope (<root>) { … }` blocks. For each block, a rule applies to
     // this element iff the element matches the inner selector AND is in scope
@@ -1452,6 +1451,7 @@ pub(crate) fn cascade_pseudo(
     // E93-M3: the scope's `CascadeCache::anc`.
     anc: &AncestorMemo,
     ctx: EmContext<'_>,
+    containers: ContainerEnv, // E204-M4
     counters: &mut crate::counters::CounterState,
     foreign: &[ForeignRule], // E136-M2
     // E53-M3: boxed return so the large `(ComputedStyle, String)` result lives on
@@ -1478,6 +1478,7 @@ pub(crate) fn cascade_pseudo(
         }
     }
     push_foreign(foreign, &mut matched, &mut source_order);
+    containers.push(doc, element, Some(&side), &mut matched, &mut source_order);
     if matched.is_empty() {
         return None; // no ::side rule at all → no box.
     }
