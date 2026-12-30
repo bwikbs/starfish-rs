@@ -341,6 +341,8 @@ fn split(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
             // `left` and `right` are of the inline axis only.
             let bad = |v: &str| v.parse::<f32>().is_ok() || is_length(v) || v.ends_with("left") || v.ends_with("right");
             match vals.as_slice() {
+                // E203-M4: a baseline is of the block axis only.
+                [a] if name == "place-content" && a.ends_with("baseline") => all(vec![a.clone(), "start".into()]),
                 [a] if !bad(a) => all(vec![a.clone(), a.clone()]),
                 [a, b] if !bad(a) && !is_length(b) => all(vec![a.clone(), b.clone()]),
                 _ => Some(Vec::new()),

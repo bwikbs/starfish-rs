@@ -65,7 +65,7 @@ http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-053
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-059.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-061.xht
 http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-063.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-065.xht
+http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-065.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-067.xht
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-069.xht
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-071.xht
@@ -122,7 +122,7 @@ http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-173
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-177.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-179.xht
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-181.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-183.xht
+http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-183.xht
 http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-185.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-187.xht
 http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vlr-189.xht
@@ -177,7 +177,7 @@ http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-056
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-058.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-060.xht
 http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-062.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-064.xht
+http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-064.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-066.xht
 http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-068.xht
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-070.xht
@@ -234,7 +234,7 @@ http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-172
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-176.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-178.xht
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-180.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-182.xht
+http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-182.xht
 http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-184.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-186.xht
 http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-188.xht
@@ -250,10 +250,10 @@ http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-204
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-208.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-210.xht
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-212.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-214.xht
+http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-214.xht
 http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-216.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-218.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-220.xht
+http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-220.xht
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-222.xht
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-224.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/abs-pos-non-replaced-vrl-226.xht
@@ -526,7 +526,7 @@ http://web-platform.test:8000/css/css-writing-modes/direction-vrl-004.xht
 http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-rtl-001.html
 http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-rtl-002.html
 http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-vrl-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-vrl-002.html
+http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-vrl-002.html
 http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-vrl-rtl-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/dynamic-offset-vrl-rtl-002.html
 http://web-platform.test:8000/css/css-writing-modes/flexbox_align-items-stretch-writing-modes.html

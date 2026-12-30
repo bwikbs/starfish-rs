@@ -13,11 +13,12 @@ use crate::boxtree::{is_normal_flow, rides_line, style_of, BoxKind, BoxStyleRef,
 use crate::cache::{same_bits, LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::{ClearSides, FloatContext, FloatSide};
+use crate::grid::Axes;
 use crate::inline::{align_fraction, layout_inline, slack, translate_box};
 use crate::intrinsic::{content_widths, edge_base};
 use crate::margins::{independent, leading, Collapse, Strut};
 use crate::measure::{ImageSource, TextMeasurer};
-use starfish_style::{Float, StyledTree};
+use starfish_style::{AlignItems, AlignSelf, Float, JustifyContent, StyledTree};
 use std::borrow::Cow;
 
 /// Resolve a `Length` against the containing-block width. `Auto` → `None`.
@@ -234,6 +235,14 @@ pub(crate) fn layout_block_sized(
     if button && fit.is_none() && used_w.is_none() && style.width == Length::Auto {
         style.to_mut().width = Length::Content(ContentSize::Fit);
     }
+    let used_w = used_w.or_else(|| {
+        let cbw = containing.content.width;
+        let edges = |l: &Length| resolve_or_zero(l, cbw);
+        let fills = b.justify.is_some_and(|a| a.fill) && style.width == Length::Auto;
+        let outer = edges(&style.margin_left) + edges(&style.margin_right) + edges(&style.padding_left)
+            + edges(&style.padding_right) + style.border_left_width + style.border_right_width;
+        fills.then_some((cbw - outer).max(0.0))
+    });
     if used_w.is_none() {
         let cbw = containing.content.width;
         transfer_min_max(&mut style, cbw, b.cb_height);
@@ -312,6 +321,11 @@ pub(crate) fn layout_block_sized(
         style.min_width = Length::Auto;
         style.max_width = Length::Auto;
     }
+    // E203-M2: a box that `justify-self` puts somewhere is as wide as its content.
+    if b.justify.is_some() && fit.is_none() && used_w.is_none() && style.width == Length::Auto {
+        style.to_mut().width = Length::Content(ContentSize::Fit);
+        style = content_sizes(b, style, containing.content.width, def_h, styled, doc, m, images, cache);
+    }
     calculate_block_width(b, &style, containing, fit);
     if b.cb_rtl {
         // E133-M2: in a rtl containing block the left margin gives way (§10.3.3).
@@ -320,6 +334,11 @@ pub(crate) fn layout_block_sized(
         if margin.right < right || style.margin_right != Length::Auto {
             (margin.left, margin.right) = (margin.left + margin.right - right, right);
         }
+    }
+    // E203-M2 (a box of vertical lines is as wide as they are, which is not known here).
+    let vertical = style.writing_mode.is_vertical();
+    if !vertical {
+        justify_in(b, &style, containing);
     }
     // (A table is as high as its rows need, whatever its limits.)
     if limits != [false; 2] && !b.auto_height && !b.replaced_block && !table {
@@ -388,7 +407,9 @@ pub(crate) fn layout_block_sized(
     {
         // Multi-column container (E18-M2).
         // shortcut: columns of vertical lines are one; upgrade with the vertical flow.
+        let around = cache.column_height.replace(own_h);
         let h = crate::multicol::layout_multicol(b, own_h, &style, styled, doc, m, images, cache);
+        cache.column_height.set(around);
         b.dimensions.content.height = h;
     } else {
         layout_block_children(b, &style, containing, styled, doc, m, images, floats, cache);
@@ -425,7 +446,24 @@ pub(crate) fn layout_block_sized(
             translate_box(child, 0.0, free / 2.0);
         }
     }
+    // E203-M3: `align-content` of a block container moves all that is in it.
+    // shortcut: not in one of vertical lines, nor in a table cell, which has its
+    // `vertical-align`.
+    let blocks = matches!(style.display, Display::Block | Display::Inline | Display::InlineBlock | Display::FlowRoot | Display::TableCaption);
+    if blocks && !vertical && !b.replaced_block && b.kind != BoxKind::AnonymousBlock && style.align_content != JustifyContent::Normal {
+        let height = def_h.unwrap_or(b.dimensions.content.height);
+        // (What is cut into columns stays where it is, as CSS Align 3 §5.1.1 lets it.)
+        let cut = cache.column_height.get().is_some_and(|h| height > h);
+        let safe = style.align_content_safe != Some(false);
+        let dy = if cut { 0.0 } else { content_shift(style.align_content, safe, height - natural) };
+        b.children.iter_mut().filter(|_| dy != 0.0).for_each(|c| translate_box(c, 0.0, dy));
+    }
     place_static_children(b, &style, styled);
+    if vertical {
+        let dx = justify_in(b, &style, containing);
+        translate_box(b, dx, 0.0);
+        b.dimensions.margin.left += dx;
+    }
 
     // position:relative — reserve space in flow (already done), then translate
     // the whole subtree by the resolved offset (§4.1). position:sticky does NOT
@@ -447,7 +485,7 @@ pub(crate) fn layout_block_sized(
 /// ends `direction: rtl` and `vertical-rl` put at the left. In a grid that is
 /// its containing block a child is in the area its lines name.
 fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTree) {
-    use starfish_style::{AlignItems, AlignSelf, FlexDirection, FlexWrap, JustifyContent};
+    use starfish_style::{FlexDirection, FlexWrap};
     let flex = matches!(s.display, Display::Flex | Display::InlineFlex);
     let grid = matches!(s.display, Display::Grid | Display::InlineGrid);
     if !(flex || grid) {
@@ -456,8 +494,9 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
     let d = b.dimensions;
     let holds = b.holds(styled).0;
     // E202-M3: on the physical axis `i`.
+    let axes = Axes::of(s);
     let of = |c: &ComputedStyle, own: AlignSelf, def: AlignItems, i: usize| {
-        match crate::grid::own_side(own.or(def), c, s, i) {
+        match crate::grid::own_side(own.or(def), c, axes, i) {
             AlignItems::FlexEnd | AlignItems::LastBaseline => (1.0, false),
             AlignItems::Center => (0.5, false),
             AlignItems::SafeEnd => (1.0, true),
@@ -516,6 +555,109 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
         (c.dimensions.content.x, c.dimensions.content.y) = (area.x, area.y);
         c.static_align = Some((area.width, area.height, f));
     }
+}
+
+/// E203-M1: where a box is put on one axis of the page: the part of the free space that
+/// goes before it, whether that is `safe` or `unsafe`, and whether the axis starts at the
+/// right or the bottom.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Align {
+    part: f32,
+    safe: Option<bool>,
+    far: bool,
+    /// E203-M2: `stretch` of a box whose lines run across those of its container.
+    fill: bool,
+}
+
+impl Align {
+    /// `a` of the box styled `s` on the axis `i`; `None` for `normal` and `stretch`.
+    fn of(a: AlignItems, safe: Option<bool>, s: &ComputedStyle, axes: Axes, i: usize) -> Option<Align> {
+        let (part, safe) = match crate::grid::own_side(a, s, axes, i) {
+            AlignItems::Normal | AlignItems::Stretch => return None,
+            AlignItems::FlexEnd | AlignItems::LastBaseline => (1.0, safe),
+            AlignItems::SafeEnd => (1.0, Some(true)),
+            AlignItems::Center => (0.5, safe),
+            AlignItems::SafeCenter => (0.5, Some(true)),
+            _ => (0.0, safe),
+        };
+        let far = axes.far[i];
+        Some(Align { part: if far { 1.0 - part } else { part }, safe, far, fill: false })
+    }
+
+    /// E203-M2: `justify-self` of the box `b` in the flow of the block container styled
+    /// `parent`, whose lines run along the axis `i`.
+    fn in_flow(
+        b: &LayoutBox,
+        s: &ComputedStyle,
+        parent: &ComputedStyle,
+        i: usize,
+        (doc, styled): (&Document, &StyledTree),
+    ) -> Option<Align> {
+        let element = is_positionable_kind(b) && matches!(b.style, BoxStyleRef::Node(_));
+        let table = matches!(s.display, Display::Table | Display::InlineTable);
+        if !element || table || s.float != Float::None {
+            return None;
+        }
+        // (An inline box around it has no `justify-items` for it.)
+        let node = doc.parent(b.style.node());
+        let inline = node.and_then(|n| styled.get(n)).is_some_and(|s| s.display == Display::Inline);
+        let items = if inline { AlignItems::Normal } else { parent.justify_items };
+        let axes = Axes::of(parent);
+        let own = s.justify_self.or(items);
+        if own == AlignItems::Stretch && s.writing_mode.is_vertical() != axes.vertical {
+            return Some(Align { part: 0.0, safe: None, far: false, fill: true });
+        }
+        Align::of(own, s.justify_self_safe, s, axes, i)
+    }
+
+    fn shift(self, free: f32) -> f32 {
+        match self.safe {
+            Some(true) if free < 0.0 => if self.far { free } else { 0.0 },
+            _ => free * self.part,
+        }
+    }
+
+    /// The start of an absolutely positioned box `size` long between the insets `area` in
+    /// the containing block `cb`: one that is neither `safe` nor `unsafe` leaves the two
+    /// together only at the end (CSS Align 3 §4.4.1).
+    fn place(self, area: (f32, f32), cb: (f32, f32), size: f32) -> f32 {
+        let free = area.1 - area.0 - size;
+        let at = area.0 + self.shift(free);
+        if free >= 0.0 || self.safe.is_some() {
+            return at;
+        }
+        let (from, to) = (area.0.min(cb.0), area.1.max(cb.1) - size);
+        if self.far { at.max(from).min(to) } else { at.min(to).max(from) }
+    }
+}
+
+/// E203-M3: how far `align-content` moves the content of a block container down, which
+/// leaves it `free` space. It is `safe` unless it says otherwise.
+fn content_shift(a: JustifyContent, safe: bool, free: f32) -> f32 {
+    let free = if safe { free.max(0.0) } else { free };
+    match a {
+        JustifyContent::FlexEnd | JustifyContent::SafeEnd => free,
+        JustifyContent::Center => free / 2.0,
+        JustifyContent::SafeCenter | JustifyContent::SpaceAround | JustifyContent::SpaceEvenly => free.max(0.0) / 2.0,
+        _ => 0.0,
+    }
+}
+
+/// E203-M2: moves the left margin of `b`, a box in the flow, to where `justify-self` puts
+/// it, and returns how far that is.
+fn justify_in(b: &mut LayoutBox, s: &ComputedStyle, containing: Dimensions) -> f32 {
+    let auto = s.margin_left == Length::Auto || s.margin_right == Length::Auto;
+    let Some(a) = b.justify.filter(|_| !auto) else { return 0.0 };
+    let cbw = containing.content.width;
+    let (left, right) = (resolve_or_zero(&s.margin_left, cbw), resolve_or_zero(&s.margin_right, cbw));
+    let free = cbw - left - right - b.dimensions.border_box().width;
+    let to = left + a.shift(free);
+    let dx = to - b.dimensions.margin.left;
+    b.dimensions.margin.right = cbw - to - b.dimensions.border_box().width;
+    if !s.writing_mode.is_vertical() {
+        b.dimensions.margin.left = to;
+    }
+    dx
 }
 
 /// E141-M4: the area `edges` (`LayoutBox::grid_area`) of a grid with the padding box `pad`.
@@ -1141,6 +1283,7 @@ pub(crate) fn layout_block_children(
         }
 
         child.cb_rtl = rtl;
+        child.justify = Align::in_flow(child, &cstyle, self_style, 0, (doc, styled));
 
         // float — place out of flow; does not advance the y-cursor (§3.3).
         if cstyle.float != Float::None {
@@ -1329,7 +1472,9 @@ fn layout_vertical_blocks(
         let borders = s.border_top_width + s.border_bottom_width;
         let pb = r(&s.padding_top) + r(&s.padding_bottom) + borders;
         let table = matches!(s.display, Display::Table | Display::InlineTable);
-        let fills = s.height == Length::Auto && s.writing_mode.is_vertical();
+        let own = Align::in_flow(c, s, self_style, 1, (doc, styled));
+        let along = s.writing_mode.is_vertical() && own.is_none();
+        let fills = s.height == Length::Auto && (along || own.is_some_and(|a| a.fill));
         (fills && !c.replaced_block && !table)
             .then(|| clamp_height((h - edges - pb).max(0.0), s, Some(h), pb))
     };
@@ -1372,6 +1517,8 @@ fn layout_vertical_blocks(
         }
         // Floats/clear in vertical mode are deferred: treat every child as
         // in-flow (documented MVP limit §3).
+        // E203-M2: one that `justify-self` puts somewhere is as high as its content.
+        let justify = Align::in_flow(child, &cstyle, self_style, 1, (doc, styled));
         let (h, fit) = (fill(child, &cstyle, own_h), shrink(child, &cstyle));
         layout_block_sized(
             child, d, fit, None, h, styled, doc, m, images, child_floats, cache,
@@ -1383,7 +1530,10 @@ fn layout_vertical_blocks(
         // horizontal margins (auto→0), collapsing the spurious fill.
         child.dimensions.margin.left = resolve_or_zero(&cstyle.margin_left, cbw);
         child.dimensions.margin.right = resolve_or_zero(&cstyle.margin_right, cbw);
-        translate_box(child, cursor, 0.0);
+        let margins = [&cstyle.margin_top, &cstyle.margin_bottom];
+        let justify = justify.filter(|_| !margins.iter().any(|l| **l == Length::Auto));
+        let dy = justify.map_or(0.0, |a| a.shift(own_h - child.dimensions.margin_box().height));
+        translate_box(child, cursor, dy);
         cursor += child.dimensions.margin_box().width;
     }
     let extent = cursor;
@@ -1679,9 +1829,9 @@ pub(crate) fn is_positionable_kind(b: &LayoutBox) -> bool {
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn layout_absolutes(
     b: &mut LayoutBox,
-    abs_cb: (Rect, bool),
+    abs_cb: (Rect, Axes),
     viewport: Rect,
-    fixed_cb: Option<(Rect, bool)>,
+    fixed_cb: Option<(Rect, Axes)>,
     styled: &StyledTree,
     doc: &Document,
     m: &dyn TextMeasurer,
@@ -1709,7 +1859,7 @@ pub(crate) fn layout_absolutes(
             layout_abs_box(b, abs_cb, &style, styled, doc, m, images, cache, anchors)
         }
         Position::Fixed if positionable => {
-            let cb = fixed_cb.unwrap_or((viewport, false));
+            let cb = fixed_cb.unwrap_or((viewport, Axes::default()));
             layout_abs_box(b, cb, &style, styled, doc, m, images, cache, anchors)
         }
         _ => {}
@@ -1719,7 +1869,7 @@ pub(crate) fn layout_absolutes(
     // it is positioned or transformed, else inherit the incoming one.
     let (holds_abs, holds_fixed) = b.holds(styled);
     let pad = b.dimensions.padding_box();
-    let own = (pad, style.direction == Direction::Rtl); // E133-M2
+    let own = (pad, Axes::of(&style)); // E133-M2
     let child_abs_cb = if holds_abs { own } else { abs_cb };
     let child_fixed_cb = if holds_fixed { Some(own) } else { fixed_cb };
     for c in &mut b.children {
@@ -1740,7 +1890,7 @@ pub(crate) fn layout_absolutes(
 #[allow(clippy::too_many_arguments)]
 fn layout_abs_box(
     b: &mut LayoutBox,
-    (cb, rtl): (Rect, bool),
+    (cb, axes): (Rect, Axes),
     s: &ComputedStyle,
     styled: &StyledTree,
     doc: &Document,
@@ -1751,6 +1901,18 @@ fn layout_abs_box(
 ) {
     let cbw = cb.width;
     let cbh = cb.height;
+    // E203-M1: `justify-self` and `align-self` between two insets, on the horizontal and
+    // the vertical axis; `None` where the box fills what is between them.
+    // shortcut: not for a box with a `position-area`, whose insets stand for its area.
+    let areas = s.anchor.as_ref().is_some_and(|a| a.position_area.is_some());
+    let aligned_on = |i: usize| {
+        let (own, safe) = match i == usize::from(axes.vertical) {
+            true => (s.justify_self, s.justify_self_safe),
+            false => (s.align_self, s.align_self_safe),
+        };
+        Align::of(own.or(AlignItems::Normal), safe, s, axes, i).filter(|_| !areas)
+    };
+    let own_align = [aligned_on(0), aligned_on(1)];
     // E91-M3: a box on a line or among blocks (E108-M4) sits at its static
     // position (its margin-box origin there) when an axis has no inset.
     let static_pos = b.oof_on_line.then(|| {
@@ -1798,7 +1960,8 @@ fn layout_abs_box(
             if matches!(s.height, Length::Auto)
                 && !b.replaced_block
                 && anchor_size_h.is_none()
-                && !ratio =>
+                && own_align[1].is_none()
+                && (!ratio || own_align[0].is_some() && s.align_self == AlignSelf::Stretch) =>
         {
             let pb_v = s.border_top_width
                 + s.border_bottom_width
@@ -1836,7 +1999,7 @@ fn layout_abs_box(
             a_right.or(resolve(&s.right, cbw)),
         ) {
             // E108-M4: only an auto width fills.
-            (Some(l), Some(r)) if s.width != Length::Auto => {
+            (Some(l), Some(r)) if s.width != Length::Auto || own_align[0].is_some() => {
                 shrink_to_fit(b, fit_style, cbw, l + r, styled, doc, m, images, cache)
             }
             (Some(l), Some(r)) => {
@@ -1882,11 +2045,18 @@ fn layout_abs_box(
         ..Dimensions::default()
     };
     let mut local_floats = FloatContext::default(); // abs box is its own BFC
+    // E203-M1: a box of vertical lines, which has the width of these otherwise.
+    let fills = s.writing_mode.is_vertical()
+        && s.width == Length::Auto
+        && own_align[0].is_none()
+        && !b.replaced_block
+        && a_left.or(resolve(&s.left, cbw)).is_some()
+        && a_right.or(resolve(&s.right, cbw)).is_some();
     layout_block_sized(
         b,
         containing,
-        auto_w,
-        None,
+        auto_w.filter(|_| !fills),
+        auto_w.filter(|_| fills),
         inset_h,
         styled,
         doc,
@@ -1962,9 +2132,21 @@ fn layout_abs_box(
     let inset_y = (a_top.or(resolve(&s.top, cbh)), a_bottom.or(resolve(&s.bottom, cbh)));
     if let (Some(l), Some(r)) = inset_x {
         let free = cbw - mb.width - l - r;
-        x += free * share_left(&s.margin_left, &s.margin_right, rtl, free);
+        x += free * share_left(&s.margin_left, &s.margin_right, axes.far[0], free);
     }
     y += shift(inset_y, (&s.margin_top, &s.margin_bottom), cbh - mb.height);
+    // (`auto` margins leave no space to align in.)
+    let auto = |l: &Length| matches!(l, Length::Auto);
+    let between = |i: usize, inset: (Option<f32>, Option<f32>), margins: [&Length; 2]| match (own_align[i], inset) {
+        (Some(a), (Some(from), Some(to))) if !margins.into_iter().any(auto) => Some((a, from, to)),
+        _ => None,
+    };
+    if let Some((a, l, r)) = between(0, inset_x, [&s.margin_left, &s.margin_right]) {
+        x = a.place((cb.x + l, cb.x + cbw - r), (cb.x, cb.x + cbw), mb.width);
+    }
+    if let Some((a, t, bo)) = between(1, inset_y, [&s.margin_top, &s.margin_bottom]) {
+        y = a.place((cb.y + t, cb.y + cbh - bo), (cb.y, cb.y + cbh), mb.height);
+    }
 
     // E71-M3: position-try flip-on-overflow (MVP). When flipping is enabled and
     // the first placement overflows the containing block on an axis, recompute
@@ -2788,5 +2970,45 @@ mod e92_tests {
         assert_eq!(dims(&doc, &root, "a").content.height, 60.0);
         assert_eq!(dims(&doc, &root, "b").content.height, 90.0);
         assert_eq!(dims(&doc, &root, "c").content.height, 90.0);
+    }
+}
+
+#[cfg(test)]
+mod e203_tests {
+    use super::{Align, content_shift};
+    use starfish_style::JustifyContent;
+
+    /// E203-M2, -M3
+    #[test]
+    fn blocks_are_aligned() {
+        let content = crate::grid::e93_tests::content;
+        let x = |css: &str, parent: &str| {
+            let r = content(&format!("<div style='width:100px;{parent}'><p id=a style='margin:0 10px;{css}'><b style='display:block;width:20px;height:5px'></b></p></div>"), "a");
+            (r.x, r.width)
+        };
+        assert_eq!(x("", ""), (10.0, 80.0));
+        assert_eq!(x("justify-self:center", ""), (40.0, 20.0));
+        assert_eq!(x("justify-self:self-end;width:30px", ""), (60.0, 30.0));
+        assert_eq!(x("justify-self:start", "direction:rtl"), (70.0, 20.0));
+        assert_eq!(x("", "justify-items:right"), (70.0, 20.0));
+        assert_eq!(x("justify-self:end;width:200px", "").0, -110.0);
+        assert_eq!(x("justify-self:safe end;width:200px", "").0, 10.0);
+        let html = "<div style='height:50px;align-content:end'><p id=a style='margin:4px 0;height:10px'></p></div>";
+        assert_eq!(content(html, "a").y, 36.0);
+        let html = "<div style='position:relative;height:50px'><p id=a style='position:absolute;inset:0;margin:0;place-self:center end;width:9px'><b style='display:block;height:10px'></b></p></div>";
+        assert_eq!((content(html, "a").x, content(html, "a").y, content(html, "a").height), (491.0, 20.0, 10.0));
+    }
+
+    /// CSS Align 3 §4.4.1: between insets a box that does not fit takes the room outside
+    /// of them, then keeps its start.
+    #[test]
+    fn a_box_too_long_for_its_insets() {
+        let center = Align { part: 0.5, safe: None, far: false, fill: false };
+        let at = |a: Align, size| a.place((20.0, 90.0), (0.0, 100.0), size);
+        assert_eq!([20.0, 80.0, 95.0, 120.0].map(|s| at(center, s)), [45.0, 15.0, 5.0, 0.0]);
+        assert_eq!(at(Align { far: true, ..center }, 120.0), -20.0);
+        assert_eq!(at(Align { safe: Some(true), ..center }, 120.0), 20.0);
+        assert_eq!(at(Align { safe: Some(false), ..center }, 120.0), -5.0);
+        assert_eq!([true, false].map(|safe| content_shift(JustifyContent::Center, safe, -10.0)), [0.0, -5.0]);
     }
 }

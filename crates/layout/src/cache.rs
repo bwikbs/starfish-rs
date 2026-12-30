@@ -85,6 +85,8 @@ pub(crate) struct LayoutCache {
     /// E103-M4: the layout of the frame before, for `layout_block_children`
     /// to take the boxes no damage reaches from.
     pub(crate) reuse: Option<Reuse>,
+    /// E203-M3: the height of the columns the boxes being laid out are cut into.
+    pub(crate) column_height: std::cell::Cell<Option<f32>>,
     /// E140-M6: a min-content width is being measured.
     pub(crate) at_min: std::cell::Cell<bool>,
     /// E151-M17: the layout is one for a max-content width.

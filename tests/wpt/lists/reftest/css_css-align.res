@@ -2,7 +2,7 @@
 http://web-platform.test:8000/css/css-align/abspos/align-items-static-position-001.tentative.html
 http://web-platform.test:8000/css/css-align/abspos/align-items-static-position-002.tentative.html
 http://web-platform.test:8000/css/css-align/abspos/align-items-static-position.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/abspos/align-out-of-flow-only-content.html
+http://web-platform.test:8000/css/css-align/abspos/align-out-of-flow-only-content.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/abspos/align-self-static-position-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/abspos/align-self-static-position-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/abspos/align-self-static-position-003.html
@@ -28,8 +28,8 @@ http://web-platform.test:8000/css/css-align/baseline-rules/grid-item-input-type-
 http://web-platform.test:8000/css/css-align/baseline-rules/inline-table-inline-block-baseline-vert-rl.html
 http://web-platform.test:8000/css/css-align/baseline-rules/inline-table-inline-block-baseline.html
 http://web-platform.test:8000/css/css-align/baseline-rules/synthesized-baseline-table-cell-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-block-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-block-012.html
+http://web-platform.test:8000/css/css-align/blocks/align-content-block-001.html
+http://web-platform.test:8000/css/css-align/blocks/align-content-block-012.html
 http://web-platform.test:8000/css/css-align/blocks/align-content-block-break-content-010.html
 http://web-platform.test:8000/css/css-align/blocks/align-content-block-break-content-020.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-block-break-overflow-010.html
@@ -42,7 +42,7 @@ http://web-platform.test:8000/css/css-align/blocks/align-content-block-overflow-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell-005.html
 http://web-platform.test:8000/css/css-align/blocks/justify-items-anonymous.html
 http://web-platform.test:8000/css/css-align/blocks/justify-self-auto-margins-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/justify-self-auto-margins-2.html
+http://web-platform.test:8000/css/css-align/blocks/justify-self-auto-margins-2.html
 http://web-platform.test:8000/css/css-align/blocks/justify-self-block-in-inline-002.html
 http://web-platform.test:8000/css/css-align/blocks/justify-self-normal-1.html
 http://web-platform.test:8000/css/css-align/blocks/justify-self-text-align.html

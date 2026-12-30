@@ -2677,6 +2677,10 @@ pub struct ComputedStyle {
     pub justify_items: AlignItems,
     /// inline-axis per-item; `Auto` → `justify_items`.
     pub justify_self: AlignSelf,
+    /// E203-M1: whether `align-self`, `justify-self` and `align-content` say `safe` or `unsafe`.
+    pub align_content_safe: Option<bool>,
+    pub align_self_safe: Option<bool>,
+    pub justify_self_safe: Option<bool>,
     /// row-track distribution; initial `FlexStart` (= grid `start`).
     pub align_content: JustifyContent,
     /// rows of cell names; `"."` = empty cell. Empty = none.
@@ -2821,6 +2825,7 @@ pub const REFLOW_FIELDS: &[&str] = &[
     "scrollbar_width", "scrollbar_gutter", "line_clamp", "top", "right", "bottom", "left",
     "order", "justify_content", "align_items", "align_self", "flex_grow", "flex_shrink",
     "flex_basis", "row_gap", "column_gap", "column_rule_width", "justify_items", "justify_self",
+    "align_self_safe", "justify_self_safe", "align_content_safe",
     "align_content", "border_spacing",
 ];
 
@@ -2975,6 +2980,9 @@ impl ComputedStyle {
                 "column_rule_width" => self.column_rule_width.clone_from(&old.column_rule_width),
                 "justify_items" => self.justify_items.clone_from(&old.justify_items),
                 "justify_self" => self.justify_self.clone_from(&old.justify_self),
+                "align_content_safe" => self.align_content_safe = old.align_content_safe,
+                "align_self_safe" => self.align_self_safe = old.align_self_safe,
+                "justify_self_safe" => self.justify_self_safe = old.justify_self_safe,
                 "align_content" => self.align_content.clone_from(&old.align_content),
                 "border_spacing" => self.border_spacing.clone_from(&old.border_spacing),
                 _ => unreachable!("unclassified field {f}"),
@@ -3504,6 +3512,9 @@ impl ComputedStyle {
             grid_row: GridLine::AUTO,
             justify_items: AlignItems::Normal,
             justify_self: AlignSelf::Auto,
+            align_content_safe: None,
+            align_self_safe: None,
+            justify_self_safe: None,
             align_content: JustifyContent::Normal,
             grid_template_areas: Vec::new(),
             content: Content::Normal,

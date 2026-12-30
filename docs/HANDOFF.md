@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 202. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–202 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 203. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–203 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -390,6 +390,9 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 202: 그리드 정렬. 같은 행의 항목이 기준선을 맞추고(`by_baseline`, 행 높이도 그만큼), 세로쓰기 그리드는
       `layout_vertical_grid`가 열을 아래로 놓습니다(`runs_down`, 하위 그리드와 masonry는 전처럼 가로). `self-start`/`self-end`/`left`/`right`는
       `own_side`가 물리 축에서 풉니다(그리드·flex·정적 위치 공통). 남은 것은 `docs/ROADMAP-epic202.md`.
+    - 203: 그리드·flex 밖의 정렬. 절대 배치 상자는 두 inset 사이에서 `align-self`/`justify-self`를 따르고(`Align::place`),
+      블록은 `justify-self`(`Align::in_flow`)와 `align-content`(`content_shift`)를 따릅니다. 축의 방향은 `Axes`가 갖습니다.
+      단에 잘리는 상자는 옮기지 않습니다(`LayoutCache::column_height`). 남은 것은 `docs/ROADMAP-epic203.md`.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.
