@@ -41,6 +41,28 @@ struct Tracks {
     sizes: Vec<f32>,
     offsets: Vec<f32>,
     gap: f32,
+    /// E201-M2: which ones are collapsed; empty: none.
+    collapsed: Vec<bool>,
+}
+
+/// E201-M1: the tracks of one axis of a grid as laid out, for `getComputedStyle`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct AxisTracks {
+    pub sizes: Vec<f32>,
+    /// The names in the template, by the line they are at.
+    pub names: Vec<(LineName, usize)>,
+    pub subgrid: bool,
+    /// How many of them are before the first line of the template.
+    pub(crate) lead: usize,
+}
+
+/// E201-M2: what limits the number of repetitions of `auto-fill` (Grid §7.2.3.2).
+#[derive(Clone, Copy)]
+enum Limit {
+    /// As many as fit in it.
+    Most(f32),
+    /// As few as fill it.
+    Least(f32),
 }
 
 impl Tracks {
@@ -48,52 +70,67 @@ impl Tracks {
         self.sizes.len()
     }
 
+    /// Whether track `i` is one of an `auto-fit` that nothing is in.
+    fn is_collapsed(&self, i: usize) -> bool {
+        self.collapsed.get(i).copied().unwrap_or(false)
+    }
+
+    /// How many tracks there are gaps between.
+    fn open(&self) -> usize {
+        (0..self.count()).filter(|&i| !self.is_collapsed(i)).count()
+    }
+
+    /// The tracks and the gaps between them.
+    fn total(&self) -> f32 {
+        self.sizes.iter().sum::<f32>() + self.gap * self.open().saturating_sub(1) as f32
+    }
+
     /// Build line offsets from sizes + gap once sizing is done.
     fn build_offsets(&mut self) {
-        let n = self.sizes.len();
-        self.offsets = Vec::with_capacity(n + 1);
-        let mut off = 0.0;
-        self.offsets.push(0.0);
-        for (i, sz) in self.sizes.iter().enumerate() {
-            off += sz;
-            if i + 1 < n {
-                off += self.gap;
-            }
-            self.offsets.push(off);
-        }
+        self.build(0.0, 0.0);
     }
 
     /// Build line offsets, distributing `extra` content space per `dist` into a
     /// leading offset + between-track spacing (mirrors flex `justify_offsets`).
     fn build_offsets_distributed(&mut self, dist: JustifyContent, extra: f32) {
-        let n = self.sizes.len();
-        self.offsets = Vec::with_capacity(n + 1);
-        if n == 0 {
-            self.offsets.push(0.0);
-            return;
-        }
-        let (lead, between) = content_offsets(dist, extra, n);
-        let mut off = lead;
-        self.offsets.push(off);
-        for (i, sz) in self.sizes.iter().enumerate() {
-            off += sz;
-            if i + 1 < n {
-                off += self.gap + between;
-            }
-            self.offsets.push(off);
-        }
+        let (lead, between) = match self.open() {
+            0 => (0.0, 0.0),
+            n => content_offsets(dist, extra, n),
+        };
+        self.build(lead, between);
     }
 
-    /// Sum of track sizes [start..end) + interior gaps.
+    /// E201-M2: the gaps on both sides of collapsed tracks are one (Grid §7.2.3.2).
+    fn build(&mut self, lead: f32, between: f32) {
+        let mut left = self.open();
+        let mut off = lead;
+        let mut offsets = vec![off];
+        for (i, sz) in self.sizes.iter().enumerate() {
+            off += sz;
+            if !self.is_collapsed(i) {
+                left -= 1;
+                off += if left > 0 { self.gap + between } else { 0.0 };
+            }
+            offsets.push(off);
+        }
+        self.offsets = offsets;
+    }
+
+    /// From the start of track `start` to the end of track `end` - 1, with what
+    /// `*-content` put between them.
     fn span_extent(&self, start: usize, end: usize) -> f32 {
-        let mut e = 0.0;
-        for t in start..end {
-            e += self.sizes[t];
+        if end <= start {
+            return 0.0;
         }
-        if end > start + 1 {
-            e += self.gap * (end - start - 1) as f32;
+        (self.end_of(end) - self.offsets[start]).max(0.0) // E141-M3: a track of a subgrid may be less than its edges
+    }
+
+    /// Where the last track before line `i` that is not collapsed ends.
+    fn end_of(&self, i: usize) -> f32 {
+        match (0..i).rev().find(|&t| !self.is_collapsed(t)) {
+            Some(t) => self.offsets[t] + self.sizes[t],
+            None => self.offsets[0],
         }
-        e.max(0.0) // E141-M3: a track of a subgrid may be less than its edges
     }
 
     /// Content-box-relative offset of line `i`.
@@ -217,6 +254,22 @@ impl PlacedItem<'_> {
     }
 }
 
+/// E201-M4: how wide the tracks of `repeat(auto-fill)` make the grid container `s`
+/// without its items: as many as `max-width` allows, else as `min-width` asks for.
+pub(crate) fn repeated_width(s: &ComputedStyle, gap: f32) -> f32 {
+    let edges = |l: &Length| resolve_or_zero(l, 0.0);
+    let pb = edges(&s.padding_left) + edges(&s.padding_right) + s.border_left_width + s.border_right_width;
+    let content = |l: &Length| match l {
+        Length::Px(v) => Some(content_from_specified(*v, s.box_sizing, pb)),
+        _ => None,
+    };
+    let least = content(&s.min_width).unwrap_or(0.0);
+    let limit = content(&s.max_width).map_or(Limit::Least(least), |v| Limit::Most(v.max(least)));
+    let axis = Axis::new(&s.grid_template_columns, &s.grid_template_columns_autorepeat, &[], 0.0, gap, limit);
+    let open: Vec<f32> = axis.tracks.iter().enumerate().filter(|t| !axis.fit.contains(&t.0)).map(|t| fixed_size(*t.1, 0.0)).collect();
+    open.iter().sum::<f32>() + gap * open.len().saturating_sub(1) as f32
+}
+
 /// Masonry layout (E31-M2): place each item into the shortest of the `columns`
 /// so far.
 // shortcut: no item is measured for the columns: those sized by them share the
@@ -284,16 +337,22 @@ struct Axis {
     names: Vec<(LineName, usize)>,
     /// The tracks `repeat(auto-fit)` made.
     fit: std::ops::Range<usize>,
+    /// E201-M1: of `names`, those of the template.
+    own: Vec<(LineName, usize)>,
+    /// E201-M2: how many implicit tracks are before the first line; `tracks` and
+    /// `fit` have them, `names` and the lines of `find` do not count them.
+    lead: usize,
 }
 
 impl Axis {
-    /// `room`: the size of the container, 0 when not known.
+    /// `room`: what percentages are of, 0 when not known.
     fn new(
         list: &[TrackSize],
         repeat: &Option<GridAutoRepeat>,
         names: &[NamedLine],
         room: f32,
         gap: f32,
+        limit: Limit,
     ) -> Axis {
         let mut tracks = list.to_vec();
         let (mut at, mut len, mut count) = (list.len(), 0, 0);
@@ -302,8 +361,12 @@ impl Axis {
             let sum = |l: &[TrackSize]| l.iter().map(|t| fixed_size(*t, room) + gap).sum::<f32>();
             let (others, each) = (sum(list), sum(&r.tracks));
             (at, len) = (r.at, r.tracks.len());
-            let left = room - others + gap + slack(room); // E151-M1
-            count = if each > 0.0 { (left / each).floor() as usize } else { 1 };
+            count = match limit {
+                _ if each <= 0.0 => 1,
+                // E151-M1
+                Limit::Most(v) => ((v - others + gap + slack(v)) / each).floor() as usize,
+                Limit::Least(v) => ((v - others + gap - slack(v)) / each).ceil() as usize,
+            };
             count = count.clamp(1, (MAX_TRACKS as usize / len).max(1));
             let repeated = r.tracks.iter().copied().cycle().take(len * count);
             tracks.splice(at..at, repeated);
@@ -311,7 +374,8 @@ impl Axis {
                 fit = at..at + len * count;
             }
         }
-        Axis { tracks, names: Axis::lines(names, at, len, count), fit }
+        let names = Axis::lines(names, at, len, count);
+        Axis { tracks, own: names.clone(), names, fit, lead: 0 }
     }
 
     /// E141-M3: that of a subgrid with the tracks `from` its grid.
@@ -321,10 +385,11 @@ impl Axis {
         let count = all.saturating_sub(lines.sets) / len.max(1);
         let mut names = Axis::lines(names, at, len, count);
         names.retain(|l| l.1 < all);
+        let own = names.clone();
         let theirs: Vec<_> = from.2.iter().filter(|l| !names.contains(l)).copied().collect();
         names.extend(theirs);
         names.sort_by_key(|l| l.1);
-        Axis { tracks: vec![TrackSize::Auto; from.0.len()], names, fit: 0..0 }
+        Axis { tracks: vec![TrackSize::Auto; from.0.len()], names, fit: 0..0, own, lead: 0 }
     }
 
     /// The lines of `names`, with an auto-repeat of `len` tracks before track
@@ -333,12 +398,15 @@ impl Axis {
         let mut lines = Vec::new();
         for n in names {
             match n.part {
-                ListPart::Before => lines.push((n.name, n.line)),
-                ListPart::Repeat => lines.extend((0..count).map(|i| (n.name, at + i * len + n.line))),
-                ListPart::After => lines.push((n.name, n.line + len * count)),
+                ListPart::Before => lines.push((n.name, n.line, true)),
+                ListPart::Repeat => lines.extend((0..count).map(|i| (n.name, at + i * len + n.line, n.line == len))),
+                ListPart::After => lines.push((n.name, n.line + len * count, false)),
             }
         }
-        lines.sort_by_key(|l| l.1);
+        // At one line, the names after a repetition are before those of the next.
+        let first = |l: &(LineName, usize, bool)| (l.1, !l.2);
+        lines.sort_by_key(first);
+        let mut lines: Vec<_> = lines.into_iter().map(|(n, l, _)| (n, l)).collect();
         lines.dedup();
         lines
     }
@@ -375,15 +443,15 @@ impl Axis {
             P::Line(k) => Some((n as i32 + 1).saturating_add(k)),
             P::Named { name, nth, span: false } => {
                 let edge = name.with(suffix);
-                let is_area = nth == 1 && self.names.iter().any(|l| l.0 == edge);
-                Some(self.named(if is_area { edge } else { name }, nth, n))
+                let is_area = nth == 0 && self.names.iter().any(|l| l.0 == edge);
+                Some(self.named(if is_area { edge } else { name }, if nth == 0 { 1 } else { nth }, n))
             }
             _ => None,
         };
         // The line a span of `side` from the line `from` ends at.
         let over = |side: P, from: i32, way: i32| match side {
             P::Named { name, nth, .. } => {
-                let mut left = nth.min(MAX_TRACKS);
+                let mut left = nth.clamp(1, MAX_TRACKS);
                 let mut at = from;
                 while left > 0 {
                     at += way;
@@ -408,10 +476,23 @@ impl Axis {
     fn resolve(&self, line: GridLine, n: usize, fixed: bool) -> Option<(usize, usize)> {
         let (s, e) = self.find(line, n)?;
         // E108-M4: far-off lines are brought in (Grid §5.4), also from below.
-        // shortcut: no tracks are added before the first one.
+        let lead = self.lead as i32;
+        let (s, e) = (s.saturating_add(lead), e.saturating_add(lead));
         let last = if fixed { n.max(1) as i32 } else { MAX_TRACKS + 1 };
         let s = s.clamp(0, last - 1);
         Some((s as usize, e.clamp(s + 1, last) as usize))
+    }
+}
+
+/// Whether a size of the track depends on that of the container.
+fn of_percent(track: &TrackSize) -> bool {
+    use MinMaxSize as M;
+    let is = |s: &M| matches!(s, M::Percent(_) | M::Calc { .. });
+    match track {
+        TrackSize::Percent(_) | TrackSize::Calc { .. } => true,
+        TrackSize::MinMax(a, b) => is(a) || is(b),
+        TrackSize::FitContent(v) => is(v),
+        _ => false,
     }
 }
 
@@ -475,6 +556,7 @@ fn place_grid<'a>(
     children: &[LayoutBox],
     s: &ComputedStyle,
     room: [Option<f32>; 2],
+    limits: [Limit; 2],
     subs: [Option<&SubTracks>; 2],
     styled: &'a StyledTree,
 ) -> Grid<'a> {
@@ -487,8 +569,8 @@ fn place_grid<'a>(
     let axis = |i: usize, list, repeat, names| match (subs[i], lines[i]) {
         (Some(sub), Some(lines)) => Axis::subgrid(lines, names, sub),
         // Without a grid around it `subgrid` is `none`.
-        (None, Some(_)) => Axis::new(&[], &None, &[], 0.0, 0.0),
-        _ => Axis::new(list, repeat, names, room[i].unwrap_or(0.0), gaps[i]),
+        (None, Some(_)) => Axis::new(&[], &None, &[], 0.0, 0.0, Limit::Most(0.0)),
+        _ => Axis::new(list, repeat, names, room[i].unwrap_or(0.0), gaps[i], limits[i]),
     };
     let mut axes = [
         axis(
@@ -500,8 +582,10 @@ fn place_grid<'a>(
         axis(1, &s.grid_template_rows, &s.grid_template_rows_autorepeat, &s.grid_row_names),
     ];
     let areas = named_areas(&s.grid_template_areas);
-    axes[0].add_areas(areas.iter().map(|a| (a.0, a.1 .0, a.1 .1)));
-    axes[1].add_areas(areas.iter().map(|a| (a.0, a.2 .0, a.2 .1)));
+    // (E201-M4: an area is cut to the tracks of a subgrid.)
+    let most = subs.map(|s| s.map_or(usize::MAX, |s| s.0.len()));
+    axes[0].add_areas(areas.iter().map(|a| (a.0, a.1 .0.min(most[0]), a.1 .1.min(most[0]))));
+    axes[1].add_areas(areas.iter().map(|a| (a.0, a.2 .0.min(most[1]), a.2 .1.min(most[1]))));
     // The explicit tracks: those of the template or of `grid-template-areas`
     // (Grid §7.3), E108-M4; a subgrid has no others than its grid's.
     let cells = [s.grid_template_areas.first().map_or(0, Vec::len), s.grid_template_areas.len()];
@@ -510,8 +594,25 @@ fn place_grid<'a>(
         None => axes[i].tracks.len().max(cells[i]),
     });
     let fixed = subs.map(|s| s.is_some());
-    let (placed, cols) = place_items(children, styled, s, &axes, explicit, fixed);
-    let rows = placed.iter().map(|p| p.row_end).fold(explicit[1], usize::max);
+    // E201-M2: the tracks before the first line that items ask for (Grid §8.5).
+    for (i, auto) in [&s.grid_auto_columns, &s.grid_auto_rows].into_iter().enumerate() {
+        let start = |c: &LayoutBox| {
+            let s = style_of(styled, c);
+            let line = [s.grid_column, s.grid_row][i];
+            is_normal_flow(&s).then(|| axes[i].find(line, explicit[i])).flatten().map_or(0, |l| l.0)
+        };
+        let first = children.iter().map(start).min().unwrap_or(0).max(-MAX_TRACKS);
+        let lead = if fixed[i] || first > 0 { 0 } else { first.unsigned_abs() as usize };
+        if lead > 0 {
+            let axis = &mut axes[i];
+            axis.tracks.splice(0..0, before_first(auto, lead));
+            axis.fit = axis.fit.start + lead..axis.fit.end + lead;
+            axis.lead = lead;
+        }
+    }
+    let all = [0, 1].map(|i| explicit[i] + axes[i].lead);
+    let (placed, cols) = place_items(children, styled, s, &axes, explicit, all, fixed);
+    let rows = placed.iter().map(|p| p.row_end).fold(all[1], usize::max);
     let rtl = s.direction == Direction::Rtl;
     Grid { axes, gaps, explicit, counts: [cols, rows], placed, rtl }
 }
@@ -543,8 +644,9 @@ impl<'a> Grid<'a> {
         let edges = start_edges(&p.style, area, i, self.rtl);
         of[0] -= edges.0;
         of[last] -= edges.1;
-        let names = self.axes[i].names.iter().filter(|l| (start..=end).contains(&l.1));
-        let mut names: Vec<_> = names.map(|&(n, l)| (n, l - start)).collect();
+        let names = self.axes[i].names.iter().map(|&(n, l)| (n, l + self.axes[i].lead));
+        let names = names.filter(|l| (start..=end).contains(&l.1));
+        let mut names: Vec<_> = names.map(|(n, l)| (n, l - start)).collect();
         if i == 0 && self.rtl != (p.style.direction == Direction::Rtl) {
             of.reverse();
             names.iter_mut().for_each(|l| l.1 = end - start - l.1);
@@ -563,7 +665,8 @@ impl<'a> Grid<'a> {
         crate::flex::sort_by_order(&mut item.children, styled);
         let subs = [0, 1].map(|i| sub_lines(&p.style)[i].map(|_| self.hand_down(p, i, None, 0.0)));
         let subs = [subs[0].as_ref(), subs[1].as_ref()];
-        place_grid(&item.children, &p.style, [width, None], subs, styled)
+        let limits = [width.map_or(Limit::Least(0.0), Limit::Most), Limit::Least(0.0)];
+        place_grid(&item.children, &p.style, [width, None], limits, subs, styled)
     }
 }
 
@@ -654,7 +757,7 @@ fn leaves<'a>(
         let sub_cols = cols.map(|t| match sub_lines(&p.style)[0] {
             Some(_) => {
                 let (sizes, gap, _) = grid.hand_down(p, 0, Some(&t.sizes), width);
-                let mut t = Tracks { sizes, offsets: Vec::new(), gap };
+                let mut t = Tracks { sizes, offsets: Vec::new(), gap, collapsed: Vec::new() };
                 t.build_offsets();
                 t
             }
@@ -694,6 +797,7 @@ pub(crate) fn layout_grid(
             &self_style.grid_column_names,
             content_w,
             col_gap,
+            Limit::Most(content_w),
         );
         return layout_masonry(
             b, content_x, content_y, content_w, col_gap, row_gap, &columns.tracks, styled,
@@ -723,17 +827,23 @@ pub(crate) fn layout_grid(
     let mut children = std::mem::take(&mut b.children);
     let room = [Some(content_w), explicit_h];
     let from = [subs[0].as_ref(), subs[1].as_ref()];
-    let grid = place_grid(&children, self_style, room, from, styled);
+    // E201-M2: `max-height` limits the rows too, `min-height` asks for them.
+    let rows = match explicit_h.or_else(|| most_h(b, self_style)) {
+        Some(h) => Limit::Most(h.max(least_h(b, self_style))),
+        None => Limit::Least(least_h(b, self_style)),
+    };
+    let mut grid = place_grid(&children, self_style, room, [Limit::Most(content_w), rows], from, styled);
     let placed = &grid.placed;
     for p in placed {
         children[p.idx].grid_cols = Some((p.col_start, p.col_end)); // E108-M4
     }
     let given = |(sizes, gap, _): SubTracks| {
-        let mut t = Tracks { sizes, offsets: Vec::new(), gap };
+        let mut t = Tracks { sizes, offsets: Vec::new(), gap, collapsed: Vec::new() };
         t.build_offsets();
         t
     };
     let [sub_cols, sub_rows] = subs;
+    let is_subgrid = [sub_cols.is_some(), sub_rows.is_some()];
 
     // --- Size columns (§3.3). ---
     let cols_tracks = match sub_cols {
@@ -744,12 +854,12 @@ pub(crate) fn layout_grid(
     };
     // E31-M3: if an item is a subgrid, hand it the columns it spans so its own
     // grid pass adopts them, here to measure it.
-    let hand_cols = |p: &PlacedItem, item: &mut LayoutBox| {
+    let hand_cols = |grid: &Grid, p: &PlacedItem, item: &mut LayoutBox| {
         let area = cols_tracks.span_extent(p.col_start, p.col_end);
         let is = sub_lines(&p.style)[0].is_some();
         item.subgrid_cols = is.then(|| grid.hand_down(p, 0, Some(&cols_tracks.sizes), area));
     };
-    placed.iter().for_each(|p| hand_cols(p, &mut children[p.idx]));
+    placed.iter().for_each(|p| hand_cols(&grid, p, &mut children[p.idx]));
 
     // --- Size rows (§3.4). ---
     let mut rows_tracks = match sub_rows {
@@ -765,42 +875,31 @@ pub(crate) fn layout_grid(
         }
     };
 
-    let total_rows_h = rows_tracks.sizes.iter().sum::<f32>()
-        + rows_tracks.gap * (rows_tracks.count().saturating_sub(1) as f32);
+    let total_rows_h = rows_tracks.total();
     // E151-M19: rows higher than an `aspect-ratio` makes the grid make it higher.
     let grows = own_h.is_none() && self_style.min_height == Length::Auto && !scrolls(self_style);
     if grows && explicit_h.is_some_and(|h| h < total_rows_h) {
         rows_tracks.build_offsets();
     }
-    if explicit_h.is_none() && !matches!(self_style.row_gap, Length::Px(_) | Length::Auto) {
-        // E141-M2: a percentage gap is of the height that comes out without it.
-        let height = total_rows_h.max(least_h(b, self_style));
-        let gap = resolve_or_zero(&self_style.row_gap, height);
-        rows_tracks = distributed(rows_tracks.sizes, gap, self_style.align_content, height);
+    // E141-M2, E201-M4: percentages of the rows and of their gap are of the height
+    // that comes out without them (Grid §7.2.1, §12.1).
+    let height = total_rows_h.max(least_h(b, self_style));
+    let percent = !is_subgrid[1] && grid.axes[1].tracks.iter().chain(&self_style.grid_auto_rows).any(of_percent);
+    if explicit_h.is_none() && (percent || !matches!(self_style.row_gap, Length::Px(_) | Length::Auto)) {
+        if !is_subgrid[1] {
+            grid.gaps[1] = resolve_or_zero(&self_style.row_gap, height);
+        }
+        rows_tracks = if percent {
+            let room = Room::Definite(height);
+            size_rows(&grid, self_style, room, &cols_tracks, &mut children, styled, doc, m, images, cache)
+        } else {
+            distributed(
+                rows_tracks.sizes, rows_tracks.collapsed, grid.gaps[1], self_style.align_content, height,
+            )
+        };
     }
 
     let rtl = grid.rtl;
-    // E141-M4: an abs child with lines has the area between them for containing
-    // block when the grid is (Grid §9); one without, or not in the grid, is an
-    // edge of the padding box.
-    for c in &mut children {
-        let s = style_of(styled, c);
-        let lines = [s.grid_column, s.grid_row];
-        c.grid_area = (!is_normal_flow(&s) && lines != [GridLine::AUTO; 2]).then(|| {
-            let [(l, r), y] = [&cols_tracks, &rows_tracks].map(|t| {
-                let i = usize::from(std::ptr::eq(t, &rows_tracks));
-                let at = grid.axes[i].find(lines[i], grid.explicit[i]);
-                let track = |n: i32| usize::try_from(n).ok().filter(|&n| n < t.count());
-                let is = |side| side != GridPlacement::Auto;
-                let start = at.filter(|_| is(lines[i].start)).and_then(|(s, _)| track(s));
-                let end = at.filter(|_| is(lines[i].end)).and_then(|(_, e)| track(e - 1));
-                (start.map(|n| t.line_offset(n)), end.map(|n| t.line_offset(n) + t.sizes[n]))
-            });
-            let mirror = |x: Option<f32>| x.map(|x| content_w - x);
-            [if rtl { (mirror(r), mirror(l)) } else { (l, r) }, y]
-        });
-    }
-
     // --- Lay out + position items into their areas (§5). ---
     for p in placed {
         let col_off = cols_tracks.line_offset(p.col_start);
@@ -837,7 +936,7 @@ pub(crate) fn layout_grid(
         let sub = sub_lines(s).map(|l| l.is_some());
         let justify = if sub[0] { AlignItems::Stretch } else { justify };
         let align = if sub[1] { AlignItems::Stretch } else { align };
-        hand_cols(p, item);
+        hand_cols(&grid, p, item);
         item.subgrid_rows =
             sub[1].then(|| grid.hand_down(p, 1, Some(&rows_tracks.sizes), area_w));
         let cb = Dimensions {
@@ -923,6 +1022,48 @@ pub(crate) fn layout_grid(
         translate_box(item, (abs_x + off_x) - (cur.x - dx), (abs_y + off_y) - (cur.y - dy));
     }
 
+    // E141-M4: an abs box with lines has the area between them for containing
+    // block when the grid is (Grid §9), E201-M4: also one that is in an item.
+    // Without a line, or with one that is not there, it is an edge of the padding box.
+    // (Without items the one `auto` track is not there.)
+    let counts = [&cols_tracks, &rows_tracks].map(Tracks::count);
+    let counts = [0, 1].map(|i| if grid.placed.is_empty() && grid.explicit[i] == 0 { 0 } else { counts[i] });
+    if b.holds(styled).0 {
+        let pad = b.dimensions.padding;
+        let area = |s: &ComputedStyle| {
+            let lines = [s.grid_column, s.grid_row];
+            let [(l, r), (top, bottom)] = [&cols_tracks, &rows_tracks].map(|t| {
+                let i = usize::from(std::ptr::eq(t, &rows_tracks));
+                let at = grid.axes[i].find(lines[i], grid.explicit[i]);
+                let line = |n: i32| {
+                    usize::try_from(n.saturating_add(grid.axes[i].lead as i32)).ok().filter(|&n| n <= counts[i])
+                };
+                let is = |side| side != GridPlacement::Auto;
+                let start = at.filter(|_| is(lines[i].start)).and_then(|(s, _)| line(s));
+                // (One that is the start line too is none, Grid §8.3.1.)
+                let end = at.filter(|&(s, e)| is(lines[i].end) && s != e).and_then(|(_, e)| line(e));
+                let from = |n| if n == t.count() { t.end_of(n) } else { t.line_offset(n) };
+                (start.map(from), end.map(|n| t.end_of(n)))
+            });
+            let mirror = |x: Option<f32>| x.map(|x| content_w - x);
+            let (l, r) = if rtl { (mirror(r), mirror(l)) } else { (l, r) };
+            let add = |v: Option<f32>, by: f32| v.map(|v| v + by);
+            [(add(l, pad.left), add(r, pad.left)), (add(top, pad.top), add(bottom, pad.top))]
+        };
+        areas_below(&mut children, styled, &area);
+    }
+
+    // E201-M1
+    let [cols, rows] = [(&cols_tracks, 0), (&rows_tracks, 1)].map(|(t, i)| {
+        let axis = &grid.axes[i];
+        AxisTracks {
+            sizes: t.sizes[..counts[i]].to_vec(),
+            names: axis.own.iter().map(|&(n, l)| (n, l + axis.lead)).collect(),
+            subgrid: is_subgrid[i],
+            lead: axis.lead,
+        }
+    });
+    b.grid_tracks = Some(std::rc::Rc::new([cols, rows]));
     b.children = children;
     explicit_h.unwrap_or(total_rows_h)
 }
@@ -958,6 +1099,7 @@ fn place_items<'a>(
     styled: &'a StyledTree,
     self_style: &ComputedStyle,
     [columns, rows]: &[Axis; 2],
+    explicit: [usize; 2],
     [n_cols, n_rows]: [usize; 2],
     fixed: [bool; 2],
 ) -> (Vec<PlacedItem<'a>>, usize) {
@@ -978,8 +1120,8 @@ fn place_items<'a>(
         if !is_normal_flow(&cstyle) {
             continue; // float/abs/fixed are not grid items.
         }
-        let col = columns.resolve(cstyle.grid_column, n_cols, fixed[0]);
-        let row = rows.resolve(cstyle.grid_row, n_rows, fixed[1]);
+        let col = columns.resolve(cstyle.grid_column, explicit[0], fixed[0]);
+        let row = rows.resolve(cstyle.grid_row, explicit[1], fixed[1]);
         let sub = sub_lines(&cstyle);
         let span = |at: Option<(usize, usize)>, line, i: usize| {
             let most = if fixed[i] { [n_cols, n_rows][i] } else { usize::MAX };
@@ -1084,6 +1226,14 @@ pub(crate) fn with_implicit(explicit: &[TrackSize], auto: &[TrackSize], n: usize
     let auto = if auto.is_empty() { &[TrackSize::Auto] } else { auto };
     let implicit = auto.iter().cycle().take(n.saturating_sub(explicit.len()));
     explicit.iter().chain(implicit).copied().collect()
+}
+
+/// E201-M2: `lead` implicit tracks before the first line, where the pattern `auto`
+/// ends.
+pub(crate) fn before_first(auto: &[TrackSize], lead: usize) -> Vec<TrackSize> {
+    let auto = if auto.is_empty() { &[TrackSize::Auto] } else { auto };
+    let n = auto.len();
+    (0..lead).map(|i| auto[(n - (lead - i) % n) % n]).collect()
 }
 
 /// E108-M4: the (horizontal, vertical) margin + border + padding a track sized
@@ -1213,6 +1363,33 @@ fn least_h(b: &LayoutBox, s: &ComputedStyle) -> f32 {
     content_from_specified(min, s.box_sizing, pb)
 }
 
+/// E201-M4: give the abs boxes whose containing block is the grid that `boxes` are in
+/// what `area` says.
+fn areas_below(boxes: &mut [LayoutBox], styled: &StyledTree, area: &dyn Fn(&ComputedStyle) -> AreaEdges) {
+    for c in boxes {
+        let s = style_of(styled, c);
+        c.grid_area = (!is_normal_flow(&s) && [s.grid_column, s.grid_row] != [GridLine::AUTO; 2]).then(|| area(&s));
+        if !c.holds(styled).0 {
+            areas_below(&mut c.children, styled, area);
+        }
+    }
+}
+
+/// The start and end of an area on each axis, from the padding edges of its grid;
+/// `None`: that edge.
+pub(crate) type AreaEdges = [(Option<f32>, Option<f32>); 2];
+
+/// E201-M2: the content height the container's `max-height` allows.
+fn most_h(b: &LayoutBox, s: &ComputedStyle) -> Option<f32> {
+    let max = match (&s.max_height, b.cb_height) {
+        (Length::Percent(_), None) => return None,
+        (l, h) => resolve(l, h.unwrap_or(0.0))?,
+    };
+    let d = &b.dimensions;
+    let pb = d.padding.top + d.padding.bottom + d.border.top + d.border.bottom;
+    Some(content_from_specified(max, s.box_sizing, pb))
+}
+
 /// Measure an item's content height by laying it out at `width`.
 #[allow(clippy::too_many_arguments)]
 fn measure_item_height(
@@ -1259,21 +1436,7 @@ fn size_columns(
     cache: &LayoutCache,
 ) -> Tracks {
     let (columns, gap) = (&grid.axes[0], grid.gaps[0]);
-    let mut list = with_implicit(&columns.tracks, &self_style.grid_auto_columns, grid.counts[0]);
-    // E50-M3: `auto-fit` — auto-repeat columns that received no item collapse:
-    // trailing ones are gone, gap included.
-    // shortcut: one between others keeps its gap.
-    if !columns.fit.is_empty() {
-        let holds = |p: &PlacedItem, c: usize| (p.col_start..p.col_end).contains(&c);
-        let unused =
-            |c: usize| columns.fit.contains(&c) && !grid.placed.iter().any(|p| holds(p, c));
-        while !list.is_empty() && unused(list.len() - 1) {
-            list.pop();
-        }
-        for (_, t) in list.iter_mut().enumerate().filter(|(c, _)| unused(*c)) {
-            *t = TrackSize::Px(0.0);
-        }
-    }
+    let list = with_implicit(&columns.tracks, &self_style.grid_auto_columns, grid.counts[0]);
     let mut items = Vec::with_capacity(grid.placed.len());
     let around = Around::nothing(grid.rtl, styled);
     let mut no_cols = |_: &Grid, _: &mut LayoutBox, _: &ComputedStyle, _: f32| unreachable!();
@@ -1298,14 +1461,41 @@ fn size_columns(
     };
     let dist = self_style.justify_content;
     let stretch = dist == JustifyContent::Normal;
-    let sizes = size_tracks(&list, Room::Definite(container_w), gap, &spans, &mut need, stretch);
-    distributed(sizes, gap, dist, container_w)
+    let (sizes, collapsed) =
+        size_open(grid, 0, &list, Room::Definite(container_w), &spans, &mut need, stretch);
+    distributed(sizes, collapsed, gap, dist, container_w)
+}
+
+/// `size_tracks` of the tracks on axis `i` but those of an `auto-fit` that no item
+/// is in: these collapse, their gaps too (E50-M3). Which ones is the second value,
+/// empty for none.
+fn size_open(
+    grid: &Grid,
+    i: usize,
+    list: &[TrackSize],
+    room: Room,
+    spans: &[(usize, usize)],
+    need: &mut dyn FnMut(usize, Need) -> f32,
+    stretch: bool,
+) -> (Vec<f32>, Vec<bool>) {
+    let (fit, gap) = (&grid.axes[i].fit, grid.gaps[i]);
+    let empty = |t: usize| fit.contains(&t) && !grid.placed.iter().any(|p| (p.range(i).0..p.range(i).1).contains(&t));
+    let collapsed: Vec<bool> = (0..list.len()).map(empty).collect();
+    if !collapsed.contains(&true) {
+        return (size_tracks(list, room, gap, spans, need, stretch), Vec::new());
+    }
+    let open = |to: usize| collapsed[..to].iter().filter(|c| !**c).count();
+    let spans: Vec<_> = spans.iter().map(|&(s, e)| (open(s), open(e))).collect();
+    let tracks: Vec<_> = list.iter().zip(&collapsed).filter(|(_, c)| !**c).map(|(t, _)| *t).collect();
+    let mut sizes = size_tracks(&tracks, room, gap, &spans, need, stretch).into_iter();
+    let sizes = collapsed.iter().map(|c| if *c { 0.0 } else { sizes.next().unwrap_or(0.0) }).collect();
+    (sizes, collapsed)
 }
 
 /// The tracks of `sizes` in a container `room` long.
-fn distributed(sizes: Vec<f32>, gap: f32, dist: JustifyContent, room: f32) -> Tracks {
-    let extra = room - sizes.iter().sum::<f32>() - gap * sizes.len().saturating_sub(1) as f32;
-    let mut t = Tracks { sizes, offsets: Vec::new(), gap };
+fn distributed(sizes: Vec<f32>, collapsed: Vec<bool>, gap: f32, dist: JustifyContent, room: f32) -> Tracks {
+    let mut t = Tracks { sizes, offsets: Vec::new(), gap, collapsed };
+    let extra = room - t.total();
     t.build_offsets_distributed(dist, extra);
     t
 }
@@ -1354,17 +1544,18 @@ fn size_rows(
     };
     let dist = self_style.align_content;
     let stretch = dist == JustifyContent::Normal;
-    let sizes = size_tracks(list, room, gap, &spans, &mut need, stretch);
+    let (sizes, collapsed) = size_open(grid, 1, list, room, &spans, &mut need, stretch);
     let space = match room {
         Room::Definite(space) => space,
         // E151-M19: a grid with no height of its own is as high as they are.
         Room::MaxContent(least) => {
-            let gaps = gap * sizes.len().saturating_sub(1) as f32;
+            let open = sizes.len() - collapsed.iter().filter(|c| **c).count();
+            let gaps = gap * open.saturating_sub(1) as f32;
             least.max(sizes.iter().sum::<f32>() + gaps)
         }
         Room::MinContent => unreachable!("rows have a room"),
     };
-    distributed(sizes, gap, dist, space)
+    distributed(sizes, collapsed, gap, dist, space)
 }
 
 #[cfg(test)]
@@ -1403,6 +1594,77 @@ pub(crate) mod e93_tests {
             b.children.iter().find_map(|c| walk(c, n))
         }
         walk(&root, node).unwrap().dimensions.content
+    }
+
+    /// E201: the sizes `getComputedStyle` gives of the grid `#g`, columns / rows.
+    fn tracks(html: &str) -> String {
+        let doc = parse(html);
+        let styled = style_tree(&doc, &[parse_stylesheet("body{margin:0} #g{display:grid}")]);
+        let root = crate::layout(&doc, &styled, 500.0, &Fixed, &NoImages);
+        fn walk(b: &LayoutBox) -> Option<&LayoutBox> {
+            if b.grid_tracks.is_some() {
+                return Some(b);
+            }
+            b.children.iter().find_map(walk)
+        }
+        let t = walk(&root).unwrap().grid_tracks.clone().unwrap();
+        let text = |a: &super::AxisTracks| starfish_style::serialize::used_tracks(&a.sizes, &a.names, a.subgrid);
+        format!("{} / {}", text(&t[0]), text(&t[1]))
+    }
+
+    #[test]
+    fn the_tracks_as_laid_out() {
+        let g = |css: &str, items: &str| tracks(&format!("<div id=g style='{css}'>{items}</div>"));
+        let item = "<p style='margin:0;height:7px'></p>";
+        assert_eq!(g("grid-template-columns:[a] 1fr [B] 20%", item), "[a] 400px [B] 100px / 7px");
+        // Collapsed tracks take their gaps with them, also between others and in rows.
+        let fit = "gap:10px;grid-template-columns:repeat(auto-fit,[x] 90px [y])";
+        let at = |n| format!("<p style='margin:0;grid-area:1/{n}'></p>");
+        let all = "[x] 90px [y x] 0px [y x] 90px [y x] 0px [y x] 0px [y] / 0px";
+        assert_eq!(g(fit, &(at(1) + &at(3))), all);
+        let html = format!("<div style='display:grid;{fit}'>{}<p id=a style='grid-area:1/3'></p></div>", at(1));
+        assert_eq!(content(&html, "a").x, 100.0);
+        // Before the first line.
+        assert_eq!(g("grid-template-columns:[a] 9px;grid-auto-columns:3px 5px", &at(-5)), "5px 3px 5px [a] 9px / 0px");
+        // As many rows as `min-height` needs, as `max-height` allows.
+        let rows = "grid-template-rows:repeat(auto-fill,20px);";
+        assert_eq!(g(&format!("{rows}min-height:50px"), ""), "none / 20px 20px 20px");
+        assert_eq!(g(&format!("{rows}max-height:50px"), ""), "none / 20px 20px");
+    }
+
+    /// E201-M4
+    #[test]
+    fn lines_count_for_what_is_in_an_item() {
+        let html = "<div style='display:grid;position:relative;grid:20px 30px/40px 50px;padding:3px 5px'>
+            <div><div id=a style='position:absolute;inset:0;grid-area:2/2'></div>
+            <div style='position:relative;height:9px'><div id=b style='position:absolute;inset:0;grid-area:2/2'></div></div></div>
+            <div id=c style='position:absolute;width:1px;height:1px'></div></div>";
+        let at = |id| { let r = content(html, id); (r.x, r.y, r.width, r.height) };
+        assert_eq!(at("a"), (45.0, 23.0, 455.0, 33.0));
+        assert_eq!((at("b").0, at("b").3), (5.0, 9.0));
+        assert_eq!(at("c"), (0.0, 0.0, 1.0, 1.0), "no line: the padding box");
+        let html = "<div style='display:grid;position:relative;grid:9px/40px 50px'><div id=a style='position:absolute;inset:0;grid-column:3/-1'></div></div>";
+        assert_eq!((content(html, "a").x, content(html, "a").width), (90.0, 410.0), "from its last line on");
+        let sub = "display:grid;position:relative;grid-column:1/3;grid:auto/subgrid;grid-template-areas:\"b a a a\"";
+        let html = format!("<div style='display:grid;grid:9px/repeat(4,30px)'><div style='{sub}'><div id=a style='position:absolute;inset:0;grid-column:a'></div></div></div>");
+        assert_eq!((content(&html, "a").x, content(&html, "a").width), (30.0, 30.0), "cut to the subgrid");
+    }
+
+    /// E201-M4: percentage rows of a grid with no height are of the height it has with
+    /// them `auto`; an empty grid tells no track.
+    #[test]
+    fn percentage_rows_without_a_height() {
+        let item = "<p style='margin:0;height:40px'></p>";
+        assert_eq!(tracks(&format!("<div id=g style='grid-template-rows:25% 50%'>{item}{item}</div>")), "500px / 20px 40px");
+        assert_eq!(tracks("<div id=g></div>"), "none / none");
+    }
+
+    /// E201-M2: an item over several tracks has what `space-between` puts there.
+    #[test]
+    fn a_span_has_the_space_between_its_tracks() {
+        let css = "display:grid;grid-template-columns:100px 100px 100px;justify-content:space-between";
+        let html = format!("<div style='{css}'><p id=a style='grid-column:1/3'></p></div>");
+        assert_eq!(content(&html, "a").width, 300.0);
     }
 
     /// E151-M19: columns wider than the grid stick out where they are aligned.

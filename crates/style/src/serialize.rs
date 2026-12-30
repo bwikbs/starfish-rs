@@ -6,6 +6,7 @@
 //! values ([`Used`]).
 
 use crate::computed::*;
+use crate::{LineName, ListPart, NamedLine};
 use starfish_css::Rgba;
 use std::fmt::Write;
 
@@ -295,14 +296,82 @@ fn track(t: &TrackSize) -> String {
     }
 }
 
-fn placement(p: &GridPlacement) -> String {
+pub(crate) fn areas(rows: &[Vec<String>]) -> String {
+    rows.iter().map(|row| quoted(&row.join(" "))).collect::<Vec<_>>().join(" ")
+}
+
+fn spaced(tracks: &[TrackSize], none: &str) -> String {
+    if tracks.is_empty() {
+        return none.into();
+    }
+    tracks.iter().map(track).collect::<Vec<_>>().join(" ")
+}
+
+/// `sizes` with the `names` at the line before each and after the last.
+fn with_names(sizes: Vec<String>, names: &[(LineName, usize)]) -> String {
+    let mut out = Vec::new();
+    for i in 0..=sizes.len() {
+        let here: Vec<_> = names.iter().filter(|n| n.1 == i).map(|n| n.0.name()).collect();
+        if !here.is_empty() {
+            out.push(format!("[{}]", here.join(" ")));
+        }
+        out.extend(sizes.get(i).cloned());
+    }
+    out.join(" ")
+}
+
+/// E201-M1: the tracks of a grid as they were laid out (CSS Grid 2 §7.2.6).
+pub fn used_tracks(sizes: &[f32], names: &[(LineName, usize)], subgrid: bool) -> String {
+    if subgrid {
+        return format!("subgrid {}", line_sets(sizes.len() + 1, names).join(" "));
+    }
+    if sizes.is_empty() {
+        return "none".into();
+    }
+    with_names(sizes.iter().map(|v| px(*v)).collect(), names)
+}
+
+/// The names at each of `n` lines, as after `subgrid`.
+fn line_sets(n: usize, names: &[(LineName, usize)]) -> Vec<String> {
+    let at = |i: usize| names.iter().filter(|n| n.1 == i).map(|n| n.0.name()).collect::<Vec<_>>().join(" ");
+    (0..n).map(|i| format!("[{}]", at(i))).collect()
+}
+
+/// E201-M1: a track list as computed.
+fn template(sizes: &[TrackSize], names: &[NamedLine], repeat: &Option<GridAutoRepeat>, subgrid: Option<&SubgridLines>) -> String {
+    let of = |part: ListPart| names.iter().filter(|n| n.part == part).map(|n| (n.name, n.line)).collect::<Vec<_>>();
+    let (before, after) = (of(ListPart::Before), of(ListPart::After));
+    if let Some(lines) = subgrid {
+        let Some((at, len)) = lines.repeat else {
+            return ["subgrid".into()].into_iter().chain(line_sets(lines.sets, &before)).collect::<Vec<_>>().join(" ");
+        };
+        let shifted: Vec<_> = after.iter().map(|&(n, l)| (n, l - at)).collect();
+        let repeated = format!("repeat(auto-fill, {})", line_sets(len, &of(ListPart::Repeat)).join(" "));
+        let all = ["subgrid".into()].into_iter().chain(line_sets(at, &before)).chain([repeated]);
+        return all.chain(line_sets(lines.sets - at, &shifted)).collect::<Vec<_>>().join(" ");
+    }
+    let texts = |t: &[TrackSize]| t.iter().map(track).collect::<Vec<_>>();
+    let Some(r) = repeat else {
+        return if sizes.is_empty() { "none".into() } else { with_names(texts(sizes), &before) };
+    };
+    let kind = if r.kind == AutoRepeatKind::AutoFit { "auto-fit" } else { "auto-fill" };
+    let shifted: Vec<_> = after.iter().map(|&(n, l)| (n, l - r.at)).collect();
+    let parts = [
+        with_names(texts(&sizes[..r.at]), &before),
+        format!("repeat({kind}, {})", with_names(texts(&r.tracks), &of(ListPart::Repeat))),
+        with_names(texts(&sizes[r.at..]), &shifted),
+    ];
+    parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+pub(crate) fn placement(p: &GridPlacement) -> String {
     match p {
         GridPlacement::Auto => "auto".into(),
         GridPlacement::Line(n) => n.to_string(),
         GridPlacement::Span(n) => format!("span {n}"),
         GridPlacement::Named { name, nth, span } => {
             let mut s = if *span { "span ".to_string() } else { String::new() };
-            if *nth != 1 {
+            if *nth != 0 {
                 let _ = write!(s, "{nth} ");
             }
             s + &name.name()
@@ -771,22 +840,32 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "align-self" => kw(&c.align_self)?,
         "justify-items" => kw(&c.justify_items)?,
         "justify-self" => kw(&c.justify_self)?,
-        // shortcut: the tracks as given, not their sizes in a laid out grid, and
-        // no line names nor `repeat()`; write those when a page reads a grid's.
-        "grid-template-columns" => list(&c.grid_template_columns, "none", track).replace(", ", " "),
-        "grid-template-rows" => list(&c.grid_template_rows, "none", track).replace(", ", " "),
-        "grid-auto-columns" => list(&c.grid_auto_columns, "auto", track).replace(", ", " "),
-        "grid-auto-rows" => list(&c.grid_auto_rows, "auto", track).replace(", ", " "),
+        // (Those of a grid with a box: `used_tracks`.)
+        "grid-template-columns" => {
+            let subgrid = c.subgrid_columns.as_ref();
+            template(&c.grid_template_columns, &c.grid_column_names, &c.grid_template_columns_autorepeat, subgrid)
+        }
+        "grid-template-rows" => {
+            let subgrid = c.subgrid_rows.as_ref();
+            template(&c.grid_template_rows, &c.grid_row_names, &c.grid_template_rows_autorepeat, subgrid)
+        }
+        "grid-auto-columns" => spaced(&c.grid_auto_columns, "auto"),
+        "grid-auto-rows" => spaced(&c.grid_auto_rows, "auto"),
         "grid-auto-flow" => {
-            let axis = if c.grid_auto_flow_column { "column" } else { "row" };
-            if c.grid_auto_flow_dense { format!("{axis} dense") } else { axis.into() }
+            match (c.grid_auto_flow_column, c.grid_auto_flow_dense) {
+                (true, true) => "column dense",
+                (true, false) => "column",
+                (false, true) => "dense",
+                (false, false) => "row",
+            }
+            .into()
         }
         "grid-row-start" => placement(&c.grid_row.start),
         "grid-row-end" => placement(&c.grid_row.end),
         "grid-column-start" => placement(&c.grid_column.start),
         "grid-column-end" => placement(&c.grid_column.end),
         "grid-template-areas" if c.grid_template_areas.is_empty() => "none".into(),
-        "grid-template-areas" => c.grid_template_areas.iter().map(|row| quoted(&row.join(" "))).collect::<Vec<_>>().join(" "),
+        "grid-template-areas" => areas(&c.grid_template_areas),
         "content" => {
             let v = match &c.content {
                 Content::Text(t) => quoted(t),
@@ -1080,22 +1159,8 @@ pub fn shorthand(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
         "place-content" => two(get("align-content"), get("justify-content")),
         "place-items" => two(get("align-items"), get("justify-items")),
         "place-self" => two(get("align-self"), get("justify-self")),
-        "grid-row" | "grid-column" => {
-            let (s, e) = (get(&format!("{name}-start")), get(&format!("{name}-end")));
-            if e == "auto" { s } else { format!("{s} / {e}") }
-        }
-        "grid-area" => {
-            let mut p = ["grid-row-start", "grid-column-start", "grid-row-end", "grid-column-end"].map(get).to_vec();
-            while p.len() > 1 && p.last().is_some_and(|v| v == "auto") {
-                p.pop();
-            }
-            p.join(" / ")
-        }
-        "grid-template" => match (get("grid-template-rows"), get("grid-template-columns"), get("grid-template-areas")) {
-            (r, c, a) if r == "none" && c == "none" && a == "none" => "none".into(),
-            (r, c, a) if a == "none" => format!("{r} / {c}"),
-            _ => String::new(),
-        },
+        // E201-M3: without what the other lines make of a missing one.
+        "grid-row" | "grid-column" | "grid-area" | "grid-template" | "grid" => return crate::shorthands::specified(name, &|l| get(l)),
         "font" => {
             let mut parts = Vec::new();
             for (p, normal) in [("font-style", "normal"), ("font-variant-caps", "normal"), ("font-weight", "400"), ("font-stretch", "100%")] {

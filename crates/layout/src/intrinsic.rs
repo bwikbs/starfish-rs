@@ -230,7 +230,7 @@ fn beside_floats(c: &LayoutBox, w: f32, styled: &StyledTree, floats: &mut f32) -
 }
 
 /// E108-M4: the width the columns of grid container `b` need, and the gaps.
-// shortcut: `repeat(auto-fill)` is one column, the widest item's.
+// shortcut: with `repeat(auto-fill)` the items are as in one column.
 fn grid_extent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree, at_min: bool) -> f32 {
     let mut needs = Vec::new();
     let gap = resolve_or_zero(&s.column_gap, 0.0);
@@ -238,10 +238,13 @@ fn grid_extent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree, at_min: bo
     column_needs(b, styled, (at_min, rtl), (0, usize::MAX), (gap, [0.0; 3]), &mut needs);
     let (spans, widths): (Vec<_>, Vec<_>) = needs.into_iter().unzip();
     if s.grid_template_columns_autorepeat.is_some() {
-        return widths.into_iter().fold(0.0, f32::max);
+        return widths.into_iter().fold(crate::grid::repeated_width(s, gap), f32::max);
     }
-    let cols = spans.iter().map(|s| s.1).fold(s.grid_template_columns.len(), usize::max);
-    let list = with_implicit(&s.grid_template_columns, &s.grid_auto_columns, cols);
+    let lead = b.grid_tracks.as_ref().map_or(0, |t| t[0].lead); // E201-M2
+    let cols = spans.iter().map(|s| s.1).fold(lead + s.grid_template_columns.len(), usize::max);
+    let mut list = crate::grid::before_first(&s.grid_auto_columns, lead);
+    list.extend_from_slice(&s.grid_template_columns);
+    let list = with_implicit(&list, &s.grid_auto_columns, cols);
     let room = if at_min { Room::MinContent } else { Room::MaxContent(0.0) };
     // E141-M7: over several columns, one of them flexible, the automatic minimum
     // is 0 (Grid §6.6).

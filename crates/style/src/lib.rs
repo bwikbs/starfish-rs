@@ -48,7 +48,7 @@ pub use animate::{
 };
 // E42-M3: custom `@counter-style` data, consumed by the layout marker formatter.
 pub use counters::{format_counter, CounterStyleData, CounterStyleKind, CounterSystem};
-pub use grid::{LineName, ListPart, NamedLine}; // E108-M7
+pub use grid::{specified_grid, LineName, ListPart, NamedLine}; // E108-M7
 pub use computed::{
     ContentSize, AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
     BgGeometryBox, Break,
@@ -6434,7 +6434,7 @@ mod tests {
     fn grid_area_name_form() {
         let (doc, t) = style("<div>x</div>", "div { grid-area: header }");
         let c = t.computed(find(&doc, "div"));
-        let side = GridPlacement::Named { name: LineName::new("header"), nth: 1, span: false };
+        let side = GridPlacement::Named { name: LineName::new("header"), nth: 0, span: false };
         assert_eq!(c.grid_row, GridLine { start: side, end: side });
         assert_eq!(c.grid_column, c.grid_row);
     }

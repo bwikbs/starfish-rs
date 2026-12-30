@@ -234,6 +234,7 @@ pub enum GridPlacement {
     /// `span N` — spans N tracks from the opposite, resolved edge (N ≥ 1).
     Span(u32),
     /// E108-M7: the `nth` line called `name`, or over `nth` of them (`span`).
+    /// (`nth` 0: no number was given.)
     Named { name: crate::grid::LineName, nth: i32, span: bool },
 }
 

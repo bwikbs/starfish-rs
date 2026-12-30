@@ -501,7 +501,10 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
         };
         let inline = usize::from(vertical);
         let f = [physical(inline), physical(1 - inline)];
-        let area = c.grid_area.filter(|_| holds).map_or(d.content, |a| grid_area(&d, a));
+        let area = match holds && grid {
+            true => grid_area(d.padding_box(), c.grid_area.unwrap_or_default()), // E201-M4
+            false => d.content,
+        };
         c.oof_on_line = true;
         c.dimensions = Dimensions::default();
         (c.dimensions.content.x, c.dimensions.content.y) = (area.x, area.y);
@@ -509,15 +512,14 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
     }
 }
 
-/// E141-M4: the area `edges` (`LayoutBox::grid_area`) of a grid sized `d`.
-fn grid_area(d: &Dimensions, [x, y]: [(Option<f32>, Option<f32>); 2]) -> Rect {
-    let pad = d.padding_box();
-    let span = |(start, end): (Option<f32>, Option<f32>), at: f32, from: f32, size: f32| {
-        let start = start.map_or(from, |v| at + v);
-        (start, (end.map_or(from + size, |v| at + v) - start).max(0.0))
+/// E141-M4: the area `edges` (`LayoutBox::grid_area`) of a grid with the padding box `pad`.
+fn grid_area(pad: Rect, [x, y]: crate::grid::AreaEdges) -> Rect {
+    let span = |(start, end): (Option<f32>, Option<f32>), from: f32, size: f32| {
+        let start = from + start.unwrap_or(0.0);
+        (start, (from + end.unwrap_or(size) - start).max(0.0))
     };
-    let (x, width) = span(x, d.content.x, pad.x, pad.width);
-    let (y, height) = span(y, d.content.y, pad.y, pad.height);
+    let (x, width) = span(x, pad.x, pad.width);
+    let (y, height) = span(y, pad.y, pad.height);
     Rect { x, y, width, height }
 }
 
@@ -1715,8 +1717,7 @@ pub(crate) fn layout_absolutes(
     let child_abs_cb = if holds_abs { own } else { abs_cb };
     let child_fixed_cb = if holds_fixed { Some(own) } else { fixed_cb };
     for c in &mut b.children {
-        let area = c.grid_area.filter(|_| holds_abs);
-        let cb = area.map_or(child_abs_cb, |a| (grid_area(&b.dimensions, a), own.1));
+        let cb = c.grid_area.map_or(child_abs_cb, |a| (grid_area(child_abs_cb.0, a), child_abs_cb.1));
         let inner = layout_absolutes(
             c, cb, viewport, child_fixed_cb, styled, doc, m, images, cache, anchors,
         );

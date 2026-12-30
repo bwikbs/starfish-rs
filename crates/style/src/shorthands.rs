@@ -58,6 +58,10 @@ pub fn longhands(name: &str) -> Option<&'static [&'static str]> {
             "animation-direction", "animation-fill-mode", "animation-play-state", "animation-name",
         ],
         "grid-area" => names!["grid-row-start", "grid-column-start", "grid-row-end", "grid-column-end"],
+        "grid-template" => names!["grid-template-rows", "grid-template-columns", "grid-template-areas"],
+        "grid" => names![
+            "grid-template-rows", "grid-template-columns", "grid-template-areas", "grid-auto-rows", "grid-auto-columns", "grid-auto-flow",
+        ],
         "grid-row" => names!["grid-row-start", "grid-row-end"],
         "grid-column" => names!["grid-column-start", "grid-column-end"],
         "font" => names![
@@ -95,7 +99,7 @@ const ALL: &[&str] = &[
     "margin", "padding", "inset", "scroll-margin", "scroll-padding", "border-width", "border-style", "border-color",
     "border-top", "border-right", "border-bottom", "border-left", "border", "border-radius", "outline", "column-rule",
     "columns", "flex", "flex-flow", "gap", "place-content", "place-items", "place-self", "overflow", "list-style",
-    "text-decoration", "background", "background-position", "transition", "animation", "grid-area", "grid-row",
+    "text-decoration", "background", "background-position", "transition", "animation", "grid", "grid-template", "grid-area", "grid-row",
     "grid-column", "font", "margin-block", "margin-inline", "padding-block", "padding-inline", "inset-block", "inset-inline",
 ];
 
@@ -482,13 +486,16 @@ fn split(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
             }
             all(cols.into_iter().map(|c| c.join(", ")).collect())
         }
+        "grid" | "grid-template" => Some(crate::grid::split_shorthand(name, v).and_then(all).unwrap_or_default()), // E201-M3
         "grid-area" | "grid-row" | "grid-column" => {
-            let parts: Vec<String> = v.split('/').map(|p| p.trim().to_string()).collect();
+            // E201-M3
+            let line = |p: &str| crate::grid::line_text(p).map_or_else(|| p.trim().to_string(), |l| l.0);
+            let parts: Vec<String> = v.split('/').map(line).collect();
             let n = names.len();
             if parts.len() > n || parts.iter().any(String::is_empty) {
                 return None;
             }
-            let ident = |p: &String| p.chars().all(|c| c.is_alphanumeric() || c == '-' || c == '_') && !p.starts_with(|c: char| c.is_ascii_digit() || c == '-') && !p.eq_ignore_ascii_case("auto");
+            let ident = |p: &String| crate::grid::line_text(p).is_some_and(|l| l.1);
             // A missing value is its start's name, else `auto`.
             let from = [0, 0, 0, 1];
             let mut out = parts.clone();
@@ -683,9 +690,10 @@ pub fn specified(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
             v.push(get("font-family"));
             v.join(" ")
         }
+        "grid" | "grid-template" => crate::grid::join_shorthand(name, &vals),
         "grid-area" | "grid-row" | "grid-column" => {
             let mut p: Vec<String> = names.iter().map(|n| get(n)).collect();
-            let ident = |v: &str| !v.starts_with(|c: char| c.is_ascii_digit() || c == '-') && !v.starts_with("span") && v != "auto";
+            let ident = |v: &str| crate::grid::line_text(v).is_some_and(|l| l.1);
             // The last value goes when it is what leaving it out would give.
             let from = [0, 0, 0, 1];
             while p.len() > 1 {

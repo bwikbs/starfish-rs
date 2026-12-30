@@ -161,6 +161,10 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     if is_color_prop(prop) {
         return starfish_css::serialize_specified_color(raw);
     }
+    // E201-M3: as written: `1.0` is no line.
+    if prop.starts_with("grid-") && starfish_style::declaration_valid(prop, raw) == Some(false) {
+        return None;
+    }
     // E109-M3: math functions as their specified value (`min(1px)` is `calc(1px)`).
     let math = starfish_css::serialize_specified_math(raw)?;
     // E156-M6
@@ -198,6 +202,11 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     // E149-M4
     if prop == "object-position" || lower.contains("-gradient(") {
         return Some(starfish_style::positions_text(prop, raw));
+    }
+    if prop.starts_with("grid-") {
+        if let Some(v) = starfish_style::specified_grid(prop, raw) {
+            return Some(v); // E201-M3
+        }
     }
     // E113-M2: canonical orders.
     let words = starfish_css::split_ws_top(&lower);

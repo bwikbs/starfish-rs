@@ -121,12 +121,19 @@ fn value_in_page(el: &NodeHandle, pseudo: Option<PseudoElement>, name: &str, ctx
         true => super::geometry::used_box(ctx, el.id)?.map(|u| Used { auto_min, ..u }),
         false => None,
     };
+    // E201-M1: the tracks of a grid are those it has.
+    let grid = matches!(style.display, starfish_style::Display::Grid | starfish_style::Display::InlineGrid);
+    let tracks = match (name, pseudo.is_none() && grid) {
+        ("grid-template-columns", true) => super::geometry::grid_tracks(ctx, el.id, 0)?,
+        ("grid-template-rows", true) => super::geometry::grid_tracks(ctx, el.id, 1)?,
+        _ => None,
+    };
     let svg = || {
         let host = ctx.realm().host_defined();
         let state = host.get::<DomState>()?;
         super::svg::paint_property(state, el.id, name, style.color) // E117-M3
     };
-    let Some(v) = svg().or_else(|| serialize::value(&style, used.as_ref(), name)) else {
+    let Some(v) = tracks.or_else(svg).or_else(|| serialize::value(&style, used.as_ref(), name)) else {
         return Ok(JsValue::undefined());
     };
     // The engine keeps `appearance` as none, textfield (E116-M3) or not: a

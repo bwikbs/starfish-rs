@@ -184,6 +184,15 @@ pub(crate) fn used_box(ctx: &mut Context, id: NodeId) -> JsResult<Option<starfis
     })
 }
 
+/// E201-M1: the value of `grid-template-columns` (`axis` 0) or `-rows` of the grid `id`
+/// as laid out; `None` without a box.
+pub(crate) fn grid_tracks(ctx: &mut Context, id: NodeId, axis: usize) -> JsResult<Option<String>> {
+    with_layout(ctx, |root| {
+        let t = &box_for(root, id)?.grid_tracks.as_ref()?[axis];
+        Some(starfish_style::serialize::used_tracks(&t.sizes, &t.names, t.subgrid))
+    })
+}
+
 /// E108-M1: the rendered size of an `<img>`'s content, if it has a box.
 pub(crate) fn content_size(ctx: &mut Context, id: NodeId) -> JsResult<Option<(f32, f32)>> {
     with_layout(ctx, |root| {

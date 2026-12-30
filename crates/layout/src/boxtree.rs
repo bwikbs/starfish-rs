@@ -221,6 +221,8 @@ pub struct LayoutBox {
     /// widths injected before layout, and (E108-M6) the gap between them and
     /// the names of the lines. `None` for a normal box.
     pub subgrid_cols: Option<crate::grid::SubTracks>,
+    /// E201-M1: of a grid: its columns and rows as laid out.
+    pub grid_tracks: Option<std::rc::Rc<[crate::grid::AxisTracks; 2]>>,
     /// E141-M3: the same of its rows.
     pub subgrid_rows: Option<crate::grid::SubTracks>,
     /// E56-M2: `initial-letter` drop-cap multiplier for a `::first-letter` run —
@@ -251,7 +253,7 @@ pub struct LayoutBox {
     /// E141-M4: an abs child of a grid with lines: the edges of its area from the
     /// grid's content box, (left, right) then (top, bottom); `None`: the
     /// padding edge.
-    pub(crate) grid_area: Option<[(Option<f32>, Option<f32>); 2]>,
+    pub(crate) grid_area: Option<crate::grid::AreaEdges>,
     /// E116-M3: past a line's `text-overflow` ellipsis: laid out, not painted
     /// (nor hit or selected).
     pub ellipsis_hidden: bool,
@@ -375,6 +377,7 @@ impl LayoutBox {
             dimensions: Dimensions::default(),
             children: Vec::new(),
             subgrid_cols: None,
+            grid_tracks: None,
             subgrid_rows: None,
             initial_letter_scale: None, // E56-M2
             replaced_block: false,      // E88-M5
@@ -428,6 +431,7 @@ impl LayoutBox {
             text: self.text.clone(),
             children: children.iter().map(LayoutBox::fresh).collect(),
             subgrid_cols: self.subgrid_cols.clone(),
+            grid_tracks: self.grid_tracks.clone(),
             subgrid_rows: self.subgrid_rows.clone(),
             initial_letter_scale: self.initial_letter_scale,
             replaced_block: self.replaced_block,

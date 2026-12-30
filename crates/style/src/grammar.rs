@@ -18,6 +18,12 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
     if math > starfish_css::math_types(&lower).map_or(0, |ts| ts.len()) {
         return None;
     }
+    // E201-M3
+    if prop.starts_with("grid-") {
+        if let Some(valid) = crate::grid::valid(prop, value) {
+            return Some(valid);
+        }
+    }
     let shape = match prop {
         "align-items" => Some(items(&w, false)),
         "justify-items" => Some(items(&w, true)),
