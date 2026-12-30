@@ -639,7 +639,7 @@ pub fn first_difference(a: &LayoutBox, b: &LayoutBox) -> Option<String> {
             b.style,
             b.text,
             b.dimensions,
-            (&b.subgrid_cols, &b.subgrid_rows),
+            (&b.subgrid_cols, &b.subgrid_rows, &b.grid_tracks),
             b.initial_letter_scale,
             b.replaced_block,
             b.first_line,
