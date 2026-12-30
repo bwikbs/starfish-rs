@@ -130,9 +130,10 @@ impl Reuse {
         let node = b.style.node();
         let auto = |l: &Length| matches!(l, Length::Auto);
         // Not a float / abs box (placed after its layout), not the table
-        // fallback, no `position: relative` offset.
+        // fallback, no `position: relative` offset, not moved by `align-content` (E206-M6).
         let stays = !crate::boxtree::is_out_of_flow(style)
             && !matches!(style.display, Display::Table | Display::InlineTable)
+            && style.align_content == starfish_style::JustifyContent::Normal
             && (style.position != Position::Relative
                 || [&style.top, &style.right, &style.bottom, &style.left].into_iter().all(auto));
         let same = |(a, p): &(&crate::LayoutBox, &crate::LayoutBox)| {

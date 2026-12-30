@@ -12,7 +12,7 @@ http://web-platform.test:8000/css/css-flexbox/abspos/dynamic-align-self-001.html
 http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-safe-001.html
 http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-safe-002.html
 http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-safe-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-fallback-justify-content-001.html
+http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-fallback-justify-content-001.html
 http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-justify-self-001.html
 http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-margin-001.html
 http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-margin-002.html
@@ -31,7 +31,7 @@ http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-010.html
 http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-011.html
 http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-containing-block-001.html
 http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-containing-block-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/align-baseline.html
+http://web-platform.test:8000/css/css-flexbox/align-baseline.html
 http://web-platform.test:8000/css/css-flexbox/align-content-001.htm
 http://web-platform.test:8000/css/css-flexbox/align-content-002.htm
 http://web-platform.test:8000/css/css-flexbox/align-content-003.htm
@@ -70,8 +70,8 @@ http://web-platform.test:8000/css/css-flexbox/align-self-013.html
 http://web-platform.test:8000/css/css-flexbox/align-self-015.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/align-self-016.html
 http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-column-rtl-direction.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-column-vert-lr-rtl-wrap-reverse.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-column-vert-rl-rtl-wrap-reverse.html
+http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-column-vert-lr-rtl-wrap-reverse.html
+http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-column-vert-rl-rtl-wrap-reverse.html
 http://web-platform.test:8000/css/css-flexbox/anonymous-block.html
 http://web-platform.test:8000/css/css-flexbox/anonymous-flex-item-001.html
 http://web-platform.test:8000/css/css-flexbox/anonymous-flex-item-002.html
@@ -357,14 +357,14 @@ http://web-platform.test:8000/css/css-flexbox/flex-wrap-005.html
 http://web-platform.test:8000/css/css-flexbox/flex-wrap-006.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-items-center-nested-001.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-compatability.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-001a.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-001b.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-001a.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-001b.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-002.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-003.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-004.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-005.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-006.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-007.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-005.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-006.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-007.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-008.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-001-block.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-001-table.xhtml
@@ -378,11 +378,11 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-001.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-002.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-003.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-004.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-rtl-001.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-rtl-002.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-rtl-003.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-rtl-001.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-rtl-002.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-rtl-003.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-rtl-004.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-rtl-005.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-rtl-005.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-anonymous-items-001.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-align-self-baseline-horiz-001.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-align-self-baseline-vert-001.html
@@ -393,9 +393,9 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-item-horiz-
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-item-vert-001a.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-item-vert-001b.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-002.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-002.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-004.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-004.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-vert-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-vert-002.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-nested-001.html
@@ -427,9 +427,9 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-break-request-vert-001a.ht
 http://web-platform.test:8000/css/css-flexbox/flexbox-break-request-vert-001b.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-break-request-vert-002a.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-break-request-vert-002b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-collapsed-item-baseline-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-collapsed-item-horiz-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-collapsed-item-horiz-002.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-collapsed-item-baseline-001.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-collapsed-item-horiz-001.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-collapsed-item-horiz-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-collapsed-item-horiz-003.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-column-row-gap-001.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-column-row-gap-002.html
@@ -481,15 +481,15 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-horiz-002.
 http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-horiz-003.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-horiz-004.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-horiz-005.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-horiz-006.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-vert-001a.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-vert-001b.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-vert-002.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-vert-003.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-vert-004.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-horiz-006.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-vert-001a.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-vert-001b.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-vert-002.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-vert-003.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-vert-004.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-vert-005.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-vert-006.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-wmvert-001.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-vert-006.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-wmvert-001.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-margin-auto-horiz-001.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-margin-auto-horiz-002.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-mbp-horiz-001-reverse.xhtml
@@ -534,10 +534,10 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-paint-ordering-003.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-root-node-001a.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-root-node-001b.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-005.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-002.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-003.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-004.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-006.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-single-line-clamp-1.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-single-line-clamp-2.html
@@ -729,22 +729,22 @@ http://web-platform.test:8000/css/css-flexbox/flexbox_item-float.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_item-top-float.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_item-vertical-align.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-center.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-end-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-end.html
+http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-end-rtl.html
+http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-end.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-flex-end.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-flex-start.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-left-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-left-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-right-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-right-002.html
+http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-left-001.html
+http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-left-002.html
+http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-right-001.html
+http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-right-002.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-spacearound-negative.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-spacearound-only.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-spacearound.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-spacebetween-negative.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-spacebetween-only.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-spacebetween.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-start-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-start.html
+http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-start-rtl.html
+http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-start.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-stretch.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_margin-auto-overflow.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_margin-auto.html
@@ -776,8 +776,8 @@ http://web-platform.test:8000/css/css-flexbox/flexbox_stf-table-singleline-2.htm
 http://web-platform.test:8000/css/css-flexbox/flexbox_stf-table-singleline.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_stf-table.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_table-fixed-layout.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox_visibility-collapse-line-wrapping.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox_visibility-collapse.html
+http://web-platform.test:8000/css/css-flexbox/flexbox_visibility-collapse-line-wrapping.html
+http://web-platform.test:8000/css/css-flexbox/flexbox_visibility-collapse.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_width-overflow.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_wrap-long.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_wrap-reverse.html
@@ -823,7 +823,7 @@ http://web-platform.test:8000/css/css-flexbox/gap-013.html
 http://web-platform.test:8000/css/css-flexbox/gap-014.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/gap-015.html
 http://web-platform.test:8000/css/css-flexbox/gap-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/gap-019.html
+http://web-platform.test:8000/css/css-flexbox/gap-019.html
 http://web-platform.test:8000/css/css-flexbox/gap-020.html
 http://web-platform.test:8000/css/css-flexbox/gap-021.html
 http://web-platform.test:8000/css/css-flexbox/grandchild-span-height.html
@@ -839,25 +839,25 @@ http://web-platform.test:8000/css/css-flexbox/image-nested-within-definite-colum
 http://web-platform.test:8000/css/css-flexbox/inline-flex-column-image-load.html
 http://web-platform.test:8000/css/css-flexbox/inline-flex-min-content-height.html
 http://web-platform.test:8000/css/css-flexbox/intrinsic-size/auto-min-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-008.html
+http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-001.html
+http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-002.html
+http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-003.html
+http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-006.html
+http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-007.html
+http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-009.html
 http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-011.html
 http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-014.html
+http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-013.html
+http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-014.html
 http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-015.html
 http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-016.html
 http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-020.html
+http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-020.html
 http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-004.html
+http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-002.html
+http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-003.html
+http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-004.html
 http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-wrap-002.tentative.html
@@ -874,8 +874,8 @@ http://web-platform.test:8000/css/css-flexbox/layout-algorithm_algo-cross-line-0
 http://web-platform.test:8000/css/css-flexbox/layout-algorithm_algo-cross-line-002.html
 http://web-platform.test:8000/css/css-flexbox/min-size-auto-overflow-clip.html
 http://web-platform.test:8000/css/css-flexbox/multiline-column-max-height.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/multiline-reverse-wrap-baseline.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/multiline-shrink-to-fit.html
+http://web-platform.test:8000/css/css-flexbox/multiline-reverse-wrap-baseline.html
+http://web-platform.test:8000/css/css-flexbox/multiline-shrink-to-fit.html
 http://web-platform.test:8000/css/css-flexbox/negative-margins-001.html
 http://web-platform.test:8000/css/css-flexbox/nested-flex-image-loading-invalidates-intrinsic-sizes.html
 http://web-platform.test:8000/css/css-flexbox/nested-orthogonal-flexbox-relayout.html
@@ -884,7 +884,7 @@ http://web-platform.test:8000/css/css-flexbox/order/order-abs-children-painting-
 http://web-platform.test:8000/css/css-flexbox/order/order-with-column-reverse.html
 http://web-platform.test:8000/css/css-flexbox/order/order-with-row-reverse.html
 http://web-platform.test:8000/css/css-flexbox/order-painting.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/ortho-table-item-001.html
+http://web-platform.test:8000/css/css-flexbox/ortho-table-item-001.html
 http://web-platform.test:8000/css/css-flexbox/overflow-area-001.html
 http://web-platform.test:8000/css/css-flexbox/overflow-area-002.html
 http://web-platform.test:8000/css/css-flexbox/overflow-area-003.html
@@ -898,7 +898,7 @@ http://web-platform.test:8000/css/css-flexbox/percentage-heights-002.html
 http://web-platform.test:8000/css/css-flexbox/percentage-heights-004.html
 http://web-platform.test:8000/css/css-flexbox/percentage-heights-005.html
 http://web-platform.test:8000/css/css-flexbox/percentage-heights-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/percentage-heights-007.html
+http://web-platform.test:8000/css/css-flexbox/percentage-heights-007.html
 http://web-platform.test:8000/css/css-flexbox/percentage-heights-008.html
 http://web-platform.test:8000/css/css-flexbox/percentage-heights-009.html
 http://web-platform.test:8000/css/css-flexbox/percentage-heights-010.html
@@ -956,14 +956,14 @@ http://web-platform.test:8000/css/css-flexbox/svg-root-as-flex-item-004.html
 http://web-platform.test:8000/css/css-flexbox/svg-root-as-flex-item-005.html
 http://web-platform.test:8000/css/css-flexbox/synthesize-vrl-baseline.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/table-as-flex-item-max-content.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/table-as-item-auto-min-width.html
+http://web-platform.test:8000/css/css-flexbox/table-as-item-auto-min-width.html
 http://web-platform.test:8000/css/css-flexbox/table-as-item-change-cell.html
 http://web-platform.test:8000/css/css-flexbox/table-as-item-fixed-min-width-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/table-as-item-fixed-min-width-3.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/table-as-item-fixed-min-width.html
+http://web-platform.test:8000/css/css-flexbox/table-as-item-fixed-min-width-3.html
+http://web-platform.test:8000/css/css-flexbox/table-as-item-fixed-min-width.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/table-as-item-flex-cross-size.html
 http://web-platform.test:8000/css/css-flexbox/table-as-item-inflexible-in-column-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/table-as-item-inflexible-in-column-2.html
+http://web-platform.test:8000/css/css-flexbox/table-as-item-inflexible-in-column-2.html
 http://web-platform.test:8000/css/css-flexbox/table-as-item-inflexible-in-row-1.html
 http://web-platform.test:8000/css/css-flexbox/table-as-item-inflexible-in-row-2.html
 http://web-platform.test:8000/css/css-flexbox/table-as-item-large-intrinsic-size.html
@@ -981,7 +981,7 @@ http://web-platform.test:8000/css/css-flexbox/table-as-item-stretch-cross-size-3
 http://web-platform.test:8000/css/css-flexbox/table-as-item-stretch-cross-size-4.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/table-as-item-stretch-cross-size-5.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/table-as-item-stretch-cross-size.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/table-as-item-wide-content.html
+http://web-platform.test:8000/css/css-flexbox/table-as-item-wide-content.html
 http://web-platform.test:8000/css/css-flexbox/table-item-flex-percentage-min-width.html
 http://web-platform.test:8000/css/css-flexbox/table-item-flex-percentage-width.html
 http://web-platform.test:8000/css/css-flexbox/table-with-float-paint.html

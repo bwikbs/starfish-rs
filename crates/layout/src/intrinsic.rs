@@ -13,7 +13,7 @@
 
 use starfish_dom::Document;
 use starfish_style::{
-    Clear, ColumnSpan, ComputedStyle, ContentSize, Direction, Display, FlexWrap, Float, Length,
+    Clear, ColumnSpan, ComputedStyle, Visibility, ContentSize, Direction, Display, FlexWrap, Float, Length,
     Position, StyledTree,
 };
 
@@ -148,10 +148,18 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
     let (mut sum, mut max, mut n) = (0.0_f32, 0.0_f32, 0);
     // E133-M6: at max-content the floats that nothing in the flow follows yet.
     let mut beside = 0.0_f32;
+    // E206-M5: the lines of a column flex container are side by side.
+    let lines = !at_min && s.flex_wrap != FlexWrap::Nowrap && !row_flex
+        && matches!(s.display, Display::Flex | Display::InlineFlex);
+    let (mut before, mut end) = (0.0_f32, None::<(f32, f32)>);
     let columns = s.column_count.is_some() || s.column_width.is_some();
     let mut spanners = 0.0_f32;
     let block = !at_min && !matches!(s.display, Display::Flex | Display::InlineFlex);
     for c in &b.children {
+        // E206-M4: a collapsed item takes no room along the row.
+        if row_flex && style_of(styled, c).visibility == Visibility::Collapse {
+            continue;
+        }
         // E119-M5: a row flex item with an `aspect-ratio` is as wide as the
         // height it was given (stretched, say) makes it.
         let ratio = |c: &LayoutBox| {
@@ -165,6 +173,7 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
             true => Some(c.dimensions.margin_box().width),
             false => contribution(c, styled, at_min),
         };
+        let w = if row_flex { w.map(|w| by_basis(c, w, styled, at_min)) } else { w };
         // E151-M7: the first line starts with the `text-indent` (a percentage is 0).
         let w = match w {
             Some(w) if n == 0 && c.kind == BoxKind::LineBox => {
@@ -182,6 +191,18 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
         if let Some(w) = w.filter(|_| columns && spans(c)) {
             spanners = spanners.max(w);
         } else if let Some(w) = w {
+            if lines {
+                let now = c.dimensions.margin_box();
+                // (It starts over: this one is not after the last one.)
+                let starts = end.is_some_and(|(top, bottom)| match s.flex_direction.is_reverse() {
+                    true => now.y + now.height > top + 0.01,
+                    false => now.y < bottom - 0.01,
+                });
+                if starts {
+                    before += std::mem::take(&mut max) + resolve_or_zero(&s.column_gap, 0.0);
+                }
+                end = Some((now.y, now.y + now.height));
+            }
             sum += w;
             max = max.max(w);
             n += 1;
@@ -198,10 +219,34 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
         }
         .max(spanners);
     }
-    if sum_items && n > 0 {
+    if lines {
+        before + max
+    } else if sum_items && n > 0 {
         sum + resolve_or_zero(&s.column_gap, 0.0) * (n - 1) as f32
     } else {
         max
+    }
+}
+
+/// E206-M5: what the item `c` of a row adds, `w` wide: no more than its flex basis if it
+/// does not grow, no less if it does not shrink (Flexbox §9.9.1).
+// shortcut: a basis in percent or of the content does not count.
+fn by_basis(c: &LayoutBox, w: f32, styled: &StyledTree, at_min: bool) -> f32 {
+    let s = style_of(styled, c);
+    let (Length::Px(basis), true) = (&s.flex_basis, c.own_style(styled).is_some()) else { return w };
+    let d = &c.dimensions;
+    let pb = d.border_box().width - d.content.width;
+    // (An `auto` margin adds nothing.)
+    let margins = resolve_or_zero(&s.margin_left, 0.0) + resolve_or_zero(&s.margin_right, 0.0);
+    let (edges, used) = (pb + margins, d.border_box().width + margins);
+    let basis = content_from_specified(*basis, s.box_sizing, pb);
+    let basis = clamp_size(basis, &s.min_width, &s.max_width, 0.0, s.box_sizing, pb) + edges;
+    match (s.flex_grow > 0.0, s.flex_shrink > 0.0) {
+        // It has that width, and its automatic minimum.
+        (false, false) => used,
+        (false, true) if !at_min => w.min(used.max(basis)),
+        (true, false) => w.max(basis),
+        _ => w,
     }
 }
 

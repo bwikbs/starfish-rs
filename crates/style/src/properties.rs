@@ -1770,6 +1770,7 @@ pub(crate) fn apply_declaration(
         "justify-content" => {
             if let Some(j) = justify_content_of(comps, true) {
                 style.justify_content = j;
+                style.justify_content_safe = overflow_word(comps);
             }
         }
         "align-items" => {
@@ -2723,7 +2724,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "flex-wrap" => c!(flex_wrap),
         "flex-flow" => c!(flex_direction, flex_wrap), // E107-M5
         "order" => c!(order),                         // E107-M5
-        "justify-content" => c!(justify_content),
+        "justify-content" => c!(justify_content, justify_content_safe),
         "align-items" => c!(align_items),
         "align-self" => c!(align_self, align_self_safe),
         "flex-grow" => c!(flex_grow),
@@ -2784,7 +2785,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "justify-items" => c!(justify_items),
         "justify-self" => c!(justify_self, justify_self_safe),
         "align-content" => c!(align_content, align_content_safe),
-        "place-content" => c!(align_content, align_content_safe, justify_content),
+        "place-content" => c!(align_content, align_content_safe, justify_content, justify_content_safe),
         "place-items" => c!(align_items, justify_items),
         "place-self" => c!(align_self, align_self_safe, justify_self, justify_self_safe),
         "grid-template-areas" => c!(grid_template_areas),
@@ -5782,10 +5783,16 @@ fn justify_content_of(comps: &[Component], justify: bool) -> Option<JustifyConte
         }
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "normal" | "stretch" => Some(JustifyContent::Normal),
-            "flex-start" | "start" | "left" => Some(JustifyContent::FlexStart),
+            "flex-start" => Some(JustifyContent::FlexStart),
+            "start" => Some(JustifyContent::Start),
+            "left" => Some(JustifyContent::Left),
+            // shortcut: `safe end` and `safe right` are `safe flex-end`; tell them apart when a
+            // page has one in a reversed flex container.
             "flex-end" | "end" | "right" if safe => Some(JustifyContent::SafeEnd),
             "center" if safe => Some(JustifyContent::SafeCenter),
-            "flex-end" | "end" | "right" => Some(JustifyContent::FlexEnd),
+            "flex-end" => Some(JustifyContent::FlexEnd),
+            "end" => Some(JustifyContent::End),
+            "right" => Some(JustifyContent::Right),
             "center" => Some(JustifyContent::Center),
             "space-between" => Some(JustifyContent::SpaceBetween),
             "space-around" => Some(JustifyContent::SpaceAround),
@@ -5805,10 +5812,12 @@ fn align_items_of(comps: &[Component], justify: bool) -> Option<AlignItems> {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "normal" => Some(AlignItems::Normal), // E95-M4
             "stretch" => Some(AlignItems::Stretch),
-            "flex-start" | "start" => Some(AlignItems::FlexStart),
+            "flex-start" => Some(AlignItems::FlexStart),
+            "start" => Some(AlignItems::Start),
             "flex-end" | "end" if safe => Some(AlignItems::SafeEnd),
             "center" if safe => Some(AlignItems::SafeCenter),
-            "flex-end" | "end" => Some(AlignItems::FlexEnd),
+            "flex-end" => Some(AlignItems::FlexEnd),
+            "end" => Some(AlignItems::End),
             "center" => Some(AlignItems::Center),
             "self-start" => Some(AlignItems::SelfStart),
             "self-end" => Some(AlignItems::SelfEnd),
@@ -5836,10 +5845,12 @@ fn align_self_of(comps: &[Component], justify: bool) -> Option<AlignSelf> {
             "auto" => Some(AlignSelf::Auto),
             "normal" => Some(AlignSelf::Normal), // E95-M4
             "stretch" => Some(AlignSelf::Stretch),
-            "flex-start" | "start" => Some(AlignSelf::FlexStart),
+            "flex-start" => Some(AlignSelf::FlexStart),
+            "start" => Some(AlignSelf::Start),
             "flex-end" | "end" if safe => Some(AlignSelf::SafeEnd),
             "center" if safe => Some(AlignSelf::SafeCenter),
-            "flex-end" | "end" => Some(AlignSelf::FlexEnd),
+            "flex-end" => Some(AlignSelf::FlexEnd),
+            "end" => Some(AlignSelf::End),
             "center" => Some(AlignSelf::Center),
             "self-start" => Some(AlignSelf::SelfStart),
             "self-end" => Some(AlignSelf::SelfEnd),
@@ -6567,6 +6578,7 @@ fn apply_place_content(style: &mut ComputedStyle, comps: &[Component]) {
     let baseline = a.last().is_some_and(|k| is_kw(k, "baseline")) && comps.len() == a.len();
     if let Some(v) = justify_content_of(j, true).or(baseline.then_some(JustifyContent::FlexStart)) {
         style.justify_content = v;
+        style.justify_content_safe = overflow_word(j);
     }
 }
 
