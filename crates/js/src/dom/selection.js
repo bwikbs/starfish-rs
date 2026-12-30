@@ -204,7 +204,9 @@
     if (box.height || v.nodeType === 3) return box;
     const child = v.childNodes[offset], before = v.childNodes[offset - 1], of = child || before;
     if (of && of.nodeType === 3) return caret([of, child ? 0 : of.length]);
-    return (of && of.nodeType === 1 ? of : v).getBoundingClientRect();
+    const rect = (of && of.nodeType === 1 ? of : v).getBoundingClientRect();
+    // After a line break it is on the next line.
+    return !child && before && before.localName === 'br' ? new g.DOMRect(rect.x, rect.bottom, 0, rect.height) : rect;
   };
   const sameLine = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 2;
 

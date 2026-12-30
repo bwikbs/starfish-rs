@@ -1345,11 +1345,11 @@ impl Document {
         self.scroll_offsets.get(&id).copied().unwrap_or((0.0, 0.0))
     }
 
-    /// E37-M2: store `id`'s scroll offset (negatives clamped to 0). The full
-    /// clamp to scrollHeight/scrollWidth needs layout, so it is applied at paint.
+    /// E37-M2: store `id`'s scroll offset, negative where it scrolls to the left or up
+    /// (E207-M1). To clamp it needs layout, so that is done at paint.
     /// Bumps `mutation_version` so dependent caches re-evaluate.
     pub fn set_scroll_offset(&mut self, id: NodeId, x: f32, y: f32) {
-        self.scroll_offsets.insert(id, (x.max(0.0), y.max(0.0)));
+        self.scroll_offsets.insert(id, (x, y));
         self.mutation_version += 1;
     }
 
@@ -2761,9 +2761,9 @@ mod tests {
         assert_eq!(doc.selected_text(), "");
     }
 
-    // E37-M2: scroll offset round-trip + negative clamp.
+    // E37-M2: scroll offset round-trip.
     #[test]
-    fn scroll_offset_round_trips_and_clamps_negatives() {
+    fn scroll_offset_round_trips() {
         let mut doc = Document::new();
         let e = doc.create_element("div");
         // default is (0, 0)
@@ -2771,9 +2771,9 @@ mod tests {
         // round-trip
         doc.set_scroll_offset(e, 30.0, 40.0);
         assert_eq!(doc.scroll_offset(e), (30.0, 40.0));
-        // negatives clamp to 0 (full clamp to scrollHeight is at paint)
+        // E207-M1: also to the left and up (clamped at paint).
         doc.set_scroll_offset(e, -5.0, -10.0);
-        assert_eq!(doc.scroll_offset(e), (0.0, 0.0));
+        assert_eq!(doc.scroll_offset(e), (-5.0, -10.0));
     }
 
     #[test]

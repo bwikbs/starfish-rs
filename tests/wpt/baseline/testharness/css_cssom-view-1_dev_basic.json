@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 418,
+    "ms": 423,
     "outcome": "pass",
     "subtests": [
       {
@@ -19,7 +19,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 468,
     "outcome": "pass",
     "subtests": [
       {
@@ -407,7 +407,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -440,7 +440,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -458,7 +458,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 418,
     "outcome": "pass",
     "subtests": [
       {
@@ -471,7 +471,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 381,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -484,7 +484,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 340,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -497,7 +497,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -535,7 +535,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 279,
+    "ms": 446,
     "outcome": "pass",
     "subtests": [
       {
@@ -548,7 +548,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -561,7 +561,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 391,
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Valid the algorithm rule of offsetParent check step 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Valid the algorithm rule of offsetParent check step 2",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/cssom-view/offsetParent_element_test.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -579,7 +597,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 284,
+    "ms": 258,
     "outcome": "pass",
     "subtests": [
       {
@@ -602,7 +620,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 351,
+    "ms": 357,
     "outcome": "pass",
     "subtests": [
       {
@@ -638,7 +656,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -661,7 +679,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {

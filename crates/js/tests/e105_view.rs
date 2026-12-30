@@ -390,3 +390,91 @@ fn a_range_in_preserved_spaces() {
     );
     assert_eq!(log, ["0,5,10,15,20,25,30,0,5"]);
 }
+
+/// E207-M2: a smooth scroll takes frames, and its promise is fulfilled at the end; another
+/// one interrupts it.
+#[test]
+fn smooth_scrolling_takes_time_and_tells_when_it_ends() {
+    let (mut s, log) = start(
+        "<div id=s style='overflow:scroll;height:100px;width:100px'><div style='height:900px'></div></div>\
+         <script>s.scrollTo({ top: 400, behavior: 'smooth' }).then((r) => console.log('first', r.interrupted));\
+         console.log(s.scrollTop);\
+         s.onscrollend = () => console.log('end', s.scrollTop);\
+         let between = false;\
+         const see = () => { if (s.scrollTop > 0 && s.scrollTop < 300) between = true; requestAnimationFrame(see); };\
+         see();\
+         const again = () => s.scrollTo({ top: 300, behavior: 'smooth' })\
+           .then((r) => console.log('second', r.interrupted, s.scrollTop, between));</script>\
+         <script>requestAnimationFrame(() => requestAnimationFrame(again));</script>",
+    );
+    assert_eq!(log, ["0"]);
+    let vp = window(400.0, 300.0);
+    let log: Vec<String> = (0..200).flat_map(|_| frame(&mut s, vp, 0.0, 300.0)).collect();
+    assert_eq!(log, ["first true", "second false 300 true", "end 300"]);
+}
+
+/// E207-M3: `scrollIntoView` keeps the scroll margin and padding, scrolls every scroll
+/// container around, and the nearest one alone when asked to.
+#[test]
+fn scroll_into_view_has_margins_and_a_container() {
+    let (_, log) = start(
+        "<div id=o style='overflow:hidden;height:100px'><div style='height:500px'></div>\
+         <div id=i style='overflow:hidden;height:100px;scroll-padding-top:5px'><div style='height:400px'></div>\
+         <div id=t style='height:20px;scroll-margin-top:10px'></div><div style='height:400px'></div></div>\
+         <div style='height:500px'></div></div>\
+         <script>t.scrollIntoView({ container: 'nearest' });\
+         console.log(i.scrollTop, o.scrollTop);\
+         i.scrollTop = 0; t.scrollIntoView();\
+         console.log(i.scrollTop, o.scrollTop > 0, t.scrollParent() === i);\
+         t.scrollIntoView({ block: 'middle' }).catch((e) => console.log(e.name));</script>",
+    );
+    assert_eq!(log, ["385 0", "385 true true", "TypeError"]);
+}
+
+/// E207-M4: empty inline elements and line breaks have a place; what a fixed box and the
+/// body are offset from.
+#[test]
+fn boxes_without_content_have_a_place() {
+    let (_, log) = start(
+        "<div style='position:relative;left:7px;font:20px/20px serif'>\
+         <span style='display:inline-block;width:30px;height:20px'></span><i id=e></i><br id=b>\
+         <p id=f style='position:fixed'></p></div>\
+         <script>const r = e.getBoundingClientRect();\
+         console.log(r.left, r.width, r.height > 0, e.offsetLeft);\
+         console.log(b.getBoundingClientRect().left, b.getClientRects().length);\
+         console.log(f.offsetParent, document.body.offsetParent);</script>",
+    );
+    assert_eq!(log, ["37 0 true 30", "37 1", "null null"]);
+}
+
+/// E207-M4: a line break is after the text before it, also beside another text of its
+/// parent, and the caret does not go past it on that line.
+#[test]
+fn a_line_break_is_at_the_end_of_its_line() {
+    let (_, log) = start(
+        "<p id=p>Prefix: <span id=s contenteditable>Edit<br>able</span></p>\
+         <script>const [first, br, last] = s.childNodes, r = new Range();\
+         r.setStart(first, 4);\
+         const a = r.getBoundingClientRect(), b = br.getBoundingClientRect();\
+         console.log(a.x === b.x, a.y === b.y);\
+         getSelection().collapse(last, 4);\
+         getSelection().modify('move', 'backward', 'lineboundary');\
+         console.log(getSelection().focusNode === last, getSelection().focusOffset);</script>",
+    );
+    assert_eq!(log, ["true true", "true 0"]);
+}
+
+/// E207-M2: the same smooth scroll asked for again and again goes on.
+#[test]
+fn a_smooth_scroll_is_not_started_again() {
+    let (mut s, _) = start(
+        "<div id=s style='overflow:scroll;height:100px'><div style='height:900px'></div></div>\
+         <script>const go = () => { s.scrollTo({ top: 400, behavior: 'smooth' })\
+           .then((r) => { if (!done) console.log(r.interrupted, s.scrollTop); done = true; });\
+           if (!done) requestAnimationFrame(go); };\
+         let done = false; go();</script>",
+    );
+    let vp = window(400.0, 300.0);
+    let log: Vec<String> = (0..100).flat_map(|_| frame(&mut s, vp, 0.0, 300.0)).collect();
+    assert_eq!(log, ["false 400"]);
+}

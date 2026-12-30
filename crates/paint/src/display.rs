@@ -658,6 +658,26 @@ pub(crate) fn used_radius(s: &ComputedStyle, bb: Rect) -> Radii {
     corners(s.border_radius, s.border_radius_pct, v, (bb.width, bb.height))
 }
 
+#[cfg(feature = "js")]
+/// E207-M4: whether the point is in the rounded border box `bb` with this style; `inner`: in
+/// its padding box.
+pub(crate) fn within_corners(s: &ComputedStyle, bb: Rect, inner: Option<EdgeSizes>, at: (f32, f32)) -> bool {
+    let mut radius = used_radius(s, bb);
+    let mut r = bb;
+    if let Some(e) = inner {
+        radius = inset_radius(radius, &e);
+        r = Rect { x: r.x + e.left, y: r.y + e.top, width: r.width - e.left - e.right, height: r.height - e.top - e.bottom };
+    }
+    // How far it is from each side; the corners are top left, top right, bottom right, bottom left.
+    let (left, top) = (at.0 - r.x, at.1 - r.y);
+    let (right, bottom) = (r.width - left, r.height - top);
+    let corners = [(left, top), (right, top), (right, bottom), (left, bottom)];
+    corners.iter().enumerate().all(|(i, &(dx, dy))| {
+        let (rx, ry) = (radius.x[i], radius.y[i]);
+        dx >= rx || dy >= ry || (1.0 - dx / rx).powi(2) + (1.0 - dy / ry).powi(2) <= 1.0
+    })
+}
+
 /// The radii (`v`: the vertical ones) in a box of this size.
 pub(crate) fn corners(px: [f32; 4], pct: [f32; 4], v: Option<&[[f32; 4]; 2]>, (w, h): (f32, f32)) -> Radii {
     let (vpx, vpct) = v.map_or((px, pct), |v| (v[0], v[1]));
@@ -1175,15 +1195,13 @@ const SCROLLBAR_THUMB_COLOR: Rgba = Rgba {
 };
 const SCROLLBAR_THUMB_RADIUS: f32 = 6.0;
 
-/// A scroll container's padding box and how wide and high what is in it is
-/// (E37-M1), at least that box.
-pub(crate) fn scroll_geometry(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, f32, f32)> {
+/// A scroll container's padding box and the range of its scroll offsets (E37-M1, E207-M1).
+pub(crate) fn scroll_geometry(b: &LayoutBox, styled: &StyledTree) -> Option<(Rect, [(f32, f32); 2])> {
     let pad = b.dimensions().padding_box();
     if !b.overflow(styled).scrolls() || pad.height <= 0.0 {
         return None;
     }
-    let (scroll_width, scroll_height) = b.scroll_extent(styled);
-    Some((pad, scroll_width, scroll_height))
+    Some((pad, b.scroll_range(styled)))
 }
 
 /// E37-M2: how far a scroll box is scrolled: the stored offset, which can be more
@@ -1193,11 +1211,9 @@ pub(crate) fn scroll_offset_of(b: &LayoutBox, styled: &StyledTree, doc: &Documen
     if (sx, sy) == (0.0, 0.0) && snap_axes(b, styled).is_none() {
         return None;
     }
-    let (pad, scroll_width, scroll_height) = scroll_geometry(b, styled)?;
-    let max_x = (scroll_width - pad.width).max(0.0);
-    let max_y = (scroll_height - pad.height).max(0.0);
-    let mut x = sx.clamp(0.0, max_x);
-    let mut y = sy.clamp(0.0, max_y);
+    let (pad, [x_range, y_range]) = scroll_geometry(b, styled)?;
+    let mut x = sx.clamp(x_range.0, x_range.1);
+    let mut y = sy.clamp(y_range.0, y_range.1);
     // E60-M3: if the box is a snap container (`scroll-snap-type` with a non-empty
     // axis), snap the clamped offset to the nearest snap-aligned child along each
     // requested axis. Re-clamp after snapping. Non-snap boxes skip this entirely
@@ -1205,12 +1221,12 @@ pub(crate) fn scroll_offset_of(b: &LayoutBox, styled: &StyledTree, doc: &Documen
     if let Some((snap_x, snap_y)) = snap_axes(b, styled) {
         if snap_x {
             if let Some(t) = nearest_snap_offset(b, styled, pad, x, false) {
-                x = t.clamp(0.0, max_x);
+                x = t.clamp(x_range.0, x_range.1);
             }
         }
         if snap_y {
             if let Some(t) = nearest_snap_offset(b, styled, pad, y, true) {
-                y = t.clamp(0.0, max_y);
+                y = t.clamp(y_range.0, y_range.1);
             }
         }
     }
@@ -1358,12 +1374,14 @@ fn scrollbar_of(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<Ve
     if hidden(b, styled) {
         return None;
     }
-    let (pad, _scroll_width, scroll_height) = scroll_geometry(b, styled)?;
+    let (pad, [_, (top, bottom)]) = scroll_geometry(b, styled)?;
+    let scroll_height = pad.height + bottom - top;
     // E108-M8: `auto` has one just when there is more to see (half a pixel of noise).
     // shortcut: none is drawn at the bottom.
     match b.overflow(styled).y {
         Overflow::Scroll => {}
-        Overflow::Auto if scroll_height > pad.height + 0.5 => {}
+        // (E207-M4: nor in a box without a width.)
+        Overflow::Auto if scroll_height > pad.height + 0.5 && pad.width > 0.0 => {}
         _ => return None,
     }
     // E37-M3: `scrollbar-width`/`scrollbar-color` style the overlay scrollbar.
@@ -1394,7 +1412,7 @@ fn scrollbar_of(b: &LayoutBox, styled: &StyledTree, doc: &Document) -> Option<Ve
     // E107-M2: clamp the offset, not `y + h - thumb`: that rounds below `y`
     // when the thumb fills the track (min > max panic).
     let thumb_top = track.y
-        + ((applied_y / scroll_height) * track.height).clamp(0.0, track.height - thumb_height);
+        + (((applied_y - top) / scroll_height) * track.height).clamp(0.0, track.height - thumb_height);
     let thumb = Rect {
         x: track.x + 1.0,
         y: thumb_top,

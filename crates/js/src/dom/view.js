@@ -147,6 +147,8 @@
   // --- matchMedia ---
   // Lists somebody listens to, and what they last said.
   const watched = new Map();
+  const born = new WeakMap(); // they hear of changes in the order they were made in
+  let lists = 0;
   const watch = (list) => {
     if (!watched.has(list)) watched.set(list, list.matches);
   };
@@ -155,6 +157,7 @@
     constructor(media) {
       super();
       this.#media = media;
+      born.set(this, lists++);
     }
     get media() { return this.#media; }
     get matches() { return native.matches(this.#media); }
@@ -182,53 +185,118 @@
 
   // --- Scrolling ---
   const ROOT = () => document.documentElement;
-  // What has a `scroll` event to come: elements, or the document.
-  const scrolled = new Set();
-  const tellScrolled = (target) => {
+  // What has a `scroll` event to come, elements or the document, and whether that is the end.
+  const scrolled = new Map();
+  const tellScrolled = (target, ended = true) => {
     if (scrolled.size === 0) {
       setTimer(() => {
         const all = [...scrolled];
         scrolled.clear();
-        for (const t of all) {
-          for (const type of ['scroll', 'scrollend']) {
+        for (const [t, ended] of all) {
+          for (const type of ended ? ['scroll', 'scrollend'] : ['scroll']) {
             fire(t, new Event(type, { bubbles: t === document }));
             if (t === document) fire(visualViewport, new Event(type));
           }
         }
       }, 0);
     }
-    scrolled.add(target);
+    scrolled.set(target, ended);
   };
-  const isWindow = (el) => el === ROOT();
-  // shortcut: `behavior: 'smooth'` jumps; animate it when a page waits for the
-  // steps in between.
-  const scrollTo = (el, x, y) => {
-    if (isWindow(el) ? native.scrollWindow(x, y) : native.scrollElement(el, x, y)) {
-      tellScrolled(isWindow(el) ? document : el);
-    }
-  };
+  // E207-M4: `null` when the `<body>` of a quirky document scrolls by itself.
+  const quirky = () => document.compatMode === 'BackCompat';
+  const scrollingElement = () => (quirky() ? native.scrollingBody() : ROOT());
+  const isWindow = (el) => el === null || el === scrollingElement();
   const at = (el) => (isWindow(el) ? offset() : native.offset(el));
+  // Whether it moved; or, when it is to go there in steps, where: [x, y].
+  const move = (el, x, y, how) => (isWindow(el) ? native.scrollWindow(x, y, how) : native.scrollElement(el, x, y, how));
+
+  // E207-M2: the smooth scrolls that are on their way, by what they scroll (`null`: the
+  // window): what ends each.
+  const gliding = new Map();
+  const frame = g.requestAnimationFrame;
+  const now = g.performance.now.bind(g.performance);
+  const glide = (key, el, to) => {
+    const old = gliding.get(key);
+    // One that goes there already goes on.
+    if (old && old.to[0] === to[0] && old.to[1] === to[1]) return old.done;
+    if (old) old.end(true);
+    const way = { to };
+    gliding.set(key, way);
+    way.done = new Promise((resolve) => glideTo(key, el, way, resolve));
+    return way.done;
+  };
+  const glideTo = (key, el, way, resolve) => {
+    const to = way.to;
+    const from = at(el);
+    const start = now();
+    // shortcut: no spring and no speed of its own; as browsers do, longer for a longer way.
+    const time = Math.min(600, 150 + Math.hypot(to[0] - from[0], to[1] - from[1]) / 4);
+    let last = from;
+    const end = way.end = (interrupted) => {
+      gliding.delete(key);
+      resolve({ interrupted });
+    };
+    const step = () => {
+      if (gliding.get(key) !== way) return;
+      const is = at(el);
+      // The user scrolled it.
+      if (Math.hypot(is[0] - last[0], is[1] - last[1]) > 1 || el && !el.isConnected) return end(true);
+      const t = Math.min(1, (now() - start) / time);
+      const k = t * t * (3 - 2 * t);
+      const target = key === null ? document : el;
+      if (t < 1) {
+        const [x, y] = [0, 1].map((i) => Math.round(from[i] + (to[i] - from[i]) * k));
+        if (move(el, x, y, 'instant')) tellScrolled(target, false);
+        last = at(el);
+        frame(step);
+      } else {
+        move(el, to[0], to[1], 'instant');
+        tellScrolled(target);
+        end(false);
+      }
+    };
+    frame(step);
+  };
+  // Scroll `el` there. Returns the promise of the end of a smooth scroll and where that goes.
+  const scrollTo = (el, x, y, how = 'auto') => {
+    const key = isWindow(el) ? null : el;
+    const to = move(el, x, y, how);
+    if (typeof to === 'object') return [glide(key, el, to), to];
+    const old = gliding.get(key);
+    if (old) old.end(true);
+    if (to) tellScrolled(key || document);
+    else if (old) tellScrolled(key || document);
+    return [];
+  };
   const num = (v) => (Number.isFinite(+v) ? +v : 0);
-  // `scrollTo(x, y)` or `scrollTo({ left, top })`, from where `el` is.
-  const target = (el, args, by) => {
-    const [x, y] = at(el);
-    let left = args[0];
-    let top = args[1];
+  const oneOf = (name, value, all) => {
+    if (value === undefined) return all[0];
+    if (!all.includes(String(value))) throw new TypeError("'" + value + "' is not a valid value of '" + name + "'");
+    return String(value);
+  };
+  // `scrollTo(x, y)` or `scrollTo({ left, top, behavior })`, from where `el` is.
+  const scrollBy = (el, args, by) => {
+    let [left, top] = args;
+    let behavior;
     if (args.length === 1) {
-      if (left !== undefined && left !== null && typeof left !== 'object') {
+      if (left !== undefined && left !== null && typeof left !== 'object' && typeof left !== 'function') {
         throw new TypeError('The provided value is not of type ScrollToOptions');
       }
-      ({ left, top } = left || {});
+      ({ left, top, behavior } = left || {});
     }
+    behavior = oneOf('behavior', behavior, ['auto', 'instant', 'smooth']);
+    if (!args.length) return undefined;
+    const [x, y] = at(el);
     const to = (v, from) => (v === undefined ? from : num(v) + (by ? from : 0));
-    return [to(left, x), to(top, y)];
+    return scrollTo(el, to(left, x), to(top, y), behavior)[0];
   };
+  const DONE = { interrupted: false };
   const scrollMethods = (of) => ({
-    scroll(...a) { if (a.length) scrollTo(of(this), ...target(of(this), a, false)); },
-    scrollTo(...a) { if (a.length) scrollTo(of(this), ...target(of(this), a, false)); },
-    scrollBy(...a) { if (a.length) scrollTo(of(this), ...target(of(this), a, true)); },
+    async scroll(...a) { return await scrollBy(of(this), a, false) || { ...DONE }; },
+    async scrollTo(...a) { return await scrollBy(of(this), a, false) || { ...DONE }; },
+    async scrollBy(...a) { return await scrollBy(of(this), a, true) || { ...DONE }; },
   });
-  methods(g, scrollMethods(ROOT));
+  methods(g, scrollMethods(() => null));
   methods(Element.prototype, scrollMethods((el) => el));
   getter(Element.prototype, 'scrollLeft', function () { return at(this)[0]; },
     function (v) { scrollTo(this, num(v), at(this)[1]); });
@@ -244,23 +312,80 @@
     if ((from >= 0 && end <= 0) || (from <= 0 && end >= 0)) return 0;
     return Math.abs(from) < Math.abs(end) ? from : end;
   };
-  const scrolls = (el) => !isWindow(el) && native.scrollable(el);
-  methods(Element.prototype, {
-    scrollIntoView(arg) {
-      const o = arg !== null && typeof arg === 'object' ? arg : { block: arg === false ? 'end' : 'start' };
-      const { block = 'start', inline = 'nearest' } = o;
-      const into = (el, [x, y, w, h]) => {
-        const rect = box(this, 'border');
-        if (!rect) return;
-        const dx = align(inline, rect[0] - x, rect[2], w);
-        const dy = align(block, rect[1] - y, rect[3], h);
-        const [left, top] = at(el);
-        scrollTo(el, left + dx, top + dy);
-      };
-      for (let p = this.parentElement; p; p = p.parentElement) {
-        if (scrolls(p)) into(p, box(p, 'padding'));
+  const place = (el) => {
+    if (!(el instanceof g.SVGElement)) return box(el, 'border');
+    const { x, y, width, height } = el.getBoundingClientRect();
+    return [x, y, width, height];
+  };
+  // E207-M3: scroll what is around `el` so that `rect` of it, [x, y, width, height] in the
+  // window (`undefined`: its box), is seen. Returns the promises of the smooth scrolls.
+  const reveal = (el, rect, { block, inline, behavior, container }) => {
+    const waits = [];
+    const [far, vertical, margin, , stuck] = native.scrollArea(el);
+    // How far what is on its way will have moved it.
+    let [goneX, goneY] = [0, 0];
+    for (let p of native.scrollers(el)) {
+      const window = isWindow(p);
+      if (window) p = null;
+      const b = rect || place(el);
+      if (!b) return waits;
+      const port = window ? [0, 0, size()[0], size()[1]] : box(p, 'padding');
+      // What is stuck there is not moved out of the scroll padding (as Chrome).
+      const pad = stuck ? [0, 0, 0, 0] : native.scrollArea(p || ROOT())[3];
+      const by = [0, 1].map((i) => {
+        let how = vertical === (i === 1) ? inline : block;
+        if (far[i]) how = { start: 'end', end: 'start' }[how] || how;
+        const [before, after] = i ? [0, 2] : [3, 1];
+        const from = b[i] + (i ? goneY : goneX) - margin[before] - port[i] - pad[before];
+        return align(how, from, b[i + 2] + margin[before] + margin[after], port[i + 2] - pad[before] - pad[after]);
+      });
+      const [x, y] = at(p);
+      const [wait, to] = scrollTo(p, x + by[0], y + by[1], behavior);
+      const [nowX, nowY] = at(p);
+      if (wait) {
+        waits.push(wait);
+        [goneX, goneY] = [goneX + nowX - to[0], goneY + nowY - to[1]];
       }
-      if (ROOT()) into(ROOT(), [0, 0, size()[0], size()[1]]);
+      // What was given is not measured again.
+      if (rect) rect = [rect[0] + x - nowX, rect[1] + y - nowY, rect[2], rect[3]];
+      if (container === 'nearest') return waits;
+    }
+    const b = container === 'nearest' ? null : rect || place(el);
+    if (b) native.revealFrame({ block, inline, behavior, container }, b[0] + goneX, b[1] + goneY, b[2], b[3]);
+    return waits;
+  };
+  methods(Element.prototype, {
+    // Not in a standard. Only what is out of view on an axis is scrolled to there.
+    scrollIntoViewIfNeeded(center = true) {
+      const b = place(this);
+      const p = b && native.scrollers(this)[0];
+      if (!p) return;
+      const port = isWindow(p) ? [0, 0, ...size()] : box(p, 'padding');
+      const seen = [0, 1].map((i) => b[i] >= port[i] && b[i] + b[i + 2] <= port[i] + port[i + 2]);
+      const side = (i) => (center && !seen[i] ? 'center' : 'nearest');
+      reveal(this, undefined, { block: side(1), inline: side(0), behavior: 'auto', container: 'all' });
+    },
+    async scrollIntoView(arg) {
+      const o = arg !== null && typeof arg === 'object' ? arg : { block: arg === undefined || arg === null || arg ? 'start' : 'end' };
+      const sides = ['start', 'center', 'end', 'nearest'];
+      const how = {
+        behavior: oneOf('behavior', o.behavior, ['auto', 'instant', 'smooth']),
+        block: oneOf('block', o.block, sides),
+        inline: o.inline === undefined ? 'nearest' : oneOf('inline', o.inline, sides),
+        container: oneOf('container', o.container, ['all', 'nearest']),
+      };
+      const ends = await Promise.all(reveal(this, undefined, how));
+      return { interrupted: ends.some((e) => e.interrupted) };
+    },
+    scrollParent() {
+      if (this === ROOT() || quirky() && this === document.body || !box(this, 'border')) return null;
+      // Not one that is in a shadow tree which this is not in.
+      return native.scrollers(this).find((p) => {
+        const root = p.getRootNode();
+        let n = this;
+        while (n && n.getRootNode() !== root) n = n.getRootNode().host;
+        return n;
+      }) || null;
     },
     getBoundingClientRect() { return boundingRect(this); },
     // E96-M2: jQuery's `:visible` / `.offset()` test.
@@ -282,19 +407,32 @@
   for (const [k, i] of [['clientLeft', 0], ['clientTop', 1]]) {
     getter(Element.prototype, k, function () {
       const border = box(this, 'border');
-      return border && !isWindow(this) ? Math.round(box(this, 'padding')[i] - border[i]) : 0;
+      // E207-M4: a table's border is that of its grid.
+      if (border && /^(inline-)?table$/.test(getComputedStyle(this).display)) return 0;
+      return border && this !== ROOT() ? Math.round(box(this, 'padding')[i] - border[i]) : 0;
     });
   }
-  const elementsAt = (args) => {
+  const elementsAt = (args, root) => {
     if (args.length < 2) throw new TypeError('2 arguments required');
     const [x, y] = [+args[0], +args[1]];
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw new TypeError('The provided double value is non-finite');
-    return native.elementsAt(x, y);
+    // E207-M4: as seen from `root`: the host for what is in the shadow tree of one there.
+    const seen = native.elementsAt(x, y).map((el) => {
+      for (let n = el; n;) {
+        const top = n.getRootNode();
+        if (top === root) return n;
+        n = top.host;
+      }
+      return null;
+    });
+    return seen.filter((el, i) => el && el !== seen[i - 1]);
   };
-  methods(Document.prototype, {
-    elementFromPoint(x, y) { return elementsAt(arguments)[0] || null; },
-    elementsFromPoint(x, y) { return elementsAt(arguments); },
-  });
+  for (const C of [Document, g.ShadowRoot]) {
+    methods(C.prototype, {
+      elementFromPoint(x, y) { return elementsAt(arguments, this)[0] || null; },
+      elementsFromPoint(x, y) { return elementsAt(arguments, this); },
+    });
+  }
   // E156-M1: from the padding edge of the target; of a shape, from that of its SVG.
   ['offsetX', 'offsetY'].forEach((k, i) => getter(g.MouseEvent.prototype, k, function () {
     let t = this.target;
@@ -314,7 +452,7 @@
   getter(Document.prototype, 'hidden', () => false);
   getter(Document.prototype, 'visibilityState', () => 'visible');
   getter(Document.prototype, 'readyState', function () { return native.readyState.call(this); });
-  getter(Document.prototype, 'scrollingElement', function () { return this.documentElement; });
+  getter(Document.prototype, 'scrollingElement', function () { return this === document ? scrollingElement() : this.documentElement; });
 
   // --- Observers ---
   const observers = new Set(); // those with targets
@@ -452,7 +590,7 @@
     let left = rect;
     let p = el.parentElement;
     for (; p && p !== root && left; p = p.parentElement) {
-      if (!isWindow(p) && p !== document.body && clips(p)) left = cut(left, box(p, 'padding') || [0, 0, 0, 0]);
+      if (p !== ROOT() && p !== document.body && clips(p)) left = cut(left, box(p, 'padding') || [0, 0, 0, 0]);
     }
     if (root && p !== root && left) return null; // not a descendant of the root
     return left && cut(left, area);
@@ -537,7 +675,7 @@
         fire(visualViewport, new Event('resize'));
         yield;
       }
-      for (const [list, was] of watched) {
+      for (const [list, was] of [...watched].sort((a, b) => born.get(a[0]) - born.get(b[0]))) {
         const matches = list.matches;
         if (matches === was) continue;
         watched.set(list, matches);
@@ -545,6 +683,11 @@
         yield;
       }
       if (moved) tellScrolled(document);
+    },
+    // E207-M3: `reveal` for what is in the frame `el`, at x, y in that.
+    reveal(el, how, x, y, w, h) {
+      const [left, top] = box(el, 'content') || [];
+      if (left !== undefined) reveal(el, [left + x, top + y, w, h], how);
     },
     * zoomed(scaled, moved) {
       for (const type of [scaled && 'resize', moved && 'scroll', moved && 'scrollend']) {

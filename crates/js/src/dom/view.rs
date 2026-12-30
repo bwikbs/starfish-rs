@@ -52,6 +52,11 @@ pub(crate) struct View {
     seen: Cell<Option<Seen>>,
     #[unsafe_ignore_trace]
     rounds: Cell<u32>,
+    /// E207-M4: the frames' `stamp` when an animation frame last sized them, and how many did.
+    #[unsafe_ignore_trace]
+    fitted: Cell<(u64, u32)>,
+    /// E207-M4: the frame got a size as a script asked for it, which its scripts were not told.
+    unsaid: Cell<bool>,
     /// E177-M1: the active pointers, by `pointerId`.
     #[unsafe_ignore_trace]
     pointers: RefCell<BTreeMap<u32, Held>>,
@@ -89,13 +94,17 @@ pub(crate) fn install(ctx: &mut Context) {
 fn try_install(ctx: &mut Context) -> JsResult<()> {
     let shim = ctx.eval_shared(SHIM)?;
     let shim = shim.as_callable().ok_or_else(|| type_err("view shim is not a function"))?;
-    let natives: [(&str, NativeFn); 22] = [
+    let natives: [(&str, NativeFn); 26] = [
         ("size", size),
         ("zoom", zoom), // E185
         ("offset", offset),
         ("scrollWindow", scroll_window),
         ("scrollElement", scroll_element),
         ("scrollable", scrollable),
+        ("scrollers", scrollers), // E207
+        ("scrollArea", scroll_area),
+        ("scrollingBody", scrolling_body),
+        ("revealFrame", reveal_frame),
         ("box", box_of),
         ("boxes", boxes_of),
         ("rangeBoxes", range_boxes), // E151-M3
@@ -255,6 +264,28 @@ fn in_steps(steps: &JsValue, ctx: &mut Context) -> JsResult<()> {
     }
 }
 
+/// E207-M4: whether this is a frame without a size, so without a box when it was last seen.
+pub(crate) fn is_sizeless(ctx: &Context) -> bool {
+    let vp = with(ctx, |s| s.viewport.get());
+    vp.is_some_and(|vp| vp.width == 0.0 && vp.height == 0.0)
+}
+
+/// Give the frame this viewport, and tell its scripts when it is [`resized`].
+pub(crate) fn fit(ctx: &Context, viewport: Viewport) {
+    with(ctx, |s| {
+        s.viewport.set(viewport);
+        s.shown.take();
+        s.view.unsaid.set(true);
+    });
+}
+
+/// Tell what [`fit`] did not.
+pub(crate) fn tell_fitted(ctx: &mut Context) {
+    if with(ctx, |s| s.view.unsaid.take()) == Some(true) {
+        hook(ctx, "changed", &[true.into(), false.into()]);
+    }
+}
+
 /// The host shows the document in this viewport, scrolled by `scroll`, in a
 /// page `page_height` high (`None`: not painted yet). Tells the scripts what
 /// changed; they run when the caller drains the queues.
@@ -265,6 +296,7 @@ pub(crate) fn set(
     page_height: Option<f32>,
 ) {
     let changed = with(ctx, |s| {
+        s.view.unsaid.set(false);
         // Scripts scrolled, and the host does not know yet.
         let asked = |r: &HostRequest| matches!(r, HostRequest::Scroll(..));
         if s.requests.borrow().iter().any(asked) {
@@ -317,7 +349,25 @@ pub(crate) fn update(ctx: &mut Context, frame: bool) -> bool {
 
 /// A new host event: `update` may run again in animation frames.
 pub(crate) fn reset_budget(ctx: &Context) {
-    with(ctx, |s| s.view.rounds.set(0));
+    with(ctx, |s| {
+        s.view.rounds.set(0);
+        s.view.fitted.set((s.view.fitted.get().0, 0));
+    });
+}
+
+/// E207-M4: before an animation frame: whether to look for frames of another size, as
+/// something changed and that was not done too often ([`MAX_ROUNDS`]).
+pub(crate) fn may_fit_frames(ctx: &Context, stamp: u64) -> bool {
+    let may = with(ctx, |s| {
+        let (last, count) = s.view.fitted.get();
+        let stamp = stamp.wrapping_add(s.doc.borrow().mutation_version());
+        let may = last != stamp && count < MAX_ROUNDS;
+        if may {
+            s.view.fitted.set((stamp, count + 1));
+        }
+        may
+    });
+    may == Some(true)
 }
 
 fn pair((x, y): (f32, f32), ctx: &mut Context) -> JsValue {
@@ -335,6 +385,7 @@ fn num(args: &[JsValue], i: usize) -> f32 {
 
 /// `size()`: `[width, height, devicePixelRatio]`.
 fn size(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    crate::frames::fit(ctx);
     let vp = with(ctx, |s| s.viewport.get()).unwrap_or(800.0.into());
     let parts = [vp.width, vp.height, vp.prefs.dpr].map(JsValue::from);
     Ok(JsArray::from_iter(parts, ctx).into())
@@ -352,16 +403,30 @@ fn offset(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue
         Some(_) => {
             let h = node_arg(args)?;
             let at = h.shared.borrow().scroll_offset(h.id);
-            at
+            geometry::in_range(ctx, h.id, at)?
         }
         None => with(ctx, |s| s.view.scroll.get()).unwrap_or_default(),
     };
     Ok(pair(at, ctx))
 }
 
-/// `scrollWindow(x, y)`: returns whether that moved it.
+/// E207-M2: whether to go to a new scroll offset in steps: `args[i]` is `smooth`, or
+/// `auto` where the element, or else the window, has `scroll-behavior: smooth`.
+fn in_steps_to(args: &[JsValue], i: usize, id: Option<NodeId>, ctx: &mut Context) -> JsResult<bool> {
+    let how = args.get(i).and_then(JsValue::as_string).map(|s| s.to_std_string_escaped());
+    match how.as_deref() {
+        Some("smooth") => Ok(true),
+        Some("instant") => Ok(false),
+        _ => geometry::scrolls_smoothly(ctx, id),
+    }
+}
+
+/// `scrollWindow(x, y, how)`: returns whether that moved it; or, if it is to go in steps,
+/// where to.
 fn scroll_window(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let (extent, width) = (geometry::page_extent(ctx)?, geometry::page_width(ctx)?);
+    let smooth = in_steps_to(args, 2, None, ctx)?;
+    let mut to = (0.0, 0.0);
     let moved = with(ctx, |s| {
         let vp = s.viewport.get();
         // The host's height is the painted one, but may be out of date.
@@ -370,23 +435,72 @@ fn scroll_window(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<
             Some(h) => (width.floor(), h.max(extent.1)),
             None => extent,
         };
-        let to = (
+        to = (
             num(args, 0).min(width - vp.width).max(0.0),
             num(args, 1).min(height - vp.height).max(0.0),
         );
+        if smooth {
+            return s.view.scroll.get() != to;
+        }
         let moved = s.view.scroll.replace(to) != to;
         if moved {
             s.requests.borrow_mut().push(HostRequest::Scroll(to.0, to.1));
         }
         moved
     });
-    Ok(moved.unwrap_or(false).into())
+    let moved = moved.unwrap_or(false);
+    Ok(if moved && smooth { pair(to, ctx) } else { moved.into() })
 }
 
-/// `scrollElement(element, x, y)`: as `scrollWindow`.
+/// `scrollElement(element, x, y, how)`: as `scrollWindow`.
 fn scroll_element(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let id = node_arg(args)?.id;
-    geometry::scroll_to(ctx, id, (num(args, 1), num(args, 2))).map(JsValue::from)
+    let smooth = in_steps_to(args, 3, Some(id), ctx)?;
+    let to = geometry::scroll_to(ctx, id, (num(args, 1), num(args, 2)), smooth)?;
+    Ok(to.map_or(false.into(), |to| if smooth { pair(to, ctx) } else { true.into() }))
+}
+
+/// E207-M3: `scrollers(element)`: what scrolls it, from the inside: the scroll containers
+/// around it, and what stands for the window.
+fn scrollers(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let ids = geometry::scrollers(ctx, node_arg(args)?.id)?;
+    let out = JsArray::new(ctx)?;
+    for id in ids {
+        let el = wrap_node(id, ctx)?;
+        out.push(el, ctx)?;
+    }
+    Ok(out.into())
+}
+
+/// `scrollArea(element)`: [[whether its horizontal axis starts at the right, its vertical
+/// one at the bottom], whether its lines are vertical, its `scroll-margin`, its
+/// `scroll-padding` (each top, right, bottom, left), whether it is in a box that is stuck].
+fn scroll_area(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let (far, vertical, margin, padding, stuck) = geometry::scroll_area(ctx, node_arg(args)?.id)?;
+    let sides = [margin, padding].map(|s| JsArray::from_iter(s.map(JsValue::from), ctx));
+    let far = JsArray::from_iter(far.map(JsValue::from), ctx);
+    let [margin, padding] = sides;
+    Ok(JsArray::from_iter([far.into(), vertical.into(), margin.into(), padding.into(), stuck.into()], ctx).into())
+}
+
+/// `scrollingBody()`: the `<body>` of a document in quirks mode, if that is what stands for
+/// the window.
+fn scrolling_body(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let body = geometry::scrolling_body(ctx)?;
+    body.map_or(Ok(JsValue::null()), |n| wrap_node(n, ctx).map(JsValue::from))
+}
+
+/// `revealFrame(how, x, y, width, height)`: the document around this one, of the same
+/// origin, is to show that part of the frame.
+fn reveal_frame(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let Some((realm, element)) = crate::frames::embedder_of_origin(ctx) else { return Ok(JsValue::undefined()) };
+    let old = crate::frames::enter(ctx, realm);
+    if let Ok(el) = wrap_node(element, ctx) {
+        let args: Vec<_> = std::iter::once(el.into()).chain(args.iter().cloned()).collect();
+        hook(ctx, "reveal", &args);
+    }
+    crate::frames::leave(ctx, old);
+    Ok(JsValue::undefined())
 }
 
 /// `scrollable(element, clips)`: whether scripts can scroll it; `clips`:

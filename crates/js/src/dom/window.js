@@ -413,7 +413,6 @@
   const E = g.Element.prototype;
   methods(E, {
     webkitMatchesSelector(selectors) { return this.matches(selectors); },
-    scrollIntoViewIfNeeded(center) { this.scrollIntoView({ block: center === false ? 'nearest' : 'center', inline: 'nearest' }); },
     getHTML() { return this.innerHTML; },
     setHTMLUnsafe(html) { this.innerHTML = html; },
     requestFullscreen() { return Promise.reject(new TypeError('Permissions check failed')); },

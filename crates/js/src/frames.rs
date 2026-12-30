@@ -461,12 +461,17 @@ pub(crate) fn like_top(_t: &JsValue, _a: &[JsValue], ctx: &mut Context) -> JsRes
     Ok((own_origin(ctx) == origin_in(top_of(ctx.realm()))).into())
 }
 
+/// Whether the current document has frames.
+pub(crate) fn any_in(ctx: &Context) -> bool {
+    host(ctx.realm(), |fs, _| !fs.children.borrow().is_empty()).unwrap_or(false)
+}
+
 /// Run `f` in every loaded frame's realm (not in the current one).
 pub(crate) fn in_frames(ctx: &mut Context, mut f: impl FnMut(&mut Context)) {
-    let root = ctx.realm().clone();
-    if host(&root, |fs, _| fs.children.borrow().is_empty()).unwrap_or(true) {
+    if !any_in(ctx) {
         return; // the common case: a page without frames
     }
+    let root = ctx.realm().clone();
     for realm in subtree(&root).into_iter().skip(1) {
         let old = enter(ctx, realm);
         f(ctx);
@@ -480,13 +485,15 @@ fn resize(ctx: &mut Context, parent: &Realm, element: NodeId, realm: &Realm) {
     let old = enter(ctx, parent.clone());
     let rect = dom::geometry::client_box(ctx, element, "content");
     leave(ctx, old);
-    let Ok(Some(rect)) = rect else {
-        return; // not rendered: as it was
-    };
+    // E207-M4: one that is not rendered has a window without a size.
+    let Ok(rect) = rect.map(Option::unwrap_or_default) else { return };
     let Some((vp, scroll)) = host(realm, |_, ds| (ds.viewport.get(), ds.view.scroll.get())) else {
         return;
     };
     if (rect.width, rect.height) == (vp.width, vp.height) {
+        let old = enter(ctx, realm.clone());
+        dom::view::tell_fitted(ctx);
+        leave(ctx, old);
         return;
     }
     let prefs = starfish_style::MediaPrefs { height: Some(rect.height), ..vp.prefs };
@@ -496,6 +503,23 @@ fn resize(ctx: &mut Context, parent: &Realm, element: NodeId, realm: &Realm) {
         checkpoint(ctx);
     }
     leave(ctx, old);
+}
+
+/// E207-M4: a script asks for sizes in this document: if it is a frame without one, that
+/// may be shown by now. (Others are [`resize`]d before the next frame.)
+pub(crate) fn fit(ctx: &mut Context) {
+    if !dom::view::is_sizeless(ctx) {
+        return; // the common case
+    }
+    let Some((parent, element)) = embedder(ctx) else { return };
+    let old = enter(ctx, parent);
+    let rect = dom::geometry::client_box(ctx, element, "content");
+    leave(ctx, old);
+    let vp = host(ctx.realm(), |_, ds| ds.viewport.get());
+    if let (Ok(Some(rect)), Some(vp)) = (rect.map(|r| r.filter(|r| r.width + r.height > 0.0)), vp) {
+        let prefs = starfish_style::MediaPrefs { height: Some(rect.height), ..vp.prefs };
+        dom::view::fit(ctx, starfish_style::Viewport::new(rect.width, prefs));
+    }
 }
 
 /// E108-M4: [`resize`] every loaded frame, outer ones first.
@@ -977,6 +1001,11 @@ fn navigate_as_own(args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
         go(ctx, place_of(&realm), url, None);
     }
     Ok(JsValue::undefined())
+}
+
+/// E207-M3: [`embedder`], if it is of the same origin.
+pub(crate) fn embedder_of_origin(ctx: &Context) -> Option<(Realm, NodeId)> {
+    embedder(ctx).filter(|(realm, _)| origin_in(realm.clone()) == own_origin(ctx))
 }
 
 /// This frame's parent realm and `<iframe>` element.

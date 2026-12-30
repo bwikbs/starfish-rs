@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Near-Z element projected outside border-radius is clipped",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Corner point outside border-radius hits body after perspective",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/hit-test-border-radius-and-perspective-projection.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +45,80 @@
   },
   {
     "kind": "testharness",
-    "ms": 448,
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Hit testing respects border-radius clipping on elements without creating stacking contexts",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit testing respects border-radius clipping on elements without creating stacking contexts with perspective",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit testing respects border-radius clipping on elements with will-change transform",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit testing respects border-radius clipping on elements with will-change transform with perspective",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit testing respects border-radius clipping on elements with opacity < 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit testing respects border-radius clipping on elements with opacity < 1 with perspective",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit testing respects border-radius clipping on elements with a transform property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit testing respects border-radius clipping on elements with a transform property with perspective",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit testing respects border-radius clipping on elements with a PaintOffset from the container",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit testing respects border-radius clipping on elements with a PaintOffset from the container with perspective",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit testing respects border-radius clipping on elements with a PaintOffsetTranslation from the container",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit testing respects border-radius clipping on elements with a PaintOffsetTranslation from the container with perspective",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Hit testing respects border-radius clipping on elements with a different coordinate space",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/hit-test-stacking-context-parent-border-radius.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -45,7 +136,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -58,7 +149,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 445,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -71,7 +162,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 432,
+    "ms": 289,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "changing a resizable vertical-rl scroller from overflow:hidden to overflow:clip clamps existing offsets and makes future scroll writes no-ops",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/overflow-clip-clamps-and-ignores-scroll-offsets-vertical-rl.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -84,7 +188,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 256,
     "outcome": "pass",
     "subtests": [
       {
@@ -102,7 +206,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -115,7 +219,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 256,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -143,7 +247,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -156,7 +260,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#target did not trigger scroll overflow",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/overflow-outside-padding.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 262,
     "outcome": "pass",
     "subtests": [
       {
@@ -169,7 +286,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 274,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "rtl scroll left should be 0 when overflow size is empty",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/overflow-rtl-scroll-left.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -257,7 +387,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 422,
     "outcome": "pass",
     "subtests": [
       {
@@ -275,7 +405,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 419,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -383,7 +513,185 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property overflow value 'visible'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'hidden'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'clip'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'scroll'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'auto auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'auto clip'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'auto visible'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'clip auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'clip clip'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'clip hidden'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'clip scroll'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'clip visible'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'hidden clip'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'hidden visible'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'scroll auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'scroll clip'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'scroll visible'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'visible auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'visible hidden'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'visible scroll'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'visible clip'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow value 'visible visible'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-x value 'scroll'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-x value 'hidden'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-x value 'visible'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-y value 'clip'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-y value 'auto'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-y value 'visible'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-block value 'hidden'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-block value 'clip'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-block value 'visible'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-inline value 'scroll'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property overflow-inline value 'visible'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/parsing/overflow-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -421,7 +729,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 427,
     "outcome": "pass",
     "subtests": [
       {
@@ -519,7 +827,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 371,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -552,7 +860,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 336,
+    "ms": 427,
     "outcome": "pass",
     "subtests": [
       {
@@ -600,7 +908,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 270,
     "outcome": "fail",
     "subtests": [
       {
@@ -643,7 +951,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 260,
     "outcome": "fail",
     "subtests": [
       {
@@ -676,7 +984,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 387,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -709,7 +1017,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -732,7 +1040,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [
       {
@@ -745,7 +1053,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -783,7 +1091,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 234,
+    "ms": 418,
     "outcome": "pass",
     "subtests": [
       {
@@ -796,7 +1104,68 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 331,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#target 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-float.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflow: auto",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflow: scroll",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflow: hidden",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflow: clip",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflow: visible",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflowX: visible, overflowY: clip",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflowX: visible, overflowY: hidden",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Check scrollHeight with overflowX: visible, overflowY: auto",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-height-with-flex-item-margin-inline-end-rtl.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 371,
     "outcome": "pass",
     "subtests": [
       {
@@ -844,7 +1213,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 382,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -882,7 +1251,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 294,
+    "ms": 341,
     "outcome": "fail",
     "subtests": [
       {
@@ -895,7 +1264,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -918,7 +1287,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 272,
+    "ms": 364,
     "outcome": "pass",
     "subtests": [
       {
@@ -941,7 +1310,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 422,
+    "ms": 438,
     "outcome": "pass",
     "subtests": [
       {
@@ -964,7 +1333,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 443,
     "outcome": "pass",
     "subtests": [
       {
@@ -982,7 +1351,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -1000,7 +1369,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -1018,7 +1387,45 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 356,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".container 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container 6",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-009.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 387,
     "outcome": "pass",
     "subtests": [
       {
@@ -1036,7 +1443,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 320,
     "outcome": "pass",
     "subtests": [
       {
@@ -1059,7 +1466,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -1082,7 +1489,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -1105,7 +1512,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 367,
+    "ms": 439,
     "outcome": "pass",
     "subtests": [
       {
@@ -1128,7 +1535,615 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 346,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollWidth of display: flow-root; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flow-root; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flow-root; direction: ltr; writing-mode: vertical-lr; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flow-root; direction: ltr; writing-mode: vertical-lr; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flow-root; direction: ltr; writing-mode: vertical-rl; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flow-root; direction: ltr; writing-mode: vertical-rl; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flow-root; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flow-root; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flow-root; direction: rtl; writing-mode: vertical-lr; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flow-root; direction: rtl; writing-mode: vertical-lr; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flow-root; direction: rtl; writing-mode: vertical-rl; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flow-root; direction: rtl; writing-mode: vertical-rl; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: row; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: row; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: row; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: row; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: row; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: row; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: row; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: row; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: row-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: row-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: row-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: row-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: row-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: row-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: row-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: row-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: row-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: row-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: row-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: row-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: row-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: row-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: row-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: row-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: row-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: column; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: column; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: column; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: column; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: column; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: column; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: column; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: column; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: column; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: column; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: column; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: column; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: column; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: column; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: column; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: column; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: column; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: column-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: column-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: column-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: column-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: column-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: column-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: column-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: column-reverse; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: column-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-lr; flex-direction: column-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: column-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: ltr; writing-mode: vertical-rl; flex-direction: column-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: horizontal-tb; flex-direction: column-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: column-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-lr; flex-direction: column-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: column-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: flex; direction: rtl; writing-mode: vertical-rl; flex-direction: column-reverse; flex-wrap: wrap-reverse;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: grid; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: grid; direction: ltr; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: grid; direction: ltr; writing-mode: vertical-lr; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: grid; direction: ltr; writing-mode: vertical-lr; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: grid; direction: ltr; writing-mode: vertical-rl; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: grid; direction: ltr; writing-mode: vertical-rl; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: grid; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: grid; direction: rtl; writing-mode: horizontal-tb; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: grid; direction: rtl; writing-mode: vertical-lr; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: grid; direction: rtl; writing-mode: vertical-lr; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollWidth of display: grid; direction: rtl; writing-mode: vertical-rl; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "scrollHeight of display: grid; direction: rtl; writing-mode: vertical-rl; flex-direction: row; flex-wrap: nowrap;",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-transform-unreachable-region.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 448,
     "outcome": "pass",
     "subtests": [
       {
@@ -1176,7 +2191,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 428,
     "outcome": "pass",
     "subtests": [
       {
@@ -1224,7 +2239,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -1237,7 +2252,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -1255,7 +2270,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -1268,7 +2283,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 377,
     "outcome": "pass",
     "subtests": [
       {
@@ -1281,7 +2296,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 259,
     "outcome": "fail",
     "subtests": [
       {
@@ -1294,7 +2309,45 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 418,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".scroll 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".scroll 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".scroll 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".scroll 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".scroll 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".scroll 6",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/scrollable-overflow-zero-one-axis.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 387,
     "outcome": "pass",
     "subtests": [
       {
@@ -1314,5 +2367,72 @@
       }
     ],
     "url": "http://web-platform.test:8000/css/css-overflow/shrink-to-fit-overflow-auto-scrollbar-width.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 301,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "changing from overflow: hidden to a single-axis scroller clamps the disabled axis and its scroll dimensions",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/single-axis-scroll-apis-dynamic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "LTR clipped X",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "RTL clipped X",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "LTR clipped Y",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "RTL clipped Y",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/single-axis-scroll-apis-programmatic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollIntoView() respects single-axis limits independently on each ancestor in RTL",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/single-axis-scroll-into-view-rtl.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 322,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "scrollIntoView() respects single-axis limits independently on each ancestor",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-overflow/single-axis-scroll-into-view.html"
   }
 ]

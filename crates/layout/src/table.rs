@@ -15,7 +15,7 @@
 
 use starfish_dom::{Document, NodeId};
 use starfish_style::{
-    BorderCollapse, BorderStyle, BoxSizing, CaptionSide, ComputedStyle, Display, Length, Position,
+    BorderCollapse, BorderStyle, BoxSizing, CaptionSide, ComputedStyle, Direction, Display, Length, Position,
     Rgba, StyledTree, TableLayout, VerticalAlign, Visibility,
 };
 
@@ -149,7 +149,8 @@ impl Cx<'_> {
         let height = def_h.or_else(|| definite_height(style, cb_height, pb_v));
         let mut children = std::mem::take(&mut b.children);
         let rows = collect_rows(&children, styled, doc);
-        let (cells, cols) = place_cells(&rows);
+        let rtl = style.direction == Direction::Rtl;
+        let (cells, cols) = place_cells(&rows, rtl);
 
         // --- Columns (CSS Tables 3 §4). ---
         let auto_width = matches!(style.width, Length::Auto);
@@ -164,7 +165,10 @@ impl Cx<'_> {
         for c in children.iter_mut().filter(|c| is_caption(c).is_some()) {
             let s = style_of(styled, c);
             let edges = h_edges(&s) + resolve_or_zero(&s.margin_left, 0.0) + resolve_or_zero(&s.margin_right, 0.0);
-            let w = content_widths(c, None, styled, doc, m, images, cache).min;
+            let w = match s.width {
+                Length::Px(w) => content_from_specified(w, s.box_sizing, h_edges(&s)), // E207-M4
+                _ => content_widths(c, None, styled, doc, m, images, cache).min,
+            };
             captions_min = captions_min.max(w + edges - pb_h);
         }
         let mut width = room;
@@ -343,7 +347,12 @@ impl Cx<'_> {
         children: &mut [LayoutBox],
     ) -> Vec<Column> {
         let mut columns = vec![Column::default(); cols];
-        for (column, width) in columns.iter_mut().zip(col_widths(table, self.styled, self.doc)) {
+        let mut widths = col_widths(table, self.styled, self.doc);
+        if self.styled.get(table).is_some_and(|s| s.direction == Direction::Rtl) {
+            widths.resize(cols, Length::Auto);
+            widths.reverse();
+        }
+        for (column, width) in columns.iter_mut().zip(widths) {
             match width {
                 Length::Px(w) => (column.max, column.fixed) = (w, true),
                 Length::Percent(p) => column.percent = Some(p),
@@ -603,8 +612,9 @@ fn row_of(row: &LayoutBox, path: RowPath, styled: &StyledTree, doc: &Document) -
 
 /// Place cells into an occupancy grid, row by row left-to-right, honouring
 /// colspan/rowspan (§3.2); a cell does not leave its row group. Returns the
-/// cells and the number of columns.
-fn place_cells(rows: &[Row]) -> (Vec<Cell>, usize) {
+/// cells and the number of columns. E207-M5: `rtl`: the first column is the last one from
+/// the left, as which all else counts them.
+fn place_cells(rows: &[Row], rtl: bool) -> (Vec<Cell>, usize) {
     // For each column, the row up to which a cell from above reaches.
     let mut taken: Vec<usize> = Vec::new();
     let mut placed: Vec<Cell> = Vec::new();
@@ -631,7 +641,11 @@ fn place_cells(rows: &[Row]) -> (Vec<Cell>, usize) {
             col = col_end;
         }
     }
-    (placed, taken.len())
+    let cols = taken.len();
+    for c in placed.iter_mut().filter(|_| rtl) {
+        (c.col_start, c.col_end) = (cols - c.col_end, cols - c.col_start);
+    }
+    (placed, cols)
 }
 
 /// Start of each track after the spacing before it.
@@ -859,7 +873,8 @@ type Edge = Option<(f32, BorderStyle, Rgba)>;
 /// (`LayoutBox::borders`), and the table the lines to paint.
 pub(crate) fn collapse_borders(b: &mut LayoutBox, style: &ComputedStyle, styled: &StyledTree, doc: &Document) -> EdgeSizes {
     let rows = collect_rows_uncollapsed(b, styled, doc);
-    let (cells, cols) = place_cells(&rows);
+    let rtl = style.direction == Direction::Rtl;
+    let (cells, cols) = place_cells(&rows, rtl);
     let n = rows.len();
     // The edges above row `r` (below the last one) and before column `c`.
     let mut above: Vec<Vec<Edge>> = vec![vec![None; cols]; n + 1];
@@ -925,7 +940,7 @@ pub(crate) fn collapse_borders(b: &mut LayoutBox, style: &ComputedStyle, styled:
             for span in columns.chunk_by(|a, b| of(a).is_some() && of(a) == of(b)) {
                 let to = (from + span.len()).min(cols);
                 if let Some(s) = of(&span[0]).and_then(|n| styled.get(n)).filter(|_| from < to) {
-                    around(s, (0, n), (from, to));
+                    around(s, (0, n), if rtl { (cols - to, cols - from) } else { (from, to) });
                 }
                 from = to;
             }

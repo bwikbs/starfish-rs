@@ -807,7 +807,7 @@ struct HitWalk<'a> {
     svgs: Vec<(usize, Rect, NodeId)>,
     scrollers: Vec<(Rect, NodeId)>,
     /// Scrollable range (max scrollLeft, max scrollTop) per scroller.
-    max: HashMap<NodeId, (f32, f32)>,
+    range: HashMap<NodeId, [(f32, f32); 2]>,
     /// The focused element, and its form-control box once the walk meets it:
     /// (content box, the space it is painted in) — for `PageInfo::caret`.
     focus: Option<NodeId>,
@@ -890,13 +890,13 @@ impl<'b> order::Visit<'b> for HitWalk<'_> {
         }
         // Element boxes only: line / anonymous boxes borrow their container's style.
         if matches!(b.kind(), BoxKind::BlockContainer | BoxKind::InlineBlock) {
-            if let Some((pad, w, h)) = display::scroll_geometry(b, self.styled) {
+            if let Some((pad, [x, y])) = display::scroll_geometry(b, self.styled) {
                 // E108-M8: not the way that is `hidden`.
                 let o = b.overflow(self.styled);
-                let most = |o, over: f32| if o == starfish_style::Overflow::Hidden { 0.0 } else { over.max(0.0) };
-                let max = (most(o.x, w - pad.width), most(o.y, h - pad.height));
-                if max.0 > 0.0 || max.1 > 0.0 {
-                    self.max.insert(node, max);
+                let open = |o, range| if o == starfish_style::Overflow::Hidden { (0.0, 0.0) } else { range };
+                let range = [open(o.x, x), open(o.y, y)];
+                if range != [(0.0, 0.0); 2] {
+                    self.range.insert(node, range);
                     self.scrollers.extend(sp.rect(pad).map(|r| (r, node)));
                 }
             }
@@ -1268,7 +1268,7 @@ pub struct Page<'a> {
     /// E100-M4: the script animations of a page without a live context.
     animations: starfish_js::ScriptAnimations,
     /// Scrollable range per scroll container, from the last `render` (E82-M3).
-    scroll_max: std::cell::RefCell<HashMap<NodeId, (f32, f32)>>,
+    scroll_range: std::cell::RefCell<HashMap<NodeId, [(f32, f32); 2]>>,
     // E101-M3: the caret (E84-M2) is the document's `text_selection`.
     /// The focused form control in the last `render`: its content box, the
     /// space it is painted in and its style — for `place_caret` (E84-M2).
@@ -1566,6 +1566,7 @@ impl<'a> Page<'a> {
         });
         #[cfg(feature = "js")] // E156-M2: and what is over what
         starfish_js::set_painting(starfish_js::Painting {
+            within: display::within_corners,
             order: order::of,
             shapes_at: |doc, styled, measurer, svg, content, at| match fonts_of(measurer) {
                 Some(fonts) => svg_hit::shapes_at(doc, styled, fonts, svg, content, at),
@@ -1663,7 +1664,7 @@ impl<'a> Page<'a> {
             dynamic,
             session: None,
             animations: Default::default(),
-            scroll_max: Default::default(),
+            scroll_range: Default::default(),
             caret_box: Default::default(),
             dragged: None,
             dark: Default::default(),
@@ -2815,13 +2816,13 @@ impl<'a> Page<'a> {
         if let Some(moved) = framed.or_else(|| frames::scroll(self, node, dy)) {
             return moved;
         }
-        let Some(&(max_x, max_y)) = self.scroll_max.borrow().get(&node) else {
+        let Some(&[x_range, y_range]) = self.scroll_range.borrow().get(&node) else {
             return false;
         };
         // The stored offset may exceed the range (scripts set it unclamped).
         let (x, y) = self.doc.scroll_offset(node);
-        let from = (x.min(max_x), y.min(max_y));
-        let to = ((from.0 + dx).clamp(0.0, max_x), (from.1 + dy).clamp(0.0, max_y));
+        let from = (x.clamp(x_range.0, x_range.1), y.clamp(y_range.0, y_range.1));
+        let to = ((from.0 + dx).clamp(x_range.0, x_range.1), (from.1 + dy).clamp(y_range.0, y_range.1));
         // `set_scroll_offset` bumps `mutation_version`, so `mutate` re-syncs.
         let moved = to != from && self.mutate(|doc| doc.set_scroll_offset(node, to.0, to.1));
         if moved {
@@ -3773,7 +3774,7 @@ impl<'a> Page<'a> {
             }
             self.caret_box.replace(control);
         } else {
-        let (mut hit, scrollers, max) = (Vec::new(), Vec::new(), HashMap::new());
+        let (mut hit, scrollers, range) = (Vec::new(), Vec::new(), HashMap::new());
         // E108-M5: a point no box takes is the root element's, or behind a
         // modal dialog, where it is inert, the document's.
         let html = doc.children(doc.root()).into_iter().find(|&c| doc.tag_name(c).is_some());
@@ -3787,7 +3788,7 @@ impl<'a> Page<'a> {
         };
         let frames = framed.then_some(&frame_hits as FrameHits<'_>);
         let mut walk =
-            HitWalk { styled: &styled, doc, fonts, hit, svgs: Vec::new(), scrollers, max, focus, control: None, frames, sp: Space::default(), outer: Vec::new() };
+            HitWalk { styled: &styled, doc, fonts, hit, svgs: Vec::new(), scrollers, range, focus, control: None, frames, sp: Space::default(), outer: Vec::new() };
         order::walk(&root, &styled, doc, &mut walk);
         let control = focus.zip(walk.control).and_then(|(n, (cb, sp))| {
             Some((n, cb, sp, styled.get(n)?.clone()))
@@ -3798,9 +3799,9 @@ impl<'a> Page<'a> {
         self.caret_box.replace(control);
         // The shell scrolls the page itself: the root is not a scroller.
         walk.scrollers.retain(|s| s.1 != root.style.node());
-        walk.max.remove(&root.style.node());
+        walk.range.remove(&root.style.node());
         (info.hit, info.svgs, info.scrollers) = (walk.hit, walk.svgs, walk.scrollers);
-        self.scroll_max.replace(walk.max);
+        self.scroll_range.replace(walk.range);
         collect_anchors(&root, doc, &mut Default::default(), &mut info.anchors);
         collect_links(&root, &styled, doc, base, &mut info.links);
         info.askers.push((0, self.asker())); // E143-M9

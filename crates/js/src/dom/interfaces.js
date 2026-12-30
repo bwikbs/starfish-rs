@@ -306,10 +306,10 @@
         'ctrlKey', 'altKey', 'shiftKey', 'metaKey', 'button', 'relatedTarget']);
     },
   }, modifierState));
-  // x / y / pageX / pageY alias the client coordinates: those of a click have their
-  // own, and one a script makes is in no window (as Chrome).
-  for (const [k, from] of [['x', 'clientX'], ['y', 'clientY'], ['pageX', 'clientX'], ['pageY', 'clientY']]) {
-    defineProperty(MouseEvent.prototype, k, { get() { return this['__sf_' + from]; }, enumerable: true, configurable: true });
+  // x / y are the client coordinates, pageX / pageY those in the page as it is scrolled
+  // now (E207-M4); those of a click have their own.
+  for (const [k, from, by] of [['x', 'clientX'], ['y', 'clientY'], ['pageX', 'clientX', 'scrollX'], ['pageY', 'clientY', 'scrollY']]) {
+    defineProperty(MouseEvent.prototype, k, { get() { return this['__sf_' + from] + (by && g[by] || 0); }, enumerable: true, configurable: true });
   }
   // E157-M7: that of one a script makes comes from its other fields (as Chrome).
   const which = (C, made) => defineProperty(C.prototype, 'which', {

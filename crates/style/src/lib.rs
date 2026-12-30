@@ -5039,7 +5039,7 @@ mod tests {
         for (css, x, y) in [
             ("overflow-x: hidden", Hidden, Auto),
             ("overflow: clip visible", Clip, Visible),
-            ("overflow: scroll clip", Scroll, Hidden),
+            ("overflow: scroll clip", Scroll, Clip),
             ("overflow: hidden; overflow-y: visible", Hidden, Auto),
             ("overflow-block: clip", Visible, Clip),
             ("writing-mode: vertical-rl; overflow-block: clip", Clip, Visible),

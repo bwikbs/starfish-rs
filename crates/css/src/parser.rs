@@ -751,9 +751,10 @@ impl<'a> Parser<'a> {
                 let sel = self.parse_complex_selector(i + 1, close);
                 return Some((answer(sel.is_some_and(|s| s.is_known())), close + 1));
             }
-            let supported = match name.to_ascii_lowercase().as_str() {
+            let supported: fn(&str) -> bool = match name.to_ascii_lowercase().as_str() {
                 "font-format" => font_format_supported,
                 "font-tech" => font_tech_supported,
+                "named-feature" => |name| name == "single-axis-scroll-container", // E207-M4
                 _ => return None,
             };
             let close = self.find_paren_close(i, hi)?;
