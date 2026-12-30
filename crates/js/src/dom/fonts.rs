@@ -225,7 +225,7 @@ fn changed(ctx: &Context) {
 fn needed(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let (font, text) = (text(args, 0, ctx)?, text(args, 1, ctx)?);
     let word = font.trim().to_ascii_lowercase();
-    let wide = ["initial", "inherit", "unset", "default", "revert", "revert-layer"];
+    let wide = ["initial", "inherit", "unset", "default", "revert", "revert-layer", "revert-rule"];
     let last = word.rsplit([' ', ',']).next().unwrap_or_default();
     if wide.contains(&last) || starfish_style::declaration_valid("font", &font) != Some(true) {
         return Ok(JsValue::null());

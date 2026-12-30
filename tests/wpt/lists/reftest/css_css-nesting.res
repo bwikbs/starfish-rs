@@ -1,6 +1,6 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/reftest_lists/css_css-nesting.res
 http://web-platform.test:8000/css/css-nesting/conditional-properties.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-nesting/conditional-rules.html
+http://web-platform.test:8000/css/css-nesting/conditional-rules.html
 http://web-platform.test:8000/css/css-nesting/contextually-invalid-selectors-001.html
 http://web-platform.test:8000/css/css-nesting/contextually-invalid-selectors-002.html
 http://web-platform.test:8000/css/css-nesting/contextually-invalid-selectors-003.html

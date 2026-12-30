@@ -1,5 +1,8 @@
 //! Stylesheet data model: the flat owned tree produced by the parser.
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use crate::container::ContainerQuery;
 
 /// E108-M3: see `Stylesheet::id`. Its `Debug` is always the same, so sheets
@@ -55,15 +58,10 @@ pub struct Stylesheet {
     /// statements and `@layer name { … }` blocks, E151-M16: with the conditions
     /// around them ([`Stylesheet::order_layers`]).
     pub layer_order: Vec<(String, Vec<Gate>)>,
-    /// Captured `@container` blocks in source order (E25-M1). Evaluated per
-    /// element against its nearest query container, so not flattened into the
-    /// viewport-wide active rules like `@media`.
-    pub container_blocks: Vec<ContainerBlock>,
-    // E62-M1: captured `@scope (<root>) { … }` blocks in source order. Each rule
-    // inside matches only when the element matches the inner selector AND is a
-    // descendant-or-self of an element matching `root`. Empty on pages without
-    // `@scope`, keeping the cascade byte-identical.
-    pub scope_blocks: Vec<ScopeBlock>,
+    /// E205-M1: see [`Scope`].
+    pub owner: Owner,
+    /// The preludes of the `@scope`s it was imported into, the outermost first.
+    pub scopes: Vec<String>,
     /// Captured `@property` registrations in source order (E30-M1). The last
     /// registration for a given name wins.
     pub property_rules: Vec<PropertyRule>,
@@ -91,8 +89,7 @@ impl Stylesheet {
         if let Some(outer) = &self.layer {
             order.push((outer.clone(), self.gates.clone()));
             let blocks = self.layer_blocks.iter_mut().map(|b| &mut b.name);
-            let containers = self.container_blocks.iter_mut().filter_map(|b| b.layer.as_mut());
-            for name in blocks.chain(containers).chain(self.layer_order.iter_mut().map(|l| &mut l.0)) {
+            for name in blocks.chain(self.layer_order.iter_mut().map(|l| &mut l.0)) {
                 *name = format!("{outer}.{name}");
             }
         }
@@ -109,6 +106,8 @@ pub struct Import {
     /// E151-M16: its media list and its `supports()`, and its layer.
     pub gates: Vec<Gate>,
     pub layer: Option<String>,
+    /// E205-M1: its `scope()`, as the prelude of a `@scope`.
+    pub scope: Option<String>,
     /// How many of `Stylesheet::layer_order` are before it.
     pub layers: usize,
 }
@@ -311,35 +310,21 @@ pub struct MediaBlock {
     pub gates: Vec<Gate>,
 }
 
-/// A captured `@container` block (E25-M1): its queries, the inner rules, and the
-/// source position (interleaving rules like `@media`). Unlike `@media`, a condition
-/// is evaluated per element against its nearest query container, not the viewport.
+/// E205-M1: a `@scope` (CSS Cascade 6 §2.5): the elements its rules may match.
 #[derive(Debug)]
-pub struct ContainerBlock {
-    /// E151-M16: the conditions and the layer of the blocks it is in.
-    pub gates: Vec<Gate>,
-    pub layer: Option<String>,
-    /// E151-M21: its own and those of the `@container` blocks it is in.
-    /// (E204-M2: each a list of which one has to hold.)
-    pub queries: Vec<Vec<ContainerQuery>>,
-    pub rules: Vec<Rule>,
-    pub source_index: usize,
-    pub at_ordinal: usize,
+pub struct Scope {
+    /// What the elements it begins at match; `None`: where its sheet is.
+    pub roots: Option<Vec<crate::selector::Selector>>,
+    /// What those match that it ends before.
+    pub limits: Vec<crate::selector::Selector>,
+    /// The one it is in.
+    pub outer: Option<Rc<Scope>>,
+    pub owner: Owner,
 }
 
-// E62-M1: a captured `@scope (<root>) { … }` block. `root` is the scope-root
-// selector list from the prelude `( … )`; `rules` are the qualified rules inside.
-// `source_index`/`at_ordinal` interleave its rules at the right cascade position
-// (same mechanism as `@container`/`@media`).
-#[derive(Debug)]
-pub struct ScopeBlock {
-    pub root: Vec<crate::selector::Selector>,
-    // E62-M2: optional `to (<limit>)` boundary; empty = no limit (M1 behavior).
-    pub limit: Vec<crate::selector::Selector>,
-    pub rules: Vec<Rule>,
-    pub source_index: usize,
-    pub at_ordinal: usize,
-}
+/// The node (its index) whose sheet it is, which the one that puts the sheet in a
+/// document says. `None`: it has none, as an adopted one.
+pub type Owner = Rc<Cell<Option<u32>>>;
 
 /// A captured `@property` registration (E30-M1): a typed custom property with a
 /// declared syntax, inheritance flag, and initial value.
@@ -454,6 +439,11 @@ pub enum FontFaceStyle {
 pub struct Rule {
     pub selectors: Vec<crate::selector::Selector>,
     pub declarations: Vec<Declaration>,
+    /// E205-M1: the `@scope` it is in.
+    pub scope: Option<Rc<Scope>>,
+    /// The queries of the `@container` blocks it is in (E25-M1): all have to hold for an
+    /// element, each of them a list of which one has to.
+    pub queries: Option<Rc<Vec<Vec<ContainerQuery>>>>,
 }
 
 /// The properties that have a legacy `-webkit-` alias (Compatibility §3.1) which

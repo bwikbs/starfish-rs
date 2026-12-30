@@ -2110,10 +2110,6 @@ fn each_rule<'a>(
                 .iter()
                 .any(|b| b.rules.iter().any(&mut *f))
             || s.layer_blocks.iter().any(|b| b.rules.iter().any(&mut *f))
-            || s.container_blocks
-                .iter()
-                .any(|b| b.rules.iter().any(&mut *f))
-            || s.scope_blocks.iter().any(|b| b.rules.iter().any(&mut *f))
     })
 }
 

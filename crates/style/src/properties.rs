@@ -2338,8 +2338,8 @@ pub(crate) fn apply_declaration(
 
 /// E84-M3: the CSS-wide keyword a declaration's whole value consists of
 /// (ASCII case-insensitive), normalised to `inherit` / `initial` / `unset`.
-// shortcut: `revert` / `revert-layer` act as `unset` (no origin/layer
-// rollback). E127-M2: one a `var()` gives is `var_wide_keyword`'s.
+// E205-M4: a `revert` that comes here has nothing to go back to: `unset`. E127-M2: one a
+// `var()` gives is `var_wide_keyword`'s.
 pub(crate) fn css_wide_keyword(decl: &Declaration) -> Option<&'static str> {
     let [Component::Keyword(k)] = decl.value.components.as_slice() else {
         return None;
@@ -2348,7 +2348,7 @@ pub(crate) fn css_wide_keyword(decl: &Declaration) -> Option<&'static str> {
     if k.eq_ignore_ascii_case("currentcolor") && decl.name == "color" {
         return Some("inherit");
     }
-    ["inherit", "initial", "unset", "revert", "revert-layer"]
+    ["inherit", "initial", "unset", "revert", "revert-layer", "revert-rule"]
         .into_iter()
         .find(|w| k.eq_ignore_ascii_case(w))
         .map(|w| if w.starts_with("revert") { "unset" } else { w })

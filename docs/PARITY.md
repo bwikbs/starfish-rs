@@ -206,7 +206,7 @@ probed declarations that failed.
 | C40 | Anchor positioning / view transitions | no | partial | later | ref:css_css-anchor-position, ref:css_css-view-transitions | ref 6/8, ref 3/5 | beyond C++: `css anchor yes anchor-name`, `position-anchor`, `position-try-fallbacks`; `no view-transition-name` |
 | C41 | Scroll-driven animations | no | none | later | ref:scroll-animations, crash:scroll-animations | ref 0/1, crash 10/10 | `css anim no animation-timeline: scroll()`, `no animation-range: entry` |
 | C42 | CSS Houdini / Typed OM / `@property` | no | partial | later | ref:css_css-typed-om, ref:css_css-properties-values-api, ref:css_css-paint-api | ref 0/0, ref 1/1, ref 0/4 | `global CSS object`, `global CSSStyleValue undefined` (rs parses `@property`, A8) |
-| C43 | CSS-wide keywords, `all` | yes | done | — | th:css_css-cascade, ref:css_css-cascade | th 3/9, ref 7/11 | `css wide yes` incl. `revert-layer` |
+| C43 | CSS-wide keywords, `all` | yes | done | — | th:css_css-cascade, ref:css_css-cascade | th 3/9, ref 7/11 | `css wide yes` incl. `revert-layer`, `revert-rule` (E205) |
 | C44 | Units (length, angle, time, resolution) | yes | done | — | th:css_css-values, ref:css_css-values | th 12/32, ref 35/69 | Epic 107 closed it; the reason before, with the probe lines updated: `css units yes width: 1pt`, `1pc`, `1cm`, `1mm`, `1in`, `1Q`, `1ex`, `1ch`, `1dvh`, `1svh`, `1lh` (`style/src/properties.rs` `as_length`: px/%/em/rem/vw/vh/vmin/vmax/cq* only); `media true (min-resolution: 96dpi)` |
 | C45 | Math functions `calc`/`min`/`max`/`clamp` (+ `round`, `mod`, trig) | yes | done | — | th:css_css-values | th 12/32 | `css math yes` for all |
 | C46 | Custom properties `var()` | yes | done | — | th:css_css-variables, th:css_css-variables-1_dev_basic, ref:css_css-variables | th 6/16, th 2/4, ref 58/86 | `style/src/properties.rs` `substitute_vars`; `--*` always supported by `@supports` |
@@ -241,7 +241,7 @@ probed declarations that failed.
 | A5 | `@namespace` | yes | none | later | ref:css_css-namespaces | ref 3/8 | `at-rule namespace ignored` (no `namespace` in `css/src/parser.rs`) |
 | A6 | `@charset` | yes | done | — | ref:encoding | ref 1/1 | `@charset` at byte 0, then the document encoding (`decode_subresource`, E98-M2) |
 | A7 | `@counter-style` | no (stub) | done | — | ref:css_css-counter-styles | ref 10/34 | beyond C++: captured (E42-M3, `css/src/parser.rs`) and used by `style/src/counters.rs` |
-| A8 | `@layer`, `@container`, `@scope`, `@property` | no | partial | later | ref:css_css-cascade, ref:css_css-contain, ref:css_css-properties-values-api | ref 7/11, ref 131/175, ref 1/1 | beyond C++: `at-rule layer applied`, `at-rule scope applied`; `@container` handled in `style/src/container.rs`, also for scripts (E204); `@property` parsed only |
+| A8 | `@layer`, `@container`, `@scope`, `@property` | no | partial | later | ref:css_css-cascade, ref:css_css-contain, ref:css_css-properties-values-api | ref 7/11, ref 131/175, ref 1/1 | beyond C++: `at-rule layer applied`, `at-rule scope applied`; `@container` handled in `style/src/container.rs`, also for scripts (E204); `@scope` with nearness, limits and nesting (E205); `@property` parsed only |
 | A9 | `@page`, `@starting-style`, `@document`, other | no | none | later | crash:css_css-page | crash 11/11 | `at-rule starting ignored`, `at-rule document ignored`; no `"page"` in `css/src/parser.rs` |
 
 ## Media queries (§@media query features, §CSS — Media Queries rows)

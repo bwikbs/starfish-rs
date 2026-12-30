@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 650,
+    "ms": 438,
     "outcome": "pass",
     "subtests": [
       {
@@ -84,7 +84,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 505,
+    "ms": 478,
     "outcome": "pass",
     "subtests": [
       {
@@ -167,7 +167,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 635,
+    "ms": 560,
     "outcome": "pass",
     "subtests": [
       {
@@ -245,7 +245,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 614,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -323,7 +323,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 404,
+    "ms": 422,
     "outcome": "pass",
     "subtests": [
       {
@@ -401,7 +401,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 635,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -479,7 +479,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 579,
+    "ms": 376,
     "outcome": "pass",
     "subtests": [
       {
@@ -557,7 +557,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 401,
+    "ms": 668,
     "outcome": "pass",
     "subtests": [
       {
@@ -635,7 +635,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 493,
+    "ms": 407,
     "outcome": "pass",
     "subtests": [
       {
@@ -718,7 +718,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 772,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [
       {
@@ -801,7 +801,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 696,
+    "ms": 540,
     "outcome": "pass",
     "subtests": [
       {
@@ -879,7 +879,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 483,
+    "ms": 519,
     "outcome": "pass",
     "subtests": [
       {
@@ -957,7 +957,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 565,
+    "ms": 387,
     "outcome": "pass",
     "subtests": [
       {
@@ -1035,7 +1035,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 395,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -1113,7 +1113,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 406,
+    "ms": 387,
     "outcome": "pass",
     "subtests": [
       {
@@ -1191,7 +1191,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 697,
+    "ms": 392,
     "outcome": "pass",
     "subtests": [
       {
@@ -1269,7 +1269,230 @@
   },
   {
     "kind": "testharness",
-    "ms": 439,
+    "ms": 321,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@scope (.a) is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a + .b) is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a:hover) is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a:hover, #b, div) is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (:is(div, span)) is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a) to (.b) is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a)to (.b) is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a) to (.b:hover, #c, div) is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope to (.a) is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a) to (&) is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a) to (& > &) is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a) to (> .b) is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a) to (+ .b) is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a) to (~ .b) is valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope () is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope to () is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope () to () is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.c <> .d) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a, .c <> .d) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a <> .b, .c) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (div::before) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (div::after) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (slotted(div)) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a) to (div::before) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (> &) to (>>) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope div is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a) unknown (.c) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a) to unknown (.c) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a) 1px (.c) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a) to unknown(c) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope unknown(.a) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope 1px is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope creep is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope ))) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope ( is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope ( {} is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope to is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope } is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a to (.b) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope ( to (.b) is not valid",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (.a) from (.c) is not valid",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/at-scope-parsing.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 420,
     "outcome": "pass",
     "subtests": [
       {
@@ -1297,7 +1520,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 391,
+    "ms": 292,
     "outcome": "pass",
     "subtests": [
       {
@@ -1325,7 +1548,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 297,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -1338,7 +1561,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -1557,7 +1780,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 256,
+    "ms": 357,
     "outcome": "pass",
     "subtests": [
       {
@@ -1610,7 +1833,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 241,
     "outcome": "pass",
     "subtests": [
       {
@@ -1623,7 +1846,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 403,
     "outcome": "pass",
     "subtests": [
       {
@@ -1636,7 +1859,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 325,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -1664,7 +1887,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 416,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -1707,7 +1930,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -1730,7 +1953,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 382,
     "outcome": "pass",
     "subtests": [
       {
@@ -1753,7 +1976,122 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "'revert-layer' should revert font-size to 20px and trigger a smooth transition",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/revert-layer-008.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "The revert-rule keyword rolls back to the previous rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Cascade order determines the previous rule, not order of appearance",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Reverting from style attribute reverts to regular rules",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "A chain of revert-rule works",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/revert-rule-basic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "revert-rule in !important declaration reverts to later normal rule if the !important rule comes first",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "revert-rule in !important declaration reverts across layers",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "revert-rule in !important declaration reverts to earlier normal rule if the !important rule comes later",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/revert-rule-important.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 387,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "The revert-rule keyword can cross layers",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The revert-rule does not unconditionally cross layers",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/revert-rule-layer.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Combination of revert-rule and revert-layer",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Combination of revert-layer and revert-rule",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Combination revert-rule/revert-rule/revert-layer",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Combination revert-layer/revert-rule/revert-layer",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Combination revert-rule/revert-layer/revert-rule",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/revert-rule-revert-layer.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -1766,7 +2104,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -1779,7 +2117,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 330,
+    "ms": 257,
     "outcome": "pass",
     "subtests": [
       {
@@ -1797,7 +2135,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 368,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {
@@ -1810,7 +2148,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 401,
+    "ms": 357,
     "outcome": "pass",
     "subtests": [
       {
@@ -1833,7 +2171,909 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 254,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Style rules within @container are scoped",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-container.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 367,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSSScopeRule.cssText, implicit scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule.cssText, root only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule.cssText, root and limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule.cssText, limit only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule.start, implicit scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule.start, root only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule.start, root and limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule.start, limit only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule.end, implicit scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule.end, root only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule.end, root and limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule.end, limit only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSSScopeRule is a CSSGroupingRule",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-cssom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Scoped declarations apply to the scoping root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scoped declarations apply to implicit scoping root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scoped declarations apply with zero specificity",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Declarations are parsed into CSSNestedDeclarations, prelude=(.a)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Declarations are parsed into CSSNestedDeclarations, prelude=",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-declarations.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Deep @scope nesting",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-deep.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Single scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scope can not match its own root without :scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Selecting self with :scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Single scope with limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Single scope, :scope pseudo in main selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Single scope, :scope pseudo in to-selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Multiple scopes, :scope pseudo in to-selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Inner @scope with :scope in from-selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Multiple scopes from same @scope-rule, only one limited",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Multiple scopes from same @scope-rule, both limited",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested scopes",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested scopes, reverse",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Nested scopes, with to-selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":scope selecting itself",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The scoping limit is not in scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Simulated inclusive scoping limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scope with no elements",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":scope direct adjacent sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":scope indirect adjacent sibling",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Relative selector inside @scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":scope in two different compounds",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scope root with :has()",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Any scope limit makes the element out of scope",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-evaluation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 286,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@scope without prelude implicitly scopes to parent of owner node",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":scope can style implicit root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope works with two identical stylesheets",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with effectively empty :is() must not match anything",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit @scope has implicitly added :scope descendant combinator",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit @scope with inner relative selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit @scope with inner nesting selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit @scope with limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Proximity calculation of multiple implicit @scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit @scope sandwiched between non-implicit scopes",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit @scope sandwiched right under an explicit scope",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-implicit.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 269,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Scope-imported rule applies within implicit scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scope-imported rule does not apply outside of implicit scope",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-import-implicit.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 241,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@scope within scope-imported stylesheet matches",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope within scope-imported does not ignore import scope",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-import-inner-scope.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 392,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "A stylesheet may be imported multiple times, and scoped differently",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scope-imported rule does not apply outside of scope",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-import-multiple.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "The & selector matches the scoping root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "The & selector behaves like :scope",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-import-parent-pseudo.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Scope-imported rule applies within scope, above limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scope-imported rule does not apply below limit",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-import-scope-end.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "The :scope pseudo-class works in imported stylesheets",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-import-scope-pseudo.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Scope-imported rule applies within scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Scope-imported rule does not apply outside of scope",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-import-scope-start.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 253,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Style rules within @layer are scoped",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-layer.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Style rules within @media are scoped",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-media.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@keyframes is unaffected by @scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@keyframes is unaffected by non-matching @scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@property is unaffected by @scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@property is unaffected by non-matching @scope",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-name-defining-rules.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 398,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ":has() with inner :scope works when scopes overlap",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-overlapping-has.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 286,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Alternating light/dark",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Proximity wins over order of appearance",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Specificity wins over proximity",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Identical root with further proximity is not ignored",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Most proximate match wins under multiple scoping roots",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-proximity.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 388,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@scope can match :host",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope can match :host(...)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":scope matches host via the scoping root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":scope within :is() matches host via the scoping root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit @scope as direct child of shadow root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Implicit @scope in construted stylesheet",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matching :host via &, :scope (subject)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matching :host via &, :scope (non-subject)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Matching :host via &, :scope (non-subject, >)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-shadow.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 253,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@scope (#main) { .b { } } and .b",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (#main) to (.b) { .a { } } and .a",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (#main, .foo, .bar) { #a { } } and #a",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (#main) { div.b { } } and div.b",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (#main) { :scope .b { } } and .a .b",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (#main) { & .b { } } and :where(#main) .b",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (#main) { div .b { } } and div .b",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (#main) { @scope (.a) { .b { } } } and .b",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (#main) { :scope .b { } } and :scope .b",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope { & .b { } } and :where(:scope) .b",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope (#main) { > .a { } } and :where(#main) > .a",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-specificity.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@scope with sibling style sharing, second sibling exits scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with sibling style sharing, first sibling matches scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with sibling style sharing, first sibling enters scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with sibling style sharing, second sibling enters scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with sibling style sharing, first sibling has implicit scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with sibling style sharing, second sibling has implicit scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with sibling style sharing, second sibling exits implicit scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with sibling style sharing, first sibling exits implicit scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with sibling style sharing, first sibling enters scope with :has",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with sibling style sharing, second sibling enters scope with :has",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with sibling style sharing, first sibling enters scope with ID selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with sibling style sharing, second sibling enters scope with ID selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with sibling style sharing, with child relative implicit scope selector",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-style-sharing-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@scope with cousin style sharing, second sibling exits scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with cousin style sharing, first sibling exits scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with cousin style sharing, first sibling enters scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with cousin style sharing, second sibling enters scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with cousin style sharing, second sibling parent does not have implicit scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with cousin style sharing, first sibling parent does not have implicit scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with cousin style sharing, second sibling does not have implicit scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with cousin style sharing, first sibling does not have implicit scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with cousin style sharing, first sibling enters scope with :has",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with cousin style sharing, second sibling enters scope with :has",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with cousin style sharing, first sibling enters scope ID selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with cousin style sharing, second sibling enters scope ID selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "@scope with cousin style sharing, with child relative implicit scope selector",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-style-sharing-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Style rules within @supports are scoped",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-supports.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 284,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ":link as scoped selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":visited as scoped selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":not(:link) as scoped selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":not(:visited) as scoped selector",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":link as scoping root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":visited as scoping root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":not(:visited) as scoping root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":not(:link) as scoping root",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":link as scoping root, :scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":visited as scoping root, :scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":not(:visited) as scoping root, :scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":not(:link) as scoping root, :scope",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":link as scoping limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":visited as scoping limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":not(:link) as scoping limit",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ":not(:visited) as scoping limit",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-cascade/scope-visited-cssom.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 235,
     "outcome": "pass",
     "subtests": [
       {

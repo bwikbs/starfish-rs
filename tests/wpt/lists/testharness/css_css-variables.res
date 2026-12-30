@@ -2,10 +2,10 @@
 http://web-platform.test:8000/css/css-variables/css-variable-change-style-001.html
 http://web-platform.test:8000/css/css-variables/css-variable-change-style-002.html
 http://web-platform.test:8000/css/css-variables/missing-closing-nested-fallback.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/revert-in-fallback.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/revert-layer-in-fallback.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/revert-rule-in-fallback.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/revert-rule-to-var.html
+http://web-platform.test:8000/css/css-variables/revert-in-fallback.html
+http://web-platform.test:8000/css/css-variables/revert-layer-in-fallback.html
+http://web-platform.test:8000/css/css-variables/revert-rule-in-fallback.html
+http://web-platform.test:8000/css/css-variables/revert-rule-to-var.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/test_variable_legal_values.html
 http://web-platform.test:8000/css/css-variables/url-token-serialization.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/var-ident-function.html
@@ -22,7 +22,7 @@ http://web-platform.test:8000/css/css-variables/variable-animation-substitute-wi
 # [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-variables/variable-animation-to-only.html
 http://web-platform.test:8000/css/css-variables/variable-created-document.html
 http://web-platform.test:8000/css/css-variables/variable-created-element.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-css-wide-keywords-after-substitution.html
+http://web-platform.test:8000/css/css-variables/variable-css-wide-keywords-after-substitution.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-css-wide-keywords.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-variables/variable-cssText.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-variables/variable-cycles.html

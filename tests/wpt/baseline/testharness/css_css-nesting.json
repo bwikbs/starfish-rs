@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 426,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -14,7 +14,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 412,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -27,7 +27,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -45,7 +45,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -58,7 +58,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 416,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -71,7 +71,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 414,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -84,7 +84,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 266,
+    "ms": 291,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "@layer can be nested",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-nesting/nesting-layer.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {

@@ -237,7 +237,7 @@ pub(crate) fn apply(
         matches!(c, Component::Keyword(k) if of.iter().any(|w| k.eq_ignore_ascii_case(w)))
     };
     // (`copy` has seen to these.)
-    if matches!(comps, [] | [_]) && comps.first().is_none_or(|c| word(c, &["inherit", "initial", "unset", "revert", "revert-layer"])) {
+    if matches!(comps, [] | [_]) && comps.first().is_none_or(|c| word(c, &["inherit", "initial", "unset", "revert", "revert-layer", "revert-rule"])) {
         return;
     }
     if let Some((name, _, kind)) = property(name) {

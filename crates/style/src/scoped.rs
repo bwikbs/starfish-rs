@@ -14,8 +14,9 @@ use crate::{active_sheets, gather_shadow_styles, ActiveSheets, Viewport};
 /// The sheets of a shadow tree: the same allocation for the same texts.
 pub(crate) type SheetList = Rc<Vec<Stylesheet>>;
 
-/// The text and the `media` of each sheet.
-type Texts = Vec<(String, Option<String>)>;
+/// The text and the `media` of each sheet, and the element it is of where a `@scope` may
+/// begin there.
+type Texts = Vec<(String, Option<String>, Option<u32>)>;
 
 thread_local! {
     static KEPT: RefCell<HashMap<Texts, SheetList>> = RefCell::default();
@@ -26,14 +27,19 @@ const MOST: usize = 256;
 
 pub(crate) fn sheets_of(doc: &Document, sr: NodeId) -> SheetList {
     let texts: Texts =
-        gather_shadow_styles(doc, sr).into_iter().map(|(t, m)| (t, m.map(str::to_string))).collect();
+        gather_shadow_styles(doc, sr).into_iter().map(|(t, m, n)| {
+            let owner = n.map(NodeId::index).filter(|_| t.to_ascii_lowercase().contains("@scope"));
+            (t, m.map(str::to_string), owner)
+        }).collect();
     KEPT.with_borrow_mut(|kept| {
         if let Some(list) = kept.get(&texts) {
             return list.clone();
         }
-        let parse = |(css, media): &(String, Option<String>)| {
+        let parse = |(css, media, owner): &(String, Option<String>, Option<u32>)| {
             let media = media.as_deref().map(starfish_css::parse_media_query);
-            Stylesheet { media, ..starfish_css::parse_stylesheet(css) }
+            let sheet = starfish_css::parse_stylesheet(css);
+            sheet.owner.set(*owner);
+            Stylesheet { media, ..sheet }
         };
         let list: SheetList = Rc::new(texts.iter().map(parse).collect());
         if kept.len() == MOST {

@@ -17,7 +17,7 @@ http://web-platform.test:8000/css/css-cascade/all-prop-revert-noop.html?include=
 http://web-platform.test:8000/css/css-cascade/all-prop-revert-noop.html?include=5
 http://web-platform.test:8000/css/css-cascade/all-prop-revert-noop.html?include=6
 http://web-platform.test:8000/css/css-cascade/all-prop-revert-noop.html?include=7
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-cascade/at-scope-parsing.html
+http://web-platform.test:8000/css/css-cascade/at-scope-parsing.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-cascade/at-scope-relative-syntax.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/idlharness.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/import-conditions.html
@@ -48,12 +48,12 @@ http://web-platform.test:8000/css/css-cascade/parsing/all-valid.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-cascade/parsing/supports-import-parsing.html
 http://web-platform.test:8000/css/css-cascade/presentational-hints-cascade.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/presentational-hints-rollback.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/revert-layer-008.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/revert-rule-basic.html
+http://web-platform.test:8000/css/css-cascade/revert-layer-008.html
+http://web-platform.test:8000/css/css-cascade/revert-rule-basic.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/revert-rule-custom-property.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/revert-rule-important.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/revert-rule-layer.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/revert-rule-revert-layer.html
+http://web-platform.test:8000/css/css-cascade/revert-rule-important.html
+http://web-platform.test:8000/css/css-cascade/revert-rule-layer.html
+http://web-platform.test:8000/css/css-cascade/revert-rule-revert-layer.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/revert-rule-shadow.html
 http://web-platform.test:8000/css/css-cascade/revert-val-003.html
 http://web-platform.test:8000/css/css-cascade/revert-val-004.html
@@ -64,34 +64,34 @@ http://web-platform.test:8000/css/css-cascade/revert-val-005.html
 http://web-platform.test:8000/css/css-cascade/revert-val-009.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/revert-val-010.html
 http://web-platform.test:8000/css/css-cascade/revert-val-011.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-container.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-cssom.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-cascade/scope-declarations.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-deep.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-cascade/scope-evaluation.html
+http://web-platform.test:8000/css/css-cascade/scope-container.html
+http://web-platform.test:8000/css/css-cascade/scope-cssom.html
+http://web-platform.test:8000/css/css-cascade/scope-declarations.html
+http://web-platform.test:8000/css/css-cascade/scope-deep.html
+http://web-platform.test:8000/css/css-cascade/scope-evaluation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-cascade/scope-focus.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-cascade/scope-hover.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-cascade/scope-implicit-external.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-cascade/scope-implicit.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-import-implicit.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-import-inner-scope.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-import-multiple.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-import-parent-pseudo.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-import-scope-end.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-import-scope-pseudo.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-import-scope-start.html
+http://web-platform.test:8000/css/css-cascade/scope-implicit.html
+http://web-platform.test:8000/css/css-cascade/scope-import-implicit.html
+http://web-platform.test:8000/css/css-cascade/scope-import-inner-scope.html
+http://web-platform.test:8000/css/css-cascade/scope-import-multiple.html
+http://web-platform.test:8000/css/css-cascade/scope-import-parent-pseudo.html
+http://web-platform.test:8000/css/css-cascade/scope-import-scope-end.html
+http://web-platform.test:8000/css/css-cascade/scope-import-scope-pseudo.html
+http://web-platform.test:8000/css/css-cascade/scope-import-scope-start.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-invalidation.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-layer.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-media.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-cascade/scope-name-defining-rules.html
+http://web-platform.test:8000/css/css-cascade/scope-layer.html
+http://web-platform.test:8000/css/css-cascade/scope-media.html
+http://web-platform.test:8000/css/css-cascade/scope-name-defining-rules.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-cascade/scope-nesting.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-overlapping-has.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-proximity.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-shadow.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-specificity.html
+http://web-platform.test:8000/css/css-cascade/scope-overlapping-has.html
+http://web-platform.test:8000/css/css-cascade/scope-proximity.html
+http://web-platform.test:8000/css/css-cascade/scope-shadow.html
+http://web-platform.test:8000/css/css-cascade/scope-specificity.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-starting-style.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-cascade/scope-style-sharing-001.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-cascade/scope-style-sharing-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-cascade/scope-supports.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-cascade/scope-visited-cssom.html
+http://web-platform.test:8000/css/css-cascade/scope-style-sharing-001.html
+http://web-platform.test:8000/css/css-cascade/scope-style-sharing-002.html
+http://web-platform.test:8000/css/css-cascade/scope-supports.html
+http://web-platform.test:8000/css/css-cascade/scope-visited-cssom.html
 http://web-platform.test:8000/css/css-cascade/unset-value-storage.html

@@ -58,6 +58,9 @@ impl PartialEq for Values {
 /// Of a registered property: whether it is inherited, and its initial value.
 pub(crate) type Registered = HashMap<Rc<str>, (bool, Option<Rc<[Component]>>)>;
 
+/// What `revert`, `revert-layer` and `revert-rule` are for some custom properties.
+pub(crate) type Fallbacks = HashMap<String, [Option<Rc<[Component]>>; 3]>;
+
 /// The values by name; read as that map.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct CustomProps {
@@ -179,11 +182,26 @@ impl CustomProps {
     /// Puts the values of others where the ones of `names` say `var()`: what is
     /// inherited is what this element made of it (CSS Variables §2.2, §3). One that
     /// does not resolve is unset, if it is registered.
-    fn substitute<'a>(&mut self, from: &CustomProps, names: impl Iterator<Item = &'a str>) {
+    /// (`back`: what one goes back to whose value turns out to be a `revert`.)
+    fn substitute<'a>(&mut self, from: &CustomProps, names: impl Iterator<Item = &'a str>, back: &Fallbacks) {
         let with_var = |n: &&str| self.values.get(n).is_some_and(|v| has_var(v));
         let value = |n: &'a str| {
             let own = self.values.get(n);
-            let own = own.and_then(|v| substitute_vars(v, &self.values, &mut vec![n.to_string()]));
+            let resolve = |v: &[Component]| substitute_vars(v, &self.values, &mut vec![n.to_string()]);
+            let own = own.and_then(|v| resolve(v));
+            // E205-M4
+            if let Some([Component::Keyword(w)]) = own.as_deref() {
+                let word = w.to_ascii_lowercase();
+                let was = back.get(n).zip(crate::cascade::goes_back(&word));
+                let given = || from.get(n).map(|v| v.to_vec());
+                match (word.as_str(), was) {
+                    (_, Some((was, i))) => return (n, was[i].as_ref().and_then(|v| resolve(v))),
+                    ("initial", _) => return (n, self.initial_value(n)),
+                    ("unset", _) if !self.inherits(n) => return (n, self.initial_value(n)),
+                    ("inherit" | "unset", _) => return (n, given()),
+                    _ => {}
+                }
+            }
             let inherited = || from.get(n).filter(|_| self.registered.contains_key(n)).map(|v| v.to_vec());
             (n, own.or_else(inherited))
         };
@@ -201,8 +219,9 @@ impl CustomProps {
         mut self,
         from: &Rc<CustomProps>,
         mut names: impl Iterator<Item = &'a str> + Clone,
+        back: &Fallbacks,
     ) -> Rc<CustomProps> {
-        self.substitute(from, names.clone());
+        self.substitute(from, names.clone(), back);
         if from.passed.is_none() && self.values == from.values {
             return from.clone(); // E154-M5: the same go on to the children, too
         }

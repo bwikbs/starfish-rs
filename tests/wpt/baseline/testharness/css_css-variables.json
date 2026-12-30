@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -77,7 +77,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 346,
     "outcome": "pass",
     "subtests": [
       {
@@ -90,7 +90,104 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "var(--unknown, revert) in custom property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "var(--unknown, revert) in shorthand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "var(--unknown, revert) in shorthand observed via longhand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "var(--unknown, revert) in longhand",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/revert-in-fallback.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "var(--unknown, revert-layer) in custom property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "var(--unknown, revert-layer) in shorthand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "var(--unknown, revert-layer) in shorthand observed via longhand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "var(--unknown, revert-layer) in longhand",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/revert-layer-in-fallback.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "var(--unknown, revert-rule) in custom property",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "var(--unknown, revert-rule) in shorthand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "var(--unknown, revert-rule) in shorthand observed via longhand",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "var(--unknown, revert-rule) in longhand",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/revert-rule-in-fallback.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Using revert-rule to revert to a value containing var()",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/revert-rule-to-var.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -128,7 +225,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -146,7 +243,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -164,7 +261,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -182,7 +279,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 257,
     "outcome": "pass",
     "subtests": [
       {
@@ -200,7 +297,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 313,
     "outcome": "pass",
     "subtests": [
       {
@@ -218,7 +315,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -236,7 +333,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -254,7 +351,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 342,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -277,7 +374,45 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 357,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS-wide keyword `initial` after var() substitution",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS-wide keyword `inherit` after var() substitution",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS-wide keyword `unset` after var() substitution",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS-wide keyword `revert` after var() substitution",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS-wide keyword `revert-layer` after var() substitution",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "revert-layer after var() substitution takes effect on the cascade",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-variables/variable-css-wide-keywords-after-substitution.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -290,7 +425,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -343,7 +478,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [
       {
@@ -391,7 +526,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 366,
     "outcome": "fail",
     "subtests": [
       {
@@ -404,7 +539,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 4948,
+    "ms": 4896,
     "outcome": "pass",
     "subtests": [
       {
@@ -417,7 +552,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -440,7 +575,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 306,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [
       {
@@ -453,7 +588,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 234,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -471,7 +606,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -509,7 +644,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 361,
+    "ms": 535,
     "outcome": "pass",
     "subtests": [
       {
@@ -527,7 +662,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -540,7 +675,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -583,7 +718,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 255,
     "outcome": "fail",
     "subtests": [
       {
@@ -611,7 +746,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 260,
     "outcome": "fail",
     "subtests": [
       {
@@ -639,7 +774,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [
       {

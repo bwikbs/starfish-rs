@@ -16,7 +16,7 @@ pub use color::{dark_system_color, parse_wide_color, WideColor}; // E149
 mod math;
 pub use math::{math_types, media_px, serialize_specified_math}; // E109-M3, E110-M5
 pub mod parser;
-pub use parser::{parse_media_query, register_layer};
+pub use parser::{parse_media_query, parse_scope, register_layer};
 pub use parser::{absolute_urls, font_format_supported, font_tech_supported}; // E152-M1
 pub use parser::{font_descriptor, font_face, font_faces}; // E152-M3
 pub mod selector;
@@ -26,10 +26,10 @@ pub mod tokenizer;
 
 pub use model::{
     font_stretch_keyword, property_name, FaceDescriptors, PREFIXED,
-    ColorScheme, Component, ContainerBlock, Contrast, CounterStyleRule, Declaration,
+    ColorScheme, Component, Contrast, CounterStyleRule, Declaration,
     FontFaceRule, FontFaceStyle, FontSrc, Gate, Import, Keyframe, KeyframesRule, LayerBlock, MediaBlock,
     MediaCondition, MediaFeature, MediaQuery, MediaType, Orientation, PointerKind, PropertyRule, RangeAxis,
-    RangeBound, RangeFeature, Rgba, Rule, ScopeBlock, SheetId, Stylesheet,
+    RangeBound, RangeFeature, Rgba, Rule, Scope, SheetId, Stylesheet,
     SupportsBlock, SupportsCondition, Value,
 };
 pub use selector::{
@@ -41,7 +41,13 @@ pub use selector::{
 /// skipped, bad rules/declarations are dropped, and the well-formed rest is
 /// returned.
 pub fn parse_stylesheet(css: &str) -> Stylesheet {
-    parser::parse(css)
+    parser::parse(css, Vec::new())
+}
+
+/// E205-M1: a sheet all of which is in the `@scope`s with these preludes, as an imported
+/// one is.
+pub fn parse_scoped_stylesheet(css: &str, scopes: Vec<String>) -> Stylesheet {
+    parser::parse(css, scopes)
 }
 
 /// Parse a CSS value string into a list of [`Component`]s, reusing the same
@@ -1782,11 +1788,12 @@ mod tests {
             let names: Vec<_> = b.rules.iter().map(|r| fmt_selector(&r.selectors[0])).collect();
             (names.join(" "), b.gates.len())
         }).collect();
-        let want = [("a", 0), ("b", 1), ("c", 2), ("d", 1), ("e", 0), ("e", 1), ("g", 1)];
+        let want = [("a", 0), ("b", 1), ("c", 2), ("d", 1), ("e", 0), ("e", 1), ("f", 0), ("g", 1)];
         assert_eq!(blocks, want.map(|(n, g)| (n.to_string(), g)));
-        assert_eq!((sheet.keyframes.len(), sheet.container_blocks.len()), (2, 2));
-        assert_eq!(sheet.container_blocks[1].gates.len(), 1);
-        assert_eq!((sheet.media_blocks.len(), layers(&sheet).len()), (1, 1));
+        let asks = |b: &LayerBlock| b.rules.iter().filter(|r| r.queries.is_some()).count();
+        assert_eq!((sheet.keyframes.len(), sheet.layer_blocks.iter().map(asks).sum::<usize>()), (2, 1));
+        assert_eq!((sheet.media_blocks.len(), layers(&sheet).len()), (2, 1));
+        assert!(sheet.media_blocks[0].rules[0].queries.is_some());
     }
 
     #[test]
@@ -1803,80 +1810,51 @@ mod tests {
         assert_eq!(sheet.layer_blocks[0].at_ordinal, 2);
     }
 
-    // E62-M1: `@scope (<root>) { … }` is captured into `scope_blocks`.
+    /// E205-M5: of two with a name the one that counts is the last.
     #[test]
-    fn scope_block_captured() {
-        let sheet = parse_stylesheet("@scope (.card) { p { color: red } } div { color: blue }");
-        // The top-level `rules` hold only the non-scoped `div` rule.
-        assert_eq!(sheet.rules.len(), 1);
-        assert_eq!(fmt_selector(&sheet.rules[0].selectors[0]), "div");
-        // One scope block with root=`.card` and one inner `p` rule.
-        assert_eq!(sheet.scope_blocks.len(), 1);
-        let sb = &sheet.scope_blocks[0];
-        assert_eq!(sb.source_index, 0); // opened before any top-level rule
-        assert_eq!(sb.root.len(), 1);
-        assert_eq!(fmt_selector(&sb.root[0]), ".card");
-        assert_eq!(sb.rules.len(), 1);
-        assert_eq!(fmt_selector(&sb.rules[0].selectors[0]), "p");
-        assert_eq!(sb.rules[0].declarations[0].name, "color");
-        // E62-M2: no `to (…)` → empty limit (byte-identical to M1).
-        assert!(sb.limit.is_empty());
-    }
-
-    // E62-M2: `@scope (<root>) to (<limit>) { … }` captures root + limit.
-    #[test]
-    fn scope_block_with_limit_captured() {
-        let sheet = parse_stylesheet("@scope (.card) to (.content) { p { color: red } }");
-        assert_eq!(sheet.scope_blocks.len(), 1);
-        let sb = &sheet.scope_blocks[0];
-        assert_eq!(sb.root.len(), 1);
-        assert_eq!(fmt_selector(&sb.root[0]), ".card");
-        assert_eq!(sb.limit.len(), 1);
-        assert_eq!(fmt_selector(&sb.limit[0]), ".content");
-        assert_eq!(sb.rules.len(), 1);
-        assert_eq!(fmt_selector(&sb.rules[0].selectors[0]), "p");
-    }
-
-    // E62-M1: a stylesheet without `@scope` leaves `scope_blocks` empty
-    // (byte-identical cascade path).
-    #[test]
-    fn no_scope_block_is_empty() {
-        let sheet = parse_stylesheet("p { color: red } div { color: blue }");
-        assert!(sheet.scope_blocks.is_empty());
-    }
-
-    // E62-M3: prelude-less `@scope { … }` captures a block whose root is the
-    // synthetic `:root` selector (MVP: bare `@scope` scopes to the document
-    // root).
-    #[test]
-    fn bare_scope_block_roots_at_root() {
-        let sheet = parse_stylesheet("@scope { p { color: red } }");
-        assert_eq!(sheet.scope_blocks.len(), 1);
-        let sb = &sheet.scope_blocks[0];
-        assert_eq!(sb.root.len(), 1);
-        assert_eq!(
-            compound_of(&sb.root[0]).pseudos.as_slice(),
-            &[PseudoClass::Root]
+    fn named_rules_in_layers_come_before_those_in_none() {
+        let sheet = parse_stylesheet(
+            "@property --a { syntax: '*'; inherits: true }\
+             @layer l, m; @layer m { @property --b { syntax: '*'; inherits: true } }\
+             @scope (p) { @layer l { @property --c { syntax: '*'; inherits: true } } }",
         );
-        assert!(sb.limit.is_empty());
-        assert_eq!(sb.rules.len(), 1);
-        assert_eq!(fmt_selector(&sb.rules[0].selectors[0]), "p");
+        let names: Vec<_> = sheet.property_rules.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["--c", "--b", "--a"]);
     }
 
-    // E62-M3: `:scope` inside a scope block parses to `PseudoClass::Scope`.
+    /// E205-M1: rules stay in their place, and know the scopes and queries they are in.
     #[test]
-    fn scope_pseudo_in_scoped_rule_parses() {
-        let sheet = parse_stylesheet("@scope (.card) { :scope { color: red } }");
-        let sb = &sheet.scope_blocks[0];
-        assert_eq!(sb.rules.len(), 1);
-        assert_eq!(
-            compound_of(&sb.rules[0].selectors[0]).pseudos.as_slice(),
-            &[PseudoClass::Scope]
+    fn rules_know_the_scope_they_are_in() {
+        let sheet = parse_stylesheet(
+            "a{x:1} @scope (.r, i) to (.l) { x:1; b{x:1} :scope c{x:1} @scope { > d{x:1} } }\
+             u { @scope (&.r) { & e{x:1} } } @container n { f{x:1} } @scope (g::before) { p{x:1} }\
+             @scope () { p{x:1} } @scope (.a) and (.b) { p{x:1} } h{x:1}",
         );
+        let of = |list: &[Selector]| list.iter().map(|s| s.parts.len()).collect::<Vec<_>>();
+        let rules: Vec<_> = sheet.rules.iter().map(|r| {
+            let scope = r.scope.as_ref();
+            let roots = scope.and_then(|s| s.roots.as_ref()).map(|r| r.len());
+            (of(&r.selectors)[0], roots, scope.map(|s| s.outer.is_some()), r.queries.is_some())
+        }).collect();
+        let (first, in_first) = (Some(2), Some(false));
+        let want = [
+            (1, None, None, false),
+            (1, first, in_first, false),
+            (3, first, in_first, false),
+            (3, first, in_first, false),
+            (3, None, Some(true), false),
+            (3, Some(1), in_first, false),
+            (1, None, None, true),
+            (1, None, None, false),
+        ];
+        assert_eq!(rules, want);
+        // The limit is in what the scope begins at.
+        assert_eq!(of(&sheet.rules[1].scope.as_ref().unwrap().limits), [3]);
+        // Where a scope begins adds nothing to what a rule weighs, but for `:scope`.
+        let weighs: Vec<_> = sheet.rules[1..4].iter().map(|r| r.selectors[0].specificity).collect();
+        assert_eq!(weighs, [(0, 0, 0), (0, 0, 1), (0, 1, 1)].map(|(a, b, c)| Specificity { a, b, c }));
     }
 
-    // E62-M3: the nesting selector `&` parses to `PseudoClass::Scope` (modeled
-    // the same as `:scope`); `& p` becomes a `:scope`-rooted descendant rule.
     #[test]
     fn a_has_takes_no_other_and_no_invalid_selector() {
         let rules = |css: &str| parse_stylesheet(css).rules.len();
@@ -1897,21 +1875,6 @@ mod tests {
         }
         assert_eq!(last(".a .b { & i { top: 0 } }").len(), 5);
         assert_eq!(last(".a { i & { top: 0 } }").len(), 3);
-    }
-
-    #[test]
-    fn nesting_amp_parses_as_scope() {
-        let sheet = parse_stylesheet("@scope (.card) { & p { color: red } }");
-        let sb = &sheet.scope_blocks[0];
-        let sel = &sb.rules[0].selectors[0];
-        // `& p` → [Compound{:scope}, Descendant, Compound{p}].
-        assert_eq!(fmt_selector(sel), " p");
-        match &sel.parts[0] {
-            SelectorPart::Compound(c) => {
-                assert_eq!(c.pseudos.as_slice(), &[PseudoClass::Scope]);
-            }
-            _ => panic!("expected leading compound"),
-        }
     }
 }
 
