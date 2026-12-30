@@ -1768,17 +1768,17 @@ pub(crate) fn apply_declaration(
             }
         }
         "justify-content" => {
-            if let Some(j) = justify_content_of(comps) {
+            if let Some(j) = justify_content_of(comps, true) {
                 style.justify_content = j;
             }
         }
         "align-items" => {
-            if let Some(a) = align_items_of(comps) {
+            if let Some(a) = align_items_of(comps, false) {
                 style.align_items = a;
             }
         }
         "align-self" => {
-            if let Some(a) = align_self_of(comps) {
+            if let Some(a) = align_self_of(comps, false) {
                 style.align_self = a;
             }
         }
@@ -1978,17 +1978,17 @@ pub(crate) fn apply_declaration(
 
         // grid alignment + areas (E5-M2)
         "justify-items" => {
-            if let Some(a) = align_items_of(comps) {
+            if let Some(a) = align_items_of(comps, true) {
                 style.justify_items = a;
             }
         }
         "justify-self" => {
-            if let Some(a) = align_self_of(comps) {
+            if let Some(a) = align_self_of(comps, true) {
                 style.justify_self = a;
             }
         }
         "align-content" => {
-            if let Some(j) = justify_content_of(comps) {
+            if let Some(j) = justify_content_of(comps, false) {
                 style.align_content = j;
             }
         }
@@ -5773,9 +5773,11 @@ fn flex_wrap_of(comps: &[Component]) -> Option<FlexWrap> {
     }
 }
 
-fn justify_content_of(comps: &[Component]) -> Option<JustifyContent> {
+fn justify_content_of(comps: &[Component], justify: bool) -> Option<JustifyContent> {
     let (safe, comps) = overflow_position(comps);
+    let side = |k: &str| k.eq_ignore_ascii_case("left") || k.eq_ignore_ascii_case("right");
     match comps {
+        [Component::Keyword(k)] if !justify && side(k) => None, // E202-M3
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "normal" | "stretch" => Some(JustifyContent::Normal),
             "flex-start" | "start" | "left" => Some(JustifyContent::FlexStart),
@@ -5792,17 +5794,23 @@ fn justify_content_of(comps: &[Component]) -> Option<JustifyContent> {
     }
 }
 
-fn align_items_of(comps: &[Component]) -> Option<AlignItems> {
+/// E202-M3: `left` and `right` are for `justify-items` and `justify-self`.
+// shortcut: `safe` is not kept with `self-start`, `self-end`, `left` and `right`.
+fn align_items_of(comps: &[Component], justify: bool) -> Option<AlignItems> {
     let (safe, comps) = overflow_position(comps);
     match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "normal" => Some(AlignItems::Normal), // E95-M4
             "stretch" => Some(AlignItems::Stretch),
-            "flex-start" | "start" | "left" => Some(AlignItems::FlexStart),
-            "flex-end" | "end" | "right" if safe => Some(AlignItems::SafeEnd),
+            "flex-start" | "start" => Some(AlignItems::FlexStart),
+            "flex-end" | "end" if safe => Some(AlignItems::SafeEnd),
             "center" if safe => Some(AlignItems::SafeCenter),
-            "flex-end" | "end" | "right" => Some(AlignItems::FlexEnd),
+            "flex-end" | "end" => Some(AlignItems::FlexEnd),
             "center" => Some(AlignItems::Center),
+            "self-start" => Some(AlignItems::SelfStart),
+            "self-end" => Some(AlignItems::SelfEnd),
+            "left" if justify => Some(AlignItems::Left),
+            "right" if justify => Some(AlignItems::Right),
             "baseline" => Some(AlignItems::Baseline),
             _ => None,
         },
@@ -5810,8 +5818,7 @@ fn align_items_of(comps: &[Component]) -> Option<AlignItems> {
         [Component::Keyword(k), Component::Keyword(b)] if b.eq_ignore_ascii_case("baseline") => {
             match k.to_ascii_lowercase().as_str() {
                 "first" => Some(AlignItems::Baseline),
-                // shortcut: its fallback, the end; align last baselines when a page does.
-                "last" => Some(AlignItems::FlexEnd),
+                "last" => Some(AlignItems::LastBaseline),
                 _ => None,
             }
         }
@@ -5819,18 +5826,22 @@ fn align_items_of(comps: &[Component]) -> Option<AlignItems> {
     }
 }
 
-fn align_self_of(comps: &[Component]) -> Option<AlignSelf> {
+fn align_self_of(comps: &[Component], justify: bool) -> Option<AlignSelf> {
     let (safe, comps) = overflow_position(comps);
     match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "auto" => Some(AlignSelf::Auto),
             "normal" => Some(AlignSelf::Normal), // E95-M4
             "stretch" => Some(AlignSelf::Stretch),
-            "flex-start" | "start" | "left" => Some(AlignSelf::FlexStart),
-            "flex-end" | "end" | "right" if safe => Some(AlignSelf::SafeEnd),
+            "flex-start" | "start" => Some(AlignSelf::FlexStart),
+            "flex-end" | "end" if safe => Some(AlignSelf::SafeEnd),
             "center" if safe => Some(AlignSelf::SafeCenter),
-            "flex-end" | "end" | "right" => Some(AlignSelf::FlexEnd),
+            "flex-end" | "end" => Some(AlignSelf::FlexEnd),
             "center" => Some(AlignSelf::Center),
+            "self-start" => Some(AlignSelf::SelfStart),
+            "self-end" => Some(AlignSelf::SelfEnd),
+            "left" if justify => Some(AlignSelf::Left),
+            "right" if justify => Some(AlignSelf::Right),
             "baseline" => Some(AlignSelf::Baseline),
             _ => None,
         },
@@ -5838,8 +5849,7 @@ fn align_self_of(comps: &[Component]) -> Option<AlignSelf> {
         [Component::Keyword(k), Component::Keyword(b)] if b.eq_ignore_ascii_case("baseline") => {
             match k.to_ascii_lowercase().as_str() {
                 "first" => Some(AlignSelf::Baseline),
-                // shortcut: its fallback, the end; align last baselines when a page does.
-                "last" => Some(AlignSelf::FlexEnd),
+                "last" => Some(AlignSelf::LastBaseline),
                 _ => None,
             }
         }
@@ -5853,7 +5863,7 @@ fn overflow_position(comps: &[Component]) -> (bool, &[Component]) {
     match comps {
         [Component::Keyword(k), Component::Keyword(p)]
             if (k.eq_ignore_ascii_case("safe") || k.eq_ignore_ascii_case("unsafe"))
-                && ["center", "start", "end", "flex-start", "flex-end", "left", "right"]
+                && ["center", "start", "end", "self-start", "self-end", "flex-start", "flex-end", "left", "right"]
                     .iter()
                     .any(|w| p.eq_ignore_ascii_case(w)) =>
         {
@@ -6537,10 +6547,10 @@ fn apply_place_content(style: &mut ComputedStyle, comps: &[Component]) {
     let Some((a, j)) = align_pair(comps) else {
         return;
     };
-    if let Some(v) = justify_content_of(a) {
+    if let Some(v) = justify_content_of(a, false) {
         style.align_content = v;
     }
-    if let Some(v) = justify_content_of(j) {
+    if let Some(v) = justify_content_of(j, true) {
         style.justify_content = v;
     }
 }
@@ -6550,10 +6560,10 @@ fn apply_place_items(style: &mut ComputedStyle, comps: &[Component]) {
     let Some((a, j)) = align_pair(comps) else {
         return;
     };
-    if let Some(v) = align_items_of(a) {
+    if let Some(v) = align_items_of(a, false) {
         style.align_items = v;
     }
-    if let Some(v) = align_items_of(j) {
+    if let Some(v) = align_items_of(j, true) {
         style.justify_items = v;
     }
 }
@@ -6563,10 +6573,10 @@ fn apply_place_self(style: &mut ComputedStyle, comps: &[Component]) {
     let Some((a, j)) = align_pair(comps) else {
         return;
     };
-    if let Some(v) = align_self_of(a) {
+    if let Some(v) = align_self_of(a, false) {
         style.align_self = v;
     }
-    if let Some(v) = align_self_of(j) {
+    if let Some(v) = align_self_of(j, true) {
         style.justify_self = v;
     }
 }

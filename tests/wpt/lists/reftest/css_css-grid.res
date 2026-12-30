@@ -1,7 +1,7 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/reftest_lists/css_css-grid.res
 http://web-platform.test:8000/css/css-grid/abspos/absolute-positioning-changing-containing-block-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/descendant-static-position-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/descendant-static-position-002.html
+http://web-platform.test:8000/css/css-grid/abspos/descendant-static-position-001.html
+http://web-platform.test:8000/css/css-grid/abspos/descendant-static-position-002.html
 http://web-platform.test:8000/css/css-grid/abspos/descendant-static-position-003.html
 http://web-platform.test:8000/css/css-grid/abspos/descendant-static-position-004.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-items-center-large-border-padding.html
@@ -12,24 +12,24 @@ http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-it
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-items-flex-end.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-items-self-end-large-border-padding.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-items-self-end.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-002.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-001.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-002.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-center-large-border-padding.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-center.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-end-large-border-padding.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-end.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-flex-end-large-border-padding.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-flex-end.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-img-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-img-002.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-img-001.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-img-002.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-img-last-baseline-001.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-img-last-baseline-002.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-last-baseline-001.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-last-baseline-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-rtl-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-rtl-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-rtl-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-rtl-004.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-rtl-001.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-rtl-002.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-rtl-003.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-rtl-004.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-rtl-last-baseline-001.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-rtl-last-baseline-002.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-rtl-last-baseline-003.html
@@ -39,44 +39,44 @@ http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-se
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-safe-outer-cb-002.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-safe-outer-cb-003.tentative.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-self-end-large-border-padding.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-self-end.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-last-baseline-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-last-baseline-002.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-self-end.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-001.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-002.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-003.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-004.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-last-baseline-001.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-last-baseline-002.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-last-baseline-003.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-align-self-vertWM-last-baseline-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-img-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-img-002.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-001.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-002.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-img-001.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-img-002.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-img-last-baseline-001.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-img-last-baseline-002.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-last-baseline-001.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-last-baseline-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-rtl-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-rtl-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-rtl-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-rtl-004.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-rtl-001.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-rtl-002.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-rtl-003.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-rtl-004.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-rtl-last-baseline-001.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-rtl-last-baseline-002.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-rtl-last-baseline-003.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-rtl-last-baseline-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-last-baseline-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-last-baseline-002.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-001.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-002.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-003.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-004.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-last-baseline-001.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-last-baseline-002.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-last-baseline-003.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-last-baseline-004.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-item-absolute-positioning-dynamic-001.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-paint-positioned-children-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-children-writing-modes-001.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-item-dynamic-change-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-item-dynamic-change-002.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-item-dynamic-change-002.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-item-dynamic-change-003.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-item-dynamic-change-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-item-dynamic-change-005.html
@@ -99,7 +99,7 @@ http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-ite
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-013.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-014.html
 http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-016.html
+http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-016.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/orthogonal-positioned-grid-items-017.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-descendants-017.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-001.html
@@ -123,15 +123,15 @@ http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-018.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-019.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-020.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-022.html
+http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-022.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-023.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-024.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-025.html
+http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-025.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-026.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-negative-indices-001.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-negative-indices-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-negative-indices-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-sizing-001.html
+http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-negative-indices-003.html
+http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-sizing-001.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-005.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-baseline-001.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-baseline-002.html
@@ -170,30 +170,30 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-0
 http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-027.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-028.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-029.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-019.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-022.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-023.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-024.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-002.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-003.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-004.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-005.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-006.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-007.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-008.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-009.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-010.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-011.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-012.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-013.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-014.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-015.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-016.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-017.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-018.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-019.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-020.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-021.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-022.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-023.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-distribution-with-collapsed-tracks-024.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-gutters-001.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-gutters-002.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-gutters-003.html
@@ -256,36 +256,36 @@ http://web-platform.test:8000/css/css-grid/alignment/replaced-alignment-with-asp
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-006.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-008.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-001.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-002.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-003.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-004.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-005.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-009.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-010.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-011.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-changes-grid-area-size-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-003.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-001.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-002.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-001.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-002.html
 http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-lr-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-rl-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-rl-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-rl-003.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-rl-001.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-rl-002.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-rl-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-rl-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-rl-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-vertical-rl-006.html
@@ -319,7 +319,7 @@ http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-fit-with-ca
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-aspect-ratio-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-aspect-ratio-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-dynamic-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-dynamic-002.html
+http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-dynamic-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-dynamic-003.html
 http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-minmax.html
 http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-multiple-values-001.html
@@ -327,7 +327,7 @@ http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-mult
 http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-multiple-values-003.html
 http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-multiple-values-004.html
 http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-multiple-values-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-positioned-container-001.html
+http://web-platform.test:8000/css/css-grid/grid-definition/grid-auto-repeat-positioned-container-001.html
 http://web-platform.test:8000/css/css-grid/grid-definition/grid-layout-auto-tracks.html
 http://web-platform.test:8000/css/css-grid/grid-definition/grid-layout-basic.html
 http://web-platform.test:8000/css/css-grid/grid-definition/grid-layout-repeat-notation.html
@@ -1202,7 +1202,7 @@ http://web-platform.test:8000/css/css-grid/grid-within-flexbox-indefinite.html
 http://web-platform.test:8000/css/css-grid/img-src-changes.html
 http://web-platform.test:8000/css/css-grid/implicit-grids/grid-support-grid-auto-columns-rows-001.html
 http://web-platform.test:8000/css/css-grid/implicit-grids/grid-support-grid-auto-columns-rows-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/implicit-grids/grid-support-grid-auto-columns-rows-003.html
+http://web-platform.test:8000/css/css-grid/implicit-grids/grid-support-grid-auto-columns-rows-003.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/auto-margins-ignored-during-track-sizing-001.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-and-intrinsic-sizes-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-sizing-rows-indefinite-height-002.html
@@ -1222,8 +1222,8 @@ http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-intrinsic-size-
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-layout-free-space-unit.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-percent-cols-filled-shrinkwrap-001.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-percent-cols-spanned-shrinkwrap-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-percent-rows-filled-shrinkwrap-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-percent-rows-spanned-shrinkwrap-001.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-percent-rows-filled-shrinkwrap-001.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-percent-rows-spanned-shrinkwrap-001.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-stretch-respects-min-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-template-flexible-rerun-track-sizing.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-track-ignores-max-size-001.html
@@ -1254,7 +1254,7 @@ http://web-platform.test:8000/css/css-grid/stretch-grid-item-checkbox-input.html
 http://web-platform.test:8000/css/css-grid/stretch-grid-item-radio-input.html
 http://web-platform.test:8000/css/css-grid/stretch-grid-item-text-input-overflow.html
 http://web-platform.test:8000/css/css-grid/subgrid/abs-pos-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/abs-pos-002.html
+http://web-platform.test:8000/css/css-grid/subgrid/abs-pos-002.html
 http://web-platform.test:8000/css/css-grid/subgrid/alignment-in-subgridded-axes-002.html
 http://web-platform.test:8000/css/css-grid/subgrid/auto-track-sizing-001.html
 http://web-platform.test:8000/css/css-grid/subgrid/auto-track-sizing-002.html
@@ -1286,10 +1286,10 @@ http://web-platform.test:8000/css/css-grid/subgrid/independent-formatting-contex
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/independent-formatting-context.html
 http://web-platform.test:8000/css/css-grid/subgrid/independent-tracks-from-parent-grid.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/item-percentage-height-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/line-names-001.html
+http://web-platform.test:8000/css/css-grid/subgrid/line-names-001.html
 http://web-platform.test:8000/css/css-grid/subgrid/line-names-002.html
 http://web-platform.test:8000/css/css-grid/subgrid/line-names-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/line-names-004.html
+http://web-platform.test:8000/css/css-grid/subgrid/line-names-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/line-names-005.html
 http://web-platform.test:8000/css/css-grid/subgrid/line-names-006.html
 http://web-platform.test:8000/css/css-grid/subgrid/line-names-007.html
@@ -1308,18 +1308,18 @@ http://web-platform.test:8000/css/css-grid/subgrid/line-names-015.html
 http://web-platform.test:8000/css/css-grid/subgrid/orthogonal-writing-mode-005.html
 http://web-platform.test:8000/css/css-grid/subgrid/orthogonal-writing-mode-006.html
 http://web-platform.test:8000/css/css-grid/subgrid/overflow-hidden-does-not-prohibit-subgrid.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/parent-repeat-auto-fit-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/parent-repeat-auto-fit-002.html
+http://web-platform.test:8000/css/css-grid/subgrid/parent-repeat-auto-fit-001.html
+http://web-platform.test:8000/css/css-grid/subgrid/parent-repeat-auto-fit-002.html
 http://web-platform.test:8000/css/css-grid/subgrid/percentage-track-sizing.html
 http://web-platform.test:8000/css/css-grid/subgrid/placement-implicit-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-001.html
+http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-001.html
 http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-003.html
 http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-004.html
 http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-006.html
 http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-008.html
+http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-008.html
 http://web-platform.test:8000/css/css-grid/subgrid/scrollbar-gutter-001.html
 http://web-platform.test:8000/css/css-grid/subgrid/scrollbar-gutter-002.html
 http://web-platform.test:8000/css/css-grid/subgrid/standalone-axis-size-001.html

@@ -368,14 +368,14 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-008.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-001-block.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-001-table.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-002.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-002.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-003.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-004.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-005.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-stretch-vert-001.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-stretch-vert-002.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-001.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-002.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-002.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-003.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-004.xhtml
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-rtl-001.xhtml
@@ -827,7 +827,7 @@ http://web-platform.test:8000/css/css-flexbox/gap-016.html
 http://web-platform.test:8000/css/css-flexbox/gap-020.html
 http://web-platform.test:8000/css/css-flexbox/gap-021.html
 http://web-platform.test:8000/css/css-flexbox/grandchild-span-height.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/grid-flex-item-001.html
+http://web-platform.test:8000/css/css-flexbox/grid-flex-item-001.html
 http://web-platform.test:8000/css/css-flexbox/grid-flex-item-002.html
 http://web-platform.test:8000/css/css-flexbox/grid-flex-item-003.html
 http://web-platform.test:8000/css/css-flexbox/grid-flex-item-004.html

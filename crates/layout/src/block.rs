@@ -455,12 +455,15 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
     }
     let d = b.dimensions;
     let holds = b.holds(styled).0;
-    let of = |own: AlignSelf, def: AlignItems| match (own, def) {
-        (AlignSelf::FlexEnd, _) | (AlignSelf::Auto, AlignItems::FlexEnd) => (1.0, false),
-        (AlignSelf::Center, _) | (AlignSelf::Auto, AlignItems::Center) => (0.5, false),
-        (AlignSelf::SafeEnd, _) | (AlignSelf::Auto, AlignItems::SafeEnd) => (1.0, true),
-        (AlignSelf::SafeCenter, _) | (AlignSelf::Auto, AlignItems::SafeCenter) => (0.5, true),
-        _ => (0.0, false),
+    // E202-M3: on the physical axis `i`.
+    let of = |c: &ComputedStyle, own: AlignSelf, def: AlignItems, i: usize| {
+        match crate::grid::own_side(own.or(def), c, s, i) {
+            AlignItems::FlexEnd | AlignItems::LastBaseline => (1.0, false),
+            AlignItems::Center => (0.5, false),
+            AlignItems::SafeEnd => (1.0, true),
+            AlignItems::SafeCenter => (0.5, true),
+            _ => (0.0, false),
+        }
     };
     let vertical = s.writing_mode.is_vertical();
     let mirrored = [s.direction == Direction::Rtl, s.writing_mode == WritingMode::VerticalRl];
@@ -484,7 +487,7 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
             use FlexDirection::{ColumnReverse, RowReverse};
             let reverse = matches!(s.flex_direction, RowReverse | ColumnReverse);
             let main = if reverse { (1.0 - main.0, main.1) } else { main };
-            let cross = of(cs.align_self, s.align_items);
+            let cross = of(&cs, cs.align_self, s.align_items, usize::from(crate::flex::main_is_horizontal(s)));
             let wrap_reverse = s.flex_wrap == FlexWrap::WrapReverse;
             let cross = if wrap_reverse { (1.0 - cross.0, cross.1) } else { cross };
             match s.flex_direction {
@@ -492,7 +495,10 @@ fn place_static_children(b: &mut LayoutBox, s: &ComputedStyle, styled: &StyledTr
                 _ => [cross, main],
             }
         } else {
-            [of(cs.justify_self, s.justify_items), of(cs.align_self, s.align_items)]
+            [
+                of(&cs, cs.justify_self, s.justify_items, usize::from(vertical)),
+                of(&cs, cs.align_self, s.align_items, usize::from(!vertical)),
+            ]
         };
         let physical = |i: usize| {
             let (at, safe) = f[i];
@@ -780,8 +786,8 @@ fn shrink_to_fit(
     cache: &LayoutCache,
 ) -> Option<f32> {
     // A box in a vertical writing mode comes out as wide as its content.
-    // shortcut: a grid does not follow the writing mode, and shrinks as others do.
-    let grid = matches!(s.display, Display::Grid | Display::InlineGrid);
+    // (A grid that does not follow the writing mode shrinks as others do.)
+    let grid = matches!(s.display, Display::Grid | Display::InlineGrid) && !crate::grid::runs_down(b, s);
     if !matches!(s.width, Length::Auto | Length::Content(ContentSize::Fit))
         || b.replaced_block
         || matches!(s.display, Display::Table | Display::InlineTable)

@@ -58,8 +58,8 @@ http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-should-n
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-should-not-take-up-space-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-004.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-003.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-fieldset-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-fieldset-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-fieldset-003.html
@@ -76,28 +76,28 @@ http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-should-n
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-multicol-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-multicol-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-multicol-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-overflow-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-overflow-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-overflow-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-overflow-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-table-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-table-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-table-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-vertical.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-content-distribution-vertical-lr.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-content-distribution-vertical-rl.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-content-distribution-vertical-lr.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-content-distribution-vertical-rl.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-align-content-distribution.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-content-vertical-lr.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-content-vertical-rl.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-content.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-justify-margin-border-padding-vertical-lr.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-justify-margin-border-padding-vertical-rl.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-justify-margin-border-padding.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-content-vertical-lr.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-content-vertical-rl.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-content.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-justify-margin-border-padding-vertical-lr.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-justify-margin-border-padding-vertical-rl.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-justify-margin-border-padding.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-align-justify-overflow.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-justify-stretch-with-orthogonal-flows.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-justify-stretch.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-justify-stretch-with-orthogonal-flows.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-justify-stretch.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-align-stretching-replaced-items.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-implies-size-change-001.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-implies-size-change-002.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-implies-size-change-003.html
@@ -134,12 +134,12 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-implies-size
 http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-implies-size-change-034.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-implies-size-change-035.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-implies-size-change-036.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-style-changes-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-style-changes-002.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-style-changes-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-style-changes-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-style-changes-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-style-changes-004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-style-changes-005.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-style-changes-006.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-style-changes-005.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-style-changes-006.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-style-changes-007.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-alignment-style-changes-008.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-baseline-004.html
@@ -150,30 +150,30 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-block-axis-alignment-a
 http://web-platform.test:8000/css/css-grid/alignment/grid-block-axis-alignment-auto-margins-005.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-block-axis-alignment-auto-margins-006.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-block-axis-alignment-auto-margins-007.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-005.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-006.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-007.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-008.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-010.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-011.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-012.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-013.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-014.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-015.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-016.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-017.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-002.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-003.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-004.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-005.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-006.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-007.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-008.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-009.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-010.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-011.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-012.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-013.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-014.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-015.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-016.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-positioned-items-017.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-sticky-positioned-items-001.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-alignment-sticky-positioned-items-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-self-baseline-synthesized-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-self-baseline-synthesized-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-self-baseline-synthesized-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-self-baseline-synthesized-004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-self-baseline-synthesized-005.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-column-axis-self-baseline-synthesized-005.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-container-baseline-001.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-and-self-alignment-001.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-and-self-alignment-002.html
@@ -184,8 +184,8 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-auto
 http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-second-pass-002.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-with-abspos-001.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-with-span-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-with-span-vertical-lr-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-with-span-vertical-rl-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-with-span-vertical-lr-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-with-span-vertical-rl-001.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-fit-content-tracks-dont-stretch-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-gutters-and-alignment.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-inline-axis-alignment-auto-margins-001.html
@@ -195,36 +195,36 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-inline-axis-alignment-
 http://web-platform.test:8000/css/css-grid/alignment/grid-inline-axis-alignment-auto-margins-005.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-inline-axis-alignment-auto-margins-006.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-inline-axis-alignment-auto-margins-007.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-item-alignment-with-orthogonal-flows-vertical-lr.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-item-alignment-with-orthogonal-flows-vertical-rl.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-item-alignment-with-orthogonal-flows.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-item-alignment-with-orthogonal-flows-vertical-lr.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-item-alignment-with-orthogonal-flows-vertical-rl.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-item-alignment-with-orthogonal-flows.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-item-aspect-ratio-justify-self-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-item-aspect-ratio-justify-self-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-item-auto-margins-alignment-vertical-lr.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-item-auto-margins-alignment-vertical-rl.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-item-auto-margins-alignment-vertical-lr.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-item-auto-margins-alignment-vertical-rl.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-item-auto-margins-alignment.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-justify-baseline-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-justify-baseline-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-justify-baseline-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-justify-baseline-005.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-place-content-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-005.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-006.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-007.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-008.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-010.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-011.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-012.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-013.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-014.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-015.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-016.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-017.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-002.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-003.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-004.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-005.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-006.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-007.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-008.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-009.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-010.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-011.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-012.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-013.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-014.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-015.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-016.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-positioned-items-017.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-sticky-positioned-items-001.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-sticky-positioned-items-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-self-baseline-synthesized-001.html
@@ -232,34 +232,34 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-alignment-sti
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-self-baseline-synthesized-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-self-baseline-synthesized-004.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-row-axis-self-baseline-synthesized-005.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-005.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-006.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-007.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-008.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-010.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-011.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-012.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-003.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-002.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-003.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-004.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-005.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-006.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-007.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-008.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-009.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-010.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-011.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-non-static-positioned-items-012.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-002.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-003.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-005.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-006.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-007.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-008.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-010.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-011.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-012.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-013.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-014.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-015.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-016.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-005.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-006.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-007.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-008.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-009.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-010.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-011.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-012.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-013.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-014.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-015.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-positioned-items-with-margin-border-padding-016.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-001.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-002.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-003.html
@@ -276,39 +276,39 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch
 http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-014.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-015.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-016.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-005.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-006.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-007.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-008.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-010.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-011.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-012.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-013.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-014.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-015.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-016.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-005.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-006.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-007.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-008.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-010.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-011.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-012.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-013.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-014.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-015.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-016.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-002.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-003.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-004.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-005.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-006.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-007.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-008.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-009.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-010.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-011.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-012.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-013.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-014.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-015.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-lr-016.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-002.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-003.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-004.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-005.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-006.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-007.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-008.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-009.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-010.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-011.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-012.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-013.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-014.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-015.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment-stretch-vertical-rl-016.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-self-alignment.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-baseline-not-applied-if-sizing-cyclic-dependency-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-baseline-not-applied-if-sizing-cyclic-dependency-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-self-baseline-not-applied-if-sizing-cyclic-dependency-003.html
@@ -402,8 +402,8 @@ http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-padd
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-vertical-lr-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-vertical-rl-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-vertical-rl-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-relative-offsets-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-relative-offsets-002.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-relative-offsets-001.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-relative-offsets-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-021.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-022.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-023.html
@@ -501,7 +501,7 @@ http://web-platform.test:8000/css/css-grid/grid-model/grid-container-margin-bord
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-model/grid-container-sizing-constraints-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-float-002.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-gutters-and-flex-content-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-model/grid-gutters-and-tracks-001.html
+http://web-platform.test:8000/css/css-grid/grid-model/grid-gutters-and-tracks-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-model/grid-gutters-as-percentage-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-item-accepts-first-letter-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-item-accepts-first-line-001.html
@@ -538,8 +538,8 @@ http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-flex-track-intr
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-intrinsic-size-with-orthogonal-items.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-intrinsic-track-sizes-001.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-item-margin-auto-columns-rows-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-item-margin-auto-columns-rows-vertical-lr-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-item-margin-auto-columns-rows-vertical-rl-001.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-item-margin-auto-columns-rows-vertical-lr-001.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-item-margin-auto-columns-rows-vertical-rl-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-minimum-contribution-baseline-shim-vertical-lr.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-minimum-contribution-baseline-shim-vertical-rl.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-minimum-contribution-baseline-shim.html
@@ -565,9 +565,9 @@ http://web-platform.test:8000/css/css-grid/parsing/grid-row-invalid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-row-shortest-serialization.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-row-shorthand.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/parsing/grid-shorthand-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-shorthand-serialization.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-shorthand-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-shorthand.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-shorthand-serialization.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-shorthand-valid.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-shorthand.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-areas-computed.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-areas-invalid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-areas-one-cell.html
@@ -601,8 +601,8 @@ http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-valid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-areas-valid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-composition.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand-valid.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-template-shorthand.html
 http://web-platform.test:8000/css/css-grid/placement/grid-auto-flow-sparse-001.html
 http://web-platform.test:8000/css/css-grid/placement/grid-auto-placement-implicit-tracks-001.html
 http://web-platform.test:8000/css/css-grid/placement/grid-container-change-grid-tracks-recompute-child-positions-001.html
@@ -620,6 +620,6 @@ http://web-platform.test:8000/css/css-grid/subgrid/placement-invalidation-001.ht
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-007.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-008.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-010.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-011.html
+http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-010.html
+http://web-platform.test:8000/css/css-grid/subgrid/subgrid-baseline-011.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/table-grid-item-005.html

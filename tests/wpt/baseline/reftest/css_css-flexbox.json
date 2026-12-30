@@ -1,210 +1,210 @@
 [
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/abspos-autopos-htb-ltr.html"
   },
   {
     "kind": "reftest",
-    "ms": 140,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/abspos-autopos-htb-rtl.html"
   },
   {
     "kind": "reftest",
-    "ms": 132,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/abspos-autopos-vlr-ltr.html"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/abspos-autopos-vrl-ltr.html"
   },
   {
     "kind": "reftest",
-    "ms": 496,
+    "ms": 323,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/dynamic-align-self-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 125,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-safe-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-safe-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-align-self-safe-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-justify-self-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-margin-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-margin-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/flex-abspos-staticpos-margin-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/flexbox-abspos-child-001a.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/flexbox-abspos-child-001b.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/flexbox-abspos-child-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/flexbox_absolute-atomic.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/flexbox_inline-abspos.html"
   },
   {
     "kind": "reftest",
-    "ms": 349,
+    "ms": 414,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-containing-block-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/abspos/position-absolute-containing-block-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-content-001.htm"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-content-002.htm"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-content-003.htm"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-content-004.htm"
@@ -218,14 +218,14 @@
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-content-006.htm"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-content-007.htm"
@@ -239,28 +239,28 @@
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-content_center.html"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-content_flex-end.html"
   },
   {
     "kind": "reftest",
-    "ms": 126,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-content_flex-start.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 123,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-content_space-around.html"
@@ -274,133 +274,133 @@
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-content_stretch.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-items-001.htm"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-items-002.htm"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-items-003.htm"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-items-004.htm"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-items-005.htm"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-items-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-items-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 323,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-items-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-items-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-items-baseline-overflow-non-visible.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-self-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 123,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-self-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-self-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-self-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-self-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-self-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-self-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-self-009.html"
@@ -414,315 +414,315 @@
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-self-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-self-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 131,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/align-self-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-column-rtl-direction.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/anonymous-block.html"
   },
   {
     "kind": "reftest",
-    "ms": 352,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/anonymous-flex-item-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/anonymous-flex-item-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 335,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/anonymous-flex-item-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/anonymous-flex-item-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 437,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/anonymous-flex-item-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 364,
+    "ms": 338,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/anonymous-flex-item-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 441,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/anonymous-flex-item-restyle.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/aspect-ratio-intrinsic-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 404,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/aspect-ratio-intrinsic-size-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/aspect-ratio-intrinsic-size-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 342,
+    "ms": 319,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/aspect-ratio-intrinsic-size-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 414,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/aspect-ratio-intrinsic-size-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/aspect-ratio-intrinsic-size-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/aspect-ratio-intrinsic-size-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/aspect-ratio-intrinsic-size-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/aspect-ratio-intrinsic-size-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 310,
+    "ms": 299,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/aspect-ratio-intrinsic-size-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 403,
+    "ms": 267,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/aspect-ratio-intrinsic-size-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 325,
+    "ms": 430,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/aspect-ratio-intrinsic-size-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 317,
+    "ms": 287,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/aspect-ratio-intrinsic-size-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/aspect-ratio-transferred-max-size.html"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/auto-height-column-with-border-and-padding.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/auto-height-with-flex.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/auto-margins-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/auto-margins-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/balance/balance-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 362,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/balance/balance-dynamic-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/balance/balance-min-line-count-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/balance/balance-min-line-count-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/balance/webkit-box-no-balance.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/baseline-synthesis-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/baseline-synthesis-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/baseline-synthesis-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/baseline-synthesis-vert-lr-line-under.html"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/column-flex-child-with-max-width.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/cross-axis-scrollbar.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/css-box-justify-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/css-flexbox-img-expand-evenly.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/css-flexbox-row-reverse-wrap-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/css-flexbox-row-reverse-wrap.html"
@@ -736,161 +736,161 @@
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/css-flexbox-row-wrap-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 113,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/css-flexbox-row-wrap.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/css-flexbox-row.html"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/css-flexbox-test1.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/display-flex-001.htm"
   },
   {
     "kind": "reftest",
-    "ms": 340,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/dynamic-baseline-change-nested.html"
   },
   {
     "kind": "reftest",
-    "ms": 400,
+    "ms": 332,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/dynamic-baseline-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 386,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/dynamic-bsize-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 326,
+    "ms": 413,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/dynamic-change-simplified-layout-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 305,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/dynamic-change-simplified-layout.html"
   },
   {
     "kind": "reftest",
-    "ms": 317,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/dynamic-isize-change-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 311,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/dynamic-isize-change-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 410,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/dynamic-isize-change-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 416,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/dynamic-isize-change-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 302,
+    "ms": 262,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/dynamic-orthogonal-flex-item.html"
   },
   {
     "kind": "reftest",
-    "ms": 321,
+    "ms": 410,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/dynamic-stretch-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/empty-flex-box-and-margin-collapsing.html"
   },
   {
     "kind": "reftest",
-    "ms": 331,
+    "ms": 293,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/fieldset-as-item-dynamic.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/fieldset-as-item-overflow.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/fit-content-item-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/fit-content-item-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 71,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/fit-content-item-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/fixed-table-layout-with-percentage-width-in-flex-item.html"
@@ -904,14 +904,14 @@
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-002.htm"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-003.htm"
@@ -925,35 +925,35 @@
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-abspos-inset-cross-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-abspos-inset-nested-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-abspos-inset-nested-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-align-content-center.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-align-content-end.html"
@@ -967,147 +967,147 @@
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-align-content-space-between.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-align-content-start.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-content-box-padding-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-cross-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 307,
+    "ms": 288,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-column-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-row-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-row-002.html"
@@ -1121,294 +1121,294 @@
   },
   {
     "kind": "reftest",
-    "ms": 301,
+    "ms": 419,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-row-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-row-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-row-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-row-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-row-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-row-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-row-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-row-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-row-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-row-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 462,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-row-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-row-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-img-vert-lr.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-intrinsic-padding-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 291,
+    "ms": 350,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-aspect-ratio-resize-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-basis-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-basis-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-basis-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-basis-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-basis-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-basis-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-basis-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-basis-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-basis-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-basis-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-basis-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-basis-item-margins-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-box-wrap.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-child-percent-basis-resize-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-container-margin.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-cross-size-border-box-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-direction-column-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-direction-column.html"
   },
   {
     "kind": "reftest",
-    "ms": 451,
+    "ms": 380,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-direction-modify.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-direction-row-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-direction-row-vertical.html"
   },
   {
     "kind": "reftest",
-    "ms": 361,
+    "ms": 287,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-direction-with-element-insert.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-direction.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-flow-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-flow-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-flow-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-flow-004.html"
@@ -1422,210 +1422,210 @@
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-flow-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-flow-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-flow-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-flow-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-flow-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-flow-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-flow-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-grow-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-grow-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-grow-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-grow-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-grow-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-grow-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-grow-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-grow-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-height-min-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-inline.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-item-and-percentage-abspos.html"
   },
   {
     "kind": "reftest",
-    "ms": 293,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-item-contains-size-layout-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-item-content-is-min-width-max-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-item-max-width-min-content-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-item-min-height-min-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-item-min-width-min-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-item-position-relative-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-item-transferred-sizes-padding-border-sizing.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-item-transferred-sizes-padding-content-sizing.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-item-vertical-align.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-item-z-ordering-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-item-z-ordering-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-lines/multi-line-wrap-reverse-column-reverse.html"
@@ -1639,189 +1639,189 @@
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-lines/multi-line-wrap-with-column-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-lines/multi-line-wrap-with-row-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-margin-no-collapse.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-004.xht"
   },
   {
     "kind": "reftest",
-    "ms": 120,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-006.xht"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-007.xht"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-008.xht"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-011.xht"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 143,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-018.html"
   },
   {
     "kind": "reftest",
-    "ms": 419,
+    "ms": 262,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 131,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 129,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 142,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 144,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-023.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-024.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-026.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-027.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-028.html"
@@ -1835,49 +1835,49 @@
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-height-flex-items-030.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-001.xht"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-002.xht"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-003.xht"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-004.xht"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-005.xht"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-006.xht"
@@ -1891,469 +1891,483 @@
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-008.xht"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-minimum-width-flex-items-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-order-last-baseline-multiple.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-order-last-baseline.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-order-wrap-reverse-baseline.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-order.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-shrink-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-shrink-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-shrink-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-shrink-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-shrink-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-shrink-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-shrink-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-shrink-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-svg-no-intrinsic-column-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-vertical-align-effect.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-wrap-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-wrap-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-wrap-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-wrap-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 273,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flex-wrap-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-items-center-nested-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-compatability.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-002.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-003.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-004.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-001-block.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-001-table.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-002.xhtml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-003.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-004.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-005.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-stretch-vert-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-stretch-vert-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-003.xhtml"
-  },
-  {
-    "kind": "reftest",
-    "ms": 99,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-004.xhtml"
-  },
-  {
-    "kind": "reftest",
-    "ms": 90,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-anonymous-items-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 79,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-align-self-baseline-horiz-001.html"
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-002.xhtml"
   },
   {
     "kind": "reftest",
     "ms": 94,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-align-self-baseline-vert-001.html"
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-003.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-empty-001a.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 88,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-empty-001b.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 79,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-item-horiz-001a.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 73,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-item-horiz-001b.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 97,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-item-vert-001a.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 113,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-item-vert-001b.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 96,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 91,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-003.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 89,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-vert-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 69,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-nested-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 93,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-single-item-001a.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 103,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-single-item-001b.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 83,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-block-horiz-001.xhtml"
-  },
-  {
-    "kind": "reftest",
-    "ms": 76,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-block-horiz-001v.xhtml"
-  },
-  {
-    "kind": "reftest",
-    "ms": 77,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-block-vert-001.xhtml"
-  },
-  {
-    "kind": "reftest",
-    "ms": 88,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-block-vert-001v.xhtml"
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-vert-004.xhtml"
   },
   {
     "kind": "reftest",
     "ms": 85,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-canvas-horiz-001.xhtml"
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-anonymous-items-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-align-self-baseline-horiz-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-align-self-baseline-vert-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-empty-001a.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-empty-001b.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-item-horiz-001a.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-item-horiz-001b.html"
   },
   {
     "kind": "reftest",
     "ms": 100,
     "outcome": "pass",
     "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-item-vert-001a.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-item-vert-001b.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-horiz-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-multi-line-vert-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-nested-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-single-item-001a.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 81,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-baseline-single-item-001b.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-block-horiz-001.xhtml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-block-horiz-001v.xhtml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-block-vert-001.xhtml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-block-vert-001v.xhtml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-canvas-horiz-001.xhtml"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-canvas-horiz-001v.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-canvas-vert-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-canvas-vert-001v.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-fieldset-horiz-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-fieldset-vert-001.xhtml"
@@ -2367,644 +2381,644 @@
   },
   {
     "kind": "reftest",
-    "ms": 115,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-iframe-vert-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-img-horiz-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-img-vert-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-textarea-horiz-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-textarea-vert-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-basic-video-horiz-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-break-request-horiz-001a.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-break-request-horiz-001b.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-break-request-horiz-002a.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-break-request-horiz-002b.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-break-request-vert-001a.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-break-request-vert-001b.html"
   },
   {
     "kind": "reftest",
-    "ms": 68,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-break-request-vert-002a.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-break-request-vert-002b.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-column-row-gap-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-column-row-gap-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-column-row-gap-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-definite-cross-size-constrained-percentage.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-definite-sizes-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-definite-sizes-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-definite-sizes-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-definite-sizes-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 354,
+    "ms": 322,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-dyn-resize-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-basis-content-001a.html"
   },
   {
     "kind": "reftest",
-    "ms": 114,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-basis-content-001b.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-basis-content-002a.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 113,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-basis-content-002b.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-basis-content-003a.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-basis-content-003b.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-basis-content-004a.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-basis-content-004b.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-direction-column-percentage-ignored.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-direction-column-reverse.htm"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-direction-column.htm"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-direction-default.htm"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-direction-row-reverse.htm"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-direction-row.htm"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-flow-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-flow-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 71,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-default.htm"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-flexing-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-flexing-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-flexing.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-horiz-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-horiz-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-nowrap.htm"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-vert-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-vert-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 110,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-wrap-reverse.htm"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-flex-wrap-wrap.htm"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-gap-position-absolute.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-iframe-intrinsic-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-items-as-stacking-contexts-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-items-as-stacking-contexts-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-items-as-stacking-contexts-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-horiz-001a.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-horiz-001b.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-horiz-002.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-horiz-003.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-horiz-004.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-horiz-005.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-justify-content-vert-005.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-margin-auto-horiz-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-margin-auto-horiz-002.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-mbp-horiz-001-reverse.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-mbp-horiz-001-rtl-reverse.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-mbp-horiz-001-rtl.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-mbp-horiz-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-mbp-horiz-002a.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-mbp-horiz-002b.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-mbp-horiz-002v.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-mbp-horiz-003-reverse.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-mbp-horiz-003.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-mbp-horiz-003v.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-mbp-horiz-004.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-min-height-auto-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-min-height-auto-002a.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-min-height-auto-002b.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-min-height-auto-002c.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-min-width-auto-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-min-width-auto-002a.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-min-width-auto-002b.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-min-width-auto-002c.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-min-width-auto-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-min-width-auto-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-min-width-auto-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-min-width-auto-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-order-only-flexitems.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-overflow-horiz-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-overflow-horiz-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-overflow-horiz-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-overflow-horiz-004.html"
@@ -3018,196 +3032,196 @@
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-overflow-padding-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-overflow-vert-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-overflow-vert-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 61,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-overflow-vert-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-overflow-vert-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-overflow-vert-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-paint-ordering-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-paint-ordering-002.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-paint-ordering-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-root-node-001a.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-root-node-001b.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-safe-overflow-position-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-single-line-clamp-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-single-line-clamp-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-single-line-clamp-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-sizing-horiz-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-sizing-horiz-002.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-sizing-vert-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-sizing-vert-002.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-table-fixup-001.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-vert-lr-with-img.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-whitespace-handling-001a.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-whitespace-handling-001b.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 114,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-whitespace-handling-002.xhtml"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-with-multi-column-property.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-with-pseudo-elements-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-with-pseudo-elements-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-with-pseudo-elements-003.html"
@@ -3221,266 +3235,266 @@
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 143,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 137,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 156,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 168,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 146,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-content-center.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-content-flexend.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-content-flexstart.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-content-spacearound.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-content-spacebetween.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-content-stretch-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-content-stretch.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-items-baseline.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-items-center-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-items-center-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-items-center.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-items-flexend-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-items-flexend.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-items-flexstart-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-items-flexstart.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-items-stretch-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-items-stretch-4.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-items-stretch.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-self-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-self-baseline.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-self-center.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-self-flexend.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-self-flexstart.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_align-self-stretch.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_block.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_box-clear.html"
@@ -3494,70 +3508,70 @@
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_columns-flexitems.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_direction-column-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_direction-column.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_direction-row-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_display.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_fbfc.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 96,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_fbfc2.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_first-line.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-0-0-unitless.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-0-0.html"
@@ -3571,21 +3585,21 @@
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-0-N-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-0-N-unitless-basis.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-0-N.html"
@@ -3599,175 +3613,175 @@
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-0-Npercent.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-0-auto-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-0-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-0.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-1-0-unitless.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-1-0.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-1-1-unitless-basis.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-1-N-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-1-N-unitless-basis.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-1-N.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-1-Npercent-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-1-Npercent.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-1-auto-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-1-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-N-0-unitless.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-N-0.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-N-N-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-N-N.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-N-Npercent-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-N-Npercent.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-N-auto-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-N-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-N.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-0-auto.html"
@@ -3781,245 +3795,245 @@
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-0-0.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-0-N-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-0-N.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-0-Npercent-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-0-Npercent.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-0-auto-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-0-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-0.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-1-0-unitless.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-1-0.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-1-N-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-1-N.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-1-Npercent-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-1-Npercent.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-1-auto-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-1-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-N-0-unitless.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-N-0.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-N-N-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-N-N.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-N-Npercent-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-N-Npercent.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-N-auto-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-N-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-1-N.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-0-0-unitless.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-0-0.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-0-N-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-0-N.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-0-Npercent-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-0-Npercent.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-0-auto-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-0-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-0.html"
@@ -4033,147 +4047,147 @@
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-1-0.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-1-N-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-1-N.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-1-Npercent-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-1-Npercent.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-1-auto-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-1-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-N-0-unitless.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-N-0.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-N-N-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-N-N.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-N-Npercent-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-N-Npercent.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-N-auto-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-N-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-N-N.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 116,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-basis-shrink.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-basis.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-formatting-interop.html"
@@ -4187,833 +4201,840 @@
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-initial.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-natural-mixed-basis-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-natural-mixed-basis.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-natural-variable-auto-basis.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-natural-variable-zero-basis.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-natural.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-none-wrappable-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flex-none.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flow-column-reverse-wrap-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flow-column-reverse-wrap.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flow-column-wrap-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flow-column-wrap.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flow-row-wrap-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_flow-row-wrap.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_generated-flex.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_generated-nested-flex.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_generated.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_inline-float.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_inline.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_item-bottom-float.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 95,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_item-clear.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_item-float.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_item-top-float.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_item-vertical-align.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-center.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-flex-end.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-flex-start.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-spacearound-negative.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-spacearound-only.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-spacearound.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-spacebetween-negative.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-spacebetween-only.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-spacebetween.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_justifycontent-stretch.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_margin-auto-overflow.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_margin-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_margin-left-ex.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_margin.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 110,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_nested-flex.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_order-abspos-space-around.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_order-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_order-noninteger-invalid.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_order.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_quirks_body.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_rowspan-overflow-automatic.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_rowspan-overflow.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_rowspan.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_rtl-direction.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_rtl-flow-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_rtl-flow.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_rtl-order.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_stf-abspos.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_stf-fixpos.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_stf-float.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_stf-inline-block.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_stf-table-caption.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_stf-table-cell.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_stf-table-row-group.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_stf-table-row.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_stf-table-singleline-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_stf-table-singleline.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_stf-table.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_table-fixed-layout.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_width-overflow.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_wrap-long.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_wrap-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_wrap.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexbox_writing_mode_vertical_lays_out_contents_from_top_to_bottom.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexible-box-float.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexible-order.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/flexitem-stretch-range.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-001-lr.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-001-ltr.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-001-rl.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-001-rtl.html"
   },
   {
     "kind": "reftest",
-    "ms": 114,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-002-lr.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-002-ltr.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-002-rl.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-002-rtl.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-003-lr.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-003-ltr.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-003-rl.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-003-rtl.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 113,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-004-lr.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-004-ltr.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-004-rl.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-004-rtl.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 135,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-005-lr.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-005-ltr.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-005-rl.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-005-rtl.html"
   },
   {
     "kind": "reftest",
-    "ms": 120,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-006-lr.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-006-ltr.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-006-rl.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-006-rtl.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-007-lr.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-007-ltr.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-007-rl.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-007-rtl.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-008-ltr.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-009-ltr.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-010-ltr.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/gap-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/grandchild-span-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 81,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-flexbox/grid-flex-item-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/grid-flex-item-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/grid-flex-item-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/grid-flex-item-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 270,
+    "ms": 293,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/grid-flex-item-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/grid-flex-item-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/grid-flex-item-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 467,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/image-items-flake-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/image-nested-within-definite-column-flexbox.html"
   },
   {
     "kind": "reftest",
-    "ms": 412,
+    "ms": 272,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/inline-flex-column-image-load.html"
@@ -5027,259 +5048,259 @@
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/intrinsic-size/auto-min-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 123,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/intrinsic-size/col-wrap-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/intrinsic-size/row-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/item-with-max-height-and-scrollbar.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/item-with-table-with-infinite-max-intrinsic-width.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/justify-content-001.htm"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/justify-content-002.htm"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/justify-content-003.htm"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/justify-content-004.htm"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/justify-content-005.htm"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/justify-content_space-between-003.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/layout-algorithm_algo-cross-line-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/layout-algorithm_algo-cross-line-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/min-size-auto-overflow-clip.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/multiline-column-max-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/negative-margins-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/nested-flex-image-loading-invalidates-intrinsic-sizes.html"
   },
   {
     "kind": "reftest",
-    "ms": 457,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/nested-orthogonal-flexbox-relayout.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/order/order-abs-children-painting-order-different-container.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/order/order-abs-children-painting-order.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/order/order-with-column-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/order/order-with-row-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/order-painting.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/overflow-area-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/overflow-area-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 86,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/overflow-area-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 447,
+    "ms": 277,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/overflow-auto-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/overflow-auto-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/padding-overflow.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-descendant-of-anonymous-flex-item.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-heights-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-heights-004.html"
@@ -5293,322 +5314,322 @@
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-heights-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-heights-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-heights-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-heights-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 378,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-heights-014.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-heights-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-heights-019.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-heights-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-heights-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-heights-022.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-heights-023.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-max-height-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-max-height-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-max-height-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-max-height-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-max-height-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-padding-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-padding-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 71,
+    "ms": 121,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-size-quirks-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-size-subitems-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 132,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/percentage-widths-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 270,
+    "ms": 302,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/position-absolute-scrollbar-freeze.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/position-fixed-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/position-relative-percentage-top-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/position-relative-percentage-top-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/relayout-intrinsic-block-size.html"
   },
   {
     "kind": "reftest",
-    "ms": 434,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/remove-wrapped-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 275,
+    "ms": 396,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/remove-wrapped-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/select-element-multiple.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/select-element-zero-height-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 114,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/select-element-zero-height-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/stretch-flex-item-checkbox-input.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/stretch-flex-item-radio-input.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/stretch-input-in-column.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/stretch-obeys-min-max-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/stretch-obeys-min-max-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/stretch-obeys-min-max-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/stretch-requires-computed-auto-size.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/stretched-child-in-nested-flexbox-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/stretched-child-in-nested-flexbox-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/stretched-child-in-nested-flexbox-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/stretching-orthogonal-flows.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/svg-no-natural-size-grandchild.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/svg-root-as-flex-item-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/svg-root-as-flex-item-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/svg-root-as-flex-item-003.html"
@@ -5622,161 +5643,161 @@
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/svg-root-as-flex-item-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/synthesize-vrl-baseline.html"
   },
   {
     "kind": "reftest",
-    "ms": 449,
+    "ms": 356,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-as-item-change-cell.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-as-item-fixed-min-width-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-as-item-inflexible-in-column-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-as-item-inflexible-in-row-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-as-item-inflexible-in-row-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-as-item-large-intrinsic-size.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-as-item-min-height-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-as-item-narrow-content-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-as-item-narrow-content.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-as-item-percent-width-cell-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-as-item-specified-height.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-as-item-specified-width.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-as-item-stretch-cross-size-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-as-item-stretch-cross-size-4.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-item-flex-percentage-min-width.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-item-flex-percentage-width.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-with-float-paint.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/table-with-infinite-max-intrinsic-width.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/text-overflow-on-flexbox-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/webkit-box-vertical-writing-mode.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-flexbox/whitespace-in-flexitem-001.html"

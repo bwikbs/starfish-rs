@@ -650,8 +650,8 @@ http://web-platform.test:8000/css/css-writing-modes/height-width-inline-non-repl
 http://web-platform.test:8000/css/css-writing-modes/horizontal-rule-vlr-005.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/horizontal-rule-vrl-002.xht
 http://web-platform.test:8000/css/css-writing-modes/horizontal-rule-vrl-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/img-intrinsic-size-contribution-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/img-intrinsic-size-contribution-002.html
+http://web-platform.test:8000/css/css-writing-modes/img-intrinsic-size-contribution-001.html
+http://web-platform.test:8000/css/css-writing-modes/img-intrinsic-size-contribution-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/inline-block-alignment-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/inline-block-alignment-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/inline-block-alignment-004.xht

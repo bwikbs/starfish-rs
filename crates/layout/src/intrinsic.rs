@@ -127,7 +127,7 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
     // E141-M6: a vertical box is as wide as its lines or blocks side by side,
     // whatever the probe's width.
     let grid = matches!(s.display, Display::Grid | Display::InlineGrid);
-    if s.writing_mode.is_vertical() && !grid && s.width == Length::Auto {
+    if s.writing_mode.is_vertical() && s.width == Length::Auto && !grid {
         let flows =
             |c: &&LayoutBox| c.kind == BoxKind::LineBox || is_normal_flow(&style_of(styled, c));
         let boxes = b.children.iter().filter(flows).map(|c| c.dimensions.margin_box());
@@ -233,18 +233,24 @@ fn beside_floats(c: &LayoutBox, w: f32, styled: &StyledTree, floats: &mut f32) -
 // shortcut: with `repeat(auto-fill)` the items are as in one column.
 fn grid_extent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree, at_min: bool) -> f32 {
     let mut needs = Vec::new();
-    let gap = resolve_or_zero(&s.column_gap, 0.0);
+    // E202-M2: the rows, where they are side by side.
+    let down = crate::grid::runs_down(b, s);
+    let (gap, template, auto) = match down {
+        true => (&s.row_gap, &s.grid_template_rows, &s.grid_auto_rows),
+        false => (&s.column_gap, &s.grid_template_columns, &s.grid_auto_columns),
+    };
+    let gap = resolve_or_zero(gap, 0.0);
     let rtl = s.direction == Direction::Rtl;
     column_needs(b, styled, (at_min, rtl), (0, usize::MAX), (gap, [0.0; 3]), &mut needs);
     let (spans, widths): (Vec<_>, Vec<_>) = needs.into_iter().unzip();
-    if s.grid_template_columns_autorepeat.is_some() {
+    if !down && s.grid_template_columns_autorepeat.is_some() {
         return widths.into_iter().fold(crate::grid::repeated_width(s, gap), f32::max);
     }
-    let lead = b.grid_tracks.as_ref().map_or(0, |t| t[0].lead); // E201-M2
-    let cols = spans.iter().map(|s| s.1).fold(lead + s.grid_template_columns.len(), usize::max);
-    let mut list = crate::grid::before_first(&s.grid_auto_columns, lead);
-    list.extend_from_slice(&s.grid_template_columns);
-    let list = with_implicit(&list, &s.grid_auto_columns, cols);
+    let lead = b.grid_tracks.as_ref().map_or(0, |t| t[usize::from(down)].lead); // E201-M2
+    let cols = spans.iter().map(|s| s.1).fold(lead + template.len(), usize::max);
+    let mut list = crate::grid::before_first(auto, lead);
+    list.extend_from_slice(template);
+    let list = with_implicit(&list, auto, cols);
     let room = if at_min { Room::MinContent } else { Room::MaxContent(0.0) };
     // E141-M7: over several columns, one of them flexible, the automatic minimum
     // is 0 (Grid §6.6).
@@ -270,7 +276,9 @@ fn column_needs(
     (gap, edges): (f32, [f32; 3]),
     out: &mut Vec<((usize, usize), f32)>,
 ) {
-    let back = (style_of(styled, b).direction == Direction::Rtl) != rtl;
+    let own = style_of(styled, b);
+    let back = (own.direction == Direction::Rtl) != rtl;
+    let down = crate::grid::runs_down(b, &own);
     for c in &b.children {
         let (s, e) = match c.grid_cols {
             Some((s, e)) if back => (range.1 - e, range.1 - s),
@@ -280,7 +288,7 @@ fn column_needs(
         let before = if s == range.0 { edges[0] } else { edges[2] };
         let after = if e == range.1 { edges[1] } else { edges[2] };
         let style = style_of(styled, c);
-        if c.grid_cols.is_some() && sub_lines(&style)[0].is_some() {
+        if !down && c.grid_cols.is_some() && sub_lines(&style)[0].is_some() {
             let own = start_edges(&style, 0.0, 0, rtl);
             let inner = match &style.column_gap {
                 Length::Auto => gap,

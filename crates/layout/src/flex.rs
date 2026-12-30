@@ -12,7 +12,7 @@ use std::borrow::Cow;
 
 use starfish_dom::Document;
 use starfish_style::{
-    AlignItems, AlignSelf, ComputedStyle, ContentSize, Direction, Display, FlexWrap, JustifyContent,
+    AlignItems, ComputedStyle, ContentSize, Direction, Display, FlexWrap, JustifyContent,
     Length, Position, StyledTree, WritingMode,
 };
 
@@ -344,7 +344,7 @@ pub(crate) fn layout_flex(
                 AlignItems::SafeEnd => free.max(0.0), // E132-M2
                 AlignItems::SafeCenter => free.max(0.0) / 2.0,
                 AlignItems::Baseline => line.ascent - it.ascent,
-                AlignItems::Normal | AlignItems::Stretch | AlignItems::FlexStart => 0.0,
+                _ => 0.0,
             };
             // The outer start of the item on each axis, from the left / top.
             let (main_outer, cross_outer) =
@@ -430,17 +430,17 @@ fn flex_item<'a>(
     let (pb, main_edges, cross_edges) = if row { (pb_h, edges_h, edges_v) } else { (pb_v, edges_v, edges_h) };
     let (auto_main, auto_cross) = if row { (auto_h, auto_v) } else { (auto_v, auto_h) };
 
-    let align = match s.align_self {
-        // E95-M4: `normal` is `stretch` in flex.
-        AlignSelf::Auto if container.align_items == AlignItems::Normal => AlignItems::Stretch,
-        AlignSelf::Auto => container.align_items,
-        AlignSelf::Normal | AlignSelf::Stretch => AlignItems::Stretch,
-        AlignSelf::FlexStart => AlignItems::FlexStart,
-        AlignSelf::FlexEnd => AlignItems::FlexEnd,
-        AlignSelf::Center => AlignItems::Center,
-        AlignSelf::SafeEnd => AlignItems::SafeEnd, // E132-M2
-        AlignSelf::SafeCenter => AlignItems::SafeCenter,
-        AlignSelf::Baseline => AlignItems::Baseline,
+    let turned = container.flex_wrap == FlexWrap::WrapReverse;
+    let align = match s.align_self.or(container.align_items) {
+        AlignItems::Normal => AlignItems::Stretch, // E95-M4: in flex
+        // shortcut: its fallback, the end; align last baselines when a page does.
+        AlignItems::LastBaseline => AlignItems::FlexEnd,
+        a => match (crate::grid::own_side(a, s, container, usize::from(row)), a) {
+            // E202-M3: `wrap-reverse` turns the sides of the lines, not those of the item.
+            (AlignItems::FlexStart, AlignItems::SelfStart | AlignItems::SelfEnd) if turned => AlignItems::FlexEnd,
+            (AlignItems::FlexEnd, AlignItems::SelfStart | AlignItems::SelfEnd) if turned => AlignItems::FlexStart,
+            (side, _) => side,
+        },
     };
     // shortcut: in a column a baseline is the start of the line.
     let align = if align == AlignItems::Baseline && !row { AlignItems::FlexStart } else { align };

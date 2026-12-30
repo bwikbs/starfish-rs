@@ -6349,13 +6349,21 @@ mod tests {
             ("center", AlignItems::Center),
             ("start", AlignItems::FlexStart),
             ("end", AlignItems::FlexEnd),
-            ("left", AlignItems::FlexStart),
-            ("right", AlignItems::FlexEnd),
+            ("left", AlignItems::Left),
+            ("self-end", AlignItems::SelfEnd),
+            ("right", AlignItems::Right),
         ];
         for (kw, expect) in cases {
             let (doc, t) = style("<div>x</div>", &format!("div {{ justify-items: {kw} }}"));
             assert_eq!(t.computed(find(&doc, "div")).justify_items, expect);
         }
+    }
+
+    /// E202-M3: a line has no left in `align-*`.
+    #[test]
+    fn align_self_left_is_not_a_value() {
+        let (doc, t) = style("<div>x</div>", "div { align-self: self-start; align-self: left }");
+        assert_eq!(t.computed(find(&doc, "div")).align_self, AlignSelf::SelfStart);
     }
 
     #[test]

@@ -20,6 +20,10 @@ pub(crate) enum MeasureKind {
     FlexContentHeightAt, // E119-M4
     FlexRowHeight,
     GridHeight,
+    /// E202-M1: the first baseline of a grid item from the top of its margin box.
+    GridBaseline,
+    GridWidth, // E202-M2: of an item in a vertical grid, at `cb_height`
+    GridLastBaseline, // E202-M3: the last one from its bottom
     TableCellHeight,
     TableCellBaseline, // E108-M7
     MaxContent, // E89-M1
