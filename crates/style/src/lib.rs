@@ -96,7 +96,7 @@ pub use starfish_css::{ColorScheme, Contrast, PointerKind, PseudoElement, Rgba};
 pub use starfish_dom::NodeId;
 
 use cascade::{
-    cascade_pseudo, cascade_shared, foreign_rules, CascadeCache, ContainerEnv, ForeignRule, Origin,
+    cascade_pseudo, cascade_shared, foreign_rules, CascadeCache, ForeignRule, Origin,
 };
 use properties::EmContext;
 
@@ -559,14 +559,14 @@ impl StyledTree {
                         viewport: vp,
                         counter_styles,
                     };
-                    let none = ContainerEnv::none();
+                    let none = None;
                     let own = doc.enclosing_shadow_root(c).and_then(|sr| scoped.at(sr));
                     let (sheets, cache) = match own {
                         Some(i) => (&scoped.lists[i], &mut scoped_caches[i]),
                         None => (sheets, &mut *cache),
                     };
                     let foreign = foreign_rules(doc, c, None, &scoped, None);
-                    let v = cascade_shared(doc, c, sheets, ctx, &x_fl, cache, none, &foreign, &[]);
+                    let v = cascade_shared(doc, c, sheets, ctx, &x_fl, cache, none, &foreign);
                     self.first_line_of.insert(c, Box::new(((*v).clone(), String::new())));
                     stack.push((c, v));
                 }
@@ -682,11 +682,6 @@ pub fn style_tree_containers(
     // every per-element cascade and the match cache see the same rule sequence.
     let active = active_sheets(&ua, author_sheets, vp);
 
-    // E62-M1: gather every `@scope` block (UA + author) in precedence order.
-    // Empty on pages without `@scope`, so the per-element cascade stays on the
-    // byte-identical path.
-    let scope_blocks = scope_blocks(&ua, author_sheets, vp);
-
     // E11-M2: memoize per-element selector matches across the whole walk.
     let mut cache = CascadeCache::new(&active, sheet_ids(doc, author_sheets));
 
@@ -710,7 +705,6 @@ pub fn style_tree_containers(
     let raised = doc.raised();
     let scopes: HashMap<_, _> = shadow_owned.iter().cloned().collect();
     let scopes = Rc::new(scopes);
-    let container_blocks = container::Blocks::new(author_sheets, &shadow_owned, vp);
     let mut tree = StyledTree { viewport: Some(vp), shadow_version, raised, scopes, sizes, ..StyledTree::default() };
     tree.styles.reserve(doc.node_count() as usize); // E94-M5: no rehash while styling
     let parent_initial = Rc::new(root_parent_style(doc, author_sheets, vp));
@@ -740,26 +734,14 @@ pub fn style_tree_containers(
             &mut cache,
             &mut scopes,
             &mut counters,
-            &container_blocks,
-            &scope_blocks, // E62-M1
             None,
             &counter_styles,
         );
     }
     tree.derive_first_lines(doc, &active, &mut cache, vp, &counter_styles, None); // E115-M3
-    tree.queries = !container_blocks.is_empty() || UNITS_USED.get();
+    let mut rules = active.iter().chain(scoped_active.lists.iter().flatten()).flat_map(|l| &l.1);
+    tree.queries = rules.any(|r| r.0.queries.is_some()) || UNITS_USED.get();
     tree
-}
-
-/// The `@scope` blocks that apply.
-fn scope_blocks<'a>(
-    ua: &'a Stylesheet,
-    sheets: &'a [Stylesheet],
-    vp: Viewport,
-) -> Vec<(Origin, &'a starfish_css::ScopeBlock)> {
-    let author = sheets.iter().filter(|s| applies(s, vp)).flat_map(|s| &s.scope_blocks);
-    let ua = ua.scope_blocks.iter().map(|b| (Origin::UserAgent, b));
-    ua.chain(author.map(|b| (Origin::Author, b))).collect()
 }
 
 /// E108-M3: the sheets `doc` is styled with, for `CascadeCache::new`.
@@ -817,10 +799,15 @@ pub fn restyle_interaction(
     };
     let scoped = scoped::Scoped::new(&ua, &owned, vp);
     let (mut reach, mut used) = (Vec::new(), 0);
-    let contained = container::Blocks::new(author_sheets, &owned, vp).rules(); // E204-M1
-    for (_, rules) in active.iter().chain(scoped.lists.iter().flat_map(|l| &l[1..])).chain(&contained) {
+    for (_, rules) in active.iter().chain(scoped.lists.iter().flat_map(|l| &l[1..])) {
         for (rule, _) in rules {
             let mut states = 0;
+            // shortcut: a scope that begins or ends at `:hover` styles in full; mark what
+            // is in it when a page has one.
+            let scopes = std::iter::successors(rule.scope.as_deref(), |s| s.outer.as_deref());
+            if scopes.flat_map(|s| s.roots.iter().flatten().chain(&s.limits)).any(matching::uses_state) {
+                return None;
+            }
             for sel in &rule.selectors {
                 states |= matching::state_reach(sel, &mut reach).ok()?;
             }
@@ -839,16 +826,6 @@ pub fn restyle_interaction(
                 return None;
             }
             used |= states;
-        }
-    }
-    for (_, block) in scope_blocks(&ua, author_sheets, vp) {
-        // shortcut: a scope that begins or ends at `:hover` styles in full; mark what is
-        // in it when a page has one.
-        if block.root.iter().chain(&block.limit).any(matching::uses_state) {
-            return None;
-        }
-        for sel in block.rules.iter().flat_map(|r| &r.selectors) {
-            used |= matching::state_reach(sel, &mut reach).ok()?;
         }
     }
 
@@ -959,8 +936,6 @@ fn restyle_marked(
         false => Vec::new(),
     };
     let scoped = scoped::Scoped::new(&ua, &owned, vp);
-    let scope_blocks = scope_blocks(&ua, author_sheets, vp);
-    let containers = container::Blocks::new(author_sheets, &owned, vp);
     let mut walk = Restyle {
         doc,
         sheets: active,
@@ -973,8 +948,6 @@ fn restyle_marked(
         cache,
         scoped: &scoped,
         scoped_caches: scoped.caches(),
-        scope_blocks: &scope_blocks,
-        containers: &containers,
         counter_styles: &counter_styles,
         dirty,
         forced,
@@ -1098,8 +1071,6 @@ struct Restyle<'a> {
     /// E155-M1: of the shadow trees.
     scoped: &'a scoped::Scoped<'a>,
     scoped_caches: Vec<CascadeCache>,
-    scope_blocks: &'a [(Origin, &'a starfish_css::ScopeBlock)],
-    containers: &'a container::Blocks<'a>,
     counter_styles: &'a HashMap<String, CounterStyleData>,
     /// Elements entering / leaving a state.
     dirty: HashSet<NodeId>,
@@ -1173,7 +1144,6 @@ impl Restyle<'_> {
             Some(i) => (&self.scoped.lists[i], &mut self.scoped_caches[i]),
             None => (self.sheets, &mut self.cache),
         };
-        let blocks = self.containers.of(doc, node);
         let around = container::Around { doc, tree, from: doc.flat_parent(node), rem: rfs, vp: self.vp };
         let ctx = EmContext {
             parent_font_size: parent.font_size,
@@ -1181,7 +1151,6 @@ impl Restyle<'_> {
             viewport: around.viewport(),
             counter_styles: self.counter_styles,
         };
-        let cenv = ContainerEnv { blocks, around: Some(around) };
         cache.props = old_raw.map(|s| s.custom_props.clone()); // E154-M5
         let style = element_style(
             doc,
@@ -1190,9 +1159,8 @@ impl Restyle<'_> {
             sheets,
             ctx,
             cache,
-            cenv,
-            &foreign_rules(doc, node, None, self.scoped, Some((self.containers, around))),
-            self.scope_blocks,
+            Some(around),
+            &foreign_rules(doc, node, None, self.scoped, Some(around)),
         );
         let (index, anc) = (cache.index.clone(), cache.anc.clone());
         // E103-M2: a new element (no old style) counts as restyled / changed.
@@ -1249,9 +1217,9 @@ impl Restyle<'_> {
                 &index,
                 &anc,
                 EmContext { viewport: within.viewport(), ..ctx },
-                ContainerEnv { blocks, around: Some(within) },
+                Some(within),
                 &mut counters,
-                &foreign_rules(doc, node, Some(&side), self.scoped, Some((self.containers, within))),
+                &foreign_rules(doc, node, Some(&side), self.scoped, Some(within)),
             );
             let read = counters.touched.take().is_some();
             if counted.map_or(read, |c| c.1 .1 != counters) {
@@ -1536,7 +1504,7 @@ fn gates_match(gates: &[starfish_css::Gate], vp: Viewport) -> bool {
 /// subtree, in document order. Plain-children DFS: nested shadow roots are not
 /// in the child chain, so they (correctly) form separate scopes. E151-M5: with its
 /// `media`.
-fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<(String, Option<&str>)> {
+fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<(String, Option<&str>, Option<NodeId>)> {
     let mut out = Vec::new();
     let mut stack = doc.children(sr);
     stack.reverse(); // process in document order
@@ -1553,14 +1521,14 @@ fn gather_shadow_styles(doc: &Document, sr: NodeId) -> Vec<(String, Option<&str>
                 Some((source, css)) if *source == text => css.to_string(),
                 _ => text,
             };
-            out.push((text, doc.get_attribute(n, "media")));
+            out.push((text, doc.get_attribute(n, "media"), Some(n)));
         }
         let mut kids = doc.children(n);
         kids.reverse();
         stack.extend(kids);
     }
     let adopted = doc.cssom().adopted.get(&sr).into_iter().flatten(); // E108-M3
-    out.extend(adopted.map(|css| (css.clone(), None)));
+    out.extend(adopted.map(|css| (css.clone(), None, None)));
     out
 }
 
@@ -1662,9 +1630,8 @@ fn element_style(
     sheets: &ActiveSheets,
     ctx: EmContext,
     cache: &mut CascadeCache,
-    cenv: ContainerEnv,
+    around: Option<container::Around>,
     foreign: &[ForeignRule],
-    scope_blocks: &[(Origin, &starfish_css::ScopeBlock)],
 ) -> Rc<ComputedStyle> {
     // E96-M4: shared with earlier elements whose cascade read the same inputs.
     let mut style = cascade_shared(
@@ -1674,9 +1641,8 @@ fn element_style(
         ctx,
         parent_style,
         cache,
-        cenv,
+        around,
         foreign,
-        scope_blocks,
     );
     // E64-M3: `dir=auto` (and a bare `<bdi>`) resolve `direction` from the first
     // strong directional character of their text content, overriding the cascade.
@@ -1702,9 +1668,6 @@ fn style_node(
     cache: &mut CascadeCache,
     scopes: &mut Scopes,
     counters: &mut counters::CounterState,
-    container_blocks: &container::Blocks, // E25-M1
-    // E62-M1: all `@scope` blocks (UA + author); empty on the byte-identical path.
-    scope_blocks: &[(Origin, &starfish_css::ScopeBlock)],
     // E204-M2: the element its box is in.
     parent: Option<NodeId>,
     // E42-M3: the document's registered `@counter-style` map.
@@ -1715,7 +1678,6 @@ fn style_node(
         return;
     }
 
-    let blocks = container_blocks.of(doc, node);
     let around = container::Around { doc, tree, from: parent, rem: *root_font_size, vp };
     let ctx = EmContext {
         parent_font_size: parent_style.font_size,
@@ -1723,7 +1685,6 @@ fn style_node(
         viewport: around.viewport(),
         counter_styles, // E42-M3
     };
-    let cenv = ContainerEnv { blocks, around: Some(around) };
     // E33-M3: pick the scope-appropriate sheets + cache by the node's PHYSICAL
     // position. A node inside a shadow tree matches that scope's sheets only
     // (encapsulation); a light node keeps the document scope (byte-identical
@@ -1745,9 +1706,8 @@ fn style_node(
         scope_sheets,
         ctx,
         scope_cache,
-        cenv,
-        &foreign_rules(doc, node, None, scopes.scoped_active, Some((container_blocks, around))),
-        scope_blocks, // E62-M1
+        Some(around),
+        &foreign_rules(doc, node, None, scopes.scoped_active, Some(around)),
     );
 
     // The first styled element (the root element, e.g. <html>) defines `rem`.
@@ -1794,9 +1754,9 @@ fn style_node(
             &index,
             &anc,
             EmContext { viewport: container::Around { doc, tree, from: Some(node), rem, vp }.viewport(), ..ctx },
-            ContainerEnv { blocks, around: Some(container::Around { doc, tree, from: Some(node), rem, vp }) },
+            Some(container::Around { doc, tree, from: Some(node), rem, vp }),
             counters,
-            &foreign_rules(doc, node, Some(&side), scopes.scoped_active, Some((container_blocks, container::Around { doc, tree, from: Some(node), rem, vp }))),
+            &foreign_rules(doc, node, Some(&side), scopes.scoped_active, Some(container::Around { doc, tree, from: Some(node), rem, vp })),
         );
         counted.extend(counters.take_touched().map(|c| (side.clone(), c)));
         if let Some(entry) = entry {
@@ -1835,8 +1795,6 @@ fn style_node(
             cache,
             scopes,
             counters,
-            container_blocks,
-            scope_blocks, // E62-M1
             Some(node),
             counter_styles,
         );
@@ -1854,9 +1812,9 @@ fn style_node(
         &index,
         &anc,
         EmContext { viewport: container::Around { doc, tree, from: Some(node), rem, vp }.viewport(), ..ctx },
-        ContainerEnv { blocks, around: Some(container::Around { doc, tree, from: Some(node), rem, vp }) },
+        Some(container::Around { doc, tree, from: Some(node), rem, vp }),
         counters,
-        &foreign_rules(doc, node, Some(&PseudoElement::After), scopes.scoped_active, Some((container_blocks, container::Around { doc, tree, from: Some(node), rem, vp }))),
+        &foreign_rules(doc, node, Some(&PseudoElement::After), scopes.scoped_active, Some(container::Around { doc, tree, from: Some(node), rem, vp })),
     ) {
         tree.after.insert(node, entry);
     }
@@ -3089,6 +3047,84 @@ mod tests {
 
     // --- E62-M1: @scope (<root>) { rules } ---
 
+    /// E205-M4: to what was before the origin, the layer or the rule.
+    #[test]
+    fn revert_goes_back_as_far_as_it_says() {
+        let doc = starfish_html::parse("<body><h1 id=p style='--i: 1'>1</h1>");
+        let p = (0..doc.node_count()).map(NodeId::from_index).find(|&n| doc.get_attribute(n, "id") == Some("p")).unwrap();
+        let of = |css: &str| {
+            let tree = style_tree(&doc, &[parse_stylesheet(css)]);
+            let s = tree.get(p).unwrap();
+            (s.z_index.unwrap_or(0), s.font_size)
+        };
+        let cases = [
+            ("@layer { h1 { z-index: 1 } } @layer { h1 { z-index: 2 } #p { z-index: revert-layer } }", (1, 32.0)),
+            ("h1 { z-index: 1 } #p { z-index: 2; z-index: revert-rule }", (1, 32.0)),
+            ("h1 { z-index: 1 } #p { z-index: revert }", (0, 32.0)),
+            ("@layer { h1 { z-index: 1; font-size: 9px } } h1 { z-index: 2; font-size: 8px; all: revert-layer }", (1, 9.0)),
+            ("h1 { font-size: 9px } #p { all: revert }", (0, 32.0)),
+            ("h1 { z-index: 1 } #p { z-index: var(--none, revert-rule) }", (1, 32.0)),
+            ("h1 { --a: 1 } #p { --a: 2; --a: revert-rule; z-index: var(--a) }", (1, 32.0)),
+            ("h1 { --a: 1 } #p { --a: var(--none, revert-rule); z-index: var(--a) }", (1, 32.0)),
+            // An important one as well: the later layers are not what is before it.
+            ("@layer { h1 { z-index: 1 } } @layer { h1 { z-index: 2; z-index: revert-layer !important } } @layer { h1 { z-index: 3 !important } }", (1, 32.0)),
+            // The size of `monospace` is another.
+            ("@layer { h1 { font: 1em monospace } } h1 { all: revert-layer }", (0, 13.0)),
+            // Layers in a style rule.
+            ("#p { @layer { z-index: 1 } @layer { z-index: revert-layer } }", (1, 32.0)),
+            ("body { h1 { @layer b { z-index: 1 } } } @layer a { h1 { z-index: 2 } } h1 { @layer b { z-index: 3 } }", (2, 32.0)),
+            ("#p { @layer { --a: 1 } @layer { --a: revert-layer } z-index: var(--a) }", (1, 32.0)),
+            // One to another.
+            ("@layer { h1 { z-index: 1 } } @layer { h1 { z-index: 2; z-index: revert-layer } } h1 { z-index: revert-rule }", (1, 32.0)),
+        ];
+        for (css, want) in cases {
+            assert_eq!(of(css), want, "{css}");
+        }
+    }
+
+    /// E205: rules in a `@scope` or a `@container` count where they are in the sheet, in
+    /// their layer, and those of the nearest root first.
+    #[test]
+    fn scoped_rules_have_their_place_in_the_cascade() {
+        let doc = starfish_html::parse(
+            "<body><div class=a id=a><p id=p class=x>1</p><div class=b><p id=q class=x>2</p><s></s></div></div>\
+             <p id=o class=x>3</p>",
+        );
+        let nodes = || (0..doc.node_count()).map(NodeId::from_index);
+        let id = |id: &str| nodes().find(|&n| doc.get_attribute(n, "id") == Some(id)).unwrap();
+        let of = |css: &str, owner: Option<NodeId>| {
+            let sheet = parse_stylesheet(css);
+            sheet.owner.set(owner.map(NodeId::index));
+            let tree = style_tree(&doc, &[sheet]);
+            ["a", "p", "q", "o"].map(|n| tree.get(id(n)).unwrap().z_index.unwrap_or(0))
+        };
+        let cases = [
+            // A later rule wins, but not one with a farther root.
+            ("@scope (.a) { .x { z-index: 1 } } .x { z-index: 2 }", [0, 1, 1, 2]),
+            ("@scope (.b) { .x { z-index: 1 } } @scope (.a) { .x { z-index: 2 } }", [0, 2, 1, 0]),
+            ("@scope (.a) { .x { z-index: 1 } } p.x { z-index: 2 }", [0, 2, 2, 2]),
+            ("@layer l { @scope (.a) { .x { z-index: 1 } } } * { z-index: 2 }", [2, 2, 2, 2]),
+            // What is right in it is of the root, which `*` is not about.
+            ("@scope (.a) to (.b) { z-index: 1; * { z-index: 2 } }", [1, 2, 0, 0]),
+            ("@scope (.a) { @scope (.b) { & .x { z-index: 1 } } > .x { z-index: 2 } }", [0, 2, 1, 0]),
+            (".a { @scope (.b) { .x { z-index: 1 } } }", [0, 0, 1, 0]),
+            ("@scope (.a) { @media (width > 1px) { :scope { z-index: 1 } } }", [1, 0, 0, 0]),
+            ("@scope (.a) { @scope (> .x) { :scope { z-index: 1 } } }", [0, 1, 0, 0]),
+            ("@scope (.a) to (:scope) { .x { z-index: 1 } } @scope (.a, .b) to (.b) { .x { z-index: 2 } }", [0, 2, 2, 0]),
+            ("@container style(--n) { .x { z-index: 1 } } .x { z-index: 2 } :root { --n: 1 }", [0, 2, 2, 2]),
+        ];
+        for (css, want) in cases {
+            assert_eq!(of(css, None), want, "{css}");
+        }
+        // Many in each other take no longer than as many beside each other.
+        let deep = "@scope (body, div) {".repeat(40) + ".x { z-index: 1 }" + &"}".repeat(40);
+        assert_eq!(of(&deep, None), [0, 1, 1, 1]);
+        // Without a prelude it begins around the element the sheet is of.
+        let s = doc.children(doc.parent(id("q")).unwrap())[1];
+        let css = "@scope { .x { z-index: 1 } }";
+        assert_eq!((of(css, Some(s)), of(css, None)), ([0, 0, 1, 0], [0, 1, 1, 1]));
+    }
+
     #[test]
     fn scope_styles_descendants_of_root_only() {
         // A `@scope (.card) { p { color:red } }` colors the `<p>` inside `.card`
@@ -3102,10 +3138,9 @@ mod tests {
 
     #[test]
     fn scope_root_itself_is_in_scope() {
-        // The scope root is descendant-OR-SELF: a rule matching the root element
-        // itself applies. `@scope (.card) { .card { … } }` styles `.card`.
+        // E205-M1: but for `:scope`, a selector is about what is in it.
         let html = "<div class=card id=c>x</div>";
-        let css = "@scope (.card) { .card { color: red } }";
+        let css = "@scope (.card) { .card { color: blue } .card:scope { color: red } }";
         let (doc, t) = style(html, css);
         assert_eq!(t.computed(find_id(&doc, "c")).color, red());
     }
@@ -3133,7 +3168,7 @@ mod tests {
         // (limit is exclusive). Uses non-inherited `background-color` so the
         // limit element's exclusion is observable independent of inheritance.
         let html = "<div class=card id=c><div class=content id=lim>x</div></div>";
-        let css = "@scope (.card) to (.content) { div { background-color: red } }";
+        let css = "@scope (.card) to (.content) { div, :scope { background-color: red } }";
         let (doc, t) = style(html, css);
         // The root `.card` is in scope → gets the background.
         assert_eq!(t.computed(find_id(&doc, "c")).background_color, red());
@@ -4256,7 +4291,7 @@ mod tests {
 
     #[test]
     fn unset_and_revert_follow_inheritance() {
-        for kw in ["unset", "revert", "revert-layer"] {
+        for kw in ["unset", "revert", "revert-layer", "revert-rule"] {
             let css = format!(
                 "div {{ color: red; padding: 5px }} \
                  p {{ color: blue; padding: 9px; color: {kw}; padding: {kw} }}"

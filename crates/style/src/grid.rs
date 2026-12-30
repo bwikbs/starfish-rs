@@ -227,7 +227,7 @@ fn function(tok: &str) -> Option<(&'static str, &str)> {
 fn is_name(s: &str) -> bool {
     !s.starts_with(|c: char| c.is_ascii_digit())
         && s.chars().all(|c| c.is_alphanumeric() || c == '-' || c == '_' || !c.is_ascii())
-        && !["auto", "span", "initial", "inherit", "unset", "revert", "revert-layer", "default"].iter().any(|k| s.eq_ignore_ascii_case(k))
+        && !["auto", "span", "initial", "inherit", "unset", "revert", "revert-layer", "revert-rule", "default"].iter().any(|k| s.eq_ignore_ascii_case(k))
 }
 
 /// The first `,` of `s` outside parentheses.

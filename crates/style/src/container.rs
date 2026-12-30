@@ -2,73 +2,12 @@
 //! the containers of each element. E204-M2: those are looked up in the tree being made,
 //! which has the styles of the elements around one by then.
 
-use std::collections::HashMap;
-
 use starfish_css::container::Comparison;
-use starfish_css::{Component, ContainerBlock, ContainerCondition, ContainerFeature, ContainerQuery};
+use starfish_css::{Component, ContainerCondition, ContainerFeature, ContainerQuery, Rule};
 use starfish_dom::{Document, NodeId};
 
-use crate::cascade::Origin;
 use crate::properties::{as_length_no_auto, substitute_vars};
-use crate::{gates_match, layer_names, layer_rank, scoped, ComputedStyle, ContainerType, Length, StyledTree, Viewport};
-
-/// A block, with where its sheet comes from and the rank of its layer.
-pub(crate) type Entry<'a> = (Origin, u32, &'a ContainerBlock);
-
-/// The `@container` blocks of the document (`None`) and of each shadow tree.
-#[derive(Default)]
-pub(crate) struct Blocks<'a>(HashMap<Option<NodeId>, Vec<Entry<'a>>>);
-
-impl<'a> Blocks<'a> {
-    pub(crate) fn new(
-        sheets: &'a [starfish_css::Stylesheet],
-        scopes: &'a [(NodeId, scoped::SheetList)],
-        vp: Viewport,
-    ) -> Self {
-        let mut out = Blocks::default();
-        let all = scopes.iter().map(|(sr, list)| (Some(*sr), &list[..]));
-        for (scope, sheets) in std::iter::once((None, sheets)).chain(all) {
-            if sheets.iter().all(|s| s.container_blocks.is_empty()) {
-                continue;
-            }
-            let layers = layer_names(sheets, vp);
-            let mut list = Vec::new();
-            for s in sheets.iter().filter(|s| crate::applies(s, vp)) {
-                for cb in s.container_blocks.iter().filter(|b| gates_match(&b.gates, vp)) {
-                    let rank = layer_rank(&layers, cb.layer.as_ref().or(s.layer.as_ref()));
-                    list.push((Origin::Author, rank, cb));
-                }
-            }
-            if !list.is_empty() {
-                out.0.insert(scope, list);
-            }
-        }
-        out
-    }
-
-    pub(crate) fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-
-    /// Their rules, whether the conditions hold or not: for what a change may reach.
-    pub(crate) fn rules(&self) -> crate::ActiveSheets<'a> {
-        let of = |l: &Vec<Entry<'a>>| l.iter().flat_map(|&(_, rank, cb)| cb.rules.iter().map(move |r| (r, rank))).collect();
-        self.0.values().map(|l| (Origin::Author, of(l))).collect()
-    }
-
-    /// Those whose rules may style `node`.
-    pub(crate) fn of(&self, doc: &Document, node: NodeId) -> &[Entry<'a>] {
-        match self.0.is_empty() {
-            true => &[],
-            false => self.within(doc.enclosing_shadow_root(node)),
-        }
-    }
-
-    /// Those of a shadow tree (`None`: of the document).
-    pub(crate) fn within(&self, scope: Option<NodeId>) -> &[Entry<'a>] {
-        self.0.get(&scope).map_or(&[], |l| l)
-    }
-}
+use crate::{ComputedStyle, ContainerType, Length, StyledTree, Viewport};
 
 /// The containers of something: `from`, and the elements around that.
 #[derive(Clone, Copy)]
@@ -133,9 +72,9 @@ impl<'a> Around<'a> {
         vp
     }
 
-    /// Whether the conditions `cb` is in all hold.
-    pub(crate) fn applies(self, cb: &ContainerBlock) -> bool {
-        cb.queries.iter().all(|list| list.iter().any(|q| self.holds(q)))
+    /// Whether the conditions `rule` is in all hold.
+    pub(crate) fn applies(self, rule: &Rule) -> bool {
+        rule.queries.iter().flat_map(|q| q.iter()).all(|list| list.iter().any(|q| self.holds(q)))
     }
 
     /// Whether `q` holds for the nearest container that has its name and what it asks for.

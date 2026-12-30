@@ -80,7 +80,7 @@ fn query(items: &[Item]) -> Option<ContainerQuery> {
 pub fn container_name(word: &str) -> Option<String> {
     let comps = crate::parse_component_values(word);
     let [Component::Keyword(name)] = &comps[..] else { return None };
-    let reserved = ["none", "and", "or", "not", "default", "initial", "inherit", "unset", "revert", "revert-layer"];
+    let reserved = ["none", "and", "or", "not", "default", "initial", "inherit", "unset", "revert", "revert-layer", "revert-rule"];
     (!reserved.iter().any(|r| name.eq_ignore_ascii_case(r))).then(|| name.clone())
 }
 

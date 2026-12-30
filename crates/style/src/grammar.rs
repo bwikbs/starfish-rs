@@ -299,7 +299,7 @@ fn ident(t: &str) -> bool {
     let part = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_' | '\\') || !c.is_ascii();
     (t.starts_with("--") || !bare.starts_with(|c: char| c.is_ascii_digit()) && !bare.is_empty())
         && t.chars().all(part)
-        && !matches!(t, "inherit" | "initial" | "unset" | "revert" | "revert-layer" | "default")
+        && !matches!(t, "inherit" | "initial" | "unset" | "revert" | "revert-layer" | "revert-rule" | "default")
 }
 
 fn animation_name(t: &str) -> bool {
@@ -374,7 +374,7 @@ fn gap(t: &str) -> bool {
     t == "normal" || length(t, true, true) == Some(true)
 }
 
-const CSS_WIDE: &[&str] = &["inherit", "initial", "unset", "revert", "revert-layer", "default"];
+const CSS_WIDE: &[&str] = &["inherit", "initial", "unset", "revert", "revert-layer", "revert-rule", "default"];
 
 /// CSS Color Adjust 1 §2.1: `normal | [light | dark | <custom-ident>]+ && only?`.
 pub(crate) fn color_scheme(w: &[&str]) -> bool {

@@ -30,6 +30,7 @@ pub(crate) fn install(ctx: &mut Context) {
             .function(NativeFunction::from_fn_ptr(super::style::rule_style), js_string!("style"), 1)
             .function(NativeFunction::from_fn_ptr(block), js_string!("block"), 1)
             .function(NativeFunction::from_fn_ptr(container), js_string!("container"), 1)
+            .function(NativeFunction::from_fn_ptr(scope), js_string!("scope"), 1)
             .build();
         shim.call(&JsValue::undefined(), &[native.into()], ctx).map(drop)
     };
@@ -239,6 +240,17 @@ fn container(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsVa
         }
     }
     Ok(out.into())
+}
+
+/// E205-M3: where a `@scope` with this prelude begins and ends (`null`: it does not say);
+/// `null` for an invalid one.
+fn scope(_t: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let text = str_arg(args, 0, ctx)?;
+    let Some((roots, limits)) = starfish_css::parse_scope(&text) else {
+        return Ok(JsValue::null());
+    };
+    let js = |t: Option<String>| t.map_or(JsValue::null(), |t| JsString::from(scan::selector(&t)).into());
+    Ok(JsArray::from_iter([js(roots), js(limits)], ctx).into())
 }
 
 /// `block(text, font)`: declarations as a declaration block keeps them; `font`: those of

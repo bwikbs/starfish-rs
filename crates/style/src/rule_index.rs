@@ -23,15 +23,16 @@ use starfish_css::{
 use starfish_dom::{Document, NodeId};
 
 use crate::cascade::Origin;
-use crate::matching::{matches_memo, HasMemo};
+use crate::matching::{in_scope, matches_memo, HasMemo};
 
 /// One selector: `(sheet, rule within sheet, selector within rule, index into
 /// `RuleIndex::ancestor_reqs`)`. Ordering by this tuple is the cascade's
 /// precedence-base order (the last field is unique per selector).
 type Entry = (u32, u32, u32, u32);
 
-/// A matched rule: `(sheet, rule within sheet, max matching specificity)`.
-pub(crate) type RuleMatch = (u32, u32, Specificity);
+/// A matched rule: `(sheet, rule within sheet, max matching specificity, how near its
+/// `@scope` is)`.
+pub(crate) type RuleMatch = (u32, u32, Specificity, u32);
 
 /// The compound `matching::matches` starts from.
 fn subject(sel: &Selector) -> Option<&Compound> {
@@ -274,11 +275,13 @@ impl RuleIndex {
                     continue;
                 }
             }
-            let sel = &sheets[si as usize].1[ri as usize].0.selectors[sj as usize];
-            if !matches_memo(doc, element, sel, Some(&memo.1)) {
-                continue;
+            let rule = sheets[si as usize].1[ri as usize].0;
+            let sel = &rule.selectors[sj as usize];
+            // (What `:has()` finds is kept for the elements of any scope.)
+            let hm = Some(&memo.1).filter(|_| rule.scope.is_none());
+            if let Some(near) = in_scope(doc, element, None, rule, || matches_memo(doc, element, sel, hm)) {
+                out.push((si, ri, sel.specificity, near));
             }
-            out.push((si, ri, sel.specificity));
         }
         // E93-M3: one bucket is already in (sheet, rule) order; several are
         // interleaved. Then keep one entry per rule with its max specificity.
@@ -288,7 +291,7 @@ impl RuleIndex {
         out.dedup_by(|later, kept| {
             let same = (later.0, later.1) == (kept.0, kept.1);
             if same {
-                kept.2 = kept.2.max(later.2);
+                (kept.2, kept.3) = (kept.2, kept.3).max((later.2, later.3));
             }
             same
         });
@@ -321,7 +324,7 @@ mod e91_tests {
                     }
                 }
                 if let Some(b) = best {
-                    out.push((si as u32, ri as u32, b));
+                    out.push((si as u32, ri as u32, b, 0));
                 }
             }
         }
@@ -453,7 +456,7 @@ mod e94_tests {
                             .filter(|s| s.pseudo_element() == pe.as_ref() && matches(&doc, el, s))
                             .map(|s| s.specificity)
                             .max()?;
-                        Some((0, ri as u32, spec))
+                        Some((0, ri as u32, spec, 0))
                     })
                     .collect();
                 hits += got.len();

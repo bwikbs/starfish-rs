@@ -2,7 +2,7 @@
 
 use starfish_css::{
     AttrOp, AttrSelector, Combinator, Compound, Nth, PseudoClass, PseudoElement, RelativeSelector,
-    Selector, SelectorPart,
+    Rule, Scope, Selector, SelectorPart,
 };
 use crate::validity;
 use starfish_dom::{Document, NodeId};
@@ -25,6 +25,77 @@ pub fn with_scope<T>(scope: NodeId, f: impl FnOnce() -> T) -> T {
     let out = f();
     SCOPE.set(outer);
     out
+}
+
+/// How near the root of the `@scope` of `rule` that `hit` holds in is to `element`
+/// (CSS Cascade 6 §2.6; larger is nearer): 0 where the rule is in none, `None` where it does
+/// not hold. `sr`: the shadow tree the rule is in, where `element` is its host.
+// shortcut: found again for each rule of a scope; keep them by scope and element when a
+// page with many scoped rules is slow.
+pub(crate) fn in_scope(
+    doc: &Document,
+    element: NodeId,
+    sr: Option<NodeId>,
+    rule: &Rule,
+    hit: impl Fn() -> bool,
+) -> Option<u32> {
+    let Some(scope) = &rule.scope else { return hit().then_some(0) };
+    let found = scope_roots(doc, element, sr, scope).into_iter().find(|r| with_scope(r.0, &hit));
+    found.map(|(_, steps)| u32::MAX - steps)
+}
+
+/// The roots of `scope` that `element` is in the scope of, the nearest first, and how many
+/// steps up each is.
+fn scope_roots(doc: &Document, element: NodeId, sr: Option<NodeId>, scope: &Scope) -> Vec<(NodeId, u32)> {
+    // Each with the shadow tree it is seen from inside, if it is the host of that.
+    let up = |&(n, sr): &(NodeId, Option<NodeId>)| {
+        let p = doc.parent(n).filter(|_| sr.is_none())?;
+        match doc.shadow_mode(p) {
+            Some(_) => Some((doc.parent(p)?, Some(p))),
+            None => doc.tag_name(p).map(|_| (p, None)),
+        }
+    };
+    let path: Vec<_> = std::iter::successors(Some((element, sr)), up).collect();
+    let is = |(n, sr): (NodeId, Option<NodeId>), list: &[Selector]| {
+        list.iter().any(|s| match sr {
+            Some(sr) => host_matches(doc, sr, s, None) == Some(true),
+            None => matches(doc, n, s),
+        })
+    };
+    // The outermost scope first: for each of `path`, which ones are the roots it is in.
+    let mut chain: Vec<_> = std::iter::successors(Some(scope), |s| s.outer.as_deref()).collect();
+    let mut inside: Option<Vec<Vec<usize>>> = None;
+    while let Some(scope) = chain.pop() {
+        let begins = |k: usize| {
+            let (n, sr) = path[k];
+            let here = || match (&scope.roots, scope.owner.get()) {
+                (Some(list), _) => is((n, sr), list),
+                // Where the sheet is; one without a place is of the whole tree.
+                (None, Some(owner)) => {
+                    let p = doc.parent(NodeId::from_index(owner));
+                    p.is_some() && (p == Some(n) || p == sr)
+                }
+                (None, None) => sr.is_some() || doc.is_root_element(n),
+            };
+            match &inside {
+                Some(outer) => outer[k].iter().any(|&o| with_scope(path[o].0, here)),
+                None => here(),
+            }
+        };
+        let begins: Vec<usize> = (0..path.len()).filter(|&k| begins(k)).collect();
+        // The last one before each root that is not in it.
+        let ends = |&k: &usize| {
+            let limit = || (0..=k).rev().find(|&i| is(path[i], &scope.limits));
+            (!scope.limits.is_empty()).then(|| with_scope(path[k].0, limit)).flatten()
+        };
+        let ends: Vec<_> = begins.iter().map(ends).collect();
+        let roots = |i: usize| begins.iter().zip(&ends).filter(|(&k, end)| i <= k && end.is_none_or(|e| i > e)).map(|r| *r.0).collect();
+        // (Only the element itself is asked about in the last one.)
+        let asked = if chain.is_empty() { 1 } else { path.len() };
+        inside = Some((0..asked).map(roots).collect());
+    }
+    let roots = inside.and_then(|i| i.into_iter().next()).unwrap_or_default();
+    roots.into_iter().map(|k| (path[k].0, k as u32)).collect()
 }
 
 /// Whether `element` (guaranteed an Element node) matches `selector`.
@@ -147,6 +218,7 @@ fn host_from(
                 continue;
             }
             PseudoClass::Host(None) => true,
+            PseudoClass::Scope if SCOPE.get() == Some(host) => true, // E205-M1
             PseudoClass::Host(Some(list)) => list.iter().any(|s| matches(doc, host, s)),
             PseudoClass::Is(list) | PseudoClass::Where(list) => any(list)?,
             PseudoClass::Not(list) => !any(list)?,

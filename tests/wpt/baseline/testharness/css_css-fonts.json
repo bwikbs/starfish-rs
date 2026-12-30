@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 1644,
+    "ms": 1474,
     "outcome": "pass",
     "subtests": [
       {
@@ -2509,7 +2509,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 643,
+    "ms": 392,
     "outcome": "pass",
     "subtests": [
       {
@@ -2867,7 +2867,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1068,
+    "ms": 693,
     "outcome": "pass",
     "subtests": [
       {
@@ -3575,7 +3575,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 473,
+    "ms": 357,
     "outcome": "pass",
     "subtests": [
       {
@@ -3723,7 +3723,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 453,
+    "ms": 550,
     "outcome": "pass",
     "subtests": [
       {
@@ -3871,7 +3871,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 839,
+    "ms": 642,
     "outcome": "pass",
     "subtests": [
       {
@@ -4804,7 +4804,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 609,
+    "ms": 427,
     "outcome": "pass",
     "subtests": [
       {
@@ -5112,7 +5112,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1321,
+    "ms": 910,
     "outcome": "pass",
     "subtests": [
       {
@@ -6910,7 +6910,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 432,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Verify font-palette value of the first element after animation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Verify font-palette value of the second element after animation",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/animations/multiple-elements-font-palette-animation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -6923,7 +6941,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 328,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -6936,7 +6954,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 2285,
+    "ms": 1252,
     "outcome": "pass",
     "subtests": [
       {
@@ -9674,7 +9692,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 375,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -9687,7 +9705,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 334,
+    "ms": 413,
     "outcome": "pass",
     "subtests": [
       {
@@ -9715,7 +9733,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 318,
+    "ms": 271,
     "outcome": "fail",
     "subtests": [
       {
@@ -9728,7 +9746,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 418,
     "outcome": "pass",
     "subtests": [
       {
@@ -9746,7 +9764,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 371,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -9774,7 +9792,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 370,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -9787,7 +9805,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 476,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [
       {
@@ -9860,7 +9878,255 @@
   },
   {
     "kind": "testharness",
-    "ms": 340,
+    "ms": 336,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (-1) should be [20]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (0) should be [100]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (0.125) should be [110]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (0.875) should be [170]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (1) should be [180]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (2) should be [260]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (-1) should be [20]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (0) should be [100]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (0.125) should be [110]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (0.875) should be [170]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (1) should be [180]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (2) should be [260]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (-1) should be [20]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (0) should be [100]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (0.125) should be [110]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (0.875) should be [170]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (1) should be [180]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (2) should be [260]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (-1) should be [20]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (0) should be [100]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (0.125) should be [110]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (0.875) should be [170]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (1) should be [180]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-size-adjust> from [100] to [calc(sign(20rem - 20px) * 180)] at (2) should be [260]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (-1) should be [20]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (0) should be [100]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (0.125) should be [110]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (0.875) should be [170]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (1) should be [180]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (2) should be [260]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (-1) should be [20]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (0) should be [100]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (0.125) should be [110]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (0.875) should be [170]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (1) should be [180]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (2) should be [260]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (-1) should be [20]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (0) should be [100]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (0.125) should be [110]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (0.875) should be [170]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (1) should be [180]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (2) should be [260]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (-1) should be [20]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (0) should be [100]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (0.125) should be [110]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (0.875) should be [170]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (1) should be [180]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-size-adjust> from [calc(sign(20rem - 20px) * 100)] to [calc(sign(20rem - 20px) * 180)] at (2) should be [260]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/font-size-adjust-interpolation-math-functions.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -9873,7 +10139,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 374,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -9901,7 +10167,255 @@
   },
   {
     "kind": "testharness",
-    "ms": 401,
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (-1) should be [20%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (0) should be [100%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (0.125) should be [110%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (0.875) should be [170%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (1) should be [180%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (2) should be [260%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (-1) should be [20%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (0) should be [100%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (0.125) should be [110%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (0.875) should be [170%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (1) should be [180%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (2) should be [260%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (-1) should be [20%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (0) should be [100%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (0.125) should be [110%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (0.875) should be [170%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (1) should be [180%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (2) should be [260%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (-1) should be [20%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (0) should be [100%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (0.125) should be [110%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (0.875) should be [170%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (1) should be [180%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-stretch> from [100%] to [calc(sign(20rem - 20px) * 180%)] at (2) should be [260%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (-1) should be [20%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (0) should be [100%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (0.125) should be [110%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (0.875) should be [170%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (1) should be [180%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (2) should be [260%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (-1) should be [20%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (0) should be [100%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (0.125) should be [110%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (0.875) should be [170%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (1) should be [180%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (2) should be [260%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (-1) should be [20%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (0) should be [100%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (0.125) should be [110%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (0.875) should be [170%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (1) should be [180%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (2) should be [260%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (-1) should be [20%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (0) should be [100%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (0.125) should be [110%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (0.875) should be [170%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (1) should be [180%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <font-stretch> from [calc(sign(20rem - 20px) * 100%)] to [calc(sign(20rem - 20px) * 180%)] at (2) should be [260%]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/font-stretch-interpolation-math-functions.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 327,
     "outcome": "pass",
     "subtests": [
       {
@@ -9914,7 +10428,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 377,
+    "ms": 381,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Test: font-variant-alternates: historical-forms; parses case-insensitively",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/font-variant-alternates-parsing.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {
@@ -9927,7 +10454,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 453,
+    "ms": 246,
     "outcome": "pass",
     "subtests": [
       {
@@ -9940,7 +10467,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 377,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -10188,7 +10715,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 368,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -10306,7 +10833,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 364,
+    "ms": 422,
     "outcome": "pass",
     "subtests": [
       {
@@ -10329,7 +10856,30 @@
   },
   {
     "kind": "testharness",
-    "ms": 349,
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Initial value of math-style",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Specified values of math-style",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Inherited values of math-style",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/math-script-level-and-math-style/math-style-001.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -10362,7 +10912,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 415,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -10420,7 +10970,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 322,
+    "ms": 357,
     "outcome": "pass",
     "subtests": [
       {
@@ -10443,7 +10993,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 442,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -10461,7 +11011,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 395,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -10484,7 +11034,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 469,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -10502,7 +11052,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 378,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -10520,7 +11070,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 391,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -10548,7 +11098,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -10581,7 +11131,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 462,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -10694,7 +11244,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 380,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -10767,7 +11317,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 469,
+    "ms": 373,
     "outcome": "pass",
     "subtests": [
       {
@@ -10785,7 +11335,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 423,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -10803,7 +11353,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 533,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [
       {
@@ -10826,7 +11376,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 639,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -10869,7 +11419,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 577,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -10912,7 +11462,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 474,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -10980,7 +11530,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 635,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -11038,7 +11588,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 533,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -11101,7 +11651,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 888,
+    "ms": 382,
     "outcome": "pass",
     "subtests": [
       {
@@ -11124,7 +11674,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 454,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -11147,7 +11697,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 472,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -11195,7 +11745,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 812,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -11208,7 +11758,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 749,
+    "ms": 245,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "var() in font-variation-settings",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-fonts/variable-in-font-variation-settings.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -11221,7 +11784,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 623,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -11239,7 +11802,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 616,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -11262,7 +11825,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 642,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {

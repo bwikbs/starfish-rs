@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use starfish_css::{
-    Component, Compound, Declaration, PseudoClass, PseudoElement, Rule, ScopeBlock,
+    Component, Compound, Declaration, PseudoClass, PseudoElement, Rule,
     Selector, SelectorPart, Specificity,
 };
 use starfish_dom::{Document, NodeId};
@@ -16,47 +16,6 @@ use crate::properties::{
     resolve_content, resolve_content_alt, substitute_attr_decl, EmContext,
 };
 use crate::rule_index::{AncestorMemo, RuleIndex, RuleMatch};
-
-/// The `@container` blocks that may style an element, and the containers around it
-/// (E25-M1).
-#[derive(Clone, Copy)]
-pub(crate) struct ContainerEnv<'a> {
-    pub blocks: &'a [crate::container::Entry<'a>],
-    pub around: Option<crate::container::Around<'a>>,
-}
-
-impl ContainerEnv<'_> {
-    pub(crate) fn none() -> Self {
-        ContainerEnv { blocks: &[], around: None }
-    }
-
-    /// The declarations of the rules in blocks that hold, for the element or its `side`.
-    // shortcut: they come after all the other rules, also those later in the sheet;
-    // number both together when a page has a later rule that must win.
-    fn push<'d>(&'d self, doc: &Document, element: NodeId, side: Option<&PseudoElement>, matched: &mut Vec<MatchedDecl<'d>>, source_order: &mut usize) {
-        for (origin, rank, cb) in self.blocks {
-            if !self.around.is_some_and(|a| a.applies(cb)) {
-                continue;
-            }
-            for rule in &cb.rules {
-                let of = rule.selectors.iter().filter(|s| s.pseudo_element() == side && matches(doc, element, s));
-                let Some(specificity) = of.map(|s| s.specificity).max() else { continue };
-                for declaration in &rule.declarations {
-                    matched.push(MatchedDecl {
-                        origin: *origin,
-                        inline: false,
-                        layer: *rank,
-                        specificity,
-                        source_order: *source_order,
-                        declaration,
-                        context: 0,
-                    });
-                    *source_order += 1;
-                }
-            }
-        }
-    }
-}
 
 // Test-only counter: how many times the per-element match loop
 // (`compute_matches`) actually ran. With caching ON, many elements share a
@@ -88,6 +47,10 @@ struct MatchedDecl<'a> {
     /// declarations larger wins; among `!important` the order inverts.
     layer: u32,
     specificity: Specificity,
+    /// E205-M1: how near the root of its `@scope` is ([`crate::matching::in_scope`]).
+    near: u32,
+    /// The `source_order` of the first one of its rule.
+    rule: usize,
     source_order: usize,
     declaration: &'a Declaration,
     /// E136-M2: the tree the rule is in, from the outermost one, the
@@ -101,6 +64,7 @@ pub(crate) struct ForeignRule<'a> {
     rule: &'a Rule,
     layer: u32,
     specificity: Specificity,
+    near: u32,
     context: i32,
 }
 
@@ -112,7 +76,7 @@ pub(crate) fn foreign_rules<'a>(
     node: NodeId,
     pe: Option<&PseudoElement>,
     scoped: &'a crate::scoped::Scoped<'a>,
-    containers: Option<(&'a crate::container::Blocks<'a>, crate::container::Around)>,
+    around: Option<crate::container::Around>,
 ) -> Vec<ForeignRule<'a>> {
     if scoped.is_empty() {
         return Vec::new();
@@ -135,25 +99,36 @@ pub(crate) fn foreign_rules<'a>(
             (None, side) => side == pe && host_matches(doc, sr, sel, None) == Some(true),
             _ => false,
         };
+        let seen_from = slot.map_or(Some(sr), |_| None);
+        let at = slot.unwrap_or(node);
         let author = sheets.iter().filter(|(origin, _)| *origin == Origin::Author);
         for &(rule, layer) in author.flat_map(|(_, rules)| rules) {
-            let best = rule.selectors.iter().filter(hit).map(|s| s.specificity).max();
-            if let Some(specificity) = best {
-                out.push(ForeignRule { rule, layer, specificity, context });
-            }
-        }
-        // E204-M4
-        let Some((blocks, around)) = containers else { continue };
-        for &(_, layer, cb) in blocks.within(Some(sr)).iter().filter(|b| around.applies(b.2)) {
-            for rule in &cb.rules {
-                let best = rule.selectors.iter().filter(hit).map(|s| s.specificity).max();
-                if let Some(specificity) = best {
-                    out.push(ForeignRule { rule, layer, specificity, context });
-                }
+            let of = |s: &Selector| Some((s.specificity, crate::matching::in_scope(doc, at, seen_from, rule, || hit(&s))?));
+            let best = rule.selectors.iter().filter_map(of).max();
+            if let Some((specificity, near)) = best.filter(|_| holds(rule, around)) {
+                out.push(ForeignRule { rule, layer, specificity, near, context });
             }
         }
     }
     out
+}
+
+/// Whether the `@container` queries `rule` is in hold.
+fn holds(rule: &Rule, around: Option<crate::container::Around>) -> bool {
+    rule.queries.is_none() || around.is_some_and(|a| a.applies(rule))
+}
+
+/// Those of `matched` that hold.
+fn holding(
+    matched: Rc<Vec<RuleMatch>>,
+    sheets: &[(Origin, Vec<(&Rule, u32)>)],
+    around: Option<crate::container::Around>,
+) -> Rc<Vec<RuleMatch>> {
+    let rule = |m: &RuleMatch| sheets[m.0 as usize].1[m.1 as usize].0;
+    match matched.iter().all(|m| rule(m).queries.is_none()) {
+        true => matched,
+        false => Rc::new(matched.iter().filter(|m| holds(rule(m), around)).copied().collect()),
+    }
 }
 
 fn push_foreign<'a>(
@@ -162,12 +137,15 @@ fn push_foreign<'a>(
     source_order: &mut usize,
 ) {
     for f in foreign {
+        let rule = *source_order;
         for declaration in &f.rule.declarations {
             matched.push(MatchedDecl {
                 origin: Origin::Author,
                 inline: false,
                 layer: f.layer,
                 specificity: f.specificity,
+                near: f.near,
+                rule,
                 source_order: *source_order,
                 declaration,
                 context: f.context,
@@ -179,7 +157,7 @@ fn push_foreign<'a>(
 
 /// The cascade's sort key (CSS Cascade 5 §6.1). E136-M2: with the context:
 /// among normal declarations the outer tree wins, among important the inner.
-fn cascade_key(m: &MatchedDecl) -> (u8, i32, bool, u32, Specificity, usize) {
+fn cascade_key(m: &MatchedDecl) -> (u8, i32, bool, u32, Specificity, u32, usize) {
     let important = m.declaration.important;
     (
         origin_rank(m.origin, important),
@@ -187,6 +165,7 @@ fn cascade_key(m: &MatchedDecl) -> (u8, i32, bool, u32, Specificity, usize) {
         m.inline,
         layer_key(m),
         m.specificity,
+        m.near,
         m.source_order,
     )
 }
@@ -393,6 +372,9 @@ fn collect_attr_names(c: &Compound, names: &mut Vec<String>) {
 fn sheets_are_position_independent(sheets: &[(Origin, Vec<(&Rule, u32)>)]) -> bool {
     for (_, rules) in sheets {
         for (rule, _) in rules {
+            if rule.scope.is_some() {
+                return false;
+            }
             for sel in &rule.selectors {
                 for part in &sel.parts {
                     match part {
@@ -522,7 +504,7 @@ pub(crate) type Animated = HashMap<NodeId, Vec<(Origin, Declaration)>>;
 #[derive(PartialEq, Eq, Hash)]
 struct ShareKey {
     parent: usize,
-    rules: Vec<(u32, u32, u32, u32, u32)>,
+    rules: Rc<Vec<RuleMatch>>,
     rfs: u32,
     cq: (Option<u32>, Option<u32>),
 }
@@ -914,13 +896,10 @@ pub(crate) fn cascade(
     parent: &ComputedStyle,
     style: &mut ComputedStyle,
     cache: &mut CascadeCache,
-    containers: ContainerEnv,
+    around: Option<crate::container::Around>,
     foreign: &[ForeignRule],
-    // E62-M1: `@scope` blocks (UA + author) in precedence order. Empty on pages
-    // without `@scope` → the loop below is skipped (byte-identical path).
-    scope_blocks: &[(Origin, &ScopeBlock)],
 ) {
-    let per_rule = match_rules(doc, element, sheets, cache);
+    let per_rule = holding(match_rules(doc, element, sheets, cache), sheets, around);
     let hint = crate::hints::hint_css(doc, element);
     apply_rules(
         doc,
@@ -931,9 +910,7 @@ pub(crate) fn cascade(
         style,
         &per_rule,
         hint,
-        containers,
         foreign,
-        scope_blocks,
         &[],
     );
 }
@@ -950,28 +927,22 @@ pub(crate) fn cascade_shared(
     ctx: EmContext<'_>,
     parent: &Rc<ComputedStyle>,
     cache: &mut CascadeCache,
-    containers: ContainerEnv,
+    around: Option<crate::container::Around>,
     foreign: &[ForeignRule],
-    scope_blocks: &[(Origin, &ScopeBlock)],
 ) -> Rc<ComputedStyle> {
     #[cfg(test)]
     CASCADE_CALLS.set(CASCADE_CALLS.get() + 1);
-    let per_rule = match_rules(doc, element, sheets, cache);
+    let per_rule = holding(match_rules(doc, element, sheets, cache), sheets, around);
     let hint = crate::hints::hint_css(doc, element);
     let plain = hint.is_none()
         && doc
             .get_attribute(element, "style")
             .is_none_or(|s| s.trim().is_empty())
-        && containers.blocks.is_empty()
-        && scope_blocks.is_empty()
         && foreign.is_empty()
         && !cache.animated.contains_key(&element);
     let key = plain.then(|| ShareKey {
         parent: Rc::as_ptr(parent) as usize,
-        rules: per_rule
-            .iter()
-            .map(|&(si, ri, s)| (si, ri, s.a, s.b, s.c))
-            .collect(),
+        rules: per_rule.clone(),
         rfs: ctx.root_font_size.to_bits(),
         cq: (
             ctx.viewport.container_width.map(f32::to_bits),
@@ -991,9 +962,7 @@ pub(crate) fn cascade_shared(
         &mut style,
         &per_rule,
         hint,
-        containers,
         foreign,
-        scope_blocks,
         cache.animated.get(&element).map_or(&[], |d| d),
     );
     // E154-M5: those it had, when they are the same: then so are its children's, without
@@ -1068,9 +1037,7 @@ fn apply_rules(
     style: &mut ComputedStyle,
     per_rule: &[RuleMatch],
     hint: Option<String>,
-    containers: ContainerEnv,
     foreign: &[ForeignRule],
-    scope_blocks: &[(Origin, &ScopeBlock)],
     animated: &[(Origin, Declaration)],
 ) -> bool {
     let mut uses_attr = false;
@@ -1083,12 +1050,15 @@ fn apply_rules(
     // element outside the match cache, so attributes never alias in it.
     let hint_sheet = hint.map(|css| starfish_css::parse_stylesheet(&format!("*{{{css}")));
     if let Some(rule) = hint_sheet.as_ref().and_then(|s| s.rules.first()) {
+        let from = source_order;
         for decl in &rule.declarations {
             matched.push(MatchedDecl {
                 origin: Origin::Author,
                 inline: false,
                 layer: 0,
                 specificity: Specificity { a: 0, b: 0, c: 0 },
+                near: 0,
+                rule: from,
                 source_order,
                 declaration: decl,
                 context: i32::MAX, // E136-M2: below every tree's rules
@@ -1100,15 +1070,18 @@ fn apply_rules(
     // Rebuild the `MatchedDecl` list from `per_rule` (matched rules in the SAME
     // (sheet, rule) order the full scan walked), preserving the per-rule
     // source_order increments so the downstream sort tiebreak is identical.
-    for &(si, ri, spec) in per_rule.iter() {
+    for &(si, ri, spec, near) in per_rule.iter() {
         let (origin, rules) = &sheets[si as usize];
         let (rule, rank) = &rules[ri as usize];
+        let from = source_order;
         for decl in &rule.declarations {
             matched.push(MatchedDecl {
                 origin: *origin,
                 inline: false,
                 layer: *rank,
                 specificity: spec,
+                near,
+                rule: from,
                 source_order,
                 declaration: decl,
                 context: 0,
@@ -1128,51 +1101,15 @@ fn apply_rules(
         .map(|s| starfish_css::parse_stylesheet(&format!("*{{{s}")));
     if let Some(sheet) = &inline_sheet {
         if let Some(rule) = sheet.rules.first() {
+            let from = source_order;
             for decl in &rule.declarations {
                 matched.push(MatchedDecl {
                     origin: Origin::Author,
                     inline: true,
                     layer: crate::UNLAYERED,
                     specificity: Specificity { a: 0, b: 0, c: 0 },
-                    source_order,
-                    declaration: decl,
-                    context: 0,
-                });
-                source_order += 1;
-            }
-        }
-    }
-
-    containers.push(doc, element, None, &mut matched, &mut source_order); // E25-M1
-
-    // E62-M1: `@scope (<root>) { … }` blocks. For each block, a rule applies to
-    // this element iff the element matches the inner selector AND is in scope
-    // (a descendant-or-self of an element matching the scope root). The scope
-    // root adds NO specificity (MVP): scoping is a match filter. Appended after
-    // source-order rules so a matching scoped rule wins ties at equal
-    // specificity (it appeared later in source order). Skipped entirely when
-    // there are no blocks (byte-identical path).
-    for (origin, sb) in scope_blocks {
-        if !element_in_scope(doc, element, &sb.root, &sb.limit) {
-            continue;
-        }
-        for rule in &sb.rules {
-            let mut best: Option<Specificity> = None;
-            for sel in &rule.selectors {
-                if sel.pseudo_element().is_none()
-                    && scope_rule_matches(doc, element, sel, &sb.root)
-                {
-                    best =
-                        Some(best.map_or(sel.specificity, |b: Specificity| b.max(sel.specificity)));
-                }
-            }
-            let Some(spec) = best else { continue };
-            for decl in &rule.declarations {
-                matched.push(MatchedDecl {
-                    origin: *origin,
-                    inline: false,
-                    layer: crate::UNLAYERED,
-                    specificity: spec,
+                    near: 0,
+                    rule: from,
                     source_order,
                     declaration: decl,
                     context: 0,
@@ -1190,6 +1127,8 @@ fn apply_rules(
             inline: false,
             layer: crate::UNLAYERED,
             specificity: Specificity { a: 0, b: 0, c: 0 },
+            near: 0,
+            rule: source_order,
             source_order,
             declaration,
             context: 0,
@@ -1207,17 +1146,26 @@ fn apply_rules(
     // one custom prop is declared on this element; otherwise the inherited Rc is
     // shared unchanged (the common, byte-identical case).
     let mut custom_map: Option<crate::custom::CustomProps> = None;
+    let mut before = Before::new(&matched, |d| d.name.starts_with("--"));
     for m in matched
         .iter()
         .filter(|m| m.declaration.name.starts_with("--"))
     {
         let map = custom_map.get_or_insert_with(|| (*style.custom_props).clone());
-        set_custom(map, m.declaration, parent);
+        before.keep(m, || map.clone());
+        match before.at(m, None) {
+            Some(was) => match was.get(&m.declaration.name) {
+                Some(v) => map.set(&m.declaration.name, v),
+                None => map.reset(&m.declaration.name),
+            },
+            None => set_custom(map, m.declaration, parent),
+        }
+        before.keep_fallback(m, |was| was.get(&m.declaration.name).cloned());
     }
     if let Some(map) = custom_map {
         let names = matched.iter().map(|m| m.declaration.name.as_str());
         let names = names.filter(|n| n.starts_with("--"));
-        style.custom_props = map.declared(&style.custom_props, names);
+        style.custom_props = map.declared(&style.custom_props, names, &before.fallbacks);
     }
     let custom = style.custom_props.clone();
 
@@ -1231,63 +1179,19 @@ fn apply_rules(
         parent = &of_scheme;
     }
 
-    // E116-M1: an author `revert` takes the property's value from the UA
-    // origin: the style of the UA declarations alone, computed only then.
-    // shortcut: `revert-layer` reverts to the UA origin too (not to the layer
-    // before), and the UA pass skips `attr()`; both are rare.
-    let reverts = |m: &MatchedDecl| m.origin == Origin::Author && is_revert(m.declaration);
-    let ua = matched.iter().any(reverts).then(|| {
-        let (mut ua, mut set) = (style.clone(), [false; 4]);
-        let decls = || {
-            let ua_origin = |m: &&MatchedDecl| m.origin == Origin::UserAgent;
-            matched
-                .iter()
-                .filter(ua_origin)
-                .filter(|m| !m.declaration.name.starts_with("--"))
-        };
-        for m in decls().filter(|m| goes_first(m.declaration)) {
-            apply_cascaded(&mut ua, m.declaration, ctx, &custom, parent, &mut set);
-        }
-        monospace_size(&mut ua, parent);
-        for m in decls().filter(|m| m.declaration.name != "font-size") {
-            apply_cascaded(&mut ua, m.declaration, ctx, &custom, parent, &mut set);
-        }
-        (ua, set)
-    });
-    let revert = |style: &mut ComputedStyle, m: &MatchedDecl, set: &mut [bool; 4]| {
-        let Some((ua, ua_set)) = ua.as_ref().filter(|_| reverts(m)) else {
-            return false;
-        };
-        let name = m.declaration.name.as_str();
-        let sides = crate::properties::border_sides(style, name).map(|s| s.0);
-        let takes = style.takes_parent || ua.takes_parent; // E164-M1
-        let copied = copy_property(style, ua, name);
-        style.takes_parent = takes;
-        if !copied {
-            return false;
-        }
-        let sides = if name == "all" {
-            vec![0, 1, 2, 3]
-        } else {
-            sides.unwrap_or_default()
-        };
-        for i in sides {
-            set[i] = ua_set[i];
-        }
-        true
-    };
-
     // Pass 1: apply font-size first so `em` on other lengths resolves against
     // this element's own computed font-size (§5.3). `--*` are excluded (already
     // handled in pass 0). A `font` shorthand (E85-M2) sets the size too, so it
     // is applied here in cascade order with the `font-size` declarations; pass 2
     // applies it again in its place for the other longhands, keeping this size.
     let mut border_color_set = [false; 4];
-    for m in matched.iter().filter(|m| goes_first(m.declaration)) {
+    let mut before = Before::new(&matched, |d| !d.name.starts_with("--"));
+    for m in matched.iter().filter(|m| goes_first(m.declaration) || m.declaration.name == "all") {
         if matches!(m.declaration.name.as_str(), "font-size" | "font") {
             style.font_size_absolute = parent.font_size_absolute;
         }
-        if revert(style, m, &mut border_color_set) {
+        before.keep(m, || (style.clone(), border_color_set));
+        if before.revert(style, m, &custom, &mut border_color_set) || m.declaration.name == "all" {
             continue;
         }
         apply_cascaded(
@@ -1300,12 +1204,14 @@ fn apply_rules(
         );
     }
     monospace_size(style, parent);
+    before.again();
     for m in matched
         .iter()
         .filter(|m| !matches!(m.declaration.name.as_str(), "font-size" | "color-scheme"))
         .filter(|m| !m.declaration.name.starts_with("--"))
     {
-        if revert(style, m, &mut border_color_set) {
+        before.keep(m, || (style.clone(), border_color_set));
+        if before.revert(style, m, &custom, &mut border_color_set) {
             continue;
         }
         // E24-M3: expand `attr()` against this element before applying.
@@ -1387,9 +1293,132 @@ fn keyword(decl: &Declaration, k: &str) -> bool {
     matches!(decl.value.components.as_slice(), [Component::Keyword(w)] if w.eq_ignore_ascii_case(k))
 }
 
-/// E116-M1: `revert` or `revert-layer`.
+/// E205-M4: what a declaration whose whole value is `word` goes back to: what was before
+/// its origin (0), its layer (1) or its rule (2).
+pub(crate) fn goes_back(word: &str) -> Option<usize> {
+    ["revert", "revert-layer", "revert-rule"].iter().position(|w| word.eq_ignore_ascii_case(w))
+}
+
 fn is_revert(decl: &Declaration) -> bool {
-    keyword(decl, "revert") || keyword(decl, "revert-layer")
+    matches!(decl.value.components.as_slice(), [Component::Keyword(w)] if goes_back(w).is_some())
+}
+
+/// E205-M4: what the declarations so far made (`T`) where the origin, the layer and the rule
+/// of the one that is next began (CSS Cascade 5 §7.3): applied in the order of the cascade,
+/// that is all a `revert`, `revert-layer` or `revert-rule` goes back to.
+// shortcut: a `revert-rule !important` also goes back to what its rule says without; leave
+// that out when a page has both.
+struct Before<T> {
+    /// Which of the three a declaration asks for.
+    asked: [bool; 3],
+    kept: [(Option<Part>, Option<T>); 3],
+    /// What was where each layer began: an `!important` one goes back to before the ones of
+    /// its layer that are not.
+    layers: Vec<(Part, T)>,
+    /// For the custom properties that may be a `var()` with one of the three words.
+    fallbacks: crate::custom::Fallbacks,
+}
+
+/// What is the same for all the declarations of an origin, a layer or a rule.
+type Part = (u8, i32, bool, u32, usize);
+
+impl<T: Clone> Before<T> {
+    fn new(matched: &[MatchedDecl], of: impl Fn(&Declaration) -> bool) -> Self {
+        let mut asked = [false; 3];
+        for m in matched.iter().filter(|m| of(m.declaration)) {
+            match m.declaration.value.components.as_slice() {
+                [Component::Keyword(w)] => goes_back(w).into_iter().for_each(|i| asked[i] = true),
+                // (What a `var()` falls back to.)
+                comps if crate::properties::has_var(comps) && m.declaration.value.raw.contains("revert") => asked = [true; 3],
+                _ => {}
+            }
+        }
+        Before { asked, kept: [const { (None, None) }; 3], layers: Vec::new(), fallbacks: Default::default() }
+    }
+
+    fn any(&self) -> bool {
+        self.asked.contains(&true)
+    }
+
+    fn parts(m: &MatchedDecl) -> [Part; 3] {
+        let (rank, context, inline, layer, ..) = cascade_key(m);
+        [(rank.min(1), 0, false, 0, 0), (rank, context, inline, layer, 0), (rank, context, inline, layer, m.rule + 1)]
+    }
+
+    /// `m` is next, and `now` is what there is.
+    fn keep(&mut self, m: &MatchedDecl, now: impl Fn() -> T) {
+        if !self.any() {
+            return;
+        }
+        for (i, part) in Self::parts(m).into_iter().enumerate() {
+            if self.asked[i] && self.kept[i].0 != Some(part) {
+                let now = now();
+                if i == 1 {
+                    self.layers.push((part, now.clone()));
+                }
+                self.kept[i] = (Some(part), Some(now));
+            }
+        }
+    }
+
+    /// What each of the words is for the custom property `m` sets.
+    fn keep_fallback(&mut self, m: &MatchedDecl, value: impl Fn(&T) -> Option<Rc<[Component]>>) {
+        if self.asked == [true; 3] {
+            let was = std::array::from_fn(|i| self.kept[i].1.as_ref().and_then(&value));
+            self.fallbacks.insert(m.declaration.name.clone(), was);
+        }
+    }
+
+    /// From the first one again.
+    fn again(&mut self) {
+        self.kept = [const { (None, None) }; 3];
+        self.layers.clear();
+    }
+
+    /// What `m` goes back to, if it does.
+    fn at(&self, m: &MatchedDecl, custom: Option<&crate::custom::Values>) -> Option<&T> {
+        let i = self.which(m, custom)?;
+        // (What is before a `style` attribute is so for its important ones, too.)
+        if i == 1 && m.declaration.important && !m.inline {
+            let rank = origin_rank(m.origin, false);
+            let own = (rank, -m.context, m.inline, m.layer, 0);
+            return self.layers.iter().find(|l| l.0 >= own).map(|l| &l.1);
+        }
+        self.kept[i].1.as_ref()
+    }
+
+    fn which(&self, m: &MatchedDecl, custom: Option<&crate::custom::Values>) -> Option<usize> {
+        if !self.any() || m.origin == Origin::UserAgent {
+            return None;
+        }
+        let word = |comps: &[Component]| match comps {
+            [Component::Keyword(w)] => goes_back(w),
+            _ => None,
+        };
+        let comps = &m.declaration.value.components;
+        let given = || crate::properties::substitute_vars(comps, custom?, &mut Vec::new());
+        word(comps).or_else(|| crate::properties::has_var(comps).then(given)?.and_then(|c| word(&c)))
+    }
+}
+
+impl Before<(ComputedStyle, [bool; 4])> {
+    /// Whether `m` goes back to something, which `style` has for its property then.
+    fn revert(&self, style: &mut ComputedStyle, m: &MatchedDecl, custom: &crate::custom::Values, set: &mut [bool; 4]) -> bool {
+        let Some((was, was_set)) = self.at(m, Some(custom)) else { return false };
+        let name = m.declaration.name.as_str();
+        let sides = crate::properties::border_sides(style, name).map(|s| s.0);
+        let takes = style.takes_parent || was.takes_parent; // E164-M1
+        let copied = copy_property(style, was, name);
+        style.takes_parent = takes;
+        if !copied {
+            return false;
+        }
+        let sides = if name == "all" { vec![0, 1, 2, 3] } else { sides.unwrap_or_default() };
+        for i in sides {
+            set[i] = was_set[i];
+        }
+        true
+    }
 }
 
 /// E116-M1: whether the winning declaration of an appearance-disabling
@@ -1451,7 +1480,7 @@ pub(crate) fn cascade_pseudo(
     // E93-M3: the scope's `CascadeCache::anc`.
     anc: &AncestorMemo,
     ctx: EmContext<'_>,
-    containers: ContainerEnv, // E204-M4
+    around: Option<crate::container::Around>, // E204-M4
     counters: &mut crate::counters::CounterState,
     foreign: &[ForeignRule], // E136-M2
     // E53-M3: boxed return so the large `(ComputedStyle, String)` result lives on
@@ -1461,15 +1490,19 @@ pub(crate) fn cascade_pseudo(
     let mut source_order = 0usize;
 
     // E91-M4: candidate rules from the index, in (sheet, rule) order.
-    for (si, ri, spec) in index.matches(doc, element, sheets, Some(&side), anc) {
+    let found = holding(Rc::new(index.matches(doc, element, sheets, Some(&side), anc)), sheets, around);
+    for &(si, ri, spec, near) in found.iter() {
         let (origin, rules) = &sheets[si as usize];
         let (rule, rank) = &rules[ri as usize];
+        let from = source_order;
         for decl in &rule.declarations {
             matched.push(MatchedDecl {
                 origin: *origin,
                 inline: false,
                 layer: *rank,
                 specificity: spec,
+                near,
+                rule: from,
                 source_order,
                 declaration: decl,
                 context: 0,
@@ -1478,7 +1511,6 @@ pub(crate) fn cascade_pseudo(
         }
     }
     push_foreign(foreign, &mut matched, &mut source_order);
-    containers.push(doc, element, Some(&side), &mut matched, &mut source_order);
     if matched.is_empty() {
         return None; // no ::side rule at all → no box.
     }
@@ -1506,17 +1538,26 @@ pub(crate) fn cascade_pseudo(
     // Custom properties declared on the pseudo (E13-M2), resolved before any
     // `var()`. The pseudo inherits the element's custom props via `inherit_from`.
     let mut custom_map: Option<crate::custom::CustomProps> = None;
+    let mut before = Before::new(&matched, |d| d.name.starts_with("--"));
     for m in matched
         .iter()
         .filter(|m| m.declaration.name.starts_with("--"))
     {
         let map = custom_map.get_or_insert_with(|| (*style.custom_props).clone());
-        set_custom(map, m.declaration, element_style);
+        before.keep(m, || map.clone());
+        match before.at(m, None) {
+            Some(was) => match was.get(&m.declaration.name) {
+                Some(v) => map.set(&m.declaration.name, v),
+                None => map.reset(&m.declaration.name),
+            },
+            None => set_custom(map, m.declaration, element_style),
+        }
+        before.keep_fallback(m, |was| was.get(&m.declaration.name).cloned());
     }
     if let Some(map) = custom_map {
         let names = matched.iter().map(|m| m.declaration.name.as_str());
         let names = names.filter(|n| n.starts_with("--"));
-        style.custom_props = map.declared(&style.custom_props, names);
+        style.custom_props = map.declared(&style.custom_props, names, &before.fallbacks);
     }
     let custom = style.custom_props.clone();
 
@@ -1527,9 +1568,14 @@ pub(crate) fn cascade_pseudo(
     let mut content = Content::Normal;
     let mut content_decl = None;
     let mut border_color_set = [false; 4];
-    for m in matched.iter().filter(|m| goes_first(m.declaration)) {
+    let mut before = Before::new(&matched, |d| !d.name.starts_with("--"));
+    for m in matched.iter().filter(|m| goes_first(m.declaration) || m.declaration.name == "all") {
         if matches!(m.declaration.name.as_str(), "font-size" | "font") {
             style.font_size_absolute = element_style.font_size_absolute;
+        }
+        before.keep(m, || (style.clone(), border_color_set));
+        if before.revert(&mut style, m, &custom, &mut border_color_set) || m.declaration.name == "all" {
+            continue;
         }
         apply_cascaded(
             &mut style,
@@ -1541,11 +1587,18 @@ pub(crate) fn cascade_pseudo(
         );
     }
     monospace_size(&mut style, element_style);
+    before.again();
     for m in matched
         .iter()
         .filter(|m| !matches!(m.declaration.name.as_str(), "font-size" | "color-scheme"))
         .filter(|m| !m.declaration.name.starts_with("--"))
     {
+        before.keep(m, || (style.clone(), border_color_set));
+        // shortcut: not `content`, which is no part of the style here; keep it when a page
+        // reverts one.
+        if m.declaration.name != "content" && before.revert(&mut style, m, &custom, &mut border_color_set) {
+            continue;
+        }
         if m.declaration.name == "content" {
             // E127-M3: its `var()`s substituted; one that does not resolve
             // makes it `normal`.
@@ -1691,97 +1744,6 @@ pub(crate) fn content_uses_counters(decl: &Declaration) -> bool {
     })
 }
 
-// E62-M1: `@scope` membership. An element is in scope iff it, or one of its
-// ancestors, matches any of the scope-root selectors (descendant-or-self of a
-// root). Walks up the parent chain from `element` (inclusive) to the document
-// root.
-//
-// E62-M2: `to (<limit>)` bounds the scope (a "donut"). The limit is exclusive:
-// an element matching `<limit>`, and everything below it, is OUT of scope. The
-// element is in scope iff there is an ancestor-or-self `R` matching `root` such
-// that, on the path `element → R` (excluding `R`), no node (including `element`
-// itself) matches `limit`. `limit` empty = no boundary (M1 behavior).
-fn element_in_scope(
-    doc: &Document,
-    element: NodeId,
-    root: &[Selector],
-    limit: &[Selector],
-) -> bool {
-    let mut cur = Some(element);
-    while let Some(node) = cur {
-        if doc.tag_name(node).is_some() {
-            // Reaching a root match: in scope, since no limit was crossed on the
-            // way up (we'd have returned false already). The root itself is never
-            // treated as a limit boundary.
-            if root.iter().any(|s| matches(doc, node, s)) {
-                return true;
-            }
-            // A non-root node on the path matching the limit cuts off the scope
-            // (the limit element and its descendants are excluded).
-            if !limit.is_empty() && limit.iter().any(|s| matches(doc, node, s)) {
-                return false;
-            }
-        }
-        cur = doc.parent(node);
-    }
-    false
-}
-
-// E62-M3: match a `@scope` block's inner rule selector against `element`, with
-// `:scope` / `&` (both modeled as `PseudoClass::Scope`) resolving to the scope
-// root rather than the document root. The element is already known to be in
-// scope (the caller checked `element_in_scope`). Three cases:
-//   * The selector references no `:scope`/`&` → ordinary match.
-//   * The selector IS exactly `:scope` (a single bare-`Scope` compound) → it
-//     targets the scope root itself: matches iff `element` matches the scope
-//     `root` selector (i.e. it is a scope-root element, and — being in scope —
-//     scoped under itself).
-//   * The selector's LEADING compound references `:scope`/`&` (e.g. `:scope .x`,
-//     `& p`): MVP simplification — the `:scope`/`&` part is treated as
-//     satisfied-by-scope (E62-M1 already restricts matching to scoped
-//     descendants), so we strip the leading `:scope` compound + its combinator
-//     and match the remaining sub-selector against `element`. A `:scope`/`&`
-//     that appears anywhere else falls back to the ordinary matcher (where
-//     `Scope` matches the document root).
-fn scope_rule_matches(
-    doc: &Document,
-    element: NodeId,
-    sel: &Selector,
-    root: &[Selector],
-) -> bool {
-    // Index of the leftmost compound (selectors always start with a compound).
-    let Some(SelectorPart::Compound(first)) = sel.parts.first() else {
-        return matches(doc, element, sel);
-    };
-    if !compound_is_bare_scope(first) {
-        return matches(doc, element, sel);
-    }
-    // The leading compound is exactly `:scope` / `&`.
-    if sel.parts.len() == 1 {
-        // `:scope { … }` — target the scope root itself.
-        return root.iter().any(|s| matches(doc, element, s));
-    }
-    // `:scope <combinator> <rest>` — strip the leading `:scope` + combinator and
-    // match the remainder; scope membership already pins it under the root.
-    let rest = Selector {
-        parts: sel.parts[2..].to_vec(),
-        specificity: sel.specificity,
-    };
-    matches(doc, element, &rest)
-}
-
-// E62-M3: whether a compound is exactly a single `:scope` / `&` (no tag, class,
-// id, attr, other pseudo, or pseudo-element).
-fn compound_is_bare_scope(c: &Compound) -> bool {
-    c.tag.is_none()
-        && !c.universal
-        && c.ids.is_empty()
-        && c.classes.is_empty()
-        && c.attrs.is_empty()
-        && c.pseudo_element.is_none()
-        && matches!(c.pseudos.as_slice(), [PseudoClass::Scope])
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1846,8 +1808,7 @@ mod tests {
             &ComputedStyle::initial(),
             &mut style,
             &mut cache,
-            ContainerEnv::none(),
-            &[],
+            None,
             &[],
         );
         assert_eq!(
@@ -1902,8 +1863,7 @@ mod tests {
             &ComputedStyle::initial(),
             &mut style,
             &mut cache,
-            ContainerEnv::none(),
-            &[],
+            None,
             &[],
         );
         // The element keeps black; the red is the pseudo's, not the element's.
@@ -1952,8 +1912,7 @@ mod tests {
             &ComputedStyle::initial(),
             &mut style,
             &mut cache,
-            ContainerEnv::none(),
-            &[],
+            None,
             &[],
         );
         assert_eq!(
@@ -1990,8 +1949,7 @@ mod tests {
             &ComputedStyle::initial(),
             &mut style,
             &mut cache,
-            ContainerEnv::none(),
-            &[],
+            None,
             &[],
         );
         assert_eq!(
@@ -2040,8 +1998,7 @@ mod tests {
                 &ComputedStyle::initial(),
                 &mut style,
                 cache,
-                ContainerEnv::none(),
-                &[],
+                None,
                 &[],
             );
             style.color

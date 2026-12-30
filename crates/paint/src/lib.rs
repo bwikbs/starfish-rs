@@ -161,13 +161,14 @@ fn collect_author_sheets(
                 let rewritten = doc.cssom().rewritten.get(&id).filter(|(s, _)| s == href);
                 if let Some((_, css)) = rewritten {
                     let at = base.join(href).unwrap_or_else(|_| base.clone()); // E152-M1
-                    sheets.push(parse_sheet_at(css, &at)); // E108-M3
+                    sheets.push(parse_sheet_at(css, &at, Vec::new())); // E108-M3
                 } else if let Some((sheet, url)) = load_link_sheet(doc, id, base, loader, csp) {
                     push_with_imports(&mut sheets, sheet, &url, imports, doc.encoding(), csp, 0);
                 }
             }
             _ => {}
         }
+        sheets[from.min(sheets.len())..].iter().for_each(|s| s.owner.set(Some(id.index()))); // E205-M1
         // E151-M5: with those it imports.
         if let Some(m) = doc.get_attribute(id, "media").filter(|_| sheets.len() > from) {
             let sheets = sheets[from..].iter_mut();
@@ -395,7 +396,8 @@ fn push_with_imports(
                 let ct = res.content_type.as_deref();
                 let css = starfish_net::decode_subresource(&res.bytes, ct, encoding); // E98-M2
                 let at = res.final_url.unwrap_or(import_url);
-                let imported = parse_sheet_at(&css, &at).imported(&sheet, import);
+                let scopes = sheet.scopes.iter().chain(&import.scope).cloned().collect();
+                let imported = parse_sheet_at(&css, &at, scopes).imported(&sheet, import);
                 push_with_imports(sheets, imported, &at, loader, encoding, csp, depth + 1);
             }
         }
@@ -436,13 +438,13 @@ fn load_link_sheet(
     let fallback = doc.get_attribute(id, "charset").unwrap_or(doc.encoding());
     let css = starfish_net::decode_subresource(&res.bytes, res.content_type.as_deref(), fallback);
     let at = res.final_url.unwrap_or(url);
-    Some((parse_sheet_at(&css, &at), at))
+    Some((parse_sheet_at(&css, &at, Vec::new()), at))
 }
 
 /// E152-M1: the sheet `css`, of a file at `url`: what it names is found from there.
-fn parse_sheet_at(css: &str, url: &Url) -> Stylesheet {
+fn parse_sheet_at(css: &str, url: &Url, scopes: Vec<String>) -> Stylesheet {
     let join = |to: &str| url.join(to).ok().map(String::from);
-    starfish_css::parse_stylesheet(&starfish_css::absolute_urls(css, join))
+    starfish_css::parse_scoped_stylesheet(&starfish_css::absolute_urls(css, join), scopes)
 }
 
 /// E152-M3: `fonts` has the `@font-face` rules of these sheets now. Their files are
@@ -8868,6 +8870,7 @@ mod e107_tests {
                 url: url.to_string(),
                 gates: Vec::new(),
                 layer: None,
+                scope: None,
                 layers: 0,
             };
             s.imports = imports.iter().map(import).collect();

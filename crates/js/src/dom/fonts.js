@@ -31,7 +31,7 @@
   const INITIAL = ['normal', 'normal', 'normal', 'U+0-10FFFF', 'normal', 'normal',
     'auto', 'normal', 'normal', 'normal', '100%'];
   const word = (s) => /^-?[a-zA-Z_\u0080-\uffff][-\w\u0080-\uffff]*$/.test(s)
-    && !/^(serif|sans-serif|cursive|fantasy|monospace|system-ui|ui-.*|initial|inherit|unset|default|revert|revert-layer)$/i.test(s);
+    && !/^(serif|sans-serif|cursive|fantasy|monospace|system-ui|ui-.*|initial|inherit|unset|default|revert|revert-layer|revert-rule)$/i.test(s);
   let own; // the private parts of a FontFace
   class FontFace {
     // Its number there, 0 for one with something in it that is not valid.

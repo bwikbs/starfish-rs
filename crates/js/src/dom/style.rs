@@ -151,7 +151,7 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     let lower = raw.to_ascii_lowercase();
     if matches!(
         lower.as_str(),
-        "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+        "inherit" | "initial" | "unset" | "revert" | "revert-layer" | "revert-rule"
     ) {
         return Some(lower);
     }

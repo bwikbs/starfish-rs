@@ -147,7 +147,7 @@ fn declarations(list: &Vec<Declaration>) -> usize {
 }
 
 /// What parsed sheets hold: their rules at the top level and in `@media`,
-/// `@supports`, `@layer`, `@container` and `@scope` blocks, and their
+/// `@supports` and `@layer` blocks, and their
 /// `@keyframes`. A free function: `starfish_css` does not know
 /// `MemoryReport` (it does not depend on `starfish_dom`).
 // Leaves out: the arguments of attribute selectors and of functional
@@ -168,8 +168,6 @@ pub fn sheets_memory(sheets: &[Stylesheet]) -> Vec<(&'static str, usize)> {
         sheet.media_blocks.iter().for_each(|b| rules(&b.rules));
         sheet.supports_blocks.iter().for_each(|b| rules(&b.rules));
         sheet.layer_blocks.iter().for_each(|b| rules(&b.rules));
-        sheet.container_blocks.iter().for_each(|b| rules(&b.rules));
-        sheet.scope_blocks.iter().for_each(|b| rules(&b.rules));
         for k in &sheet.keyframes {
             keyframes += vec(&k.keyframes);
             keyframes += k.keyframes.iter().map(|f| declarations(&f.declarations)).sum::<usize>();

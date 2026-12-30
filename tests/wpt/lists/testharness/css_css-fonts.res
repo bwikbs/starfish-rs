@@ -12,7 +12,7 @@ http://web-platform.test:8000/css/css-fonts/animations/font-stretch-interpolatio
 http://web-platform.test:8000/css/css-fonts/animations/font-variation-settings-composition.html
 http://web-platform.test:8000/css/css-fonts/animations/font-variation-settings-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/font-weight-composition.html
-# [auto-fail:HARNESS_STATUS_2] http://web-platform.test:8000/css/css-fonts/animations/multiple-elements-font-palette-animation.html
+http://web-platform.test:8000/css/css-fonts/animations/multiple-elements-font-palette-animation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/animations/system-fonts.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/calc-in-font-variation-settings.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/cjk-kerning.html
@@ -33,14 +33,14 @@ http://web-platform.test:8000/css/css-fonts/font-shorthand-serialization-001.htm
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-shorthand-serialization-font-stretch.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-shorthand-serialization-prevention.html
 http://web-platform.test:8000/css/css-fonts/font-shorthand-subproperties-reset.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/font-size-adjust-interpolation-math-functions.html
+http://web-platform.test:8000/css/css-fonts/font-size-adjust-interpolation-math-functions.html
 http://web-platform.test:8000/css/css-fonts/font-size-relative-across-calc-ff-bug-001.html
 # [vacuous-pass:SIGN_FUNCTION_UNIMPLEMENTED] http://web-platform.test:8000/css/css-fonts/font-size-sign-function.html
 http://web-platform.test:8000/css/css-fonts/font-size-zero-ligatures.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-fonts/font-stretch-interpolation-math-functions.html
+http://web-platform.test:8000/css/css-fonts/font-stretch-interpolation-math-functions.html
 http://web-platform.test:8000/css/css-fonts/font-style-angle.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-style-sign-function.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-variant-alternates-parsing.html
+http://web-platform.test:8000/css/css-fonts/font-variant-alternates-parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/font-variation-settings-calc.html
 http://web-platform.test:8000/css/css-fonts/font-variation-settings-serialization-001.html
 http://web-platform.test:8000/css/css-fonts/font-variation-settings-serialization-002.html
@@ -56,7 +56,7 @@ http://web-platform.test:8000/css/css-fonts/matching/font-unicode-PUA.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/math-script-level-and-math-style/math-script-level-001.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/math-script-level-and-math-style/math-script-level-002.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/math-script-level-and-math-style/math-script-level-004.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/math-script-level-and-math-style/math-style-001.tentative.html
+http://web-platform.test:8000/css/css-fonts/math-script-level-and-math-style/math-style-001.tentative.html
 http://web-platform.test:8000/css/css-fonts/mvs-shaping.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/palette-mix-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/parsing/font-computed.html
@@ -145,7 +145,7 @@ http://web-platform.test:8000/css/css-fonts/parsing/font-variation-settings-comp
 http://web-platform.test:8000/css/css-fonts/test_datafont_same_origin.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/test_font_family_parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/test_font_feature_values_parsing.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variable-in-font-variation-settings.html
+http://web-platform.test:8000/css/css-fonts/variable-in-font-variation-settings.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-fonts/variations/at-font-face-descriptors.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-fonts/variations/at-font-face-font-matching.html
 http://web-platform.test:8000/css/css-fonts/variations/font-opentype-collections.html

@@ -27,7 +27,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use starfish_css::{
-    Combinator, Compound, PseudoClass, PseudoElement, Rule, ScopeBlock, Selector, SelectorPart, Stylesheet,
+    Combinator, Compound, PseudoClass, PseudoElement, Rule, Selector, SelectorPart, Stylesheet,
 };
 use starfish_dom::{Document, Node, NodeId, NodeKind};
 
@@ -60,6 +60,8 @@ struct Reach {
     popover: Option<u8>,
     /// `:modal`, the same.
     modal: Option<u8>,
+    /// E205-M1: a `@scope` begins where its sheet is.
+    owned: bool,
     /// Some compound has a `:has()`; `in_has`: its arguments are being read.
     has: bool,
     in_has: bool,
@@ -130,8 +132,7 @@ pub fn prepare_restyle(doc: &Document, author_sheets: &[Stylesheet], vp: Viewpor
     let ua = ua::ua_stylesheet(doc.mode() == starfish_dom::DocumentMode::Quirks);
     let active = active_sheets(&ua, author_sheets, vp);
     let of = (std::iter::once(ua.id).chain(author_sheets.iter().map(|s| s.id)).collect(), vp);
-    let contained = crate::container::Blocks::new(author_sheets, &[], vp).rules(); // E204-M1
-    if let Some(reach) = Reach::of(active.iter().chain(&contained), &crate::scope_blocks(&ua, author_sheets, vp)) {
+    if let Some(reach) = Reach::of(active.iter()) {
         if !reach.asks.is_empty() {
             reach.ask(doc, &large(doc), &mut tree.has_answers);
         }
@@ -277,24 +278,23 @@ fn widen(map: &mut HashMap<String, u8>, name: &str, level: u8) {
 }
 
 impl Reach {
-    /// Of the rules of `lists` and `scopes`; `None`: it is not worked out.
+    /// Of the rules of `lists`; `None`: it is not worked out.
     fn of<'a>(
         lists: impl Iterator<Item = &'a (Origin, Vec<(&'a Rule, u32)>)>,
-        scopes: &[(Origin, &ScopeBlock)],
     ) -> Option<Reach> {
         let mut reach = Reach::default();
         for (_, rules) in lists {
-            for sel in rules.iter().flat_map(|(rule, _)| &rule.selectors) {
-                reach.selector(sel, 0).ok()?;
-            }
-        }
-        // E163-M2: where a scope begins and ends is about all that is in it.
-        for (_, block) in scopes {
-            for sel in block.root.iter().chain(&block.limit) {
-                reach.selector(sel, 1).ok()?;
-            }
-            for sel in block.rules.iter().flat_map(|r| &r.selectors) {
-                reach.selector(sel, 0).ok()?;
+            for (rule, _) in rules {
+                for sel in &rule.selectors {
+                    reach.selector(sel, 0).ok()?;
+                }
+                // E163-M2: where a scope begins and ends is about all that is in it.
+                for scope in std::iter::successors(rule.scope.as_deref(), |s| s.outer.as_deref()) {
+                    reach.owned |= scope.roots.is_none();
+                    for sel in scope.roots.iter().flatten().chain(&scope.limits) {
+                        reach.selector(sel, 1).ok()?;
+                    }
+                }
             }
         }
         Some(reach)
@@ -655,9 +655,8 @@ pub fn restyle_mutation(
     let kept = match kept {
         Some(kept) => kept,
         None => {
-            let contained = crate::container::Blocks::new(author_sheets, &owned, vp).rules();
-            let lists = active.iter().chain(scoped.lists.iter().flat_map(|l| &l[1..])).chain(&contained);
-            Rc::new(KeptReach { of, reach: Reach::of(lists, &crate::scope_blocks(&ua, author_sheets, vp))? })
+            let lists = active.iter().chain(scoped.lists.iter().flat_map(|l| &l[1..]));
+            Rc::new(KeptReach { of, reach: Reach::of(lists)? })
         }
     };
     tree.reach = Some(kept.clone());
@@ -682,6 +681,9 @@ pub fn restyle_mutation(
     for (&n, old) in changed {
         if n.index() >= doc.node_count() {
             return None;
+        }
+        if reach.owned && matches!(doc.tag_name(n), Some("style" | "link")) {
+            return None; // E205-M1
         }
         if !connected(n) {
             gone.push(n);

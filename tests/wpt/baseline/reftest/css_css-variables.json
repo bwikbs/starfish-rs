@@ -1,735 +1,735 @@
 [
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/css-vars-custom-property-case-sensitive-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/css-vars-custom-property-inheritance.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/registered-property-light-dark.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-01.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-02.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-03.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-04.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-05.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-06.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-07.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-08.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-09.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-10.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-14.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-15.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-16.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-17.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-18.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-19.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-20.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-21.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-22.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-23.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-25.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-26.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-30.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-31.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-32.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-33.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-34.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-35.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-36.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-37.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-38.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-39.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-40.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-41.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-42.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-43.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-44.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-45.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-46.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-47.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-48.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-49.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-51.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-52.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-53.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-54.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-55.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-56.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-57.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-58.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-declaration-60.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-external-declaration-01.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-external-font-face-01.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-external-reference-01.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-external-supports-01.html"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-font-face-01.html"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-font-face-02.html"
   },
   {
     "kind": "reftest",
-    "ms": 278,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-generated-content-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-invalid-recovery.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-01.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-02.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-03.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-04.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-05.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-06.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-09.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-10.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-11.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 67,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-12.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-13.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-14.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-15.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-16.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-17.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 91,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-18.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-19.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-20.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-21.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-22.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-23.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-24.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-25.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-26.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-27.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-28.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-29.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-30.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-31.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 89,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-32.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-33.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 87,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-34.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-35.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-36.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-37.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-38.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-39.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-40.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-visited.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-reference-without-whitespace.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-01.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-02.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-03.html"
@@ -743,301 +743,301 @@
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-05.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-06.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-07.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-08.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-11.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-12.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-13.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-14.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-15.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-16.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-18.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-19.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-20.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-22.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-23.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-24.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-25.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-26.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-27.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-28.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-29.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-31.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-32.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-33.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-34.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-35.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-36.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-37.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-38.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-39.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-40.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-43.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-44.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-45.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-46.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-47.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-48.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-50.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-51.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-52.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-54.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-55.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 85,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-58.html"
@@ -1051,65 +1051,72 @@
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-60.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-61.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-62.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-63.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-65.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-66.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/variable-supports-67.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/vars-background-shorthand-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-variables/wide-keyword-fallback-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-variables/wide-keyword-fallback-002.html"
   }
 ]

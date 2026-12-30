@@ -258,7 +258,7 @@ impl Compound {
 
 /// CSS specificity `(a, b, c)`. Derives `Ord` so M3 can compare
 /// lexicographically.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Specificity {
     /// `#id` count.
     pub a: u32,

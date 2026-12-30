@@ -75,6 +75,9 @@
     const plain = text.replace(PSEUDO_ELEMENTS, '').replace(/(^|[\s,>+~(])(?=$|[\s,>+~)])/g, '$1*');
     try { probe().matches(plain); return true; } catch (e) { return !(e instanceof DOMException) && e.name !== 'SyntaxError'; }
   }
+  // E205-M3: right in a `@scope` it can begin with a combinator.
+  const inScope = (rule) => { while (rule && !(rule instanceof CSSScopeRule)) rule = rule._parent; return !!rule; };
+  const validIn = (parent, text) => validSelector(/^\s*[>+~]/.test(text) && inScope(parent) ? ':scope ' + text : text);
   const quoteUrl = (s) => {
     const m = /^url\(\s*(['"]?)(.*?)\1\s*\)/.exec(s) || /^(['"])(.*?)\1/.exec(s);
     return m ? { url: m[2], rest: s.slice(m[0].length).trim() } : null;
@@ -115,7 +118,7 @@
     get selectorText() { return this._selector; }
     set selectorText(v) {
       v = String(v);
-      if (validSelector(v)) { this._selector = selector(v); this._changed(); }
+      if (validIn(this._parent, v)) { this._selector = selector(v); this._changed(); }
     }
     _css() { return this._selector + ' {' + block(this) + '}'; }
   }
@@ -198,10 +201,15 @@
     _css() { return '@layer' + (this._name ? ' ' + this._name : '') + this._inner(); }
   }
   class CSSScopeRule extends CSSGroupingRule {
-    get start() { return null; }
-    get end() { return null; }
-    _css() { return '@scope' + (this._cond ? ' ' + this._cond : '') + this._inner(); }
+    get start() { return this._start; }
+    get end() { return this._end; }
+    _css() { return '@scope' + (this._start === null ? '' : ' (' + this._start + ')') + (this._end === null ? '' : ' to (' + this._end + ')') + this._inner(); }
   }
+  // E205-M3: the declarations right in a `@scope`.
+  class CSSNestedDeclarations extends CSSRule {
+    _css() { return block(this).trim(); }
+  }
+  withStyle(CSSNestedDeclarations);
   class CSSStartingStyleRule extends CSSGroupingRule {
     _css() { return '@starting-style' + this._inner(); }
   }
@@ -306,9 +314,22 @@
   function make({ prelude, body }, sheet, parent) {
     const at = /^@([\w-]+)\s*/.exec(prelude);
     const set = (r, props) => { Object.assign(r, props); r._sheet = sheet; r._parent = parent || null; return r; };
-    const children = (r) => { r._rules = scan(body).map((f) => make(f, sheet, r)).filter(Boolean); return r; };
+    const scoped = inScope(parent);
+    const children = (r) => {
+      const found = scan(scoped || r instanceof CSSScopeRule ? body + ';' : body), rules = [];
+      for (const f of found) {
+        const rule = make(f, sheet, r), last = rules[rules.length - 1];
+        if (rule instanceof CSSNestedDeclarations && last instanceof CSSNestedDeclarations) last._text += ';' + rule._text;
+        else if (rule) rules.push(rule);
+      }
+      r._rules = rules;
+      return r;
+    };
     if (!at) {
-      if (body === null || !validSelector(prelude)) return null;
+      if (body === null) {
+        return scoped && native.block(prelude, false) ? set(new CSSNestedDeclarations(KEY), { _text: prelude }) : null;
+      }
+      if (!validIn(parent, prelude)) return null;
       return set(new CSSStyleRule(KEY), { _selector: selector(prelude), _text: body });
     }
     const rest = prelude.slice(at[0].length).trim();
@@ -322,14 +343,17 @@
         const cond = parts.map((_, i) => (i % 2 ? '' : one(i))).filter(Boolean).join(', ');
         return children(set(new CSSContainerRule(KEY), { _cond: cond, _parts: parts }));
       }
-      case 'scope': return body === null ? null : children(set(new CSSScopeRule(KEY), { _cond: selector(rest) }));
+      case 'scope': {
+        const at = body === null ? null : native.scope(strip(rest)); // E205-M3
+        return at && children(set(new CSSScopeRule(KEY), { _start: at[0], _end: at[1] }));
+      }
       case 'starting-style': return body === null ? null : children(set(new CSSStartingStyleRule(KEY), {}));
       case 'layer':
         if (body !== null) return children(set(new CSSLayerBlockRule(KEY), { _name: rest }));
         return rest ? set(new CSSLayerStatementRule(KEY), { _names: rest.split(',').map((n) => n.trim()) }) : null;
       case 'keyframes': case '-webkit-keyframes': {
         // E139-M6: one name, no CSS-wide keyword.
-        const word = /^(none|default|initial|inherit|unset|revert|revert-layer)$/i.test(rest);
+        const word = /^(none|default|initial|inherit|unset|revert|revert-layer|revert-rule)$/i.test(rest);
         const ident = /^(?!-?\d)(?:[\w-]|[^\x00-\x7f]|\\.)+$/.test(rest) && !word;
         const string = /^("(?:[^"\\]|\\.)+"|'(?:[^'\\]|\\.)+')$/.test(rest);
         if (body === null || !ident && !string) return null;
@@ -587,7 +611,7 @@
 
   const ifaces = {
     CSSRule, CSSStyleRule, CSSGroupingRule, CSSConditionRule, CSSMediaRule, CSSSupportsRule, CSSContainerRule,
-    CSSLayerBlockRule, CSSLayerStatementRule, CSSScopeRule, CSSStartingStyleRule, CSSKeyframeRule, CSSKeyframesRule,
+    CSSLayerBlockRule, CSSLayerStatementRule, CSSScopeRule, CSSNestedDeclarations, CSSStartingStyleRule, CSSKeyframeRule, CSSKeyframesRule,
     CSSFontFaceRule, CSSPageRule, CSSCounterStyleRule, CSSPropertyRule, CSSImportRule, CSSNamespaceRule, CSSRuleList,
     MediaList, StyleSheet, CSSStyleSheet, StyleSheetList,
   };

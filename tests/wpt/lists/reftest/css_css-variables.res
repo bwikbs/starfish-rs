@@ -180,4 +180,4 @@ http://web-platform.test:8000/css/css-variables/variable-supports-67.html
 http://web-platform.test:8000/css/css-variables/vars-background-shorthand-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/vars-font-shorthand-001.html
 http://web-platform.test:8000/css/css-variables/wide-keyword-fallback-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-variables/wide-keyword-fallback-002.html
+http://web-platform.test:8000/css/css-variables/wide-keyword-fallback-002.html

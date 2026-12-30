@@ -19,7 +19,7 @@ pub fn selection_colors(
     let rules: Vec<_> = sheets
         .iter()
         .flat_map(|s| &s.rules)
-        .filter(|r| r.selectors.iter().any(is_selection))
+        .filter(|r| r.queries.is_none() && r.selectors.iter().any(is_selection))
         .collect();
     if rules.is_empty() {
         return None;
@@ -27,7 +27,7 @@ pub fn selection_colors(
     std::iter::successors(Some(element), |&n| doc.parent(n)).find_map(|n| {
         let (mut found, mut color, mut background) = (false, None, None);
         for rule in &rules {
-            let applies = |s| is_selection(s) && crate::matches(doc, n, s);
+            let applies = |s| is_selection(s) && crate::matching::in_scope(doc, n, None, rule, || crate::matches(doc, n, s)).is_some();
             if !rule.selectors.iter().any(applies) {
                 continue;
             }

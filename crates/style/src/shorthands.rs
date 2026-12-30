@@ -255,7 +255,7 @@ fn split(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
     let names = longhands(name)?;
     let v = value.trim();
     let lower = v.to_ascii_lowercase();
-    if matches!(lower.as_str(), "inherit" | "initial" | "unset" | "revert" | "revert-layer") {
+    if matches!(lower.as_str(), "inherit" | "initial" | "unset" | "revert" | "revert-layer" | "revert-rule") {
         return Some(names.iter().map(|n| (*n, lower.clone())).collect());
     }
     let all = |vals: Vec<String>| Some(names.iter().copied().zip(vals).collect::<Vec<_>>());
@@ -561,10 +561,10 @@ pub fn specified(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
     // `inherit` and the like: all of them or no shorthand. A lone `initial`
     // is what a shorthand left out (Chrome keeps them so too).
     let vals: Vec<String> = names.iter().map(|n| get(n)).collect();
-    if vals.iter().all(|v| *v == vals[0]) && ["inherit", "initial", "unset", "revert", "revert-layer"].contains(&vals[0].as_str()) {
+    if vals.iter().all(|v| *v == vals[0]) && ["inherit", "initial", "unset", "revert", "revert-layer", "revert-rule"].contains(&vals[0].as_str()) {
         return Some(vals[0].clone());
     }
-    if vals.iter().any(|v| ["inherit", "unset", "revert", "revert-layer"].contains(&v.as_str())) {
+    if vals.iter().any(|v| ["inherit", "unset", "revert", "revert-layer", "revert-rule"].contains(&v.as_str())) {
         return Some(String::new());
     }
     Some(match name {

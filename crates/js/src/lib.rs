@@ -4890,6 +4890,22 @@ el.remove();\
     }
 
     /// E204-M1, -M5
+    /// E205-M3: a sheet that a script changes keeps what is in its `@scope`s.
+    #[test]
+    fn scripts_see_scopes() {
+        let css = "@scope (.a>.b) to (> p){ top:1px; left:2px; > i{top:3px} color:red } @scope (::before){ i{top:0} }";
+        let html = format!(
+            "<style>{css}</style><script>const s = document.styleSheets[0], r = s.cssRules;\
+             console.log(r.length, r[0].start, '|', r[0].end, r[0].cssRules.length);\
+             s.insertRule('@scope {{ }}'); console.log(r[0].start, r[0].end, r[1].cssText.replace(/\\s+/g, ' '))</script>"
+        );
+        let (_doc, out) = run_with_css(&html, css);
+        assert!(out.errors.is_empty(), "{:?}", out.errors);
+        let lines: Vec<_> = out.console.iter().map(|l| l.text.as_str()).collect();
+        let text = "@scope (.a > .b) to (> p) { top: 1px; left: 2px; > i { top: 3px; } color: red; }";
+        assert_eq!(lines, ["1 .a > .b | > p 3".to_string(), format!("null null {text}")]);
+    }
+
     #[test]
     fn scripts_see_container_queries() {
         let css = "#a{width:200px;container:N/inline-size} #b{width:50%;container-type:inline-size} p{width:50cqw;margin:0}\
