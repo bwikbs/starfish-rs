@@ -142,7 +142,9 @@ struct FlexItem<'a> {
     baseline: Option<(f32, bool)>,
     /// It is laid out (again) at the height of its line, for what is in it.
     follows_line: bool,
-    /// E206-M4: it is collapsed.
+    /// E206-M4: the main size it is laid out at.
+    laid: Option<f32>,
+    /// It is collapsed.
     strut: bool,
 }
 
@@ -249,9 +251,11 @@ pub(crate) fn layout_flex(
         // --- Cross sizes (§9.4). ---
         for it in &mut items {
             let child = &mut children[it.idx];
-            if it.strut {
+            // (The second time, with collapsed items, most are as they were.)
+            if it.strut || it.laid == Some(it.used) {
                 continue;
             }
+            it.laid = Some(it.used);
             if row {
                 let stretched = height.filter(|_| single && it.stretch);
                 if let Some(h) = stretched {
@@ -283,9 +287,13 @@ pub(crate) fn layout_flex(
         }
         // (That of upright text is its middle.)
         let central = self_style.writing_mode.is_vertical() && self_style.text_orientation != TextOrientation::Sideways;
-        for it in items.iter_mut().filter(|it| !it.strut && matches!(it.align, AlignItems::Baseline | AlignItems::LastBaseline)) {
+        let shares = |it: &&mut FlexItem| !it.strut && matches!(it.align, AlignItems::Baseline | AlignItems::LastBaseline);
+        // (Where that is of one alone does not matter; to find it looks deep into the item.)
+        let alone = items.iter_mut().filter(shares).nth(1).is_none();
+        for it in items.iter_mut().filter(shares) {
             let last = it.align == AlignItems::LastBaseline;
-            let at = item_baseline(&children[it.idx], &it.style, last, (usize::from(row), central), doc, styled, m);
+            let of = |b: &LayoutBox| item_baseline(b, &it.style, last, (usize::from(row), central), doc, styled, m);
+            let at = if alone { 0.0 } else { of(&children[it.idx]) };
             it.baseline = Some((at, baseline_far(&it.style, self_style) != last));
         }
         for line in &mut lines {
@@ -303,9 +311,11 @@ pub(crate) fn layout_flex(
         if !std::mem::take(&mut collapses) {
             break (lines, main_size);
         }
-        // E206-M4: a collapsed item takes no room but in the cross size of its line (§4.4),
-        // which is laid out again without it.
-        // shortcut: the gap beside it stays; leave it out when a page has both.
+        // E206-M4: a collapsed item takes no room but in the cross size of its line (§4.4);
+        // the lines are made again without it.
+        // shortcut: items that grow into its room are laid out twice, in each such container
+        // in another; keep the first layout of them if a page nests many. The gap beside it
+        // stays; leave it out when a page has both.
         for line in &lines {
             for it in items[line.items.clone()].iter_mut().filter(|it| it.style.visibility == Visibility::Collapse) {
                 let child = &mut children[it.idx];
@@ -702,6 +712,7 @@ fn flex_item<'a>(
         cross: 0.0,
         baseline: None,
         follows_line: false,
+        laid: None,
         strut: false,
         style,
     }

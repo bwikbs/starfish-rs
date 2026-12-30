@@ -22,7 +22,7 @@ Three unit tests held `start` and `end` as `flex-start` and `flex-end` and were 
 - `flex-wrap: balance` (34 tests), `sideways-*` writing modes.
 - The scroll range of a container that overflows to the left or the top (`row-reverse`, `wrap-reverse`).
 - `safe end` and `safe right` are `safe flex-end`: they differ in a reversed container only.
-- The gap beside a collapsed item stays.
+- The gap beside a collapsed item stays. Items that grow into its room are laid out twice, so containers with a collapsed item that are nested many levels deep in growing items get slow.
 - Intrinsic widths by the flex fraction (Flexbox §9.9.1): items that grow or shrink count with their content.
 - `flex-basis: content` computes to `max-content`; `calc()` with a percentage in it does not keep the percentage.
 - Baselines of a `<fieldset>` flex item, of the columns of a multi-column box and of clamped lines; the captions of a stretched table.
