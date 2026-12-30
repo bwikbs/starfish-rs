@@ -82,7 +82,7 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-overflo
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-table-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-table-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-table-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-vertical.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-vertical.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-align-content-distribution-vertical-lr.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-align-content-distribution-vertical-rl.html
@@ -385,23 +385,23 @@ http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-0
 # [vacuous-pass:GRID_SHORTHAND_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-orthogonal-001.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-orthogonal-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-vertical-lr-001.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-vertical-lr-001.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-vertical-lr-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-vertical-rl-001.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-vertical-rl-001.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-minimum-width-vertical-rl-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-margins-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-margins-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-margins-vertical-lr-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-margins-vertical-lr-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-margins-vertical-rl-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-margins-vertical-rl-002.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-margins-vertical-lr-001.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-margins-vertical-lr-002.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-margins-vertical-rl-001.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-margins-vertical-rl-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-015.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-vertical-lr-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-vertical-lr-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-vertical-rl-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-vertical-rl-002.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-vertical-lr-001.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-vertical-lr-002.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-vertical-rl-001.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-paddings-vertical-rl-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-relative-offsets-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-relative-offsets-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-021.html

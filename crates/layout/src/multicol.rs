@@ -851,7 +851,7 @@ fn monolithic(b: &LayoutBox, styled: &StyledTree) -> bool {
         return true;
     }
     // (These paint what is not in their children.)
-    if b.border_lines.is_some() || b.legend.is_some() || b.captions != (0.0, 0.0) {
+    if b.border_lines.is_some() || b.legend.is_some() || b.captions != Default::default() {
         return true;
     }
     style(b, styled).is_some_and(|s| {

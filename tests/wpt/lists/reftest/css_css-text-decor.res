@@ -284,9 +284,9 @@ http://web-platform.test:8000/css/css-text-decor/text-underline-offset-overline.
 http://web-platform.test:8000/css/css-text-decor/text-underline-offset-percentage.html
 http://web-platform.test:8000/css/css-text-decor/text-underline-offset-scroll-001.html
 http://web-platform.test:8000/css/css-text-decor/text-underline-offset-variable.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-underline-offset-vertical-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-underline-offset-vertical-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-underline-offset-vertical-003.html
+http://web-platform.test:8000/css/css-text-decor/text-underline-offset-vertical-001.html
+http://web-platform.test:8000/css/css-text-decor/text-underline-offset-vertical-002.html
+http://web-platform.test:8000/css/css-text-decor/text-underline-offset-vertical-003.html
 http://web-platform.test:8000/css/css-text-decor/text-underline-offset-zero-position.html
 http://web-platform.test:8000/css/css-text-decor/text-underline-position-001a.html
 http://web-platform.test:8000/css/css-text-decor/text-underline-position-001b.html

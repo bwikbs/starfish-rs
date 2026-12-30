@@ -130,7 +130,7 @@ struct Cx<'a> {
     doc: &'a Document,
     m: &'a dyn TextMeasurer,
     images: &'a dyn ImageSource,
-    cache: &'a LayoutCache,
+    cache: &'a LayoutCache<'a>,
 }
 
 impl Cx<'_> {
@@ -219,7 +219,7 @@ impl Cx<'_> {
             layout_block(c, cb, styled, doc, m, images, &mut floats, cache);
             *at += c.dimensions.margin_box().height;
         }
-        b.captions = caption_h;
+        b.captions = EdgeSizes { top: caption_h.0, bottom: caption_h.1, ..EdgeSizes::default() };
         let grid_y = content.y + caption_h.0;
 
         // --- Rows (§4.4). ---
@@ -244,10 +244,14 @@ impl Cx<'_> {
                 || rows[c.row_start..c.row_end].iter().any(|r| !matches!(r.height, Length::Auto));
             let Some(cell) = cell_mut(&mut children, c) else { continue };
             let (w, h) = ((cell_w - h_edges(&c.style)).max(0.0), (cell_h - v_edges(&c.style)).max(0.0));
-            self.layout_cell(cell, w, sized.then_some(h));
+            // (The lines of one across the table are as long as its rows are high.)
+            let across = crate::turn::orthogonal(cell, &c.style, cache);
+            self.layout_cell(cell, w, (sized || across).then_some(h));
             let natural = cell_content_height(cell, styled);
             let slack = h - natural;
             let dy = match c.style.vertical_align {
+                // (It aligns across its own lines: `block::layout_turned`.)
+                _ if across => 0.0,
                 VerticalAlign::Middle => slack / 2.0,
                 VerticalAlign::Bottom => slack,
                 VerticalAlign::Top => 0.0,
@@ -826,7 +830,7 @@ fn is_cell_flow_child(b: &LayoutBox, styled: &StyledTree) -> bool {
 /// E89-M4: natural height of a laid-out cell's flow children, measured from
 /// the cell's content top edge. Used instead of `cell.dimensions.content.height`
 /// so an explicit cell `height` still vertically aligns shorter contents.
-fn cell_content_height(cell: &LayoutBox, styled: &StyledTree) -> f32 {
+pub(crate) fn cell_content_height(cell: &LayoutBox, styled: &StyledTree) -> f32 {
     let origin_y = cell.dimensions.content.y;
     let mut bottom = origin_y;
     for ch in &cell.children {

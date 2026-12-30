@@ -2570,7 +2570,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "container-name" => c!(container_name),
         "container" => c!(container_type, container_name),
         "content-visibility" => c!(content_visibility),
-        "contain" => c!(contain_size, contain_inline_size, contain_layout, contain_paint),
+        "contain" => c!(contain_size, contain_inline_size, contain_layout, contain_paint, contain_style),
         "clip-path" => c!(clip_path, clip_geometry_box),
         "clip" => c!(clip),
         "shape-outside" => c!(shape_outside),
@@ -6511,7 +6511,8 @@ fn writing_mode_of(comps: &[Component]) -> Option<WritingMode> {
             "horizontal-tb" => Some(WritingMode::HorizontalTb),
             "vertical-rl" => Some(WritingMode::VerticalRl),
             "vertical-lr" => Some(WritingMode::VerticalLr),
-            // sideways-rl / sideways-lr are not modeled → dropped.
+            "sideways-rl" => Some(WritingMode::SidewaysRl),
+            "sideways-lr" => Some(WritingMode::SidewaysLr),
             _ => None,
         },
         _ => None,
@@ -6641,50 +6642,22 @@ enum SizeKind {
 /// the element's writing-mode + direction (E25-M2). Only horizontal-tb +
 /// vertical-rl/lr are modeled.
 fn map_side(wm: WritingMode, dir: Direction, inline_axis: bool, start: bool) -> Phys {
-    let ltr = dir == Direction::Ltr;
     if inline_axis {
-        // Inline axis: horizontal in horizontal-tb, vertical in vertical-*.
-        // `start == ltr` selects the low-coordinate side (Left/Top).
-        match wm {
-            WritingMode::HorizontalTb => {
-                if start == ltr {
-                    Phys::Left
-                } else {
-                    Phys::Right
-                }
-            }
-            WritingMode::VerticalRl | WritingMode::VerticalLr => {
-                if start == ltr {
-                    Phys::Top
-                } else {
-                    Phys::Bottom
-                }
-            }
+        // `start` at the low-coordinate side (Left/Top)?
+        let low = start == ((dir == Direction::Ltr) != (wm == WritingMode::SidewaysLr));
+        match (wm.is_vertical(), low) {
+            (false, true) => Phys::Left,
+            (false, false) => Phys::Right,
+            (true, true) => Phys::Top,
+            (true, false) => Phys::Bottom,
         }
     } else {
-        // Block axis: top→bottom (h-tb), right→left (vertical-rl), left→right (lr).
-        match wm {
-            WritingMode::HorizontalTb => {
-                if start {
-                    Phys::Top
-                } else {
-                    Phys::Bottom
-                }
-            }
-            WritingMode::VerticalRl => {
-                if start {
-                    Phys::Right
-                } else {
-                    Phys::Left
-                }
-            }
-            WritingMode::VerticalLr => {
-                if start {
-                    Phys::Left
-                } else {
-                    Phys::Right
-                }
-            }
+        // Block axis: top→bottom (h-tb), right→left (*-rl), left→right (*-lr).
+        match (wm.is_vertical(), start != wm.from_right()) {
+            (false, true) => Phys::Top,
+            (false, false) => Phys::Bottom,
+            (true, true) => Phys::Left,
+            (true, false) => Phys::Right,
         }
     }
 }
@@ -7144,40 +7117,17 @@ fn parse_shape(args: &[Component], u: grid::Units) -> Option<ClipShape> {
     Some(filled(ClipShape::Shape(cmds), rule))
 }
 
-/// `contain` (E31-M1): `none`/`strict`/`content` or any of `size`/`layout`/
-/// `paint`/`inline-size` (space-separated). `strict` = size+layout+paint,
-/// `content` = layout+paint.
+/// `contain` (E31-M1): `none`, `strict` (all but `inline-size`), `content` (that without
+/// `size`) or any of `size`, `inline-size`, `layout`, `style` and `paint`.
 fn apply_contain(style: &mut ComputedStyle, comps: &[Component]) {
-    let (mut size, mut inline, mut layout, mut paint) = (false, false, false, false);
-    for c in comps {
-        if let Component::Keyword(k) = c {
-            match k.to_ascii_lowercase().as_str() {
-                "none" => {
-                    size = false;
-                    layout = false;
-                    paint = false;
-                }
-                "strict" => {
-                    size = true;
-                    layout = true;
-                    paint = true;
-                }
-                "content" => {
-                    layout = true;
-                    paint = true;
-                }
-                "size" => size = true,
-                "inline-size" => inline = true, // E142-M5
-                "layout" => layout = true,
-                "paint" => paint = true,
-                _ => {}
-            }
-        }
-    }
-    style.contain_size = size;
-    style.contain_inline_size = inline;
-    style.contain_layout = layout;
-    style.contain_paint = paint;
+    let has = |names: &[&str]| {
+        comps.iter().any(|c| matches!(c, Component::Keyword(k) if names.iter().any(|n| k.eq_ignore_ascii_case(n))))
+    };
+    style.contain_size = has(&["size", "strict"]);
+    style.contain_inline_size = has(&["inline-size"]); // E142-M5
+    style.contain_layout = has(&["layout", "strict", "content"]);
+    style.contain_paint = has(&["paint", "strict", "content"]);
+    style.contain_style = has(&["style", "strict", "content"]); // E208-M2
 }
 
 /// E142-M3: the value of the break property `name`.

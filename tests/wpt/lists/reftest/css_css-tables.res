@@ -15,7 +15,7 @@ http://web-platform.test:8000/css/css-tables/anonymous-table-cell-margin-collaps
 http://web-platform.test:8000/css/css-tables/anonymous-table-ws-001.html
 http://web-platform.test:8000/css/css-tables/background-clip-001.html
 http://web-platform.test:8000/css/css-tables/baseline-empty-cell-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/baseline-vertical.html
+http://web-platform.test:8000/css/css-tables/baseline-vertical.html
 http://web-platform.test:8000/css/css-tables/border-collapse-double-border.html
 http://web-platform.test:8000/css/css-tables/border-collapse-dynamic-col-001.html
 http://web-platform.test:8000/css/css-tables/border-collapse-dynamic-oof.html
@@ -64,7 +64,7 @@ http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizi
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-children-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-children-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-replaced-children-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/height-distribution/td-different-subpixel-padding-in-same-row-vertical-rl.html
+http://web-platform.test:8000/css/css-tables/height-distribution/td-different-subpixel-padding-in-same-row-vertical-rl.html
 http://web-platform.test:8000/css/css-tables/height-distribution/td-different-subpixel-padding-in-same-row.html
 http://web-platform.test:8000/css/css-tables/html-display-table.html
 http://web-platform.test:8000/css/css-tables/iframe-display-table-content-insertion.html
@@ -79,7 +79,7 @@ http://web-platform.test:8000/css/css-tables/out-of-order-elements-collapsed-bor
 http://web-platform.test:8000/css/css-tables/paint/col-change-span-bg-invalidation-001.html
 http://web-platform.test:8000/css/css-tables/paint/col-change-span-bg-invalidation-002.html
 http://web-platform.test:8000/css/css-tables/paint/col-paint-htb-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/paint/col-paint-vrl-rtl.html
+http://web-platform.test:8000/css/css-tables/paint/col-paint-vrl-rtl.html
 http://web-platform.test:8000/css/css-tables/paint/row-background-paint-remove-last-cell.html
 http://web-platform.test:8000/css/css-tables/paint/table-border-paint-caption-change.html
 http://web-platform.test:8000/css/css-tables/percent-height-overflow-auto-in-unrestricted-block-size-cell.tentative.html

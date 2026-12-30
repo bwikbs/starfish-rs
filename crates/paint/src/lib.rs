@@ -3731,7 +3731,12 @@ impl<'a> Page<'a> {
         // E108-M4: the canvas covers the page and the window (`prefs.height`).
         let window = self.prefs.height.unwrap_or(0.0);
         let extent = starfish_layout::page_extent(&root, &styled, doc, (viewport_width, window));
-        let height = clamp_dimension(extent.1);
+        // E208-M2: and what a script scrolled to in an `overflow: hidden` page.
+        let seen = match self.scroll > 0.0 {
+            true => root.page_extent(&styled, (viewport_width, window)).1.min(self.scroll + window),
+            false => 0.0,
+        };
+        let height = clamp_dimension(extent.1.max(seen));
 
         let mut info = PageInfo {
             title: document_title(doc),

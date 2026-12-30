@@ -21,7 +21,7 @@ use starfish_layout::{
     Dimensions, LayoutBox, Line, Place, Rect, Rects,
     TextMeasurer,
 };
-use starfish_style::{ComputedStyle, Direction, PointerEvents, Position, StyledTree, Visibility, WritingMode};
+use starfish_style::{ComputedStyle, PointerEvents, Position, StyledTree, Visibility};
 
 use super::{wrap_opt, DomState, NodeHandle};
 
@@ -472,8 +472,8 @@ pub(crate) fn scroll_area(ctx: &mut Context, id: NodeId) -> JsResult<([bool; 2],
         let port = window.or_else(|| port().map(|p| (p.width, p.height))).unwrap_or_default();
         let p = s.scroll_padding();
         let padding = [p[0].resolve(port.1), p[1].resolve(port.0), p[2].resolve(port.1), p[3].resolve(port.0)];
-        let (rtl, vertical) = (s.direction == Direction::Rtl, s.writing_mode.is_vertical());
-        let far = if vertical { [s.writing_mode == WritingMode::VerticalRl, rtl] } else { [rtl, false] };
+        let (far, vertical) = (s.starts_far(), s.writing_mode.is_vertical());
+        let far = if vertical { [s.writing_mode.from_right(), far] } else { [far, false] };
         let sticky = |&n: &NodeId| styled.get(n).is_some_and(|s| s.position == Position::Sticky);
         let around = std::iter::successors(Some(id), |&n| root.doc.composed_parent(n)).find(sticky);
         let stuck = around.and_then(|n| box_for(root, n)).is_some_and(LayoutBox::is_stuck);

@@ -498,7 +498,7 @@ http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-changing-s
 http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-editing-input.html
 http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-rtl-001.html
 http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-textarea-with-caret.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-vertical-001.html
+http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-vertical-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/text-overflow-ellipsis-vertical-rtl-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/text-overflow-scroll-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-overflow/text-overflow-scroll-rtl-001.html

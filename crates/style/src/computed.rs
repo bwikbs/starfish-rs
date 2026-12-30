@@ -606,19 +606,31 @@ pub enum UnicodeBidi {
     Plaintext,
 }
 
-/// `writing-mode` (E18-M3). Initial `HorizontalTb`; INHERITED. `sideways-rl`/
-/// `sideways-lr` are not modeled (dropped at parse).
+/// `writing-mode` (E18-M3). Initial `HorizontalTb`; INHERITED.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WritingMode {
     HorizontalTb,
     VerticalRl,
     VerticalLr,
+    SidewaysRl,
+    SidewaysLr,
+    /// E208-M2: never a computed value: that of a vertical box while layout has the page
+    /// turned so that its lines run from left to right.
+    Turned,
+    /// The same for a box in one of those with lines the same way, for which layout turns the
+    /// page once more; whether its first line is the lowest there.
+    Parallel(bool),
 }
 
 impl WritingMode {
-    /// True for the two vertical modes (block axis runs horizontally).
+    /// True for the vertical modes (block axis runs horizontally).
     pub fn is_vertical(self) -> bool {
-        matches!(self, WritingMode::VerticalRl | WritingMode::VerticalLr)
+        !matches!(self, WritingMode::HorizontalTb | WritingMode::Turned | WritingMode::Parallel(_))
+    }
+
+    /// Whether the first line is at the right.
+    pub fn from_right(self) -> bool {
+        matches!(self, WritingMode::VerticalRl | WritingMode::SidewaysRl)
     }
 }
 
@@ -2470,6 +2482,8 @@ pub struct ComputedStyle {
     pub contain_inline_size: bool,
     pub contain_layout: bool,
     pub contain_paint: bool,
+    /// E208-M2 (it has no effect of its own yet).
+    pub contain_style: bool,
     /// E142-M1: `overflow-clip-margin`: the box the clip starts from, and how
     /// far out of it the edge is. NOT inherited.
     pub overflow_clip_margin: (BgGeometryBox, f32),
@@ -3013,6 +3027,26 @@ impl ComputedStyle {
         self.line_clamp.filter(|_| !self.line_clamp_legacy || legacy_ok)
     }
 
+    /// E208-M5: the direction its lines have: upright letters go down (CSS Writing Modes 4 §5.1).
+    pub fn lines_direction(&self) -> Direction {
+        let vertical = matches!(self.writing_mode, WritingMode::VerticalRl | WritingMode::VerticalLr);
+        match self.text_orientation {
+            TextOrientation::Upright if vertical => Direction::Ltr,
+            _ => self.direction,
+        }
+    }
+
+    /// E208-M5: whether its lines start at the right or, vertical ones, at the bottom.
+    pub fn starts_far(&self) -> bool {
+        (self.lines_direction() == Direction::Rtl) != (self.writing_mode == WritingMode::SidewaysLr)
+    }
+
+    /// E208-M5: whether all text on its vertical lines lies on its side.
+    pub fn on_its_side(&self) -> bool {
+        matches!(self.writing_mode, WritingMode::SidewaysRl | WritingMode::SidewaysLr)
+            || self.text_orientation == TextOrientation::Sideways
+    }
+
     /// E142-M5: whether what is in the box of this style has no part in its width
     /// and in its height (CSS Contain 2 §3.1, 3 §3): not on a table or its parts.
     pub fn size_contained(&self) -> (bool, bool) {
@@ -3033,7 +3067,7 @@ impl ComputedStyle {
     /// E142-M5: `contain` has a value: on the root or the `<body>`, nothing of the
     /// `<body>` goes to the canvas and the window (CSS Contain 2 §2).
     pub fn contains(&self) -> bool {
-        self.contain_size || self.contain_inline_size || self.contain_layout || self.contain_paint
+        self.contain_size || self.contain_inline_size || self.contain_layout || self.contain_paint || self.contain_style
     }
 
     /// `perspective` (E148-M1).
@@ -3566,6 +3600,7 @@ impl ComputedStyle {
             contain_inline_size: false,
             contain_layout: false,
             contain_paint: false,
+            contain_style: false,
             overflow_clip_margin: (BgGeometryBox::PaddingBox, 0.0),
             border_image: None, // E68-M1
             offset: None,       // E69-M1

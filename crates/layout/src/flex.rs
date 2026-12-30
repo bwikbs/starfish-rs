@@ -12,8 +12,8 @@ use std::borrow::Cow;
 
 use starfish_dom::Document;
 use starfish_style::{
-    AlignItems, ComputedStyle, ContentSize, Direction, Display, FlexWrap, JustifyContent,
-    Length, Position, StyledTree, TextOrientation, Visibility, WritingMode,
+    AlignItems, ComputedStyle, ContentSize, Display, FlexWrap, JustifyContent,
+    Length, Position, StyledTree, Visibility,
 };
 
 use crate::block::{
@@ -41,7 +41,7 @@ struct Cx<'a> {
     doc: &'a Document,
     m: &'a dyn TextMeasurer,
     images: &'a dyn ImageSource,
-    cache: &'a LayoutCache,
+    cache: &'a LayoutCache<'a>,
     /// The content width of the container.
     cbw: f32,
     /// E119-M4: the container is measured for its content widths.
@@ -286,7 +286,7 @@ pub(crate) fn layout_flex(
             }
         }
         // (That of upright text is its middle.)
-        let central = self_style.writing_mode.is_vertical() && self_style.text_orientation != TextOrientation::Sideways;
+        let central = self_style.writing_mode.is_vertical() && !self_style.on_its_side();
         let shares = |it: &&mut FlexItem| !it.strut && matches!(it.align, AlignItems::Baseline | AlignItems::LastBaseline);
         // (Where that is of one alone does not matter; to find it looks deep into the item.)
         let alone = items.iter_mut().filter(shares).nth(1).is_none();
@@ -360,10 +360,10 @@ pub(crate) fn layout_flex(
     }
 
     // --- Place the items: main axis (§9.5), cross axis (§9.6). ---
-    let rtl = self_style.direction == Direction::Rtl;
+    let rtl = self_style.starts_far();
     // E141-M6: the inline and the block axis that run from the right or the
     // bottom (a vertical inline axis with `direction: rtl` does).
-    let block_end = self_style.writing_mode == WritingMode::VerticalRl;
+    let block_end = self_style.writing_mode.from_right();
     let (main_end, cross_end) = if dir.is_row() { (rtl, block_end) } else { (block_end, rtl) };
     let reverse = dir.is_reverse() != main_end;
     let turned = self_style.flex_wrap == FlexWrap::WrapReverse;
@@ -482,7 +482,7 @@ pub(crate) fn cross_side(a: AlignItems, item: &ComputedStyle, container: &Comput
 fn baseline_far(item: &ComputedStyle, container: &ComputedStyle) -> bool {
     let start = match item.writing_mode {
         _ if main_is_horizontal(container) => false,
-        w if w.is_vertical() => w == WritingMode::VerticalRl,
+        w if w.is_vertical() => w.from_right(),
         _ => crate::grid::Axes::of(container).far[0],
     };
     start != (container.flex_wrap == FlexWrap::WrapReverse)

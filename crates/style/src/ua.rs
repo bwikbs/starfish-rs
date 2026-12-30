@@ -68,8 +68,8 @@ dialog:modal { position: fixed; inset-block: 0; overflow: auto; z-index: 2147483
 /* E39-M2: fieldset groups with a border + legend; datalist is not rendered. */
 svg    { overflow: clip }
 iframe { border: 2px inset }
-fieldset { display: block; border: 2px groove #efefef; padding: .35em .75em .625em; margin: 0 2px }
-legend { display: block; padding: 0 2px }
+fieldset { display: block; border: 2px groove #efefef; padding-block: .35em .625em; padding-inline: .75em; margin-inline: 2px }
+legend { display: block; padding-inline: 2px }
 datalist { display: none }
 
 /* E53-M3: auto-quoting of <q>. E115-M4: `quotes` stays `auto` (the marks
@@ -83,15 +83,15 @@ template { display: none } /* E63-M1: <template> content is inert, never rendere
 noscript { display: none } /* E63-M3: scripts run, so <noscript> content is not rendered */
 
 body   { margin: 8px }
-p      { margin: 1em 0 }
-h1     { margin: .67em 0; font-size: 2em; font-weight: bold }
-h2     { margin: .83em 0; font-size: 1.5em; font-weight: bold }
-h3     { margin: 1em 0; font-size: 1.17em; font-weight: bold }
-h4     { margin: 1.33em 0; font-weight: bold }
-h5     { margin: 1.67em 0; font-size: .83em; font-weight: bold }
-h6     { margin: 2.33em 0; font-size: .67em; font-weight: bold }
+p      { margin-block: 1em }
+h1     { margin-block: .67em; font-size: 2em; font-weight: bold }
+h2     { margin-block: .83em; font-size: 1.5em; font-weight: bold }
+h3     { margin-block: 1em; font-size: 1.17em; font-weight: bold }
+h4     { margin-block: 1.33em; font-weight: bold }
+h5     { margin-block: 1.67em; font-size: .83em; font-weight: bold }
+h6     { margin-block: 2.33em; font-size: .67em; font-weight: bold }
 /* A list in a list has no margins (and another marker): `hints.rs`. */
-ul, ol { margin: 1em 0; padding-inline-start: 40px }
+ul, ol { margin-block: 1em; padding-inline-start: 40px }
 ul     { list-style-type: disc }
 ol     { list-style-type: decimal }
 b, strong { font-weight: bold }
@@ -112,13 +112,13 @@ sup { vertical-align: super }
 thead, tbody, tfoot, tr { vertical-align: middle }
 td, th { vertical-align: inherit; padding: 1px }
 code, kbd, samp, tt, pre, listing, xmp, plaintext { font-family: monospace }
-pre, listing, xmp, plaintext { white-space: pre; margin: 1em 0 }
+pre, listing, xmp, plaintext { white-space: pre; margin-block: 1em }
 video { object-fit: contain }
-blockquote, figure { margin: 1em 40px }
-dl     { margin: 1em 0 }
+blockquote, figure { margin-block: 1em; margin-inline: 40px }
+dl     { margin-block: 1em }
 dd     { margin-inline-start: 40px }
 center { text-align: center }
-hr     { margin: .5em auto; border: 1px inset; color: gray }
+hr     { margin-block: .5em; margin-inline: auto; border: 1px inset; color: gray }
 
 /* E108-M7: controls have a font of their own, at its own line height. */
 input, textarea, select, button {
@@ -176,7 +176,7 @@ select:disabled { color: light-dark(#1010104d, #ffffff4d) }
 /// inherit font and text alignment. Plain tag selectors only — a pseudo-class
 /// would turn the cascade cache off.
 const QUIRKS_CSS: &str = r#"
-form { margin-bottom: 1em }
+form { margin-block-end: 1em }
 table { text-indent: initial; font-weight: initial; font-style: initial; font-variant: initial; font-size: initial;
         line-height: initial; white-space: initial; text-align: initial }
 "#;

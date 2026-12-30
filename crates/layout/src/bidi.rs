@@ -12,6 +12,7 @@ use crate::inline::{font_query, is_edge, is_left_edge, lookup_style, PlacedItem}
 use crate::measure::TextMeasurer;
 
 /// The block whose lines are put in order.
+#[derive(Clone, Copy)]
 pub(crate) struct Bidi<'a> {
     pub doc: &'a Document,
     pub styled: &'a StyledTree,
@@ -81,6 +82,20 @@ pub(crate) fn plaintext(text: &str) -> Direction {
     }
 }
 
+/// `text` from its end to its start; marks stay after the letter they are on.
+fn turned(text: &str) -> String {
+    let mut to = text.len();
+    let mut out = String::with_capacity(to);
+    for (at, c) in text.char_indices().rev() {
+        if bidi_class(c) != BidiClass::NSM || at == 0 {
+            out.push(mirrored(c));
+            out.push_str(&text[at + c.len_utf8()..to]);
+            to = at;
+        }
+    }
+    out
+}
+
 impl Bidi<'_> {
     /// Whether text in `n` can be out of its logical order whatever it is.
     pub fn turns(&self, n: NodeId) -> bool {
@@ -102,12 +117,33 @@ impl Bidi<'_> {
             .take_while(|&n| n != self.container)
     }
 
-    /// The items of a line in visual order, placed from `start` on.
+    /// E208-M3: the first or the `last` letter on a line that has a direction, for what is
+    /// at the end of the line before it or at the start of the one after.
+    // shortcut: `None` where that is in an element with a `unicode-bidi`; keep the levels of
+    // the whole paragraph when text shows it.
+    pub fn strong(&self, line: &[PlacedItem], last: bool) -> Option<char> {
+        let letter = |item: &PlacedItem| match item {
+            PlacedItem::Word { text, style_ref, .. } => {
+                let strong = |c: &char| {
+                    matches!(bidi_class(*c), BidiClass::L | BidiClass::R | BidiClass::AL)
+                };
+                let found = if last { text.chars().rev().find(strong) } else { text.chars().find(strong) };
+                found.map(|c| (c, style_ref.node()))
+            }
+            PlacedItem::Atomic { .. } => None,
+        };
+        let found = if last { line.iter().rev().find_map(letter) } else { line.iter().find_map(letter) };
+        found.filter(|f| !self.turns(f.1)).map(|f| f.0)
+    }
+
+    /// The items of a line in visual order, placed from `start` on; `beside`: the letters
+    /// before and after it in its paragraph ([`Bidi::strong`]).
     pub fn reorder(
         &self,
         line: Vec<PlacedItem>,
         atomics: &[LayoutBox],
         start: f32,
+        beside: (Option<char>, Option<char>),
     ) -> Vec<PlacedItem> {
         let node = |i: &PlacedItem| match i {
             PlacedItem::Word { style_ref, .. } => style_ref.node(),
@@ -135,7 +171,8 @@ impl Bidi<'_> {
             .collect();
 
         // The text of the line; for each token where it starts there.
-        let mut text = String::new();
+        let mut text: String = beside.0.into_iter().collect();
+        let from = text.len();
         let mut open: Vec<(NodeId, &str)> = Vec::new();
         if matches!(
             self.style.unicode_bidi,
@@ -199,7 +236,9 @@ impl Bidi<'_> {
             tokens.push((n, at, Token::Item(item)));
         }
         open.iter().rev().for_each(|o| text.push_str(o.1));
-        if text.is_empty() {
+        let to = text.len();
+        text.extend(beside.1);
+        if from == to {
             return edges.into_iter().map(|e| e.1).collect();
         }
 
@@ -209,7 +248,7 @@ impl Bidi<'_> {
             Level::ltr()
         };
         let info = ParagraphBidiInfo::new(&text, Some(base));
-        let by_byte = info.reordered_levels(0..text.len());
+        let by_byte = info.reordered_levels(from..to);
         let mut levels = Vec::new();
         let mut pieces: Vec<(NodeId, Option<Token>)> = Vec::new();
         for (n, at, token) in tokens {
@@ -231,8 +270,15 @@ impl Bidi<'_> {
                         .map(|c| c.0)
                         .filter(|&i| i > 0)
                         .collect();
+                    let strong = |c: char| matches!(bidi_class(c), BidiClass::R | BidiClass::AL);
+                    // (E208-M3: also where letters that go another way have the same level: they
+                    // are shaped apart.)
+                    let is_letter = |c: &char| matches!(bidi_class(*c), BidiClass::L | BidiClass::R | BidiClass::AL);
+                    let mut way = text.chars().next().filter(is_letter).map(strong);
                     cuts.retain(|&i| {
-                        level(i) != level(text[..i].char_indices().next_back().map_or(0, |c| c.0))
+                        let c = text[i..].chars().next().expect("a letter starts there");
+                        let turns = is_letter(&c) && way.replace(strong(c)).is_some_and(|w| w != strong(c));
+                        turns || level(i) != level(text[..i].char_indices().next_back().map_or(0, |c| c.0))
                     });
                     cuts.push(text.len());
                     let (whole, mut from) = (cuts.len() == 1, 0);
@@ -241,17 +287,16 @@ impl Bidi<'_> {
                         from = to;
                         let style = lookup_style(&style_ref, self.styled, self.style);
                         let feats = style.run_features(half);
+                        // Shaping goes by the letters: without any from right to left, turn it here.
+                        // (E208-M3: or with some, that `unicode-bidi` puts from left to right.)
+                        let piece = match level.is_rtl() != piece.contains(strong) {
+                            true => turned(piece),
+                            false => piece.to_string(),
+                        };
                         let width = if whole {
                             width
                         } else {
-                            self.m.measure(piece, &font_query(style, &feats))
-                        };
-                        // Shaping goes by the letters: without any from right to left, turn it here.
-                        let strong =
-                            |c: char| matches!(bidi_class(c), BidiClass::R | BidiClass::AL);
-                        let piece = match level.is_rtl() && !piece.contains(strong) {
-                            true => piece.chars().rev().map(mirrored).collect(),
-                            false => piece.to_string(),
+                            self.m.measure(&piece, &font_query(style, &feats))
                         };
                         let style_ref = style_ref.clone();
                         let word = PlacedItem::Word {

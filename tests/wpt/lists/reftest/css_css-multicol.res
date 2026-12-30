@@ -379,7 +379,7 @@ http://web-platform.test:8000/css/css-multicol/multicol-span-float-002.html
 http://web-platform.test:8000/css/css-multicol/multicol-span-float-003.html
 http://web-platform.test:8000/css/css-multicol/multicol-span-float-004.html
 http://web-platform.test:8000/css/css-multicol/multicol-span-none-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-under-vertical-rl-scroll.html
+http://web-platform.test:8000/css/css-multicol/multicol-under-vertical-rl-scroll.html
 http://web-platform.test:8000/css/css-multicol/multicol-width-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-width-002.xht
 http://web-platform.test:8000/css/css-multicol/multicol-width-003.xht

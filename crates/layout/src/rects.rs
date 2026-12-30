@@ -418,7 +418,7 @@ impl Rects<'_> {
         let breaks = |from: usize, to: usize| {
             order[from.min(to)..to].iter().filter(|&&n| doc.tag_name(n) == Some("br")).count()
         };
-        let (vertical, rtl) = (style.writing_mode.is_vertical(), style.direction == Direction::Rtl);
+        let (vertical, rtl) = (style.writing_mode.is_vertical(), style.starts_far());
         // At the start (or the end) of `r` on `line`, whose baseline is there.
         let on = |line: &LayoutBox, r: Rect, end: bool, baseline: f32| {
             if vertical {
@@ -478,11 +478,19 @@ impl Rects<'_> {
         let mut extent: Option<(f32, f32)> = None;
         let mut height: Option<(f32, f32)> = None;
         let mut baseline = line.dimensions.content.y + line.baseline;
+        // E208-M3: along a vertical line, `x` is what goes down.
+        let vertical = self.styled.get(id).is_some_and(|s| s.writing_mode.is_vertical());
+        let along = |r: Rect| match vertical {
+            true => Rect { x: r.y, y: r.x, width: r.height, height: r.width },
+            false => r,
+        };
+        let up_line = vertical && self.styled.get(id).is_some_and(|s| s.starts_far());
         let mut stack: Vec<&LayoutBox> = line.children.iter().rev().collect();
         while let Some(b) = stack.pop() {
             // E159-M2: the space before it, when that is in the element.
             if let Some((_, w)) = b.space.filter(|s| self.holds(id, s.0)) {
-                let right = b.dimensions.margin_box().x;
+                let m = along(b.dimensions.margin_box());
+                let right = if up_line { m.x + m.width + w } else { m.x };
                 let (lo, hi) = extent.unwrap_or((right - w, right));
                 extent = Some((lo.min(right - w), hi.max(right)));
             }
@@ -500,7 +508,7 @@ impl Rects<'_> {
                 continue;
             }
             let own = matches!(b.style, BoxStyleRef::Node(n) if n == id);
-            let r = b.dimensions.border_box();
+            let r = along(b.dimensions.border_box());
             // E117-M4: and an atomic inline (an `<svg>`, a `<canvas>`) is its box.
             if own && b.kind != BoxKind::TextRun {
                 out.push(((self.area)(&b.dimensions), None));
@@ -510,14 +518,17 @@ impl Rects<'_> {
                 height = Some((r.y, r.height));
             } else if b.kind == BoxKind::TextRun {
                 baseline = r.y + style_line_metrics(&style, self.measurer).ascent;
+                if vertical {
+                    height = Some((r.y, r.height));
+                }
             }
-            let m = b.dimensions.margin_box();
+            let m = along(b.dimensions.margin_box());
             let (lo, hi) = extent.unwrap_or((m.x, m.x + m.width));
             extent = Some((lo.min(m.x), hi.max(m.x + m.width)));
         }
         let (Some((x, right)), Some(style)) = (extent, self.styled.get(id)) else { return };
         let lm = style_line_metrics(style, self.measurer);
         let (y, height) = height.unwrap_or((baseline - lm.ascent, lm.ascent + lm.descent));
-        out.push((Rect { x, y, width: right - x, height }, None));
+        out.push((along(Rect { x, y, width: right - x, height }), None));
     }
 }

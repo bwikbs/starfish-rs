@@ -4,7 +4,7 @@
 
 use starfish_dom::{Document, NodeId};
 use starfish_layout::{Map, Place}; // E148-M2
-use starfish_style::TransformBox; // E148-M4
+use starfish_style::{TransformBox, WritingMode}; // E148-M4, E208-M5
 use starfish_layout::{
     control_label, file_input_label, form_control_kind, input_display, meter_region,
     range_fraction, range_values, select_listbox_rows, select_listbox_rows_list,
@@ -5960,10 +5960,18 @@ fn emit_line(rect: Rect, vertical: bool, color: Rgba, style: BorderStyle, out: &
     emit_sides(rect, [0.0; 4].into(), sides, out);
 }
 
-/// E108-M9: where the top of vertical text (its right) is, in the middle of its
-/// part `c` of the line.
-fn vertical_top(c: &Rect, lm: &starfish_layout::LineMetrics) -> f32 {
-    c.x + ((c.width + lm.ascent + lm.descent) / 2.0).round()
+/// E108-M9: how text that starts at the point this returns, with its top at 0, is turned to
+/// be in the middle of its part `c` of a vertical line. E208-M5: `sideways-lr` text goes up,
+/// with its top at the left.
+fn vertical_turn(c: &Rect, style: &ComputedStyle, lm: &starfish_layout::LineMetrics) -> (f32, [f32; 6]) {
+    let height = lm.ascent + lm.descent;
+    match style.writing_mode {
+        WritingMode::SidewaysLr => {
+            let top = c.x + ((c.width - height) / 2.0).round();
+            (-(c.y + c.height), [0.0, -1.0, 1.0, 0.0, top, 0.0])
+        }
+        _ => (c.y, [0.0, 1.0, -1.0, 0.0, c.x + ((c.width + height) / 2.0).round(), 0.0]),
+    }
 }
 
 /// Emit a vertical-writing-mode text run (E18-M3). The layout slot is tall and
@@ -5987,7 +5995,7 @@ fn emit_text_vertical(
     let lm = fonts.line_metrics(q);
     let ascent = lm.ascent;
     match style.text_orientation {
-        TextOrientation::Upright => {
+        TextOrientation::Upright if !style.on_its_side() => {
             // Stack one glyph per char down the column. Center each on the column
             // x (slot is `c.width` wide); advance Y by ≈ font_size.
             let step = style.font_size;
@@ -6014,19 +6022,11 @@ fn emit_text_vertical(
             }
         }
         // Mixed ≈ Sideways: a single CW90-rotated horizontal run.
-        TextOrientation::Mixed | TextOrientation::Sideways => {
-            // Pivot the +90° clockwise rotation about `(ox,oy)`, the text's top:
-            // M = T(o)·RotateCW90·T(-o). The row matrix for CW90 is
-            // [0, 1, -1, 0, tx, ty] (x'=-y, y'=x, then re-translate to the pivot).
-            let (ox, oy) = (vertical_top(&c, &lm), c.y);
-            let m = Transform::from_translate(ox, oy)
-                .pre_concat(Transform::from_row(0.0, 1.0, -1.0, 0.0, 0.0, 0.0))
-                .pre_concat(Transform::from_translate(-ox, -oy));
-            out.push(PaintCmd::PushTransform {
-                matrix: [m.sx, m.ky, m.kx, m.sy, m.tx, m.ty],
-            });
+        _ => {
+            let (x, matrix) = vertical_turn(&c, style, &lm);
+            out.push(PaintCmd::PushTransform { matrix });
             out.push(PaintCmd::GlyphRun {
-                origin: (ox, oy),
+                origin: (x, 0.0),
                 text: text.to_string(),
                 font_size: style.font_size,
                 weight: style.font_weight,
@@ -6091,7 +6091,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     let run = decoration::Run {
         b,
         style,
-        text: if vertical { "" } else { text },
+        text: if vertical && !style.on_its_side() { "" } else { text }, // (upright ones do not reach it)
         q: &q,
         fonts,
         x: c.x,
@@ -6146,9 +6146,9 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     if vertical {
         let lines = |of: &[TextDecorationLine], out: &mut Vec<PaintCmd>| {
             if has_lines {
-                let (x, y) = (vertical_top(&c, &lm), c.y);
-                out.push(PaintCmd::PushTransform { matrix: [0.0, 1.0, -1.0, 0.0, x + y, y - x] });
-                decoration::Run { x, ..run }.draw(of, None, out);
+                let (x, matrix) = vertical_turn(&c, style, &lm);
+                out.push(PaintCmd::PushTransform { matrix });
+                decoration::Run { x, y: 0.0, ..run }.draw(of, None, out);
                 out.push(PaintCmd::PopTransform);
             }
         };

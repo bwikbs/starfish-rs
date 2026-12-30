@@ -384,6 +384,64 @@ impl StyledTree {
         &self.sizes
     }
 
+    /// Whether an element has a style that is `such`.
+    // shortcut: pseudo-elements are not looked at; do it when one alone has vertical lines.
+    pub fn has(&self, such: impl Fn(&ComputedStyle) -> bool) -> bool {
+        self.styles.values().any(|s| such(s))
+    }
+
+    /// E208-M2: the styles to lay out with where the root element takes the lines of the
+    /// `<body>` for its own; `None` where they are the same.
+    pub fn with_lines_of(&self, root: NodeId, body: NodeId) -> Option<StyledTree> {
+        let (from, to) = (self.get(body)?, self.get(root)?);
+        if (from.writing_mode, from.direction) == (to.writing_mode, to.direction) {
+            return None;
+        }
+        let mut to = to.clone();
+        (to.writing_mode, to.direction) = (from.writing_mode, from.direction);
+        let mut tree = self.clone();
+        tree.styles.insert(root, Rc::new(to));
+        Some(tree)
+    }
+
+    /// E208-M2: the styles `map` gives those of what is in the elements that are `within`,
+    /// and nothing else.
+    pub fn map_styles(
+        &self,
+        doc: &Document,
+        within: impl Fn(&ComputedStyle) -> bool,
+        map: impl Fn(&ComputedStyle) -> ComputedStyle,
+    ) -> StyledTree {
+        let mut tree = StyledTree { viewport: self.viewport, ..Default::default() };
+        // (Elements that share a style go on sharing it.)
+        let mut seen: HashMap<*const ComputedStyle, Rc<ComputedStyle>> = HashMap::new();
+        let mut stack: Vec<NodeId> = self.styles.iter().filter(|(_, s)| within(s)).map(|(&n, _)| n).collect();
+        for side in PSEUDO_SIDES {
+            for &n in self.styles.keys() {
+                let Some((s, text)) = self.pseudo(n, side.clone()) else { continue };
+                if within(s) {
+                    stack.push(n);
+                }
+                let entry = Box::new((map(s), text.clone()));
+                match side {
+                    PseudoElement::FirstLine => tree.first_line_of.insert(n, entry),
+                    _ => tree.pseudo_map(&side).insert(n, entry),
+                };
+            }
+        }
+        while let Some(n) = stack.pop() {
+            if tree.styles.contains_key(&n) {
+                continue;
+            }
+            if let Some(s) = self.styles.get(&n) {
+                let to = seen.entry(Rc::as_ptr(s)).or_insert_with(|| Rc::new(map(s)));
+                tree.styles.insert(n, to.clone());
+            }
+            stack.extend(doc.composed_children(n));
+        }
+        tree
+    }
+
     /// E105-M3b: the viewport to lay the tree out in, `width` wide.
     pub fn viewport(&self, width: f32) -> Viewport {
         self.viewport.filter(|vp| vp.width == width).unwrap_or(Viewport::from_width(width))
@@ -7239,6 +7297,8 @@ mod tests {
             ("horizontal-tb", WritingMode::HorizontalTb),
             ("vertical-rl", WritingMode::VerticalRl),
             ("vertical-lr", WritingMode::VerticalLr),
+            ("sideways-rl", WritingMode::SidewaysRl),
+            ("sideways-lr", WritingMode::SidewaysLr),
         ] {
             let (doc, t) = style("<p>x</p>", &format!("p {{ writing-mode: {kw} }}"));
             assert_eq!(t.computed(find(&doc, "p")).writing_mode, want);
@@ -7253,6 +7313,13 @@ mod tests {
             t.computed(find(&doc, "p")).writing_mode,
             WritingMode::VerticalRl
         );
+    }
+
+    #[test]
+    fn an_inline_with_other_lines_is_a_block() {
+        let (doc, t) = style("<p><b>x</b><i>y</i></p>", "b { writing-mode: vertical-rl } i { writing-mode: horizontal-tb }");
+        assert_eq!(t.computed(find(&doc, "b")).display, Display::InlineBlock);
+        assert_eq!(t.computed(find(&doc, "i")).display, Display::Inline);
     }
 
     #[test]

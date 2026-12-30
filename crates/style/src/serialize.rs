@@ -94,14 +94,16 @@ pub fn initial(name: &str) -> Option<&'static str> {
 /// The side a logical one is in `c`'s writing mode: `[block-start, block-end,
 /// inline-start, inline-end]`.
 fn sides(c: &ComputedStyle) -> [&'static str; 4] {
-    let rtl = c.direction == Direction::Rtl;
-    let (b, i) = match c.writing_mode {
-        WritingMode::HorizontalTb => (["top", "bottom"], if rtl { ["right", "left"] } else { ["left", "right"] }),
-        WritingMode::VerticalLr => {
-            (["left", "right"], if rtl { ["bottom", "top"] } else { ["top", "bottom"] })
-        }
-        _ => (["right", "left"], if rtl { ["bottom", "top"] } else { ["top", "bottom"] }),
+    let vertical = c.writing_mode.is_vertical();
+    let b = match (vertical, c.writing_mode.from_right()) {
+        (false, _) => ["top", "bottom"],
+        (true, false) => ["left", "right"],
+        (true, true) => ["right", "left"],
     };
+    let mut i = if vertical { ["top", "bottom"] } else { ["left", "right"] };
+    if c.starts_far() {
+        i.reverse();
+    }
     [b[0], b[1], i[0], i[1]]
 }
 
@@ -624,7 +626,12 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             let l = c.text_decoration_line;
             let names = [(TextDecorationLine::UNDERLINE, "underline"), (TextDecorationLine::OVERLINE, "overline"), (TextDecorationLine::LINE_THROUGH, "line-through")];
             let on: Vec<_> = names.iter().filter(|(f, _)| l.contains(*f)).map(|(_, n)| *n).collect();
-            if on.is_empty() { "none".into() } else { on.join(" ") }
+            match on.join(" ").as_str() {
+                "" => "none".into(),
+                "size layout style paint" => "strict".into(),
+                "layout style paint" => "content".into(),
+                all => all.into(),
+            }
         }
         "text-decoration-color" => color(c.text_decoration_color.unwrap_or(c.color)),
         "text-decoration-style" => kw(&c.text_decoration_style)?,
@@ -908,6 +915,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
                 (c.contain_size, "size"),
                 (c.contain_inline_size, "inline-size"),
                 (c.contain_layout, "layout"),
+                (c.contain_style, "style"),
                 (c.contain_paint, "paint"),
             ];
             let on: Vec<_> = on
