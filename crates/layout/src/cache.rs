@@ -24,6 +24,7 @@ pub(crate) enum MeasureKind {
     GridBaseline,
     GridLastBaseline, // E202-M3: the last one from its bottom
     TableCellHeight,
+    TableCellHeightKnown, // E209-M3: where that of the cell is known in the end
     TableCellBaseline, // E108-M7
     MaxContent, // E89-M1
     MinContent, // E89-M1

@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 208. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–208 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 209. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–209 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -411,6 +411,11 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
       `WritingMode::Turned`, 따로 배치되는 나란한 상자는 `Parallel`, 직교 상자는 `VerticalLr`/`VerticalRl`로 보입니다.
       flex 컨테이너와 대체 요소는 늘 페이지 그대로 배치합니다. 배치 코드에서 `left`·`right`처럼 페이지 기준 값이
       필요하면 `turn::on_page`를 거칩니다. 남은 것은 `docs/ROADMAP-epic208.md`.
+    - 209: 표와 위치 지정. `table.rs`는 셀이 시작하지 않는 열을 세지 않고(`place_cells`), 높이는 줄 그룹(`Section`) 단위로 나눈
+      뒤 그 안의 줄에 나눕니다. 셀 안의 스크롤 상자는 표나 셀에 `height`가 있을 때만 0으로 재므로 측정 캐시의 종류가 둘입니다
+      (`TableCellHeight`, `TableCellHeightKnown`). 줄과 줄 그룹의 배경은 셀 안에만 칠하고, 열의 상자는 `LayoutBox::columns`에
+      있습니다. 테두리의 초기 두께는 3px(`medium`)이고 `finish_borders`가 스타일이 없으면 0으로 만듭니다. 인라인
+      스크립트는 문서를 다 파싱한 뒤에 돕니다(알려진 한계). 남은 것은 `docs/ROADMAP-epic209.md`.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

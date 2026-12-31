@@ -287,6 +287,10 @@ pub struct LayoutBox {
     /// E108-M7: the borders to paint in place of the box's own: those of a
     /// table with collapsed borders (its cells have none), relative to its grid.
     pub border_lines: Option<Vec<crate::BorderLine>>,
+    /// E209-M1: the columns of a table: groups first.
+    pub columns: Vec<crate::ColumnBox>,
+    /// E209-M2: a table cell that a collapsed column or row makes smaller than its content.
+    pub(crate) cut: bool,
     /// E142-M3: the middle of the gaps between the columns, where `column-rule`
     /// goes, from the top left of the content.
     pub column_rules: Vec<crate::Rect>,
@@ -419,6 +423,8 @@ impl LayoutBox {
             borders: None,
             edge_base: None,
             border_lines: None,
+            columns: Vec::new(),
+            cut: false,
             column_rules: Vec::new(),
             in_rows: false,
             captions: EdgeSizes::default(),
@@ -729,8 +735,6 @@ fn build_node(
             // E107-M7: `<br>` is a forced line break: a text run holding one
             // preserved `\n`, which inline collection turns into a ForcedBreak.
             // E108-M4: whatever its `display`, as in browsers.
-            // shortcut: `br { clear }` isn't special-cased; add it when a page
-            // needs it.
             if doc.tag_name(id) == Some("br")
                 && styled.get(id).is_some_and(|s| s.display != Display::None)
             {
@@ -1743,6 +1747,11 @@ fn push_children(
             } else {
                 raw.push(b);
             }
+            // E209-M8: what is after a `<br>` with a `clear` is below the floats.
+            let clears = |s: &&ComputedStyle| s.clear != starfish_style::Clear::None;
+            if doc.tag_name(child) == Some("br") && styled.get(child).filter(clears).is_some() {
+                raw.push(LayoutBox::new(BoxKind::BlockContainer, BoxStyleRef::Node(child)));
+            }
         }
     }
 
@@ -1751,7 +1760,7 @@ fn push_children(
 
 /// E136-M4: whether `display: contents` on the element is `none`: the browser
 /// draws it, not its children (CSS Display 3, appendix B).
-fn is_unboxable(tag: &str) -> bool {
+pub(crate) fn is_unboxable(tag: &str) -> bool {
     matches!(
         tag,
         "br" | "wbr" | "meter" | "progress" | "canvas" | "embed" | "object" | "audio" | "iframe"
@@ -1801,6 +1810,8 @@ fn fix_tables(
     let blank = |c: &LayoutBox| c.kind == BoxKind::TextRun && c.text.as_deref().is_none_or(|t| t.trim().is_empty());
     let wrap = |run: &mut Vec<LayoutBox>, out: &mut Vec<LayoutBox>| {
         let end = run.iter().rposition(|c| !blank(c)).map_or(0, |i| i + 1);
+        // E209-M9: beside content it is a part of it, which counts in `white-space: pre`.
+        let end = if in_table && end > 0 { run.len() } else { end };
         let rest = run.split_off(end);
         if !run.is_empty() {
             let kind = match wrapper {
@@ -1820,10 +1831,9 @@ fn fix_tables(
     let (mut out, mut run) = (Vec::new(), Vec::new());
     for c in children {
         // White space between two parts is in neither.
-        let joins = if run.is_empty() { !(proper(&c) || in_table && blank(&c)) } else { !proper(&c) || blank(&c) };
-        if joins {
+        if !proper(&c) || blank(&c) && (in_table || !run.is_empty()) {
             run.push(c);
-        } else if !(in_table && blank(&c)) {
+        } else {
             wrap(&mut run, &mut out);
             out.push(c);
         }

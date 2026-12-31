@@ -33,7 +33,7 @@ pub use pin::{pin, unpin}; // E108-M8
 pub use space::{moves_svg, svg_transform}; // E148-M4
 pub use space::{has_plane, in_inline, invert3, lens, preserves_3d, Map, Place}; // E148-M1
 pub use rects::{transform_matrix, transform_of, untransform, Line, Rects}; // E108-M7
-pub use table::BorderLine; // E108-M7
+pub use table::{BorderLine, ColumnBox}; // E108-M7
 mod tracks;
 
 use starfish_dom::{Document, NodeKind};
@@ -115,7 +115,7 @@ impl LayoutBox {
         let of = |s: Option<&ComputedStyle>| s.map_or(Overflows::VISIBLE, |s| s.overflow);
         match self.window {
             Some(root) if root == self.style.node() => Overflows::VISIBLE,
-            _ if self.missing.is_some_and(|m| m.sized) => Overflows { x: starfish_style::Overflow::Clip, y: starfish_style::Overflow::Clip },
+            _ if self.cut || self.missing.is_some_and(|m| m.sized) => Overflows { x: starfish_style::Overflow::Clip, y: starfish_style::Overflow::Clip },
             Some(root) if of(styled.get(root)).visible() => Overflows::VISIBLE,
             _ => match of(self.own_style(styled)) {
                 // E142-M1: paint containment clips what `overflow` does not

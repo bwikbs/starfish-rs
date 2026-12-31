@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -49,7 +49,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -77,7 +77,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".table 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".table 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".table 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".table 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/absolute-tables-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -105,7 +133,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 437,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".table 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".table 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".table 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".table 4",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/absolute-tables-005.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 437,
     "outcome": "pass",
     "subtests": [
       {
@@ -118,7 +174,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 434,
+    "ms": 377,
     "outcome": "pass",
     "subtests": [
       {
@@ -146,7 +202,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 282,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -159,7 +215,201 @@
   },
   {
     "kind": "testharness",
-    "ms": 405,
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Control test: Table width is 120px",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Control test: Table height is 120px",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-cell is 100px wide",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-cell is 100px tall",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-row is 100px wide",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-row is 100px tall",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-row-group is 100px wide",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-row-group is 100px tall",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-column is 100px wide",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-column is 100px tall",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-column-group is 100px wide",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-column-group is 100px tall",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/bounding-box-computation-1.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 279,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Control test: Table width is 120px",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Control test: Table height is 120px",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-cell is 100px wide",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-cell is 100px tall",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-row is 100px wide",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-row is 100px tall",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-row-group is 100px wide",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-row-group is 100px tall",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-column is 100px wide",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-column is 100px tall",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-column-group is 100px wide",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-column-group is 100px tall",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/bounding-box-computation-2.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 284,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Control test: Table width is 120px",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Control test: Table height is 120px",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "First (empty) table-row-group is 0px wide",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "First (empty) table-row-group is 0px tall",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "First (empty) table-row-group should be located at 10px left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "First (empty) table-row-group should be located at 10px top",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Second table-row-group is 100px wide",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Second table-row-group is 100px tall",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Second table-row-group should be located at 10px left",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Second table-row-group should be located at 10px top",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/bounding-box-computation-3.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 382,
     "outcome": "fail",
     "subtests": [
       {
@@ -182,7 +432,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 276,
+    "ms": 372,
     "outcome": "pass",
     "subtests": [
       {
@@ -200,7 +450,25 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 326,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Caption percent margins are resolved against table's height for vertical-lr tables",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Caption with auto top/bottom margins is centered vertically for vertical-lr tables",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/caption-writing-mode-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 423,
     "outcome": "pass",
     "subtests": [
       {
@@ -213,7 +481,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 427,
+    "ms": 308,
     "outcome": "pass",
     "subtests": [
       {
@@ -226,7 +494,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 422,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -239,7 +507,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -272,7 +540,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -305,7 +573,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 438,
     "outcome": "pass",
     "subtests": [
       {
@@ -338,7 +606,80 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 458,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "main table 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "main table 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "main table 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "main table 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "main table 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "main table 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "main table 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "main table 8",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "main table 9",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "main table 10",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "main table 11",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "main table 12",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "main table 13",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/column-track-merging.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 304,
     "outcome": "pass",
     "subtests": [
       {
@@ -356,7 +697,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 323,
     "outcome": "pass",
     "subtests": [
       {
@@ -389,7 +730,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 291,
+    "ms": 488,
     "outcome": "fail",
     "subtests": [
       {
@@ -413,9 +754,9 @@
         "pass": true
       },
       {
-        "message": "assert_equals: Table is in fixed mode expected 50 but got 100",
+        "message": null,
         "name": "min-content",
-        "pass": false
+        "pass": true
       },
       {
         "message": null,
@@ -457,7 +798,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -470,7 +811,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 330,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -483,7 +824,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 371,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -506,7 +847,63 @@
   },
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 438,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Checking intermediate min-content height for span 1 (1)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking intermediate min-content height for span 1 (2)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking intermediate min-content height for span 1 (3)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking intermediate min-content height for span 1 (4)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/height-distribution/computing-row-measure-0.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 320,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Checking intermediate min-content width for span 2 (1)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking intermediate min-content width for span 2 (2)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking intermediate min-content width for span 2 (3)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking intermediate min-content width for span 2 (4)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/height-distribution/computing-row-measure-1.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 407,
     "outcome": "pass",
     "subtests": [
       {
@@ -519,7 +916,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -532,7 +929,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -560,7 +957,113 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Empty tables can still get a lsyout",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Empty tables do not take table-columns into account",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Empty tables do not take table-rows into account",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-columns are taken into account after missing cells are generated (empty line)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-columns are taken into account after missing cells are generated (partially empty line)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Table-columns are taken into account after missing cells are generated (non-empty line)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/html5-table-formatting-1.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Explicitely defined columns are not merged",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Explicitely defined rows are not merged",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Border-spacing is added between any two unmerged columns (1)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Border-spacing is added between any two unmerged rows (1)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Border-spacing is added between any two unmerged columns (2)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Border-spacing is added between any two unmerged rows (2)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Border-spacing is added between any two unmerged columns (3)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Border-spacing is added between any two unmerged rows (3)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Border-spacing is added between any two unmerged columns (4)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Border-spacing is added between any two unmerged rows (4)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Border-spacing is added between any two unmerged columns (5)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Border-spacing is added between any two unmerged rows (5)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/html5-table-formatting-2.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -578,7 +1081,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 437,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -636,7 +1139,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 407,
     "outcome": "pass",
     "subtests": [
       {
@@ -649,7 +1152,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -667,7 +1170,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 396,
     "outcome": "pass",
     "subtests": [
       {
@@ -685,7 +1188,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 382,
+    "ms": 407,
     "outcome": "pass",
     "subtests": [
       {
@@ -703,7 +1206,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 443,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [
       {
@@ -731,7 +1234,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -754,7 +1257,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -772,7 +1275,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -800,7 +1303,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -818,7 +1321,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [
       {
@@ -836,7 +1339,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 387,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -854,7 +1357,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [
       {
@@ -872,7 +1375,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 342,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -890,7 +1393,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 335,
     "outcome": "pass",
     "subtests": [
       {
@@ -908,7 +1411,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 401,
     "outcome": "pass",
     "subtests": [
       {
@@ -926,7 +1429,33 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 377,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#container 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/percent-height-overflow-auto-in-restricted-block-size-cell.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 250,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#outerTable 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/percent-width-ignored-001.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -939,7 +1468,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 401,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "#outerTable 1",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/percent-width-ignored-003.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -952,7 +1494,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -965,7 +1507,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 412,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [
       {
@@ -998,7 +1540,80 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 382,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "table 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 8",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 9",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 10",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 11",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 12",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 13",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/caption.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 274,
     "outcome": "pass",
     "subtests": [
       {
@@ -1031,7 +1646,236 @@
   },
   {
     "kind": "testharness",
-    "ms": 427,
+    "ms": 316,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "table 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 6",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/colgroup-col.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "table 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 8",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 9",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 10",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 11",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 12",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 13",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 14",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 15",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 16",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 17",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 18",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 19",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 20",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 21",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 22",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 23",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 24",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 25",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 26",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 27",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 28",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 29",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 30",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 31",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 32",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 33",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/column-widths.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 447,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "table 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 2",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/element-sizing.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 381,
     "outcome": "pass",
     "subtests": [
       {
@@ -1054,7 +1898,135 @@
   },
   {
     "kind": "testharness",
-    "ms": 357,
+    "ms": 427,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "table 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 8",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 9",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 10",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 11",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 12",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 13",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 14",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 15",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 16",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 17",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 18",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 19",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 20",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 21",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 22",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 23",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 24",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/rowspan-height-redistribution.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -1097,7 +2069,95 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 478,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "table 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 8",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 9",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 10",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 11",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 12",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 13",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 14",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 15",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 16",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/table-minmax.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -1165,7 +2225,213 @@
   },
   {
     "kind": "testharness",
-    "ms": 443,
+    "ms": 621,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "table 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 8",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 9",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 10",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 11",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 12",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 13",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 14",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 15",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 16",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 17",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 18",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 19",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 20",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 21",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 22",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 23",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 24",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 25",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 26",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/table-width-redistribution-fixed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 295,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "table 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 8",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 9",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 10",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 11",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "table 12",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/tbody-height-redistribution.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -1243,7 +2509,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 350,
     "outcome": "pass",
     "subtests": [
       {
@@ -1326,7 +2592,133 @@
   },
   {
     "kind": "testharness",
-    "ms": 433,
+    "ms": 452,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "col visibility:collapse doesn't change table height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "col visibility:collapse changes table width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-col-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "col visibility:collapse doesn't change table height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "col visibility:collapse changes table width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-col-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "col visibility:collapse doesn't change table height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "col visibility:collapse changes table width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-col-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 376,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "col visibility:collapse doesn't change table height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "col visibility:collapse changes table width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-col-004-dynamic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "col visibility:collapse doesn't change table height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "col visibility:collapse changes table width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-col-005.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "col visibility:collapse doesn't change table height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "col visibility:collapse changes table width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-colspan-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 435,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "col visibility:collapse doesn't change table height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "col visibility:collapse changes table width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-colspan-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -1364,25 +2756,179 @@
   },
   {
     "kind": "testharness",
-    "ms": 392,
-    "outcome": "fail",
+    "ms": 413,
+    "outcome": "pass",
     "subtests": [
       {
-        "message": "assert_equals: expected 100 but got 150",
-        "name": "collapsed row should not contribute to overflow",
-        "pass": false
+        "message": null,
+        "name": "row visibility:collapse doesn't change table width, unlike display:none",
+        "pass": true
       },
       {
-        "message": "assert_equals: expected 50 but got 150",
+        "message": null,
+        "name": "row visibility:collapse changes table height, unlike visibility:hidden",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-row-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 428,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "row visibility:collapse doesn't change table width, unlike display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "row visibility:collapse changes table height, unlike visibility:hidden",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-row-002-dynamic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "row visibility:collapse doesn't change table width, unlike display:none",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "row visibility:collapse changes table height, unlike visibility:hidden",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-row-003-dynamic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 249,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "collapsed row shrinks table height",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-row-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 415,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "collapsed row should not contribute to overflow",
+        "pass": true
+      },
+      {
+        "message": null,
         "name": "collapsed section should not contribute to overflow",
-        "pass": false
+        "pass": true
       }
     ],
     "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-row-005.html"
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "row group visibility:collapse doesn't change table width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "row group visibility:collapse changes table height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "the first row should be collapsed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "the second row should be collapsed",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "the third row stays the same",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-row-group-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "row group visibility:collapse doesn't change table width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "row group visibility:collapse changes table height",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-row-group-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 274,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "spanning col visibility:collapse changes table width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spanning row visibility:collapse changes height",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-rowcol-001.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "spanning row visibility:collapse doesn't change table width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spanning row visibility:collapse doesn't change height in this case",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-rowcol-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -1400,7 +2946,257 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 266,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "spanning row visibility:collapse doesn't change table width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "fourth row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "third row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spanning row visibility:collapse makes row height 0",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "first row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spanning cell shrinks to sum of remaining three rows' height",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-rowspan-002-border-separate.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "spanning row visibility:collapse doesn't change table width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "fourth row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "third row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spanning row visibility:collapse makes row height 0",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "first row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spanning cell shrinks to sum of remaining three rows' height",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-rowspan-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "spanning row visibility:collapse doesn't change table width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "collapsed row has zero height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "first row height doesn't change",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "second row height doesn't change",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "fourth row height doesn't change",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "fifth row height doesn't change",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-rowspan-003-border-separate.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 259,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "spanning row visibility:collapse doesn't change table width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "collapsed row has zero height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "first row height doesn't change",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "second row height doesn't change",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "fourth row height doesn't change",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "fifth row height doesn't change",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-rowspan-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 336,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "spanning row visibility:collapse doesn't change table width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "when third row is collapsed, first row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "when third row is collapsed, second row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "third row visibility:collapse makes row height 0",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "when third row is collapsed, fourth row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spanning cell shrinks to sum of remaining three rows' height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "when third row is visible, first row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "when third row is visible, second row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "when third row is visible, third row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "when third row is visible, fourth row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "when third row is visible, fifth row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "when third row is visible, spanning cell stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(2nd collapse) spanning row visibility:collapse doesn't change table width",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "when third row is collapsed again, first row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "when third row is collapsed again, second row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(2nd collapse) third row visibility:collapse makes row height 0",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "when third row is collapsed again, fourth row stays the same height",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "(2nd collapse) spanning cell shrinks to sum of remaining three rows' height",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-rowspan-004-dynamic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 433,
     "outcome": "pass",
     "subtests": [
       {
@@ -1418,7 +3214,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 443,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -1466,7 +3262,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 452,
+    "ms": 412,
     "outcome": "pass",
     "subtests": [
       {
@@ -1494,7 +3290,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 300,
     "outcome": "pass",
     "subtests": [
       {
@@ -1517,7 +3313,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -1540,7 +3336,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -1568,7 +3364,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 437,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Checking intermediate min-content height for span 2 (1)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking intermediate min-content height for span 2 (2)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking intermediate min-content height for span 2 (3)",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Checking intermediate min-content height for span 2 (4)",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/width-distribution/computing-column-measure-1.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -1581,7 +3405,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 337,
+    "ms": 310,
     "outcome": "pass",
     "subtests": [
       {
@@ -1594,7 +3418,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 432,
     "outcome": "pass",
     "subtests": [
       {
@@ -1607,7 +3431,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 273,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -1630,7 +3454,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -1653,7 +3477,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 408,
+    "ms": 417,
     "outcome": "pass",
     "subtests": [
       {
@@ -1676,7 +3500,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 342,
+    "ms": 259,
     "outcome": "pass",
     "subtests": [
       {
@@ -1699,7 +3523,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -1712,7 +3536,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1725,7 +3549,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -1753,7 +3577,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 341,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Cell with min-width larger than width is expanded",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Cell with min-width smaller than width is not affected",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Cell with min-width equal to width is not affected",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Cell with min-width larger than max-width uses min-width",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-tables/width-distribution/td-min-width-auto-layout.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -1766,7 +3618,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 240,
     "outcome": "pass",
     "subtests": [
       {

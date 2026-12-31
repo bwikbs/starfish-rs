@@ -27,9 +27,9 @@ http://web-platform.test:8000/css/css-tables/box-shadow-001.html
 http://web-platform.test:8000/css/css-tables/calc-percent-plus-0px-auto.html
 http://web-platform.test:8000/css/css-tables/calc-percent-plus-0px-fixed.html
 http://web-platform.test:8000/css/css-tables/caption-relative-positioning.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/col-definite-max-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/col-definite-min-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/col-definite-size-001.html
+http://web-platform.test:8000/css/css-tables/col-definite-max-size-001.html
+http://web-platform.test:8000/css/css-tables/col-definite-min-size-001.html
+http://web-platform.test:8000/css/css-tables/col-definite-size-001.html
 http://web-platform.test:8000/css/css-tables/collapsed-border-color-change-with-compositing.html
 http://web-platform.test:8000/css/css-tables/collapsed-border-large-rowgroup-001.html
 http://web-platform.test:8000/css/css-tables/collapsed-border-large-rowgroup-002.html
@@ -44,11 +44,11 @@ http://web-platform.test:8000/css/css-tables/collapsed-border-remove-row-group.h
 http://web-platform.test:8000/css/css-tables/collapsed-border-sideways-rl-rtl-overflow.html
 http://web-platform.test:8000/css/css-tables/collapsed-border-vertical-lr-rtl-overflow.html
 http://web-platform.test:8000/css/css-tables/collapsed-border-vertical-rtl-overflow.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/colspan-004.html
+http://web-platform.test:8000/css/css-tables/colspan-004.html
 http://web-platform.test:8000/css/css-tables/display-contents-001.html
 http://web-platform.test:8000/css/css-tables/display-contents-002.html
 http://web-platform.test:8000/css/css-tables/display-contents-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/dynamic-table-cell-height.html
+http://web-platform.test:8000/css/css-tables/dynamic-table-cell-height.html
 http://web-platform.test:8000/css/css-tables/empty-table-height.html
 http://web-platform.test:8000/css/css-tables/fixup-dynamic-anonymous-inline-table-001.html
 http://web-platform.test:8000/css/css-tables/fixup-dynamic-anonymous-inline-table-002.html
@@ -58,12 +58,12 @@ http://web-platform.test:8000/css/css-tables/height-distribution/extra-height-gi
 http://web-platform.test:8000/css/css-tables/height-distribution/extra-height-given-to-all-row-groups-002.html
 http://web-platform.test:8000/css/css-tables/height-distribution/extra-height-given-to-all-row-groups-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-children-002.html
+http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-children-002.html
 http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-children-003.html
 http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-children-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-children-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-children-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-replaced-children-001.html
+http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-replaced-children-001.html
 http://web-platform.test:8000/css/css-tables/height-distribution/td-different-subpixel-padding-in-same-row-vertical-rl.html
 http://web-platform.test:8000/css/css-tables/height-distribution/td-different-subpixel-padding-in-same-row.html
 http://web-platform.test:8000/css/css-tables/html-display-table.html
@@ -127,10 +127,10 @@ http://web-platform.test:8000/css/css-tables/table-intrinsic-size-004.html
 http://web-platform.test:8000/css/css-tables/table-row-group-color-inheritance-001.html
 http://web-platform.test:8000/css/css-tables/table-row-group-nested-anonymous-001.html
 http://web-platform.test:8000/css/css-tables/table_grid_size_col_colspan.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-004.html
+http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-001.html
+http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-002.html
+http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-003.html
+http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-004.html
 http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-001.html
 http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-002.html
 http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-003.html
@@ -144,21 +144,21 @@ http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-paintin
 http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-011.html
 http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-012.html
 http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/padding-percentage.html
+http://web-platform.test:8000/css/css-tables/tentative/padding-percentage.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/paint/background-image-column-collapsed.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/paint/background-image-column.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/paint/background-image-row-collapsed.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/paint/background-image-row.html
+http://web-platform.test:8000/css/css-tables/tentative/paint/background-image-row-collapsed.html
+http://web-platform.test:8000/css/css-tables/tentative/paint/background-image-row.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/paint/collapsed-border-large-cell.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/tentative/paint/overflow-hidden-table.html
 http://web-platform.test:8000/css/css-tables/tentative/section-no-tbody-fixed-distribution.html
 http://web-platform.test:8000/css/css-tables/tentative/section-no-tbody-percent-distribution.html
 http://web-platform.test:8000/css/css-tables/th-text-align.html
 http://web-platform.test:8000/css/css-tables/toggle-row-display-property-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/visibility-collapse-border-spacing-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/visibility-collapse-border-spacing-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/visibility-collapse-colspan-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-tables/visibility-collapse-rowspan-005.html
+http://web-platform.test:8000/css/css-tables/visibility-collapse-border-spacing-001.html
+http://web-platform.test:8000/css/css-tables/visibility-collapse-border-spacing-002.html
+http://web-platform.test:8000/css/css-tables/visibility-collapse-colspan-003.html
+http://web-platform.test:8000/css/css-tables/visibility-collapse-rowspan-005.html
 http://web-platform.test:8000/css/css-tables/visibility-hidden-collapsed-borders.html
 http://web-platform.test:8000/css/css-tables/whitespace-001.html
 http://web-platform.test:8000/css/css-tables/zero-rowspan-001.html

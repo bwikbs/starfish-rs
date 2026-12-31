@@ -4130,6 +4130,24 @@ fn line_baseline(b: &LayoutBox, last: bool, i: usize, doc: &Document, styled: &S
     if style.writing_mode.is_vertical() != (i == 0) {
         return None; // E141-M6
     }
+    // E209-M3: that of the first row of a table, also where no cell is aligned by one: the
+    // bottom of what its cells hold (§17.5.3), or its top.
+    let rows = || b.children.iter().flat_map(|c| match style_of(styled, c).display.is_row_group() {
+        true => &c.children[..],
+        false => std::slice::from_ref(c),
+    });
+    let is_row = |c: &&LayoutBox| c.part.unwrap_or(style_of(styled, c).display) == Display::TableRow;
+    let table = i == 1 && !last && b.is_table(styled);
+    if let Some(row) = table.then(|| rows().find(is_row)).flatten() {
+        let by_line = |c: &&LayoutBox| {
+            let s = style_of(styled, c);
+            !matches!(s.vertical_align, VerticalAlign::Top | VerticalAlign::Middle | VerticalAlign::Bottom)
+        };
+        let lines = row.children.iter().filter(by_line).filter_map(|c| line_baseline(c, false, i, doc, styled, m));
+        let bottom = |c: &LayoutBox| c.dimensions.content.y + c.dimensions.content.height;
+        let bottoms = || row.children.iter().map(bottom).reduce(f32::max);
+        return lines.reduce(f32::max).or_else(bottoms).or(Some(row.dimensions.content.y));
+    }
     // A scroll container's is in its border box (CSS Align 3 §9.1).
     let clamp = |at: f32| {
         let (from, to) = span(b.dimensions.border_box(), i);

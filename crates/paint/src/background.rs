@@ -81,6 +81,8 @@ pub(crate) fn emit(
 ) {
     let clip_of = |b| match (b, clip) {
         (BgGeometryBox::BorderBox, Some(clip)) => clip,
+        // (A box without edges: a part of a table, shown in a cell.)
+        (_, Some(clip)) if boxes.content.0 == boxes.border.0 => clip,
         _ => boxes.get(b),
     };
     // E21-M2: the layers blend with each other only: a group of their own.

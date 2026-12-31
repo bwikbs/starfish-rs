@@ -185,7 +185,8 @@ impl Rects<'_> {
     ) -> bool {
         let (from, inline) = (out.len(), seek == Seek::Inline);
         let element = matches!(b.style, BoxStyleRef::Node(_))
-            && !matches!(b.kind, BoxKind::LineBox | BoxKind::TextRun | BoxKind::InlineBox);
+            && !matches!(b.kind, BoxKind::LineBox | BoxKind::TextRun | BoxKind::InlineBox)
+            && self.doc.tag_name(b.style.node()) != Some("br"); // (The box that clears for it.)
         if element && b.style.node() == id {
             out.push(((self.area)(&b.dimensions), None));
         } else if element && seek == Seek::Empty(b.style.node()) {
@@ -193,6 +194,10 @@ impl Rects<'_> {
         } else if inline && b.kind == BoxKind::LineBox {
             self.line(b, (id, up), out);
         } else {
+            // E209-M1: a column of a table is no box in it.
+            let at = b.painted_dimensions().content;
+            let of = |c: &&crate::ColumnBox| c.node == id;
+            out.extend(b.columns.iter().find(of).map(|c| (Rect { x: at.x + c.rect.x, y: at.y + c.rect.y, ..c.rect }, None)));
             // E142-M3: a box can go on in the next column.
             let columns = !b.column_rules.is_empty();
             for c in &b.children {
