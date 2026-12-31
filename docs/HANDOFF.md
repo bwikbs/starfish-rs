@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 215. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–215 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 216. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–216 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -444,6 +444,11 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
       `properties.rs`의 `bg_image_from_function`이 만듭니다. `image-set()`에서 고른 해상도는 URL 끝의 `starfish_style::DENSITY`로 전달되므로
       자연 크기는 `ImageSource::natural_size`로 읽어야 합니다. `contain-intrinsic-size`는 `ComputedStyle::size_contained()`에 들어 있습니다.
       두 번째 캐스케이드 단계는 `all`이 없으면 `color`를 다시 적용하지 않습니다. 남은 것은 `docs/ROADMAP-epic215.md`.
+    - 216: 글자의 선과 표시. 강조점은 반 크기의 글리프(`paint/src/display.rs`의 `emit_emphasis_marks`)이고, 그 자리는 줄 높이에 들어갑니다.
+      루비 주석은 `layout/src/ruby.rs`의 `annotate`가 본문 글자에 붙여 놓고 강조점을 그 바깥에 둡니다. 루비 상자의 본문은
+      `LayoutBox::ruby_base`가 가리키는 자식입니다. 장식 속성의 값은 `style/src/text_lines.rs`에 있고 `text-decoration-inset`은
+      `layout/src/deco.rs`가 블록마다 따로 계산해 `deco_ends`에 넣습니다. `text-decoration-skip-spaces`의 초기값은 명세(`start end`)와
+      달리 `none`입니다. 남은 것은 `docs/ROADMAP-epic216.md`.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

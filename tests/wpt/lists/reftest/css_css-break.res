@@ -747,10 +747,10 @@ http://web-platform.test:8000/css/css-break/parallel-flow-trailing-margin-001.ht
 http://web-platform.test:8000/css/css-break/parallel-flow-trailing-margin-002.html
 http://web-platform.test:8000/css/css-break/relpos-inline.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/rounded-clipped-border.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/ruby-000.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/ruby-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/ruby-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/ruby-003.html
+http://web-platform.test:8000/css/css-break/ruby-000.html
+http://web-platform.test:8000/css/css-break/ruby-001.html
+http://web-platform.test:8000/css/css-break/ruby-002.html
+http://web-platform.test:8000/css/css-break/ruby-003.html
 http://web-platform.test:8000/css/css-break/soft-break-before-margin-001.html
 http://web-platform.test:8000/css/css-break/svg-with-transform.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-break/table/border-collapse-001.html
