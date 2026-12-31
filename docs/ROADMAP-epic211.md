@@ -12,7 +12,8 @@
 | **E211-M8** | `overflow-wrap` breaks a word only if no line can hold it with all it is stuck to, and then also where an inline box starts or ends. No break inside of marks, emoji sequences and conjuncts (`clusters`). `word-break: keep-all` gives way when a word fits on no line. `hanging` and `each-line` of `text-indent`. `hyphenate-character`. Breaks after Tibetan and Ethiopic marks. | `loose`, `clusters`, `indent_of`, `hyphen_of` | ✅ |
 | **E211-M9** | A line feed between two wide characters (but Hangul), or beside a zero width space, leaves no space. | `break_goes` in `boxtree.rs` | ✅ |
 
-WPT: @@
+WPT: 27,244 of 28,904 → 27,647 of 29,293. 389 tests are on that were switched off (358 reftests, 31 of scripts), 14 that failed
+pass, none that passed fails.
 
 ## Not done
 

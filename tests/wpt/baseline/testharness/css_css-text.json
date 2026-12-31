@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 507,
+    "ms": 5975,
     "outcome": "pass",
     "subtests": [
       {
@@ -489,7 +489,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 766,
+    "ms": 5515,
     "outcome": "pass",
     "subtests": [
       {
@@ -1127,7 +1127,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 507,
+    "ms": 2966,
     "outcome": "pass",
     "subtests": [
       {
@@ -1285,7 +1285,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 815,
+    "ms": 9003,
     "outcome": "pass",
     "subtests": [
       {
@@ -2013,7 +2013,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 530,
+    "ms": 5853,
     "outcome": "pass",
     "subtests": [
       {
@@ -2231,7 +2231,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1079,
+    "ms": 9380,
     "outcome": "pass",
     "subtests": [
       {
@@ -3289,7 +3289,1593 @@
   },
   {
     "kind": "testharness",
-    "ms": 497,
+    "ms": 3751,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [100%] from add [50px] to add [150px] at (-0.3) should be [calc(100% + 20px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [100%] from add [50px] to add [150px] at (0) should be [calc(100% + 50px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [100%] from add [50px] to add [150px] at (0.3) should be [calc(100% + 80px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [100%] from add [50px] to add [150px] at (0.6) should be [calc(100% + 110px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [100%] from add [50px] to add [150px] at (1) should be [calc(100% + 150px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [100%] from add [50px] to add [150px] at (1.5) should be [calc(100% + 200px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [100%] from add [50px] to add [150px] at (-0.3) should be [calc(100% + 20px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [100%] from add [50px] to add [150px] at (0) should be [calc(100% + 50px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [100%] from add [50px] to add [150px] at (0.3) should be [calc(100% + 80px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [100%] from add [50px] to add [150px] at (0.6) should be [calc(100% + 110px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [100%] from add [50px] to add [150px] at (1) should be [calc(100% + 150px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [100%] from add [50px] to add [150px] at (1.5) should be [calc(100% + 200px)]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px] from add [50px] to replace [100px] at (-0.3) should be [360px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px] from add [50px] to replace [100px] at (0) should be [300px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px] from add [50px] to replace [100px] at (0.3) should be [240px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px] from add [50px] to replace [100px] at (0.6) should be [180px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px] from add [50px] to replace [100px] at (1) should be [100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px] from add [50px] to replace [100px] at (1.5) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px] from add [50px] to replace [100px] at (-0.3) should be [360px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px] from add [50px] to replace [100px] at (0) should be [300px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px] from add [50px] to replace [100px] at (0.3) should be [240px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px] from add [50px] to replace [100px] at (0.6) should be [180px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px] from add [50px] to replace [100px] at (1) should be [100px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px] from add [50px] to replace [100px] at (1.5) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [50%] from replace [-100%] to add [50%] at (-0.3) should be [-160%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [50%] from replace [-100%] to add [50%] at (0) should be [-100%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [50%] from replace [-100%] to add [50%] at (0.3) should be [-40%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [50%] from replace [-100%] to add [50%] at (0.5) should be [0%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [50%] from replace [-100%] to add [50%] at (0.6) should be [20%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [50%] from replace [-100%] to add [50%] at (1) should be [100%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [50%] from replace [-100%] to add [50%] at (1.5) should be [200%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [50%] from replace [-100%] to add [50%] at (-0.3) should be [-160%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [50%] from replace [-100%] to add [50%] at (0) should be [-100%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [50%] from replace [-100%] to add [50%] at (0.3) should be [-40%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [50%] from replace [-100%] to add [50%] at (0.5) should be [0%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [50%] from replace [-100%] to add [50%] at (0.6) should be [20%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [50%] from replace [-100%] to add [50%] at (1) should be [100%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [50%] from replace [-100%] to add [50%] at (1.5) should be [200%]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px] from add [50px each-line hanging] to replace [150px hanging each-line] at (-0.3) should be [20px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px] from add [50px each-line hanging] to replace [150px hanging each-line] at (0) should be [50px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px] from add [50px each-line hanging] to replace [150px hanging each-line] at (0.3) should be [80px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px] from add [50px each-line hanging] to replace [150px hanging each-line] at (0.6) should be [110px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px] from add [50px each-line hanging] to replace [150px hanging each-line] at (1) should be [150px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px] from add [50px each-line hanging] to replace [150px hanging each-line] at (1.5) should be [200px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px] from add [50px each-line hanging] to replace [150px hanging each-line] at (-0.3) should be [20px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px] from add [50px each-line hanging] to replace [150px hanging each-line] at (0) should be [50px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px] from add [50px each-line hanging] to replace [150px hanging each-line] at (0.3) should be [80px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px] from add [50px each-line hanging] to replace [150px hanging each-line] at (0.6) should be [110px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px] from add [50px each-line hanging] to replace [150px hanging each-line] at (1) should be [150px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px] from add [50px each-line hanging] to replace [150px hanging each-line] at (1.5) should be [200px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px each-line] from add [50px each-line] to replace [150px hanging] at (-0.3) should be [300px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px each-line] from add [50px each-line] to replace [150px hanging] at (0) should be [300px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px each-line] from add [50px each-line] to replace [150px hanging] at (0.3) should be [300px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px each-line] from add [50px each-line] to replace [150px hanging] at (0.6) should be [150px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px each-line] from add [50px each-line] to replace [150px hanging] at (1) should be [150px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing CSS Animations: property <text-indent> underlying [250px each-line] from add [50px each-line] to replace [150px hanging] at (1.5) should be [150px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px each-line] from add [50px each-line] to replace [150px hanging] at (-0.3) should be [300px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px each-line] from add [50px each-line] to replace [150px hanging] at (0) should be [300px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px each-line] from add [50px each-line] to replace [150px hanging] at (0.3) should be [300px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px each-line] from add [50px each-line] to replace [150px hanging] at (0.6) should be [150px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px each-line] from add [50px each-line] to replace [150px hanging] at (1) should be [150px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Compositing Web Animations: property <text-indent> underlying [250px each-line] from add [50px each-line] to replace [150px hanging] at (1.5) should be [150px hanging]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/animations/text-indent-composition.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 12933,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from neutral to [40px] at (-0.3) should be [1px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from neutral to [40px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from neutral to [40px] at (0.3) should be [19px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from neutral to [40px] at (0.6) should be [28px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from neutral to [40px] at (1) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from neutral to [40px] at (1.5) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from neutral to [40px] at (-0.3) should be [1px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from neutral to [40px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from neutral to [40px] at (0.3) should be [19px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from neutral to [40px] at (0.6) should be [28px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from neutral to [40px] at (1) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from neutral to [40px] at (1.5) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from neutral to [40px] at (-0.3) should be [1px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from neutral to [40px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from neutral to [40px] at (0.3) should be [19px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from neutral to [40px] at (0.6) should be [28px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from neutral to [40px] at (1) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from neutral to [40px] at (1.5) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from neutral to [40px] at (-0.3) should be [1px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from neutral to [40px] at (0) should be [10px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from neutral to [40px] at (0.3) should be [19px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from neutral to [40px] at (0.6) should be [28px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from neutral to [40px] at (1) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from neutral to [40px] at (1.5) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [initial] to [20px] at (-0.3) should be [-6px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [initial] to [20px] at (0) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [initial] to [20px] at (0.3) should be [6px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [initial] to [20px] at (0.6) should be [12px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [initial] to [20px] at (1.5) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [initial] to [20px] at (-0.3) should be [-6px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [initial] to [20px] at (0) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [initial] to [20px] at (0.3) should be [6px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [initial] to [20px] at (0.6) should be [12px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [initial] to [20px] at (1.5) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [initial] to [20px] at (-0.3) should be [-6px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [initial] to [20px] at (0) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [initial] to [20px] at (0.3) should be [6px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [initial] to [20px] at (0.6) should be [12px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [initial] to [20px] at (1.5) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [initial] to [20px] at (-0.3) should be [-6px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [initial] to [20px] at (0) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [initial] to [20px] at (0.3) should be [6px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [initial] to [20px] at (0.6) should be [12px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [initial] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [initial] to [20px] at (1.5) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [inherit] to [20px] at (-0.3) should be [85px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [inherit] to [20px] at (0) should be [70px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [inherit] to [20px] at (0.3) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [inherit] to [20px] at (0.6) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [inherit] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [inherit] to [20px] at (1.5) should be [-5px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [inherit] to [20px] at (-0.3) should be [85px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [inherit] to [20px] at (0) should be [70px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [inherit] to [20px] at (0.3) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [inherit] to [20px] at (0.6) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [inherit] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [inherit] to [20px] at (1.5) should be [-5px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [inherit] to [20px] at (-0.3) should be [85px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [inherit] to [20px] at (0) should be [70px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [inherit] to [20px] at (0.3) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [inherit] to [20px] at (0.6) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [inherit] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [inherit] to [20px] at (1.5) should be [-5px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [inherit] to [20px] at (-0.3) should be [85px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [inherit] to [20px] at (0) should be [70px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [inherit] to [20px] at (0.3) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [inherit] to [20px] at (0.6) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [inherit] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [inherit] to [20px] at (1.5) should be [-5px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [unset] to [20px] at (-0.3) should be [85px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [unset] to [20px] at (0) should be [70px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [unset] to [20px] at (0.3) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [unset] to [20px] at (0.6) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [unset] to [20px] at (1.5) should be [-5px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [unset] to [20px] at (-0.3) should be [85px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [unset] to [20px] at (0) should be [70px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [unset] to [20px] at (0.3) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [unset] to [20px] at (0.6) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [unset] to [20px] at (1.5) should be [-5px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [unset] to [20px] at (-0.3) should be [85px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [unset] to [20px] at (0) should be [70px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [unset] to [20px] at (0.3) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [unset] to [20px] at (0.6) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [unset] to [20px] at (1.5) should be [-5px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [unset] to [20px] at (-0.3) should be [85px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [unset] to [20px] at (0) should be [70px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [unset] to [20px] at (0.3) should be [55px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [unset] to [20px] at (0.6) should be [40px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [unset] to [20px] at (1) should be [20px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [unset] to [20px] at (1.5) should be [-5px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px] to [50px] at (-0.3) should be [-15px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px] to [50px] at (0) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px] to [50px] at (0.3) should be [15px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px] to [50px] at (0.6) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px] to [50px] at (1) should be [50px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px] to [50px] at (1.5) should be [75px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px] to [50px] at (-0.3) should be [-15px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px] to [50px] at (0) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px] to [50px] at (0.3) should be [15px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px] to [50px] at (0.6) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px] to [50px] at (1) should be [50px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px] to [50px] at (1.5) should be [75px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px] to [50px] at (-0.3) should be [-15px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px] to [50px] at (0) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px] to [50px] at (0.3) should be [15px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px] to [50px] at (0.6) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px] to [50px] at (1) should be [50px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px] to [50px] at (1.5) should be [75px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px] to [50px] at (-0.3) should be [-15px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px] to [50px] at (0) should be [0]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px] to [50px] at (0.3) should be [15px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px] to [50px] at (0.6) should be [30px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px] to [50px] at (1) should be [50px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px] to [50px] at (1.5) should be [75px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px hanging] to [50px hanging] at (-0.3) should be [-15px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px hanging] to [50px hanging] at (0) should be [0 hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px hanging] to [50px hanging] at (0.3) should be [15px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px hanging] to [50px hanging] at (0.6) should be [30px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px hanging] to [50px hanging] at (1) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px hanging] to [50px hanging] at (1.5) should be [75px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px hanging] to [50px hanging] at (-0.3) should be [-15px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px hanging] to [50px hanging] at (0) should be [0 hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px hanging] to [50px hanging] at (0.3) should be [15px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px hanging] to [50px hanging] at (0.6) should be [30px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px hanging] to [50px hanging] at (1) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px hanging] to [50px hanging] at (1.5) should be [75px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px hanging] to [50px hanging] at (-0.3) should be [-15px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px hanging] to [50px hanging] at (0) should be [0 hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px hanging] to [50px hanging] at (0.3) should be [15px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px hanging] to [50px hanging] at (0.6) should be [30px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px hanging] to [50px hanging] at (1) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px hanging] to [50px hanging] at (1.5) should be [75px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px hanging] to [50px hanging] at (-0.3) should be [-15px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px hanging] to [50px hanging] at (0) should be [0 hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px hanging] to [50px hanging] at (0.3) should be [15px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px hanging] to [50px hanging] at (0.6) should be [30px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px hanging] to [50px hanging] at (1) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px hanging] to [50px hanging] at (1.5) should be [75px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (-0.3) should be [-15px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (0) should be [0 hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (0.3) should be [15px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (0.6) should be [30px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (1) should be [50px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (1.5) should be [75px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (-0.3) should be [-15px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (0) should be [0 hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (0.3) should be [15px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (0.6) should be [30px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (1) should be [50px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (1.5) should be [75px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (-0.3) should be [-15px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (0) should be [0 hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (0.3) should be [15px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (0.6) should be [30px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (1) should be [50px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (1.5) should be [75px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (-0.3) should be [-15px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (0) should be [0 hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (0.3) should be [15px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (0.6) should be [30px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (1) should be [50px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px hanging each-line] to [50px each-line hanging] at (1.5) should be [75px hanging each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <text-indent> from [0px each-line] to [50px hanging] at (-0.3) should be [0px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <text-indent> from [0px each-line] to [50px hanging] at (0) should be [0px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <text-indent> from [0px each-line] to [50px hanging] at (0.3) should be [0px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <text-indent> from [0px each-line] to [50px hanging] at (0.5) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <text-indent> from [0px each-line] to [50px hanging] at (0.6) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <text-indent> from [0px each-line] to [50px hanging] at (1) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <text-indent> from [0px each-line] to [50px hanging] at (1.5) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <text-indent> from [0px each-line] to [50px hanging] at (-0.3) should be [0px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <text-indent> from [0px each-line] to [50px hanging] at (0) should be [0px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <text-indent> from [0px each-line] to [50px hanging] at (0.3) should be [0px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <text-indent> from [0px each-line] to [50px hanging] at (0.5) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <text-indent> from [0px each-line] to [50px hanging] at (0.6) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <text-indent> from [0px each-line] to [50px hanging] at (1) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <text-indent> from [0px each-line] to [50px hanging] at (1.5) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px each-line] to [50px hanging] at (-0.3) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px each-line] to [50px hanging] at (0) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px each-line] to [50px hanging] at (0.3) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px each-line] to [50px hanging] at (0.5) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px each-line] to [50px hanging] at (0.6) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px each-line] to [50px hanging] at (1) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px each-line] to [50px hanging] at (1.5) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px each-line] to [50px hanging] at (-0.3) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px each-line] to [50px hanging] at (0) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px each-line] to [50px hanging] at (0.3) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px each-line] to [50px hanging] at (0.5) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px each-line] to [50px hanging] at (0.6) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px each-line] to [50px hanging] at (1) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px each-line] to [50px hanging] at (1.5) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px each-line] to [50px hanging] at (-0.3) should be [0px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px each-line] to [50px hanging] at (0) should be [0px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px each-line] to [50px hanging] at (0.3) should be [0px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px each-line] to [50px hanging] at (0.5) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px each-line] to [50px hanging] at (0.6) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px each-line] to [50px hanging] at (1) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px each-line] to [50px hanging] at (1.5) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px each-line] to [50px hanging] at (-0.3) should be [0px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px each-line] to [50px hanging] at (0) should be [0px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px each-line] to [50px hanging] at (0.3) should be [0px each-line]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px each-line] to [50px hanging] at (0.5) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px each-line] to [50px hanging] at (0.6) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px each-line] to [50px hanging] at (1) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px each-line] to [50px hanging] at (1.5) should be [50px hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <text-indent> from [0px] to [50px each-line hanging] at (-0.3) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <text-indent> from [0px] to [50px each-line hanging] at (0) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <text-indent> from [0px] to [50px each-line hanging] at (0.3) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <text-indent> from [0px] to [50px each-line hanging] at (0.5) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <text-indent> from [0px] to [50px each-line hanging] at (0.6) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <text-indent> from [0px] to [50px each-line hanging] at (1) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-behavior:allow-discrete: property <text-indent> from [0px] to [50px each-line hanging] at (1.5) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <text-indent> from [0px] to [50px each-line hanging] at (-0.3) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <text-indent> from [0px] to [50px each-line hanging] at (0) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <text-indent> from [0px] to [50px each-line hanging] at (0.3) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <text-indent> from [0px] to [50px each-line hanging] at (0.5) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <text-indent> from [0px] to [50px each-line hanging] at (0.6) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <text-indent> from [0px] to [50px each-line hanging] at (1) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition-property:all and transition-behavor:allow-discrete: property <text-indent> from [0px] to [50px each-line hanging] at (1.5) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px] to [50px each-line hanging] at (-0.3) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px] to [50px each-line hanging] at (0) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px] to [50px each-line hanging] at (0.3) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px] to [50px each-line hanging] at (0.5) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px] to [50px each-line hanging] at (0.6) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px] to [50px each-line hanging] at (1) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions: property <text-indent> from [0px] to [50px each-line hanging] at (1.5) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px] to [50px each-line hanging] at (-0.3) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px] to [50px each-line hanging] at (0) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px] to [50px each-line hanging] at (0.3) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px] to [50px each-line hanging] at (0.5) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px] to [50px each-line hanging] at (0.6) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px] to [50px each-line hanging] at (1) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Transitions with transition: all: property <text-indent> from [0px] to [50px each-line hanging] at (1.5) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px] to [50px each-line hanging] at (-0.3) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px] to [50px each-line hanging] at (0) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px] to [50px each-line hanging] at (0.3) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px] to [50px each-line hanging] at (0.5) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px] to [50px each-line hanging] at (0.6) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px] to [50px each-line hanging] at (1) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "CSS Animations: property <text-indent> from [0px] to [50px each-line hanging] at (1.5) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px] to [50px each-line hanging] at (-0.3) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px] to [50px each-line hanging] at (0) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px] to [50px each-line hanging] at (0.3) should be [0px]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px] to [50px each-line hanging] at (0.5) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px] to [50px each-line hanging] at (0.6) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px] to [50px each-line hanging] at (1) should be [50px each-line hanging]",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Web Animations: property <text-indent> from [0px] to [50px each-line hanging] at (1.5) should be [50px each-line hanging]",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/animations/text-indent-interpolation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 3691,
     "outcome": "pass",
     "subtests": [
       {
@@ -3447,7 +5033,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 513,
+    "ms": 5616,
     "outcome": "pass",
     "subtests": [
       {
@@ -4175,7 +5761,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 2370,
     "outcome": "pass",
     "subtests": [
       {
@@ -4203,7 +5789,315 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 4035,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-002.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2098,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-003.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2843,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-004.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2590,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-005.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2152,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-006.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 3882,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-007.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2001,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-008.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 3397,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-009.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2905,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-010.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2061,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-011.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 1959,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-012.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 3526,
     "outcome": "pass",
     "subtests": [
       {
@@ -4231,7 +6125,35 @@
   },
   {
     "kind": "testharness",
-    "ms": 415,
+    "ms": 3138,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-015.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 1962,
     "outcome": "pass",
     "subtests": [
       {
@@ -4259,7 +6181,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 2091,
     "outcome": "pass",
     "subtests": [
       {
@@ -4287,7 +6209,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 351,
+    "ms": 2005,
     "outcome": "pass",
     "subtests": [
       {
@@ -4315,7 +6237,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 2521,
     "outcome": "pass",
     "subtests": [
       {
@@ -4343,7 +6265,63 @@
   },
   {
     "kind": "testharness",
-    "ms": 402,
+    "ms": 2467,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-021.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2725,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "white-space:normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-line",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:pre-wrap",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "white-space:break-spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/i18n/css3-text-line-break-baspglwj-022.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 4037,
     "outcome": "pass",
     "subtests": [
       {
@@ -4371,7 +6349,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 3824,
     "outcome": "pass",
     "subtests": [
       {
@@ -4399,7 +6377,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 3684,
     "outcome": "pass",
     "subtests": [
       {
@@ -4427,7 +6405,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 2468,
     "outcome": "pass",
     "subtests": [
       {
@@ -4455,7 +6433,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 335,
+    "ms": 2159,
     "outcome": "pass",
     "subtests": [
       {
@@ -4483,7 +6461,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 2567,
     "outcome": "pass",
     "subtests": [
       {
@@ -4511,7 +6489,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 412,
+    "ms": 2245,
     "outcome": "pass",
     "subtests": [
       {
@@ -4539,7 +6517,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 2809,
     "outcome": "pass",
     "subtests": [
       {
@@ -4567,7 +6545,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 320,
+    "ms": 3081,
     "outcome": "pass",
     "subtests": [
       {
@@ -4595,7 +6573,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 3656,
     "outcome": "pass",
     "subtests": [
       {
@@ -4623,7 +6601,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 386,
+    "ms": 2110,
     "outcome": "pass",
     "subtests": [
       {
@@ -4651,7 +6629,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 248,
+    "ms": 3933,
     "outcome": "pass",
     "subtests": [
       {
@@ -4679,7 +6657,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 2185,
     "outcome": "pass",
     "subtests": [
       {
@@ -4707,7 +6685,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 1984,
     "outcome": "pass",
     "subtests": [
       {
@@ -4735,7 +6713,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 402,
+    "ms": 2052,
     "outcome": "pass",
     "subtests": [
       {
@@ -4763,7 +6741,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 281,
+    "ms": 2645,
     "outcome": "pass",
     "subtests": [
       {
@@ -4791,7 +6769,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 391,
+    "ms": 1980,
     "outcome": "pass",
     "subtests": [
       {
@@ -4819,7 +6797,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 529,
+    "ms": 3603,
     "outcome": "pass",
     "subtests": [
       {
@@ -5082,7 +7060,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 473,
+    "ms": 6154,
     "outcome": "pass",
     "subtests": [
       {
@@ -5345,7 +7323,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 2648,
     "outcome": "pass",
     "subtests": [
       {
@@ -5403,7 +7381,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 407,
+    "ms": 2105,
     "outcome": "pass",
     "subtests": [
       {
@@ -5461,7 +7439,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 307,
+    "ms": 4183,
     "outcome": "pass",
     "subtests": [
       {
@@ -5519,7 +7497,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 357,
+    "ms": 2430,
     "outcome": "pass",
     "subtests": [
       {
@@ -5537,7 +7515,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 332,
+    "ms": 2036,
     "outcome": "pass",
     "subtests": [
       {
@@ -5555,7 +7533,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 413,
+    "ms": 2299,
     "outcome": "pass",
     "subtests": [
       {
@@ -5588,7 +7566,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 2547,
     "outcome": "pass",
     "subtests": [
       {
@@ -5621,7 +7599,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 351,
+    "ms": 3148,
     "outcome": "pass",
     "subtests": [
       {
@@ -5659,7 +7637,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 2390,
     "outcome": "pass",
     "subtests": [
       {
@@ -5697,7 +7675,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 2585,
     "outcome": "pass",
     "subtests": [
       {
@@ -5735,7 +7713,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 422,
+    "ms": 2277,
     "outcome": "pass",
     "subtests": [
       {
@@ -5793,7 +7771,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 2303,
     "outcome": "pass",
     "subtests": [
       {
@@ -5851,7 +7829,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 3917,
     "outcome": "pass",
     "subtests": [
       {
@@ -5909,7 +7887,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 570,
+    "ms": 6266,
     "outcome": "pass",
     "subtests": [
       {
@@ -6172,7 +8150,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 559,
+    "ms": 3905,
     "outcome": "pass",
     "subtests": [
       {
@@ -6435,7 +8413,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 3767,
     "outcome": "pass",
     "subtests": [
       {
@@ -6493,7 +8471,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 2211,
     "outcome": "pass",
     "subtests": [
       {
@@ -6551,7 +8529,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 433,
+    "ms": 2649,
     "outcome": "fail",
     "subtests": [
       {
@@ -6569,7 +8547,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 2175,
     "outcome": "pass",
     "subtests": [
       {
@@ -6602,7 +8580,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 401,
+    "ms": 2083,
     "outcome": "pass",
     "subtests": [
       {
@@ -6635,7 +8613,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 4018,
     "outcome": "pass",
     "subtests": [
       {
@@ -6673,7 +8651,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 387,
+    "ms": 2164,
     "outcome": "pass",
     "subtests": [
       {
@@ -6711,7 +8689,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 2107,
     "outcome": "pass",
     "subtests": [
       {
@@ -6749,7 +8727,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 2876,
     "outcome": "pass",
     "subtests": [
       {
@@ -6807,7 +8785,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 349,
+    "ms": 2521,
     "outcome": "pass",
     "subtests": [
       {
@@ -6865,7 +8843,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 2475,
     "outcome": "pass",
     "subtests": [
       {
@@ -6913,7 +8891,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 3686,
     "outcome": "pass",
     "subtests": [
       {
@@ -6961,7 +8939,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 553,
+    "ms": 3585,
     "outcome": "pass",
     "subtests": [
       {
@@ -7224,7 +9202,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 427,
+    "ms": 5552,
     "outcome": "pass",
     "subtests": [
       {
@@ -7487,7 +9465,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 274,
+    "ms": 2562,
     "outcome": "pass",
     "subtests": [
       {
@@ -7545,7 +9523,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 413,
+    "ms": 2974,
     "outcome": "pass",
     "subtests": [
       {
@@ -7603,7 +9581,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 2129,
     "outcome": "fail",
     "subtests": [
       {
@@ -7621,7 +9599,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 357,
+    "ms": 2114,
     "outcome": "pass",
     "subtests": [
       {
@@ -7654,7 +9632,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 2276,
     "outcome": "pass",
     "subtests": [
       {
@@ -7687,7 +9665,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 407,
+    "ms": 4068,
     "outcome": "pass",
     "subtests": [
       {
@@ -7725,7 +9703,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 330,
+    "ms": 2274,
     "outcome": "pass",
     "subtests": [
       {
@@ -7763,7 +9741,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 414,
+    "ms": 4254,
     "outcome": "pass",
     "subtests": [
       {
@@ -7801,7 +9779,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 2205,
     "outcome": "pass",
     "subtests": [
       {
@@ -7859,7 +9837,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 427,
+    "ms": 3463,
     "outcome": "pass",
     "subtests": [
       {
@@ -7917,7 +9895,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 2206,
     "outcome": "pass",
     "subtests": [
       {
@@ -7965,7 +9943,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 2395,
     "outcome": "pass",
     "subtests": [
       {
@@ -8013,7 +9991,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 402,
+    "ms": 3712,
     "outcome": "pass",
     "subtests": [
       {
@@ -8276,7 +10254,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 428,
+    "ms": 3717,
     "outcome": "pass",
     "subtests": [
       {
@@ -8539,7 +10517,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 2864,
     "outcome": "pass",
     "subtests": [
       {
@@ -8597,7 +10575,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 2145,
     "outcome": "pass",
     "subtests": [
       {
@@ -8655,7 +10633,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 428,
+    "ms": 3401,
     "outcome": "pass",
     "subtests": [
       {
@@ -8713,7 +10691,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 2062,
     "outcome": "pass",
     "subtests": [
       {
@@ -8731,7 +10709,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 377,
+    "ms": 3051,
     "outcome": "pass",
     "subtests": [
       {
@@ -8749,7 +10727,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 427,
+    "ms": 4043,
     "outcome": "pass",
     "subtests": [
       {
@@ -8782,7 +10760,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 2076,
     "outcome": "pass",
     "subtests": [
       {
@@ -8815,7 +10793,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 413,
+    "ms": 2278,
     "outcome": "pass",
     "subtests": [
       {
@@ -8853,7 +10831,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 290,
+    "ms": 3939,
     "outcome": "pass",
     "subtests": [
       {
@@ -8891,7 +10869,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 346,
+    "ms": 2556,
     "outcome": "pass",
     "subtests": [
       {
@@ -8929,7 +10907,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 387,
+    "ms": 2556,
     "outcome": "pass",
     "subtests": [
       {
@@ -8987,7 +10965,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 4451,
     "outcome": "pass",
     "subtests": [
       {
@@ -9045,7 +11023,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 2507,
     "outcome": "pass",
     "subtests": [
       {
@@ -9103,7 +11081,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 294,
+    "ms": 2215,
     "outcome": "pass",
     "subtests": [
       {
@@ -9121,7 +11099,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 2181,
     "outcome": "pass",
     "subtests": [
       {
@@ -9134,7 +11112,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 2796,
     "outcome": "pass",
     "subtests": [
       {
@@ -9147,7 +11125,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 366,
+    "ms": 2446,
     "outcome": "pass",
     "subtests": [
       {
@@ -9175,7 +11153,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 300,
+    "ms": 4062,
     "outcome": "pass",
     "subtests": [
       {
@@ -9203,7 +11181,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 382,
+    "ms": 2636,
     "outcome": "pass",
     "subtests": [
       {
@@ -9231,7 +11209,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 3239,
     "outcome": "pass",
     "subtests": [
       {
@@ -9244,7 +11222,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 301,
+    "ms": 2692,
     "outcome": "pass",
     "subtests": [
       {
@@ -9262,7 +11240,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 331,
+    "ms": 2277,
     "outcome": "pass",
     "subtests": [
       {
@@ -9275,7 +11253,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 372,
+    "ms": 2252,
     "outcome": "pass",
     "subtests": [
       {
@@ -9288,7 +11266,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 260,
+    "ms": 2029,
     "outcome": "pass",
     "subtests": [
       {
@@ -9306,7 +11284,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 3740,
     "outcome": "pass",
     "subtests": [
       {
@@ -9404,7 +11382,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 2244,
     "outcome": "pass",
     "subtests": [
       {
@@ -9437,7 +11415,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 350,
+    "ms": 3372,
     "outcome": "pass",
     "subtests": [
       {
@@ -9460,7 +11438,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 2554,
     "outcome": "pass",
     "subtests": [
       {
@@ -9483,7 +11461,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 2185,
     "outcome": "pass",
     "subtests": [
       {
@@ -9511,7 +11489,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 2068,
     "outcome": "pass",
     "subtests": [
       {
@@ -9564,7 +11542,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 392,
+    "ms": 1961,
     "outcome": "pass",
     "subtests": [
       {
@@ -9597,7 +11575,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 391,
+    "ms": 3674,
     "outcome": "pass",
     "subtests": [
       {
@@ -9630,7 +11608,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 3197,
     "outcome": "pass",
     "subtests": [
       {
@@ -9653,7 +11631,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 2175,
     "outcome": "pass",
     "subtests": [
       {
@@ -9676,7 +11654,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 250,
+    "ms": 2038,
     "outcome": "pass",
     "subtests": [
       {
@@ -9699,7 +11677,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 2161,
     "outcome": "pass",
     "subtests": [
       {
@@ -9757,7 +11735,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 322,
+    "ms": 3176,
     "outcome": "pass",
     "subtests": [
       {
@@ -9790,7 +11768,50 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 1984,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property text-align value 'start'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-align value 'end'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-align value 'left'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-align value 'right'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-align value 'center'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-align value 'justify'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-align value 'match-parent'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/text-align-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 3457,
     "outcome": "pass",
     "subtests": [
       {
@@ -9838,7 +11859,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 2042,
     "outcome": "pass",
     "subtests": [
       {
@@ -9886,7 +11907,113 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 3943,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-align'] = \"start\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-align'] = \"end\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-align'] = \"left\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-align'] = \"right\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-align'] = \"center\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-align'] = \"justify\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-align'] = \"match-parent\" should set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-align'] = \"justify-all\" should set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/text-align-valid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2026,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property text-indent value '10px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-indent value '20%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-indent value 'calc(50% + 60px)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-indent value '-30px'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-indent value '-40%'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-indent value 'calc(10px - 0.5em)'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-indent value '10px hanging'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-indent value '20% each-line'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-indent value 'calc(50% + 60px) hanging each-line'",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Property text-indent value 'each-line hanging calc(10px + 0.5em)'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/parsing/text-indent-computed.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2518,
     "outcome": "pass",
     "subtests": [
       {
@@ -9914,7 +12041,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 1988,
     "outcome": "pass",
     "subtests": [
       {
@@ -9957,7 +12084,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 397,
+    "ms": 2573,
     "outcome": "pass",
     "subtests": [
       {
@@ -10000,7 +12127,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 326,
+    "ms": 2189,
     "outcome": "fail",
     "subtests": [
       {
@@ -10093,7 +12220,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 402,
+    "ms": 2133,
     "outcome": "pass",
     "subtests": [
       {
@@ -10141,7 +12268,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 3041,
     "outcome": "pass",
     "subtests": [
       {
@@ -10159,7 +12286,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 2252,
     "outcome": "pass",
     "subtests": [
       {
@@ -10257,7 +12384,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 1951,
     "outcome": "pass",
     "subtests": [
       {
@@ -10300,7 +12427,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 2909,
     "outcome": "fail",
     "subtests": [
       {
@@ -10378,7 +12505,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 2882,
     "outcome": "fail",
     "subtests": [
       {
@@ -10401,7 +12528,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 2249,
     "outcome": "pass",
     "subtests": [
       {
@@ -10469,7 +12596,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 376,
+    "ms": 3451,
     "outcome": "pass",
     "subtests": [
       {
@@ -10517,7 +12644,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 2464,
     "outcome": "pass",
     "subtests": [
       {
@@ -10635,7 +12762,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 1971,
     "outcome": "pass",
     "subtests": [
       {
@@ -10663,7 +12790,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 2777,
     "outcome": "pass",
     "subtests": [
       {
@@ -10701,7 +12828,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 1995,
     "outcome": "pass",
     "subtests": [
       {
@@ -10754,7 +12881,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 366,
+    "ms": 1988,
     "outcome": "pass",
     "subtests": [
       {
@@ -10792,7 +12919,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 2821,
     "outcome": "pass",
     "subtests": [
       {
@@ -10830,7 +12957,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 3904,
     "outcome": "fail",
     "subtests": [
       {
@@ -10868,7 +12995,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 1940,
     "outcome": "pass",
     "subtests": [
       {
@@ -10906,7 +13033,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 275,
+    "ms": 1968,
     "outcome": "pass",
     "subtests": [
       {
@@ -10929,7 +13056,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 403,
+    "ms": 2022,
     "outcome": "pass",
     "subtests": [
       {
@@ -10982,7 +13109,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 2920,
     "outcome": "pass",
     "subtests": [
       {
@@ -11005,7 +13132,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 238,
+    "ms": 3930,
     "outcome": "pass",
     "subtests": [
       {
@@ -11028,7 +13155,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 1946,
     "outcome": "pass",
     "subtests": [
       {
@@ -11051,7 +13178,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 320,
+    "ms": 2118,
     "outcome": "pass",
     "subtests": [
       {
@@ -11114,7 +13241,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 2024,
     "outcome": "pass",
     "subtests": [
       {
@@ -11127,7 +13254,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 518,
+    "ms": 2054,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "content that cannot be justified should be centered when text-align-last is justify",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/text-align/text-align-last-empty-inline.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 11633,
     "outcome": "pass",
     "subtests": [
       {
@@ -11975,7 +14115,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 240,
+    "ms": 1982,
     "outcome": "pass",
     "subtests": [
       {
@@ -11988,7 +14128,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 2577,
     "outcome": "pass",
     "subtests": [
       {
@@ -12001,7 +14141,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 773,
+    "ms": 9420,
     "outcome": "pass",
     "subtests": [
       {
@@ -13059,7 +15199,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 505,
+    "ms": 5055,
     "outcome": "pass",
     "subtests": [
       {
@@ -14047,7 +16187,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 302,
+    "ms": 3110,
     "outcome": "pass",
     "subtests": [
       {
@@ -14335,7 +16475,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 413,
+    "ms": 3874,
     "outcome": "pass",
     "subtests": [
       {
@@ -15043,7 +17183,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 2459,
     "outcome": "pass",
     "subtests": [
       {
@@ -15251,7 +17391,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 399,
+    "ms": 4588,
     "outcome": "pass",
     "subtests": [
       {
@@ -15759,7 +17899,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 500,
+    "ms": 4566,
     "outcome": "pass",
     "subtests": [
       {
@@ -16747,7 +18887,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 288,
+    "ms": 3130,
     "outcome": "pass",
     "subtests": [
       {
@@ -16965,7 +19105,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 443,
+    "ms": 3962,
     "outcome": "pass",
     "subtests": [
       {
@@ -17673,7 +19813,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 361,
+    "ms": 3882,
     "outcome": "pass",
     "subtests": [
       {
@@ -17831,7 +19971,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 310,
+    "ms": 4150,
     "outcome": "pass",
     "subtests": [
       {
@@ -18339,7 +20479,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 2464,
     "outcome": "pass",
     "subtests": [
       {
@@ -18497,7 +20637,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 2561,
     "outcome": "pass",
     "subtests": [
       {
@@ -18535,7 +20675,189 @@
   },
   {
     "kind": "testharness",
-    "ms": 271,
+    "ms": 2119,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "linebreak only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "linebreak spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks + spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-001.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2646,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "linebreak only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "linebreak spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks + spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-002.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2178,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "linebreak only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "linebreak spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks + spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-003.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2957,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "linebreak only ﾉｺﾘ２４",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak ﾉｺﾘ２４",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "linebreak spaces ﾉｺﾘ２４",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak spaces ﾉｺﾘ２４",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks ﾉｺﾘ２４",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks + spaces ﾉｺﾘ２４",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "linebreak only ２４ｺ",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak ２４ｺ",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "linebreak spaces ２４ｺ",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak spaces ２４ｺ",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks ２４ｺ",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks + spaces ２４ｺ",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-004.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2090,
     "outcome": "pass",
     "subtests": [
       {
@@ -18573,7 +20895,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 2062,
     "outcome": "pass",
     "subtests": [
       {
@@ -18611,7 +20933,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 3554,
     "outcome": "pass",
     "subtests": [
       {
@@ -18649,7 +20971,83 @@
   },
   {
     "kind": "testharness",
-    "ms": 244,
+    "ms": 3921,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "linebreak only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "linebreak spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks + spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-008.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 3157,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "linebreak only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "linebreak spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks + spaces",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-009.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2234,
     "outcome": "pass",
     "subtests": [
       {
@@ -18687,7 +21085,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 2274,
     "outcome": "pass",
     "subtests": [
       {
@@ -18725,7 +21123,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 2056,
     "outcome": "pass",
     "subtests": [
       {
@@ -18763,7 +21161,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 1988,
     "outcome": "pass",
     "subtests": [
       {
@@ -18801,7 +21199,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 269,
+    "ms": 2620,
     "outcome": "pass",
     "subtests": [
       {
@@ -18869,7 +21267,143 @@
   },
   {
     "kind": "testharness",
-    "ms": 371,
+    "ms": 2078,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "linebreak only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "zwsp retained 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "zwsp retained 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "linebreak spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "zwsp retained 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "zwsp retained 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "zwsp retained 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks + spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "zwsp retained 6",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-016.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 2126,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "linebreak only",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "zwsp retained 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "zwsp retained 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "linebreak spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "zwsp retained 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "spaces linebreak spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "zwsp retained 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "zwsp retained 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "multiple linebreaks + spaces",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "zwsp retained 6",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/white-space/seg-break-transformation-017.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 3260,
     "outcome": "pass",
     "subtests": [
       {
@@ -18917,7 +21451,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 2244,
     "outcome": "pass",
     "subtests": [
       {
@@ -18940,7 +21474,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 2250,
     "outcome": "pass",
     "subtests": [
       {
@@ -18973,7 +21507,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 2475,
     "outcome": "pass",
     "subtests": [
       {
@@ -19001,7 +21535,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 264,
+    "ms": 3216,
     "outcome": "pass",
     "subtests": [
       {
@@ -19049,7 +21583,975 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 4069,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".container > div 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 8",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 9",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 10",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 11",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 12",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 13",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 14",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 15",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 16",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 17",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 18",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 19",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 20",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 21",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 22",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 23",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 24",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 25",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 26",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 27",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 28",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 29",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 30",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 31",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 32",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 33",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 34",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 35",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 36",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 37",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 38",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 39",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 40",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 41",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 42",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 43",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 44",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 45",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 46",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 47",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 48",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 49",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 50",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 51",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 52",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 53",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 54",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 55",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 56",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 57",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 58",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 59",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 60",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 61",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 62",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 63",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 64",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 65",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 66",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 67",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 68",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 69",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 70",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 71",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 72",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 73",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 74",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 75",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 76",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 77",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 78",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 79",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 80",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 81",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 82",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 83",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 84",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 85",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 86",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 87",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 88",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 89",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 90",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 91",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 92",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 93",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 94",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 95",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 96",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 97",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 98",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 99",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 100",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 101",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 102",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 103",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 104",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 105",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 106",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 107",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 108",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 109",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 110",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 111",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 112",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 113",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 114",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 115",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 116",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 117",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 118",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 119",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 120",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 121",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 122",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 123",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 124",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 125",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 126",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 127",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 128",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 129",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 130",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 131",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 132",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 133",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 134",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 135",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 136",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 137",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 138",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 139",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 140",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 141",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 142",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 143",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 144",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 145",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 146",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 147",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 148",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 149",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 150",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 151",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 152",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 153",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 154",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 155",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 156",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 157",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 158",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 159",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 160",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 161",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 162",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 163",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 164",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 165",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 166",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 167",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 168",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 169",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 170",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 171",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 172",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 173",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 174",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 175",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 176",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 177",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 178",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 179",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 180",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 181",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 182",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 183",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 184",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 185",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 186",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 187",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 188",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 189",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 190",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 191",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".container > div 192",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text/white-space/white-space-intrinsic-size-021.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 1924,
     "outcome": "pass",
     "subtests": [
       {
@@ -19062,7 +22564,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 2136,
     "outcome": "pass",
     "subtests": [
       {

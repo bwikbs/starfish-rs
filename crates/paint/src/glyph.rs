@@ -388,10 +388,12 @@ mod tests {
     #[test]
     fn a_box_has_whole_rows() {
         let face = Face::parse(crate::font::VENDORED[0], 0).unwrap();
-        let dash = face.glyph_index('\u{2014}').unwrap().0;
+        let block = face.glyph_index('\u{2588}').unwrap().0;
         for px in [9.0, 13.0, 16.0, 40.5] {
-            let (g, soft) = (rasterize(&face, dash, px), draw(&face, dash, px, false));
-            assert!(g.height >= 1 && g.height.abs_diff(soft.height) <= 1 && g.top.abs_diff(soft.top) <= 1);
+            let (g, soft) = (rasterize(&face, block, px), draw(&face, block, px, false));
+            // (Each edge moves by less than a row.)
+            let bottom = |g: &GlyphBitmap| g.top - g.height as i32;
+            assert!(g.height >= 1 && g.top.abs_diff(soft.top) <= 1 && bottom(&g).abs_diff(bottom(&soft)) <= 1);
             let row = &g.coverage[..g.width];
             assert!(row[1..g.width - 1].iter().all(|&c| c == 255), "{row:?}");
             assert!(g.coverage.chunks(g.width).all(|r| r == row));
