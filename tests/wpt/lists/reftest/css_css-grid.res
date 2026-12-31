@@ -350,7 +350,7 @@ http://web-platform.test:8000/css/css-grid/grid-items/aspect-ratio-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/aspect-ratio-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/aspect-ratio-003.html
 http://web-platform.test:8000/css/css-grid/grid-items/aspect-ratio-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-items/aspect-ratio-005.html
+http://web-platform.test:8000/css/css-grid/grid-items/aspect-ratio-005.html
 http://web-platform.test:8000/css/css-grid/grid-items/explicitly-sized-grid-item-as-table.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-auto-margin-and-replaced-item-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-img-item-percent-max-height-001.html
@@ -1208,14 +1208,14 @@ http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-and-intrinsic-s
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-sizing-rows-indefinite-height-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-sizing-rows-indefinite-height.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/flex-tracks-with-fractional-size.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-008.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-001.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-002.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-003.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-004.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-005.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-006.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-007.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-as-flex-item-should-not-shrink-to-fit-008.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-find-fr-size-restart-algorithm.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-intrinsic-size-dynamic-block-size.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-intrinsic-track-sizes-min-size-001.html

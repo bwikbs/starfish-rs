@@ -622,9 +622,9 @@ http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirec
 http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-004a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-004b.html
 http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-004c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-005a.html
+http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-005a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-005b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-005c.html
+http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-005c.html
 http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-006a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-006b.html
 http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-006c.html
@@ -634,9 +634,9 @@ http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirec
 http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-008a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-008b.html
 http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-008c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-009a.html
+http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-009a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-009b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-009c.html
+http://web-platform.test:8000/html/dom/elements/requirements-relating-to-bidirectional-algorithm-formatting-characters/dir-isolation-009c.html
 http://web-platform.test:8000/html/editing/editing-0/contenteditable/contenteditable-overflow-height.html
 http://web-platform.test:8000/html/editing/editing-0/contenteditable/contenteditable-with-empty-block.html
 http://web-platform.test:8000/html/editing/editing-0/spelling-and-grammar-checking/spelling-markers-001.html
@@ -712,7 +712,7 @@ http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ul-type
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ul-type-unsupported-upper-alpha.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/lists/ul-type-unsupported-upper-roman.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/b-strong-styles.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/br-wbr-content/content-property.tentative.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/br-wbr-content/content-property.tentative.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/font-element-text-decoration-color/001-a.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/font-element-text-decoration-color/001-q.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/phrasing-content-0/font-element-text-decoration-color/001-s.html
@@ -722,7 +722,7 @@ http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/colgro
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-align-float.xhtml
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-border-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-border-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-border-3q.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-border-3q.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-border-3s.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-border-presentational-hints-ascii-case-insensitive.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-bordercolor-001.html
@@ -730,18 +730,18 @@ http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-cell-width-s.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-cell-width.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-column-width.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-direction.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-direction.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-layout.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-row-direction.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-row-group-direction.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-row-direction.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-row-group-direction.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-row-group-height.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-row-height.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-width-150percent.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-width-s.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/table-width.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/tr-transform-and-will-change.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/tr-transform-and-will-change.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/tables/transformed-tbody-tr-collapsed-border.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/non-replaced-elements/the-br-element/br-clear-presentational-hints.html
+http://web-platform.test:8000/html/rendering/non-replaced-elements/the-br-element/br-clear-presentational-hints.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/absolute-fixed-in-legend.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/empty-scrollable.html
 http://web-platform.test:8000/html/rendering/non-replaced-elements/the-fieldset-and-legend-elements/fieldset-baseline.html
@@ -1306,7 +1306,7 @@ http://web-platform.test:8000/html/semantics/permission-element/text-stroke-and-
 http://web-platform.test:8000/html/semantics/permission-element/unbounded-width-with-border-reftest.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/permission-element/usermedia-element-with-comment.tentative.html
 http://web-platform.test:8000/html/semantics/permission-element/webkit-text-security-on-parent.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-alignment-001.html
+http://web-platform.test:8000/html/semantics/popovers/popover-alignment-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-alignment-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/popovers/popover-anchor-nested-display.tentative.html
 http://web-platform.test:8000/html/semantics/popovers/popover-and-svg.html
@@ -1330,30 +1330,30 @@ http://web-platform.test:8000/html/semantics/scripting-1/the-template-element/ad
 http://web-platform.test:8000/html/semantics/scripting-1/the-template-element/additions-to-the-css-user-agent-style-sheet/css-user-agent-style-sheet-test-003.html
 http://web-platform.test:8000/html/semantics/selectors/pseudo-classes/indeterminate-radio-group.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-b-element/b-usage.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-auto-dir-default.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-missing-pdf.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-nested.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-auto-dir-default.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-missing-pdf.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-nested.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-number.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-separate.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-another-bdi-1.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-separate.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-another-bdi-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-another-bdi-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-letter-following-1.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-letter-following-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-letter-following-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-letter-preceding-1.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-letter-preceding-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-letter-preceding-2.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-number-following-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-number-following-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-surrounding-run.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-to-surrounding-run.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-neutral-wrapped.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-paragraph-level-container.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdi-element/bdi-paragraph-level-container.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdo-element/bdo-child.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdo-element/bdo-ltr.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdo-element/bdo-override.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-bdo-element/bidi-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-br-element/br-bidi-in-inline-ancestors.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-br-element/br-bidi-in-inline-ancestors.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-br-element/br-bidi.html
 http://web-platform.test:8000/html/semantics/text-level-semantics/the-ruby-element/ruby-usage.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/text-level-semantics/the-wbr-element/wbr-element.html
+http://web-platform.test:8000/html/semantics/text-level-semantics/the-wbr-element/wbr-element.html
 http://web-platform.test:8000/html/syntax/charset/after-1kb.html
 http://web-platform.test:8000/html/syntax/charset/after-bogus-after-1kb.html
 http://web-platform.test:8000/html/syntax/charset/after-bogus.html

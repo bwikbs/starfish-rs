@@ -2840,8 +2840,24 @@ fn mix_paths(a: tiny_skia::Path, b: tiny_skia::Path, t: f32) -> Option<tiny_skia
     pb.finish()
 }
 
+/// The centre and the radii of a circle or an ellipse in a box of `size`.
+pub(crate) fn ellipse_of(shape: &ClipShape, (w, h): (f32, f32)) -> Option<[f32; 4]> {
+    match shape {
+        ClipShape::Circle { r, cx, cy } => {
+            let (cx, cy) = (cx.resolve(w), cy.resolve(h));
+            let r = r.circle((w, h), (cx, cy));
+            Some([cx, cy, r, r])
+        }
+        ClipShape::Ellipse { rx, ry, cx, cy } => {
+            let (cx, cy) = (cx.resolve(w), cy.resolve(h));
+            Some([cx, cy, rx.axis(w, cx), ry.axis(h, cy)])
+        }
+        _ => None,
+    }
+}
+
 /// Build a `tiny-skia` path for a `clip-path` shape against the border box.
-fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
+pub(crate) fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
     let (x, y, w, h) = (rect.x, rect.y, rect.width, rect.height);
     // E108-M9: the same curve as of round corners.
     let round = |cx: f32, cy: f32, rx: f32, ry: f32| {
@@ -2876,14 +2892,9 @@ fn clip_shape_path(shape: &ClipShape, rect: &Rect) -> Option<tiny_skia::Path> {
             }
             Some(PathBuilder::from_rect(SkRect::from_xywh(x + l, y + t, iw, ih)?))
         }
-        ClipShape::Circle { r, cx, cy } => {
-            let (clx, cly) = (cx.resolve(w), cy.resolve(h));
-            let rad = r.circle((w, h), (clx, cly));
-            round(clx, cly, rad, rad)
-        }
-        ClipShape::Ellipse { rx, ry, cx, cy } => {
-            let (clx, cly) = (cx.resolve(w), cy.resolve(h));
-            round(clx, cly, rx.axis(w, clx), ry.axis(h, cly))
+        ClipShape::Circle { .. } | ClipShape::Ellipse { .. } => {
+            let [cx, cy, rx, ry] = ellipse_of(shape, (w, h))?;
+            round(cx, cy, rx, ry)
         }
         ClipShape::Polygon(pts) => {
             let mut pb = PathBuilder::new();

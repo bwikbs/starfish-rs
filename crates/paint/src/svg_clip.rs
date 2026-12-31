@@ -2,10 +2,9 @@
 //! what is in a `<clipPath>`: shapes, text and `<use>`, which may be clipped themselves.
 
 use starfish_dom::{Document, NodeId};
-use starfish_layout::shape::{shape_path_data, shape_perimeter};
 use starfish_layout::Rect;
 use starfish_style::{ClipGeometryBox, ClipShape, Display, Rgba, StyledTree, Visibility};
-use tiny_skia::Transform;
+use tiny_skia::{PathSegment, Transform};
 
 use crate::display::{
     attr_f, build_geom, emit_svg_text, geom_bbox, percent, rect_geom, svg_box, svg_cmds_bounds, svg_find_by_id, svg_prop, svg_space,
@@ -14,7 +13,8 @@ use crate::display::{
 };
 use crate::font::FontDb;
 use crate::image_store::ImageStore;
-use crate::svg_path::{parse_path_data, points_to_ops};
+use crate::raster::{clip_shape_path, ellipse_of};
+use crate::svg_path::PathOp;
 
 /// What the clips of an element are made from.
 pub(crate) struct Clipper<'a> {
@@ -27,7 +27,14 @@ pub(crate) struct Clipper<'a> {
     pub depth: usize,
     /// The `<clipPath>`s it is in: none is part of itself.
     pub open: Vec<NodeId>,
+    /// How many `<clipPath>`s it may still go through.
+    // shortcut: more than `CLIPS` of them, one in another, do not clip; keep what each makes
+    // when a page needs more.
+    pub left: usize,
 }
+
+/// See `Clipper::left`: ten in each of ten, and so on, would never end.
+pub(crate) const CLIPS: usize = 200;
 
 /// One thing in a `<clipPath>`: what clips it, and what it covers, in white.
 type Part = (Vec<PaintCmd>, Vec<PaintCmd>);
@@ -50,6 +57,17 @@ fn shapes(cmds: &[PaintCmd]) -> impl Iterator<Item = ClipGeom> + '_ {
         PaintCmd::SvgShape { geom, transform, fill_rule, .. } => Some((geom.clone(), *transform, *fill_rule)),
         _ => None,
     })
+}
+
+fn ops(path: &tiny_skia::Path) -> Vec<PathOp> {
+    let op = |s| match s {
+        PathSegment::MoveTo(p) => PathOp::MoveTo(p.x, p.y),
+        PathSegment::LineTo(p) => PathOp::LineTo(p.x, p.y),
+        PathSegment::QuadTo(a, p) => PathOp::QuadTo(a.x, a.y, p.x, p.y),
+        PathSegment::CubicTo(a, b, p) => PathOp::CubicTo(a.x, a.y, b.x, b.y, p.x, p.y),
+        PathSegment::Close => PathOp::Close,
+    };
+    path.segments().map(op).collect()
 }
 
 fn then(m: [f32; 6], t: Transform) -> [f32; 6] {
@@ -91,7 +109,7 @@ impl Clipper<'_> {
     fn named(&self, url: &str) -> Option<NodeId> {
         let cp = svg_find_by_id(self.doc, url.strip_prefix('#')?)?;
         let usable = self.doc.tag_name(cp) == Some("clipPath") && !self.open.contains(&cp);
-        (usable && self.open.len() < SVG_USE_DEPTH_CAP).then_some(cp)
+        (usable && self.left > 0).then_some(cp)
     }
 
     /// The clips `by` has, of something in the user space `eff` with the box `bbox`.
@@ -122,21 +140,10 @@ impl Clipper<'_> {
         let own = Rect { x: 0.0, y: 0.0, ..r };
         let geom = match &shape {
             None => rect_geom(own),
-            Some(ClipShape::Circle { r, cx, cy }) => {
-                let (cx, cy) = (cx.resolve(own.width), cy.resolve(own.height));
-                let r = r.circle((own.width, own.height), (cx, cy));
-                SvgGeom::Ellipse { cx, cy, rx: r, ry: r }
-            }
-            Some(ClipShape::Ellipse { rx, ry, cx, cy }) => {
-                let (cx, cy) = (cx.resolve(own.width), cy.resolve(own.height));
-                SvgGeom::Ellipse { cx, cy, rx: rx.axis(own.width, cx), ry: ry.axis(own.height, cy) }
-            }
-            Some(ClipShape::Path(d)) => SvgGeom::Path(parse_path_data(d)),
-            Some(ClipShape::Shape(c)) => SvgGeom::Path(parse_path_data(&shape_path_data(c, (own.width, own.height)))),
-            // shortcut: not clipped while it changes from one shape to another; mix them as
-            // `raster::mix_paths` does when a page animates one in SVG.
-            Some(ClipShape::Mix(_)) => return Vec::new(),
-            Some(s) => SvgGeom::Path(points_to_ops(&shape_perimeter(s, &own), true)),
+            Some(s) => match ellipse_of(s, (own.width, own.height)) {
+                Some([cx, cy, rx, ry]) => SvgGeom::Ellipse { cx, cy, rx, ry },
+                None => SvgGeom::Path(clip_shape_path(s, &own).map_or(Vec::new(), |p| ops(&p))),
+            },
         };
         vec![PaintCmd::PushSvgClip { geoms: vec![(geom, then(eff, Transform::from_translate(r.x, r.y)), rule)] }]
     }
@@ -144,6 +151,7 @@ impl Clipper<'_> {
     /// The clips the `<clipPath>` `cp` makes.
     fn path(&mut self, cp: NodeId, eff: [f32; 6], bbox: &dyn Fn(&Self, bool) -> Rect) -> Vec<PaintCmd> {
         self.open.push(cp);
+        self.left -= 1;
         let mut out = self.clips(cp, cp, eff, bbox);
         let mut space = eff;
         if self.doc.get_attribute(cp, "clipPathUnits") == Some("objectBoundingBox") {

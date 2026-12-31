@@ -29,7 +29,7 @@ http://web-platform.test:8000/css/css-masking/clip/clip-rect-scroll.html
 http://web-platform.test:8000/css/css-masking/clip/clip-transform-order-2.html
 http://web-platform.test:8000/css/css-masking/clip/clip-transform-order.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-cancel.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-circle-0-percent.html
+http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-circle-0-percent.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-custom-property.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-custom-timing-function-reverse.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-custom-timing-function.html
@@ -95,7 +95,7 @@ http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-sha
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-transition-allow-discrete-shape.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-transition-allow-discrete.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-transition-custom-timing-function.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-transition.html
+http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-transition.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-xywh-interpolation-001.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/two-clip-path-animation-diff-length1.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/two-clip-path-animation-diff-length2.html
@@ -103,7 +103,7 @@ http://web-platform.test:8000/css/css-masking/clip-path/animations/two-clip-path
 http://web-platform.test:8000/css/css-masking/clip-path/animations/two-clip-path-animation-diff-length4.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-blending-offset.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-borderBox-1a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-borderBox-1b.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-borderBox-1b.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-borderBox-1c.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-borderBox-1d.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-borderBox-1e.html
@@ -121,16 +121,16 @@ http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-farthes
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-columns-shape-001.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-columns-shape-002.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-contentBox-1a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-contentBox-1b.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-contentBox-1b.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-contentBox-1c.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-contentBox-1d.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-contentBox-1e.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-descendant-text-mutated-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-document-element-will-change.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-document-element.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-descendant-text-mutated-001.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-document-element-will-change.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-document-element.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-element-userSpaceOnUse-001.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-element-userSpaceOnUse-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-element-userSpaceOnUse-003.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-element-userSpaceOnUse-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-element-userSpaceOnUse-004.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-ellipse-001.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-ellipse-002.html
@@ -162,20 +162,20 @@ http://web-platform.test:8000/css/css-masking/clip-path/clip-path-inline-010.htm
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-inset-round-percent.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-inset-round-rendering.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-localRef-1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-marginBox-1a.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-marginBox-1a.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-marginBox-1b.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-marginBox-1c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-marginBox-1d.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-marginBox-1d.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-mix-blend-mode-1.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-on-fixed-position-scroll.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-paddingBox-1a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-paddingBox-1b.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-paddingBox-1b.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-paddingBox-1c.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-paddingBox-1d.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-paddingBox-1e.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-path-001.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-path-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-path-003.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-path-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-path-with-zoom.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-001.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-002.html
@@ -202,7 +202,7 @@ http://web-platform.test:8000/css/css-masking/clip-path/clip-path-reference-box-
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-reference-restore.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-rotated-will-change-transform.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-round-zero-size.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-scaled-video.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-scaled-video.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-scroll.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-001.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-002-units.html
@@ -221,12 +221,12 @@ http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-hline-vl
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-winding.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-stacking-context-001.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-strokeBox-1a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-strokeBox-1b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-strokeBox-1c.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-strokeBox-1b.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-strokeBox-1c.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-svg-invalidate.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-svg-text-backdrop-filter.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-svg-text-css.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-svg-text-font-loading.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-svg-text-font-loading.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-transform-mutated-001.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-transform-mutated-002.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-url-reference-change-from-empty.html
@@ -236,8 +236,8 @@ http://web-platform.test:8000/css/css-masking/clip-path/clip-path-url-reference-
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-url-reference-svg-foreignobject-zoomed.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-url-reference-text-clip-no-inherit-after-remove.html?force-repaint
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-url-reference-text-clip-no-inherit-after-remove.html?skip-repaint
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-viewBox-1a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-viewBox-1b.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-viewBox-1a.html
+http://web-platform.test:8000/css/css-masking/clip-path/clip-path-viewBox-1b.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-viewBox-1c.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/clip-path-viewBox-1d.html
 http://web-platform.test:8000/css/css-masking/clip-path/clip-path-xywh-001.html
@@ -246,34 +246,34 @@ http://web-platform.test:8000/css/css-masking/clip-path/clip-path-xywh-003.html
 http://web-platform.test:8000/css/css-masking/clip-path/reference-local-url-with-base-001.html
 http://web-platform.test:8000/css/css-masking/clip-path/reference-mutated.html
 http://web-platform.test:8000/css/css-masking/clip-path/reference-nonexisting-existing-local.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/svg-clip-path-circle-offset.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/svg-clip-path-ellipse-offset.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path/svg-clip-path-fixed-values.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-nested-twice.svg
+http://web-platform.test:8000/css/css-masking/clip-path/svg-clip-path-circle-offset.html
+http://web-platform.test:8000/css/css-masking/clip-path/svg-clip-path-ellipse-offset.html
+http://web-platform.test:8000/css/css-masking/clip-path/svg-clip-path-fixed-values.html
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-nested-twice.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-001.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-002.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-003.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-004.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-003.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-004.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-005.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-006.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-007.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-008.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-009.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-010.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-clip-001.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-clip-002.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-clip-003.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-clip-004.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-invisible.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-clip-001.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-clip-002.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-clip-003.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-clip-004.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-invisible.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-syling.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-001.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-002.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-003.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-004.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-005.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-006.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-007.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-002.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-003.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-004.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-005.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-006.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-007.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-css-transform-001.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-css-transform-002.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-css-transform-003.svg
@@ -285,65 +285,65 @@ http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-do
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-inset-stroke-001.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-inset-stroke-002.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-invalid-reference.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-invalid.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-invalid.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-negative-scale.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-no-content-001.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-no-content-001.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-no-content-002.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-no-content-003.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-no-content-004.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-no-content-003.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-no-content-004.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-no-content-005.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-objectboundingbox-001.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-objectboundingbox-002.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-objectboundingbox-003.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-objectboundingbox-004.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-objectboundingbox-001.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-objectboundingbox-002.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-objectboundingbox-003.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-objectboundingbox-004.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-g-001.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-g-002.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-g-003.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-g-004.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-g-005.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-marker-001.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-g-005.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-marker-001.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-marker-002.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-marker-003.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-svg-001.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-svg-002.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-svg-003.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-svg-004.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-svg-005.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-marker-003.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-svg-001.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-svg-002.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-svg-003.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-svg-004.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-svg-005.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-use-001.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-use-002.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-precision-001.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-recursion-001.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-recursion-002.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-circle-001.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-circle-002.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-circle-003.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-circle-004.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-circle-001.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-circle-002.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-circle-003.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-circle-004.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-circle-005.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-ellipse-001.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-ellipse-002.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-inset-001.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-inset-002.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-polygon-001.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-polygon-002.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-polygon-003.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-001.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-002.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-003.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-004.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-005.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-userspaceonuse-001.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-ellipse-001.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-ellipse-002.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-inset-001.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-inset-002.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-polygon-001.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-polygon-002.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-polygon-003.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-001.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-002.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-003.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-004.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-005.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-userspaceonuse-001.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-with-opacity.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-with-transform.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-and-nested-clip-path.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-001.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-002.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-003.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-004.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-005.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-006.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-007.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-008.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-009.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-and-nested-clip-path.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-001.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-002.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-003.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-004.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-005.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-006.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-007.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-008.svg
+http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-009.svg
 http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-010.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-panning-001.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-panning-002.svg

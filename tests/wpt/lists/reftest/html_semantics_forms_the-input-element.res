@@ -2,7 +2,7 @@
 http://web-platform.test:8000/html/semantics/forms/the-input-element/auto-direction-dynamic.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/date-time-with-trusted-types.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/dynamic-value-update.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-input-element/image01.html
+http://web-platform.test:8000/html/semantics/forms/the-input-element/image01.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/input-text-overflow-ellipsis-scroll.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-input-element/multiline-placeholder-cr.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/semantics/forms/the-input-element/multiline-placeholder-crlf.html
@@ -23,4 +23,4 @@ http://web-platform.test:8000/html/semantics/forms/the-input-element/range-setat
 http://web-platform.test:8000/html/semantics/forms/the-input-element/range-tick-marks-04.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/range-tick-marks-05.html
 http://web-platform.test:8000/html/semantics/forms/the-input-element/type-change-to-password.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/html/semantics/forms/the-input-element/type-change-to-same-type.html
+http://web-platform.test:8000/html/semantics/forms/the-input-element/type-change-to-same-type.html

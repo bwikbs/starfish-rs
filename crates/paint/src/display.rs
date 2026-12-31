@@ -752,7 +752,7 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
             // E138-M3: one that names no `<clipPath>` clips nothing.
             Some((ClipShape::Url(url), rect)) => {
                 let (ctx, grads) = (&SvgCtx::root(), &GradientRegistry::default());
-                let mut found = Clipper { doc, styled, fonts, images, ctx, grads, depth: 0, open: Vec::new() };
+                let mut found = Clipper { doc, styled, fonts, images, ctx, grads, depth: 0, open: Vec::new(), left: svg_clip::CLIPS };
                 let _inside = svg_viewport::Inside::of(window);
                 clips.extend(found.of_box(&url, rect));
             }
@@ -3782,7 +3782,7 @@ fn walk_svg_at_opacity(
     out: &mut Vec<PaintCmd>,
 ) {
     if tag != "clipPath" {
-        let mut clips = Clipper { doc, styled, fonts, images, ctx, grads, depth, open: Vec::new() };
+        let mut clips = Clipper { doc, styled, fonts, images, ctx, grads, depth, open: Vec::new(), left: svg_clip::CLIPS };
         let clips = clips.of(id, eff);
         if crate::svg_hit::collecting() {
             let walk = || walk_svg_unclipped(doc, styled, fonts, images, id, tag, eff, ctx, grads, depth, out);
@@ -14335,6 +14335,15 @@ mod e96_tests {
         assert_eq!([(20, 30), (20, 5), (60, 20)].map(|(x, y)| px(x, y)), [RED, WHITE, WHITE]);
         assert_eq!([(90, 10), (90, 30), (110, 10)].map(|(x, y)| px(x, y)), [RED, WHITE, WHITE]);
         assert_eq!([(175, 10), (165, 10), (185, 10)].map(|(x, y)| px(x, y)), [RED, WHITE, WHITE]);
+    }
+
+    /// E212-M5: ten clips in each of ten, twelve deep, end soon.
+    #[test]
+    fn clips_in_clips_have_a_limit() {
+        let rects = |k| format!("<rect width='9' height='9' clip-path='url(#c{k})'/>").repeat(10);
+        let all: String = (0..12).map(|k| format!("<clipPath id='c{k}'>{}</clipPath>", rects(k + 1))).collect();
+        let html = format!("<svg>{all}<rect width='9' height='9' clip-path='url(#c0)'/></svg>");
+        assert!(list(&html, "").len() < 1000);
     }
 
     #[test]
