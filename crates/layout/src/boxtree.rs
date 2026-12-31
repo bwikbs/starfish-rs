@@ -487,14 +487,16 @@ impl LayoutBox {
 pub(crate) fn collapse_ws(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut in_ws = false;
-    for c in s.chars() {
+    let mut broken = false; // E211-M9: with a segment break in it
+    for (i, c) in s.char_indices() {
         if c.is_ascii_whitespace() {
             in_ws = true;
+            broken |= c == '\n';
         } else {
-            if in_ws {
+            if in_ws && !(broken && break_goes(&out, &s[i..])) {
                 out.push(' ');
             }
-            in_ws = false;
+            (in_ws, broken) = (false, false);
             out.push(c);
         }
     }
@@ -502,6 +504,25 @@ pub(crate) fn collapse_ws(s: &str) -> String {
         out.push(' ');
     }
     out
+}
+
+/// E211-M9: whether a segment break between `a` and `b` goes without a space: beside a zero
+/// width space, or between two wide characters but Hangul (CSS Text 3 §4.1.3).
+// shortcut: within one text node; look at what is around it when a page has CJK text
+// broken at the edge of an element.
+fn break_goes(a: &str, b: &str) -> bool {
+    let shown = |c: &char| {
+        !matches!(c, '\u{AD}' | '\u{200C}'..='\u{200F}' | '\u{FE00}'..='\u{FE0F}' | '\u{E0100}'..='\u{E01EF}')
+    };
+    let wide = |c: char| {
+        crate::inline::is_cjk(c)
+            && !matches!(c, '\u{3130}'..='\u{318F}' | '\u{3200}'..='\u{321E}' | '\u{3260}'..='\u{327E}'
+                | '\u{AC00}'..='\u{D7A3}' | '\u{FFA0}'..='\u{FFDC}')
+    };
+    match (a.chars().rev().find(shown), b.chars().find(shown)) {
+        (Some(a), Some(b)) => a == '\u{200B}' || b == '\u{200B}' || wide(a) && wide(b),
+        _ => false,
+    }
 }
 
 /// Transform raw text-node content per `white-space` (E6-M3 §2). A preserved

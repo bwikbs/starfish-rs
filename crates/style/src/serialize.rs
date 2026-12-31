@@ -611,6 +611,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "text-spacing-trim" => kw(&c.text_spacing_trim)?,
         "overflow-wrap" => kw(&c.overflow_wrap)?,
         "hyphens" => kw(&c.hyphens)?,
+        "hyphenate-character" => c.hyphenate_character.as_deref().map_or("auto".into(), quoted),
         "tab-size" => match c.tab_size {
             TabSize::Number(n) => num(n),
             TabSize::Px(n) => px(n),

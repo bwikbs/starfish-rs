@@ -1125,6 +1125,11 @@ pub(crate) fn apply_declaration(
                 style.tab_size = t;
             }
         }
+        "hyphenate-character" => match comps {
+            [Component::Str(s)] => style.hyphenate_character = Some(s.as_str().into()),
+            [c] if is_kw(c, "auto") => style.hyphenate_character = None,
+            _ => {}
+        },
         "hyphens" => {
             if let Some(h) = hyphens_of(comps) {
                 style.hyphens = h;
@@ -2565,6 +2570,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "overflow-wrap" => c!(overflow_wrap),
         "tab-size" => c!(tab_size),
         "hyphens" => c!(hyphens),
+        "hyphenate-character" => c!(hyphenate_character),
         "hanging-punctuation" => c!(hanging_punctuation_first),
         "text-wrap-style" => c!(text_wrap),
         "-webkit-line-clamp" | "line-clamp" => c!(line_clamp, line_clamp_legacy),

@@ -2515,6 +2515,8 @@ pub struct ComputedStyle {
     pub tab_size: TabSize,
     /// `hyphens` (E22-M3). Inherited; initial `Manual`.
     pub hyphens: Hyphens,
+    /// `hyphenate-character`; initial `None` (`auto`), INHERITED (E211-M8).
+    pub hyphenate_character: Option<std::rc::Rc<str>>,
     /// E56-M3: `hanging-punctuation: first`. Inherited; initial `false`.
     pub hanging_punctuation_first: bool,
     /// E56-M3: `text-wrap`. Inherited; initial `Wrap`.
@@ -2853,7 +2855,7 @@ pub const REFLOW_FIELDS: &[&str] = &[
     "font_size", "font_size_absolute", "font_weight", "font_style", "line_height", "text_align", "text_align_last", "text_indent", "text_indent_on",
     "text_justify", "font_family", "font_feature_settings", "font_kerning", "font_variant_caps",
     "font_variant_ligatures", "font_variant_numeric", "font_variation_settings",
-    "letter_spacing", "word_spacing", "word_break", "line_break", "overflow_wrap", "tab_size", "hyphens",
+    "letter_spacing", "word_spacing", "word_break", "line_break", "overflow_wrap", "tab_size", "hyphens", "hyphenate_character",
     "font_variant_east_asian", "text_spacing_trim",
     "hanging_punctuation_first", "text_wrap", "text_decoration_line",
     "text_decoration_propagated", "text_emphasis", "text_emphasis_over", "text_overflow",
@@ -2991,6 +2993,7 @@ impl ComputedStyle {
                 "overflow_wrap" => self.overflow_wrap.clone_from(&old.overflow_wrap),
                 "tab_size" => self.tab_size.clone_from(&old.tab_size),
                 "hyphens" => self.hyphens.clone_from(&old.hyphens),
+                "hyphenate_character" => self.hyphenate_character.clone_from(&old.hyphenate_character),
                 "hanging_punctuation_first" => self.hanging_punctuation_first.clone_from(&old.hanging_punctuation_first),
                 "text_wrap" => self.text_wrap.clone_from(&old.text_wrap),
                 "text_decoration_line" => self.text_decoration_line.clone_from(&old.text_decoration_line),
@@ -3494,6 +3497,7 @@ impl ComputedStyle {
             overflow_wrap: OverflowWrap::Normal,
             tab_size: TabSize::Number(8.0),
             hyphens: Hyphens::Manual,
+            hyphenate_character: None,
             hanging_punctuation_first: false, // E56-M3
             text_wrap: TextWrap::Wrap,        // E56-M3
             text_decoration_line: TextDecorationLine::NONE,
@@ -3669,6 +3673,7 @@ impl ComputedStyle {
         (child.orphans, child.widows) = (self.orphans, self.widows); // E142-M3
         // E22-M3 hyphens is inherited (line-clamp is NOT).
         child.hyphens = self.hyphens;
+        child.hyphenate_character.clone_from(&self.hyphenate_character);
         // E56-M3 hanging-punctuation and text-wrap are inherited.
         child.hanging_punctuation_first = self.hanging_punctuation_first;
         child.text_wrap = self.text_wrap;

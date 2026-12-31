@@ -74,7 +74,6 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("font-variant-emoji", true, Words(&["normal", "text", "emoji", "unicode"])),
     ("font-variant-position", true, Words(&["normal", "sub", "super"])),
     ("forced-color-adjust", true, Words(&["auto", "none", "preserve-parent-color"])),
-    ("hyphenate-character", true, Any),
     ("interactivity", true, Words(&["auto", "inert"])),
     ("interpolate-size", true, Words(&["numeric-only", "allow-keywords"])),
     ("justify-content", false, Align),
