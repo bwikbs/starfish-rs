@@ -1,56 +1,56 @@
 [
   {
     "kind": "reftest",
-    "ms": 281,
+    "ms": 358,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/absolute-tables-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/absolute-tables-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 124,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/absolute-tables-008.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 114,
-    "outcome": "fail",
+    "ms": 126,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/absolute-tables-009.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 124,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/absolute-tables-010.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 120,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/absolute-tables-011.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/absolute-tables-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 128,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/absolute-tables-013.html"
@@ -64,301 +64,336 @@
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/absolute-tables-015.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/absolute-tables-016.html"
   },
   {
     "kind": "reftest",
-    "ms": 285,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/abspos-container-change-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/anonymous-table-cell-margin-collapsing.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/anonymous-table-ws-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/background-clip-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/baseline-empty-cell-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 91,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/baseline-vertical.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 99,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/border-collapse-double-border.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 319,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/border-collapse-dynamic-col-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 310,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/border-collapse-dynamic-oof.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 280,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/border-collapse-dynamic-section.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 94,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/border-collapse-empty-cell.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 99,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/border-collapse-rowspan-cell.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 97,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/border-conflict-resolution.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 87,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/box-shadow-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 87,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/calc-percent-plus-0px-auto.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 82,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/calc-percent-plus-0px-fixed.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 101,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/caption-relative-positioning.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 284,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-color-change-with-compositing.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 84,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-large-rowgroup-001.html"
-  },
-  {
-    "kind": "reftest",
     "ms": 86,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-large-rowgroup-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 102,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-paint-phase-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 80,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-paint-phase-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 267,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-partial-invalidation-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 409,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-partial-invalidation-002.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 414,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-partial-invalidation-003.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 91,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-positioned-tr-td.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 271,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-remove-cell.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 305,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-remove-row-group.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 68,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-sideways-rl-rtl-overflow.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 91,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-vertical-lr-rtl-overflow.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 101,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-vertical-rtl-overflow.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 111,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/display-contents-001.html"
+    "url": "http://web-platform.test:8000/css/css-tables/baseline-empty-cell-001.html"
   },
   {
     "kind": "reftest",
     "ms": 89,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/display-contents-002.html"
+    "url": "http://web-platform.test:8000/css/css-tables/baseline-vertical.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/display-contents-003.html"
+    "url": "http://web-platform.test:8000/css/css-tables/border-collapse-double-border.html"
   },
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 329,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/empty-table-height.html"
+    "url": "http://web-platform.test:8000/css/css-tables/border-collapse-dynamic-col-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 434,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/fixup-dynamic-anonymous-inline-table-001.html"
+    "url": "http://web-platform.test:8000/css/css-tables/border-collapse-dynamic-oof.html"
   },
   {
     "kind": "reftest",
-    "ms": 282,
+    "ms": 267,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/fixup-dynamic-anonymous-inline-table-002.html"
+    "url": "http://web-platform.test:8000/css/css-tables/border-collapse-dynamic-section.html"
   },
   {
     "kind": "reftest",
-    "ms": 264,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/fixup-dynamic-anonymous-inline-table-003.html"
+    "url": "http://web-platform.test:8000/css/css-tables/border-collapse-empty-cell.html"
   },
   {
     "kind": "reftest",
-    "ms": 262,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-tables/fixup-dynamic-anonymous-table-001.html"
+    "url": "http://web-platform.test:8000/css/css-tables/border-collapse-rowspan-cell.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/border-conflict-resolution.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/box-shadow-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 74,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/calc-percent-plus-0px-auto.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 79,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/calc-percent-plus-0px-fixed.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/caption-relative-positioning.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/col-definite-max-size-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/col-definite-min-size-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/col-definite-size-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 309,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-color-change-with-compositing.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-large-rowgroup-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-large-rowgroup-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-paint-phase-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-paint-phase-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-partial-invalidation-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 375,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-partial-invalidation-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 267,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-partial-invalidation-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-positioned-tr-td.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 420,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-remove-cell.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 288,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-remove-row-group.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 78,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-sideways-rl-rtl-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-vertical-lr-rtl-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/collapsed-border-vertical-rtl-overflow.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/colspan-004.html"
   },
   {
     "kind": "reftest",
     "ms": 100,
     "outcome": "pass",
     "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/display-contents-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/display-contents-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/display-contents-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 282,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/dynamic-table-cell-height.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/empty-table-height.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 283,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/fixup-dynamic-anonymous-inline-table-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 278,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/fixup-dynamic-anonymous-inline-table-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 346,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/fixup-dynamic-anonymous-inline-table-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 312,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/fixup-dynamic-anonymous-table-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/height-distribution/extra-height-given-to-all-row-groups-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/height-distribution/extra-height-given-to-all-row-groups-002.html"
@@ -372,217 +407,231 @@
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-children-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-children-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 113,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-children-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/height-distribution/percentage-sizing-of-table-cell-replaced-children-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/height-distribution/td-different-subpixel-padding-in-same-row-vertical-rl.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/height-distribution/td-different-subpixel-padding-in-same-row.html"
   },
   {
     "kind": "reftest",
-    "ms": 66,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/html-display-table.html"
   },
   {
     "kind": "reftest",
-    "ms": 304,
+    "ms": 337,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/iframe-display-table-content-insertion.html"
   },
   {
     "kind": "reftest",
-    "ms": 388,
+    "ms": 369,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/insert-after-col.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 272,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/insert-after-colgroup.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/internal-containing-block-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/max-height-table.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/min-height-table-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/min-height-table.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/min-max-size-table-content-box.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/out-of-order-elements-collapsed-border.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
-    "outcome": "fail",
+    "ms": 428,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/paint/col-change-span-bg-invalidation-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 389,
-    "outcome": "fail",
+    "ms": 297,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/paint/col-change-span-bg-invalidation-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/paint/col-paint-htb-rtl.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/paint/col-paint-vrl-rtl.html"
   },
   {
     "kind": "reftest",
-    "ms": 440,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/paint/row-background-paint-remove-last-cell.html"
   },
   {
     "kind": "reftest",
-    "ms": 291,
+    "ms": 433,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/paint/table-border-paint-caption-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/percent-height-overflow-auto-in-unrestricted-block-size-cell.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/percent-height-replaced-in-percent-cell.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/percent-height-table-cell-child.html"
   },
   {
     "kind": "reftest",
-    "ms": 289,
+    "ms": 350,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/percent-width-cell-dynamic.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/percentages-grandchildren-quirks-mode-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/percentages-grandchildren-quirks-mode-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 321,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/remove-caption-from-anon-table.html"
   },
   {
     "kind": "reftest",
-    "ms": 278,
+    "ms": 263,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/remove-colgroup-from-anon-table.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/row-group-margin-border-padding.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/row-group-order.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/row-margin-border-padding.html"
@@ -596,238 +645,266 @@
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/rules-groups.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/subpixel-collapsed-borders-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/subpixel-table-cell-height-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/subpixel-table-cell-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/subpixel-table-cell-width-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/subpixel-table-width-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-as-item-cell-percentage-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-as-item-cell-percentage-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-as-item-cell-percentage-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-as-item-cell-percentage-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-cell-baseline-static-position.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-cell-child-overflow-measure.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-cell-inline-size-box-sizing-quirks.html"
   },
   {
     "kind": "reftest",
-    "ms": 584,
+    "ms": 526,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-cell-overflow-auto-scrolled.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-cell-overflow-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-cell-overflow-explicit-height-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-cell-overflow-explicit-height-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-cell-width-0.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-colspan-percent-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-has-box-sizing-border-box-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-has-box-sizing-border-box-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-intrinsic-size-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-intrinsic-size-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-intrinsic-size-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-intrinsic-size-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-row-group-color-inheritance-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table-row-group-nested-anonymous-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/table_grid_size_col_colspan.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/border-collapse-spanning-cells-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-004.html"
@@ -841,105 +918,154 @@
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/tentative/collapsed-borders-painting-order-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/padding-percentage.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 76,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/paint/background-image-row-collapsed.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/tentative/paint/background-image-row.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/tentative/section-no-tbody-fixed-distribution.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/tentative/section-no-tbody-percent-distribution.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 83,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/th-text-align.html"
   },
   {
     "kind": "reftest",
-    "ms": 327,
+    "ms": 280,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/toggle-row-display-property-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-border-spacing-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-border-spacing-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-colspan-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-tables/visibility-collapse-rowspan-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/visibility-hidden-collapsed-borders.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/whitespace-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-tables/zero-rowspan-001.html"

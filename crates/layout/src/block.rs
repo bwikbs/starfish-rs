@@ -1836,6 +1836,17 @@ pub(crate) fn layout_absolutes(
     let is_fixed = positionable && style.position == Position::Fixed;
     let mut reads = [false; 3];
 
+    let node = b.style.node();
+    if (is_abs || is_fixed) && matches!(b.style, BoxStyleRef::Node(_)) && (doc.is_popover_open(node) || doc.is_modal(node)) {
+        // E209-M10: its static position is the start of the initial containing block
+        // (CSS Position 4 §3.1).
+        let html = doc.children(doc.root()).iter().find_map(|&n| styled.get(n));
+        let (mb, axes) = (b.dimensions.margin_box(), html.map_or_else(Axes::default, Axes::of));
+        translate_box(b, viewport.x - mb.x, viewport.y - mb.y);
+        b.oof_on_line = true;
+        let far = axes.far.map(|far| (f32::from(u8::from(far)), None));
+        b.static_align = Some((viewport.width, viewport.height, far));
+    }
     match style.position {
         Position::Absolute if positionable => {
             layout_abs_box(b, abs_cb, &style, styled, doc, m, images, cache, anchors)
@@ -1965,6 +1976,9 @@ fn layout_abs_box_here(
     let ratio = !b.replaced_block && box_ratio(s).is_some();
     let ratio_w = ratio && specified_height(s, Some(cbh)).is_some();
 
+    // E209-M10: a table is as large as its rows, also between two insets.
+    let table = matches!(s.display, Display::Table | Display::InlineTable);
+
     // E92-M2: percentages of the height resolve against the padding box (§10.5),
     // and an auto height with `top` and `bottom` set fills it (§10.6.4) and is
     // definite for the children.
@@ -1975,6 +1989,7 @@ fn layout_abs_box_here(
         (Some(t), Some(bo))
             if matches!(s.height, Length::Auto)
                 && !b.replaced_block
+                && !table
                 && anchor_size_h.is_none()
                 && own_align[1].is_none()
                 && (!ratio || own_align[0].is_some() && s.align_self == AlignSelf::Stretch) =>
@@ -2015,7 +2030,7 @@ fn layout_abs_box_here(
             a_right.or(resolve(&s.right, cbw)),
         ) {
             // E108-M4: only an auto width fills.
-            (Some(l), Some(r)) if s.width != Length::Auto || own_align[0].is_some() => {
+            (Some(l), Some(r)) if s.width != Length::Auto || own_align[0].is_some() || table => {
                 shrink_to_fit(b, fit_style, cbw, l + r, styled, doc, m, images, cache)
             }
             (Some(l), Some(r)) => {

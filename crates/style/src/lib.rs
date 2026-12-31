@@ -4325,7 +4325,7 @@ mod tests {
         let h1 = t.computed(find(&doc, "h1"));
         assert_eq!(h1.font_size, 32.0);
         assert_eq!(h1.margin_top, Length::Px(0.67 * 32.0));
-        assert_eq!(h1.border_top_width, 0.0, "the UA width (medium) of no border style");
+        assert_eq!(h1.border_top_width, 3.0, "the initial width, medium");
     }
 
     // E116-M1: an author background or border (not `revert`) disables the
@@ -8836,7 +8836,7 @@ mod tests {
     #[test]
     fn min_in_px_only_context_requires_pure_px() {
         // border-width can't take a %: min(2px, 4px) folds to 2px, while
-        // min(2px, 1%) is dropped (width left at the initial 0).
+        // min(2px, 1%) is dropped (width left at the initial `medium`).
         let (doc, t) = style(
             "<p>x</p>",
             "p { border-style: solid; border-width: min(2px, 4px) }",
@@ -8846,7 +8846,7 @@ mod tests {
             "<p>x</p>",
             "p { border-style: solid; border-width: min(2px, 1%) }",
         );
-        assert_eq!(t.computed(find(&doc, "p")).border_top_width, 0.0);
+        assert_eq!(t.computed(find(&doc, "p")).border_top_width, 3.0);
     }
 
     // --- E13-M2: custom properties + var() ---

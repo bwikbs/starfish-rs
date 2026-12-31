@@ -326,7 +326,20 @@ impl<'a, V: Visit<'a>> Walk<'a, '_, V> {
     fn entries(&mut self, b: &'a LayoutBox, at: ByPosition<Clip>) -> Entries<'a> {
         let mut entries = Vec::new();
         self.collect(b, at, true, &mut entries);
-        entries.sort_by_key(|e| e.0);
+        // E209-M10: an inline box is one thing on all of its lines, and what is positioned
+        // in it is over all of them.
+        let mut first = HashMap::new();
+        let mut order = 0..;
+        entries.sort_by_cached_key(|(z, _, e)| {
+            let i = order.next().unwrap_or(0);
+            match e {
+                Entry::Positioned(b, _) if b.kind() == BoxKind::InlineBox => match b.style {
+                    BoxStyleRef::Node(n) => (*z, *first.entry(n).or_insert(i)),
+                    _ => (*z, i),
+                },
+                _ => (*z, i),
+            }
+        });
         let front = entries.partition_point(|e| e.0 < 0);
         entries.insert(front, (0, None, Entry::Flow));
         entries.insert(0, (0, None, Entry::Own));
@@ -570,5 +583,13 @@ mod tests {
         let got = look(body, &[(10, 10), (30, 10), (10, 50)]);
         let want = [([0, 255, 0], "f"), ([0, 0, 255], "s"), ([255, 0, 0], "b")];
         assert_eq!(got, want.map(|(c, id)| (c, id.to_owned())));
+    }
+
+    #[test]
+    fn what_is_absolute_in_an_inline_box_is_over_all_its_lines() {
+        let body = "<div style='line-height:30px'><span style='position:relative'>\
+            <b id=a style='position:absolute;top:0;left:0;width:40px;height:60px;background:#0f0'></b>\
+            <br><i style='display:inline-block;width:40px;height:20px;background:#f00'></i></span></div>";
+        assert_eq!(look(body, &[(10, 45)]), [([0, 255, 0], "a".to_owned())]);
     }
 }

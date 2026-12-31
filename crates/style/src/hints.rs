@@ -72,7 +72,7 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
         d.push(("margin-left", margin("marginwidth", "leftmargin", width)));
         d.push(("margin-right", margin("marginwidth", "rightmargin", width)));
     }
-    if cell || matches!(tag, "table" | "col" | "hr") {
+    if cell || matches!(tag, "table" | "col" | "colgroup" | "hr") {
         d.push(("width", attr("width").and_then(dimension)));
     }
     if cell || matches!(tag, "table" | "tr") {
@@ -181,6 +181,10 @@ pub(crate) fn hint_css(doc: &Document, el: NodeId) -> Option<String> {
     if tag == "iframe" {
         let none = attr("frameborder").is_some_and(|v| integer(v).unwrap_or(0) == 0);
         d.push(("border-width", none.then(|| "0".into())));
+    }
+    if tag == "br" {
+        let sides = attr("clear").and_then(|v| keyword(v, &["left", "right", "all", "both"])); // E209-M8
+        d.push(("clear", sides.map(|k| if k == "all" { "both".into() } else { k })));
     }
     if tag == "font" {
         d.push(("color", attr("color").and_then(legacy_color)));

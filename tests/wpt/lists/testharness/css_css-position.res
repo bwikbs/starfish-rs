@@ -61,7 +61,7 @@ http://web-platform.test:8000/css/css-position/position-absolute-crash-chrome-01
 http://web-platform.test:8000/css/css-position/position-absolute-crash-chrome-013.html
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-containing-block.html
 http://web-platform.test:8000/css/css-position/position-absolute-dynamic-margin-auto-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/position-absolute-fit-content-auto-margin.html
+http://web-platform.test:8000/css/css-position/position-absolute-fit-content-auto-margin.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/position-absolute-in-inline-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-position/position-absolute-in-inline-002.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-position/position-absolute-margin-auto-001.html

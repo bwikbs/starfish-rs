@@ -707,6 +707,9 @@ fn apply_cascaded(
     parent: &ComputedStyle,
     border_color_set: &mut [bool; 4],
 ) {
+    if crate::properties::negative_line(decl) {
+        return;
+    }
     // The sides whose border color `decl` sets, and whether it is a shorthand.
     let (sides, shorthand) = match border_sides(style, &decl.name) {
         Some((s, part @ ("" | "color"))) => (s, part.is_empty()),
@@ -730,7 +733,7 @@ fn apply_cascaded(
     if let Some(kw) = kw {
         let takes = style.takes_parent || kw == "inherit"; // E164-M1
         // E94-M5: `inherit` copies from `parent` itself, not a clone of it.
-        let owned;
+        let mut owned;
         let src = match kw {
             "inherit" => parent,
             "initial" => {
@@ -741,10 +744,12 @@ fn apply_cascaded(
                     normal_dark: style.normal_dark,
                     ..ComputedStyle::initial()
                 };
+                medium_borders(&mut owned);
                 &owned
             }
             _ => {
                 owned = parent.inherit_from();
+                medium_borders(&mut owned);
                 &owned
             }
         };
@@ -759,7 +764,8 @@ fn apply_cascaded(
                 sides
             };
             for i in sides {
-                border_color_set[i] = kw == "inherit";
+                // E209-M6: `currentcolor` is inherited as that (CSS Color 4 §4.4).
+                border_color_set[i] = kw == "inherit" && !parent.border_current[i];
             }
             return;
         }
@@ -785,6 +791,12 @@ fn apply_cascaded(
 /// E108-M7: whole pixels, at least one (CSS Values 4 §6.2, "snap as a border width").
 fn line_width(px: f32) -> f32 {
     if px > 0.0 { px.floor().max(1.0) } else { px }
+}
+
+/// E209-M6: the initial width of a border; `finish_borders` takes it away again where there
+/// is no style.
+fn medium_borders(style: &mut ComputedStyle) {
+    (0..4).for_each(|i| *border_width_mut(style, i) = 3.0);
 }
 
 /// End of the cascade (E87-M2): a border color not set explicitly is
@@ -1193,6 +1205,7 @@ fn apply_rules(
     // is applied here in cascade order with the `font-size` declarations; pass 2
     // applies it again in its place for the other longhands, keeping this size.
     let mut border_color_set = [false; 4];
+    medium_borders(style);
     let mut before = Before::new(&matched, |d| !d.name.starts_with("--"));
     for m in matched.iter().filter(|m| goes_first(m.declaration) || m.declaration.name == "all") {
         if matches!(m.declaration.name.as_str(), "font-size" | "font") {
@@ -1577,6 +1590,7 @@ pub(crate) fn cascade_pseudo(
     let mut content = Content::Normal;
     let mut content_decl = None;
     let mut border_color_set = [false; 4];
+    medium_borders(&mut style);
     let mut before = Before::new(&matched, |d| !d.name.starts_with("--"));
     for m in matched.iter().filter(|m| goes_first(m.declaration) || m.declaration.name == "all") {
         if matches!(m.declaration.name.as_str(), "font-size" | "font") {

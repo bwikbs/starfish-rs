@@ -4308,6 +4308,14 @@ fn single_percent(comps: &[Component]) -> Option<f32> {
     }
 }
 
+/// E209-M6: a line with a negative width, which is invalid (a math function's result is not).
+pub(crate) fn negative_line(decl: &Declaration) -> bool {
+    let name = decl.name.as_str();
+    let line = name.starts_with("border") && !["radius", "spacing", "image"].iter().any(|n| name.contains(n))
+        || matches!(name, "outline" | "outline-width" | "column-rule" | "column-rule-width");
+    line && decl.value.components.iter().any(|c| matches!(c, Component::Dimension { value, .. } if *value < 0.0))
+}
+
 fn border_width_keyword(comps: &[Component]) -> Option<f32> {
     match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {

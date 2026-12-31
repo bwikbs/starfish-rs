@@ -2784,7 +2784,23 @@ fn emit_box(
             && sides_of(b, style).iter().all(|s| {
                 s.color.a == 255 && !matches!(s.style, BorderStyle::Dashed | BorderStyle::Dotted | BorderStyle::Double)
             });
-        background::emit(&boxes, covered.then_some(boxes.padding), style, src, out);
+        // E209-M1: a row or row group shows its background in its cells (CSS Tables 3 §5.1).
+        let row = style.display == starfish_style::Display::TableRow;
+        if row || style.display.is_row_group() {
+            if style.background_color.a != 0 || !style.background_layers.is_empty() {
+                let rows = if row { std::slice::from_ref(b) } else { b.children() };
+                let cells = rows.iter().flat_map(|r| r.children()).filter(|c| in_grid(c, styled));
+                emit_in_cells(d.content, cells.map(|c| c.dimensions().border_box()), style, src, out);
+            }
+        } else {
+            background::emit(&boxes, covered.then_some(boxes.padding), style, src, out);
+        }
+    }
+    for c in &b.columns {
+        let on_page = |r: &Rect| Rect { x: d.content.x + r.x, y: d.content.y + r.y, ..*r };
+        if let Some(style) = styled.get(c.node).filter(|_| !c.cells.is_empty()) {
+            emit_in_cells(on_page(&c.rect), c.cells.iter().map(on_page), style, src, out);
+        }
     }
     emit_insets(out); // E95-M3: above the background, below the border
     if !border_image::emit(b, style, src, out) {
@@ -2796,6 +2812,35 @@ fn emit_box(
     }
 
     emit_rules_and_outline(b, style, bb, radius, out);
+}
+
+/// Whether a child of a table row is one of its cells, which a box out of the flow is not.
+fn in_grid(c: &LayoutBox, styled: &StyledTree) -> bool {
+    let out = |s: &ComputedStyle| matches!(s.position, Position::Absolute | Position::Fixed);
+    !c.own_style(styled).is_some_and(out)
+}
+
+/// E209-M1: the background `style` gives a part of a table that is at `rect`, as its `cells`
+/// show it: those side by side as one.
+fn emit_in_cells(
+    rect: Rect,
+    cells: impl Iterator<Item = Rect>,
+    style: &ComputedStyle,
+    src: Sources<'_>,
+    out: &mut Vec<PaintCmd>,
+) {
+    let mut shown: Vec<Rect> = Vec::new();
+    for c in cells.filter(|c| c.width > 0.0 && c.height > 0.0) {
+        match shown.last_mut() {
+            Some(l) if l.y == c.y && l.height == c.height && (l.x + l.width - c.x).abs() < 0.01 => {
+                l.width = c.x + c.width - l.x;
+            }
+            _ => shown.push(c),
+        }
+    }
+    let of = |r| (r, Radii::from([0.0; 4]));
+    let boxes = background::Boxes { border: of(rect), padding: of(rect), content: of(rect) };
+    shown.into_iter().for_each(|r| background::emit(&boxes, Some(of(r)), style, src, out));
 }
 
 fn emit_rules_and_outline(b: &LayoutBox, style: &ComputedStyle, bb: Rect, radius: Radii, out: &mut Vec<PaintCmd>) {

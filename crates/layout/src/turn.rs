@@ -162,6 +162,10 @@ impl Turn {
         };
         let grid = ((captions.left, captions.top), (b.captions.left, b.captions.top));
         b.column_rules.iter_mut().for_each(|r| *r = inside(*r, (0.0, 0.0), (0.0, 0.0)));
+        for c in &mut b.columns {
+            c.rect = inside(c.rect, grid.0, grid.1);
+            c.cells.iter_mut().for_each(|r| *r = inside(*r, grid.0, grid.1));
+        }
         for line in b.border_lines.iter_mut().flatten() {
             line.rect = inside(line.rect, grid.0, grid.1);
             line.vertical ^= self.crosses();
