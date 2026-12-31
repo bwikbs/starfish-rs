@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 209. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–209 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 210. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–210 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -414,8 +414,14 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
     - 209: 표와 위치 지정. `table.rs`는 셀이 시작하지 않는 열을 세지 않고(`place_cells`), 높이는 줄 그룹(`Section`) 단위로 나눈
       뒤 그 안의 줄에 나눕니다. 셀 안의 스크롤 상자는 표나 셀에 `height`가 있을 때만 0으로 재므로 측정 캐시의 종류가 둘입니다
       (`TableCellHeight`, `TableCellHeightKnown`). 줄과 줄 그룹의 배경은 셀 안에만 칠하고, 열의 상자는 `LayoutBox::columns`에
-      있습니다. 테두리의 초기 두께는 3px(`medium`)이고 `finish_borders`가 스타일이 없으면 0으로 만듭니다. 인라인
-      스크립트는 문서를 다 파싱한 뒤에 돕니다(알려진 한계). 남은 것은 `docs/ROADMAP-epic209.md`.
+      있습니다. 테두리의 초기 두께는 3px(`medium`)이고 `finish_borders`가 스타일이 없으면 0으로 만듭니다.
+      남은 것은 `docs/ROADMAP-epic209.md`.
+    - 210: 파싱 중에 도는 스크립트. 파서는 여전히 트리를 한 번에 만들지만, 도는 스크립트 뒤의 노드를 트리에서 떼어
+      `WriteState::ahead`(`js/src/dom/write.rs`)에 두고 다음 스크립트 전까지만 되돌려 붙입니다(`stop_at`, `parse_rest`).
+      그래서 `<head>`의 스크립트에서 `document.body`는 `null`이고, 커스텀 요소와 `MutationObserver`는 노드가 붙는 대로
+      반응합니다. 파서가 붙이는 노드는 `observer::record_childlist`가 아니라 `observer::parsed`를 지납니다(이미지·링크를 두 번
+      읽지 않도록). 테스트에서 `document.body`를 쓰는 스크립트는 `<body>` 안에 둡니다. 스크립트 종류(`type`, `language`,
+      `for`/`event`)는 `collect::kind`. 남은 것은 `docs/ROADMAP-epic210.md`.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

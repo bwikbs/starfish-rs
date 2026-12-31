@@ -1,42 +1,42 @@
 [
   {
     "kind": "reftest",
-    "ms": 484,
+    "ms": 420,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-gaps/agnostic/gap-decorations-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 475,
+    "ms": 385,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-gaps/agnostic/gap-decorations-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 120,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-gaps/flex/flex-gap-decorations-057.html"
   },
   {
     "kind": "reftest",
-    "ms": 324,
+    "ms": 287,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-gaps/flex/flex-gap-decorations-repaint-on-child-resize.html"
   },
   {
     "kind": "reftest",
-    "ms": 127,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-gaps/grid/fragmentation/grid-gap-decorations-fragmentation-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 124,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-gaps/grid/fragmentation/grid-gap-decorations-fragmentation-002.html"
@@ -50,168 +50,196 @@
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-gaps/grid/fragmentation/grid-gap-decorations-fragmentation-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-gaps/grid/fragmentation/grid-gap-decorations-fragmentation-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-gaps/grid/fragmentation/grid-gap-decorations-fragmentation-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-gaps/grid/fragmentation/grid-gap-decorations-fragmentation-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 346,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-045.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-all-auto-fit.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-trailing-auto-fit.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 84,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-trailing-spanner.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 493,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-repaint-on-child-resize.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 291,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-repaint-on-item-position-change.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 284,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-repaint-on-item-span-change.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 96,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-visited-alpha-clamp.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 94,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-001.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 88,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-004.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 81,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-013.html"
-  },
-  {
-    "kind": "reftest",
     "ms": 79,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-003.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 79,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-013.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 71,
-    "outcome": "pass",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-015.html"
+    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-leading-auto-fit.html"
   },
   {
     "kind": "reftest",
     "ms": 78,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-016.html"
+    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-leading-spanner.html"
   },
   {
     "kind": "reftest",
-    "ms": 276,
-    "outcome": "fail",
-    "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-019.html"
-  },
-  {
-    "kind": "reftest",
-    "ms": 79,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-030.html"
+    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-middle-auto-fit.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-middle-spanner.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-trailing-auto-fit.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-trailing-spanner.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 418,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-repaint-on-child-resize.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 271,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-repaint-on-item-position-change.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 287,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-repaint-on-item-span-change.html"
   },
   {
     "kind": "reftest",
     "ms": 99,
     "outcome": "pass",
     "subtests": [],
-    "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-031.html"
+    "url": "http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-visited-alpha-clamp.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-004.html"
   },
   {
     "kind": "reftest",
     "ms": 90,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/grid/subgrid/fragmentation/subgrid-gap-decorations-fragmentation-013.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-013.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-015.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 80,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-016.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 294,
+    "outcome": "fail",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-019.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-030.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 75,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-031.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-040.html"
   },
   {
     "kind": "reftest",
-    "ms": 322,
+    "ms": 319,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-gaps/multicol/multicol-gap-decorations-repaint-on-content-resize.html"

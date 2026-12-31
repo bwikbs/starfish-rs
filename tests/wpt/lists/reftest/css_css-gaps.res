@@ -202,10 +202,10 @@ http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-045.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-091.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-092.html
 http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-all-auto-fit.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-leading-auto-fit.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-leading-spanner.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-middle-auto-fit.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-middle-spanner.html
+http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-leading-auto-fit.html
+http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-leading-spanner.html
+http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-middle-auto-fit.html
+http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-middle-spanner.html
 http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-trailing-auto-fit.html
 http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-collapsed-trailing-spanner.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-gaps/grid/grid-gap-decorations-direction-inset.html

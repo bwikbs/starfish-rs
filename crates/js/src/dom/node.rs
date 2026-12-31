@@ -186,16 +186,19 @@ pub(crate) fn init(class: &mut ClassBuilder<'_>) {
 
 /// E95-M6: `script.text` is its child text (other elements: `undefined` /
 /// an expando).
-fn get_script_text(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+fn get_script_text(this: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
     match form_tag(this, &["script"])? {
-        Some(_) => get_text_content(this, a, ctx),
+        Some((h, _)) => Ok(js_string!(crate::collect::inline_text(&h.shared.borrow(), h.id)).into()),
         None => Ok(JsValue::undefined()),
     }
 }
 
 fn set_script_text(this: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     match form_tag(this, &["script"])? {
-        Some(_) => set_text_content(this, args, ctx),
+        Some(_) => {
+            let text = args.first().unwrap_or(&JsValue::undefined()).to_string(ctx)?;
+            set_text_content(this, &[text.into()], ctx)
+        }
         None => expando(this, "text", args, ctx),
     }
 }

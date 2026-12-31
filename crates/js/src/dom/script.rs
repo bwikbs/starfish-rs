@@ -117,7 +117,9 @@ pub(crate) fn scan(ctx: &mut Context) {
     let doc = state.doc.borrow();
     let mut stack = vec![(doc.root(), false)];
     while let Some((n, inert)) = stack.pop() {
-        let idle = || inert || kind(&doc, n) == Kind::Other;
+        // E210-M2: nor is an empty one, which may get text.
+        let empty = || crate::collect::script_src(&doc, n).is_none() && crate::collect::inline_text(&doc, n).is_empty();
+        let idle = || inert || kind(&doc, n) == Kind::Other || empty();
         if doc.tag_name(n) == Some("script") && idle() {
             state.scripts.fresh.borrow_mut().insert(n.index());
             state.scripts.made.borrow_mut().insert(n.index()); // no parser runs it
@@ -242,6 +244,10 @@ pub(crate) fn ready_state(ctx: &Context) -> &'static str {
 pub(crate) fn set_ready(ctx: &Context, state: &'static str) -> &'static str {
     let old = with(ctx, |s| s.ready.replace(Some(state))).flatten();
     old.unwrap_or("loading")
+}
+
+pub(crate) fn in_document(ctx: &Context, id: NodeId) -> bool {
+    ctx.realm().host_defined().get::<DomState>().is_some_and(|s| connected(&s.doc.borrow(), id))
 }
 
 pub(crate) fn connected(doc: &Document, mut id: NodeId) -> bool {
@@ -738,7 +744,7 @@ mod e95_tests {
     fn a_script_runs_once() {
         let files = Files(&[("/d/a.js", "console.log('a')")], RefCell::default());
         let out = run(
-            "<script>var s = document.createElement('script'); s.text = 'console.log(\"i\")';\
+            "<body><script>var s = document.createElement('script'); s.text = 'console.log(\"i\")';\
              document.body.appendChild(s); s.remove(); document.body.appendChild(s);\
              var e = document.createElement('script'); e.src = 'a.js';\
              document.head.appendChild(e); document.body.appendChild(e);</script>",
@@ -747,6 +753,23 @@ mod e95_tests {
         assert!(out.errors.is_empty(), "{:?}", out.errors);
         assert_eq!(lines(&out), ["i", "a"]);
         assert_eq!(*files.1.borrow(), ["/d/a.js"]);
+    }
+
+    /// E210-M2: an empty script runs when it gets text, and what its events write has a place.
+    #[test]
+    fn empty_scripts_wait_and_load_handlers_write() {
+        let files = Files(&[("/d/a.js", "0")], RefCell::default());
+        let out = run(
+            "<body><script id=a></script><script id=b> </script><script for=window event=onclick>console.log(1)</script>\
+             <script language=vbscript>console.log(2)</script>\
+             <script>a.text = 'console.log(3)'; b.text = 'console.log(4)'; a.append('x', document.createElement('i'));\
+             console.log(a.text)</script>\
+             <script src='a.js' onload=\"document.write('<i id=w></i>')\"></script><p id=p></p>\
+             <script>console.log(w.nextSibling.id)</script>",
+            &files,
+        );
+        assert!(out.errors.is_empty(), "{:?}", out.errors);
+        assert_eq!(lines(&out), ["3", "console.log(3)x", "p"]);
     }
 
     /// After load: a timer or a host-dispatched click inserting scripts runs

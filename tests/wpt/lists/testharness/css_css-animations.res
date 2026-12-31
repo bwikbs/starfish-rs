@@ -108,7 +108,7 @@ http://web-platform.test:8000/css/css-animations/parsing/keyframes-name-valid.ht
 http://web-platform.test:8000/css/css-animations/pending-style-changes-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/responsive/column-rule-color-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/responsive/column-width-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/responsive/fill-forwards-viewport-units.html
+http://web-platform.test:8000/css/css-animations/responsive/fill-forwards-viewport-units.html
 http://web-platform.test:8000/css/css-animations/responsive/line-height.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/revert-rule-keyframes-dynamic.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-animations/revert-rule-keyframes.html

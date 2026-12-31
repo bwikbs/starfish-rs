@@ -114,7 +114,7 @@ http://web-platform.test:8000/css/css-values/ex-unit-003.html
 http://web-platform.test:8000/css/css-values/ex-unit-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/html-attr-case-insensitivity.html
 http://web-platform.test:8000/css/css-values/ic-unit-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/ic-unit-002.html
+http://web-platform.test:8000/css/css-values/ic-unit-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/ic-unit-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-values/ic-unit-004.html
 http://web-platform.test:8000/css/css-values/ic-unit-008.html

@@ -31,7 +31,7 @@ http://web-platform.test:8000/css/css-values/calc-background-position-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-catch-divide-by-0.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-complex-unresolved-serialize.html
 http://web-platform.test:8000/css/css-values/calc-in-color-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-in-font-feature-settings.html
+http://web-platform.test:8000/css/css-values/calc-in-font-feature-settings.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-in-media-queries-with-mixed-units.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-infinity-nan-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-values/calc-infinity-nan-serialize-angle.html

@@ -74,7 +74,7 @@ http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-
 http://web-platform.test:8000/css/css-grid/abspos/grid-abspos-staticpos-justify-self-vertWM-last-baseline-004.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-item-absolute-positioning-dynamic-001.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-paint-positioned-children-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-children-writing-modes-001.html
+http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-children-writing-modes-001.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-item-dynamic-change-001.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-item-dynamic-change-002.html
 http://web-platform.test:8000/css/css-grid/abspos/grid-positioned-item-dynamic-change-003.html
@@ -248,7 +248,7 @@ http://web-platform.test:8000/css/css-grid/alignment/replaced-alignment-with-asp
 http://web-platform.test:8000/css/css-grid/alignment/replaced-alignment-with-aspect-ratio-007.html
 http://web-platform.test:8000/css/css-grid/alignment/replaced-alignment-with-aspect-ratio-008.html
 http://web-platform.test:8000/css/css-grid/alignment/replaced-alignment-with-aspect-ratio-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-001.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-002-b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-003.html
@@ -272,7 +272,7 @@ http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-bas
 http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-001.html
 http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-002.html
 http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-004.html
+http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/alignment/self-baseline/grid-self-baseline-horiz-007.html
@@ -388,7 +388,7 @@ http://web-platform.test:8000/css/css-grid/grid-items/grid-item-inline-contribut
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-items/grid-item-inline-contribution-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-items/grid-item-inline-contribution-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-items/grid-item-inline-contribution-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-items/grid-item-margins-and-writing-modes-001.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-item-margins-and-writing-modes-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-item-minmax-img-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-items/grid-item-minmax-img-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-item-overflow-auto-max-height-percentage.html
@@ -469,7 +469,7 @@ http://web-platform.test:8000/css/css-grid/grid-items/grid-order-property-painti
 http://web-platform.test:8000/css/css-grid/grid-items/grid-order-property-painting-005.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-size-with-orthogonal-child-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-size-with-orthogonal-child-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-items/grid-size-with-orthogonal-child-dynamic.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-size-with-orthogonal-child-dynamic.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-z-axis-ordering-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-z-axis-ordering-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-z-axis-ordering-003.html
@@ -1196,7 +1196,7 @@ http://web-platform.test:8000/css/css-grid/grid-with-aspect-ratio-uses-content-b
 http://web-platform.test:8000/css/css-grid/grid-with-content-dynamic-display-001.html
 http://web-platform.test:8000/css/css-grid/grid-with-content-dynamic-display-002.html
 http://web-platform.test:8000/css/css-grid/grid-with-dynamic-img.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-with-orthogonal-child-within-flexbox.html
+http://web-platform.test:8000/css/css-grid/grid-with-orthogonal-child-within-flexbox.html
 http://web-platform.test:8000/css/css-grid/grid-within-flexbox-definite-change.html
 http://web-platform.test:8000/css/css-grid/grid-within-flexbox-indefinite.html
 http://web-platform.test:8000/css/css-grid/img-src-changes.html
@@ -1274,7 +1274,7 @@ http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-005.html
 http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-009.html
+http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-009.html
 http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-010.html
 http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-011.html
 http://web-platform.test:8000/css/css-grid/subgrid/grid-gap-012.html
@@ -1314,7 +1314,7 @@ http://web-platform.test:8000/css/css-grid/subgrid/percentage-track-sizing.html
 http://web-platform.test:8000/css/css-grid/subgrid/placement-implicit-001.html
 http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-001.html
 http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-003.html
+http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-003.html
 http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-004.html
 http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/repeat-auto-fill-006.html

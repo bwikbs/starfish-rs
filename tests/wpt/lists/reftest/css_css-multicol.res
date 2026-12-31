@@ -170,7 +170,7 @@ http://web-platform.test:8000/css/css-multicol/multicol-fill-auto-block-children
 http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-001.xht
 http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-002.html
 http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-004.html
+http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-004.html
 http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-005.html
 http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-006.html
 http://web-platform.test:8000/css/css-multicol/multicol-fill-balance-018.html
@@ -456,7 +456,7 @@ http://web-platform.test:8000/css/css-multicol/table/table-cell-as-multicol.html
 http://web-platform.test:8000/css/css-multicol/table/table-cell-content-change-000.html
 http://web-platform.test:8000/css/css-multicol/table/table-cell-content-change-001.html
 http://web-platform.test:8000/css/css-multicol/table/table-cell-multicol-nested-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/table/table-cell-multicol-nested-002.html
+http://web-platform.test:8000/css/css-multicol/table/table-cell-multicol-nested-002.html
 http://web-platform.test:8000/css/css-multicol/table/table-cell-multicol-nested-003.html
 # [auto-fail:IMG_MISMATCH] https://web-platform.test:8443/css/css-multicol/with-custom-layout-on-same-element.https.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-multicol/zero-column-width-layout.html

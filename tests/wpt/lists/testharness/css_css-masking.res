@@ -19,7 +19,7 @@ http://web-platform.test:8000/css/css-masking/animations/clip-path-interpolation
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-masking/animations/mask-border-outset-composition.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-masking/animations/mask-border-outset-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-masking/animations/mask-border-slice-composition.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/animations/mask-border-slice-interpolation-stability.html
+http://web-platform.test:8000/css/css-masking/animations/mask-border-slice-interpolation-stability.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-masking/animations/mask-border-slice-interpolation.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-masking/animations/mask-border-source-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-masking/animations/mask-border-width-composition.html

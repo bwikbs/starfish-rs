@@ -1,224 +1,231 @@
 [
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/decorating-box/text-decoration-decorating-box-thickness-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 320,
+    "ms": 360,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/invalidation/text-decoration-invalidation-dashed.html"
   },
   {
     "kind": "reftest",
-    "ms": 330,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/invalidation/text-decoration-invalidation-double.html"
   },
   {
     "kind": "reftest",
-    "ms": 443,
+    "ms": 351,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/invalidation/text-decoration-invalidation-solid.html"
   },
   {
     "kind": "reftest",
-    "ms": 461,
+    "ms": 360,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/invalidation/text-decoration-invalidation-wavy.html"
   },
   {
     "kind": "reftest",
-    "ms": 116,
+    "ms": 126,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/line-through-vertical.html"
   },
   {
     "kind": "reftest",
-    "ms": 309,
+    "ms": 313,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-color-recalc-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 285,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-color-recalc.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-decorating-box-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-dotted-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-dotted-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 112,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-020.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 124,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-021.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-025.html"
   },
   {
     "kind": "reftest",
-    "ms": 117,
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-orthogonal-block-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 121,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-line-010.xht"
   },
   {
     "kind": "reftest",
-    "ms": 134,
+    "ms": 115,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-line-011.xht"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 119,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-line-012.xht"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 149,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-line-013.xht"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-line-grammar-error-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 398,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-line-recalc.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-line-spelling-error-color-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-line-through-wavy-covers-whole-line-length-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 131,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-line.html"
   },
   {
     "kind": "reftest",
-    "ms": 484,
+    "ms": 508,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-lines-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-overline-wavy-covers-whole-line-length-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 71,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-propagation-01.html"
   },
   {
     "kind": "reftest",
-    "ms": 71,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-propagation-02.html"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-propagation-03.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-propagation-04.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-propagation-05.html"
   },
   {
     "kind": "reftest",
-    "ms": 260,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-propagation-dynamic-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 341,
+    "ms": 263,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-propagation-shadow.html"
@@ -232,196 +239,196 @@
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-shorthands-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-skip-ink-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-skip-ink-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 139,
+    "ms": 134,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-skip-ink-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-skip-ink-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-skip-ink-sidewayslr-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-skip-ink-sidewayslr-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-skip-ink-sidewaysrl-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-skip-ink-sidewaysrl-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 109,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-skip-spaces-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-style-multiple.html"
   },
   {
     "kind": "reftest",
-    "ms": 292,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-style-recalc.html"
   },
   {
     "kind": "reftest",
-    "ms": 114,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-subelements-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-subelements-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-subelements-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-subelements-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-subelements-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-calc.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-from-font-variable.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-from-zero-sized-font.html"
   },
   {
     "kind": "reftest",
-    "ms": 125,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-length-rounding-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-length-rounding-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-length-rounding-min-val.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-linethrough-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-non-inherit.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-overline-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-single.html"
@@ -435,77 +442,77 @@
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-underline-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-vertical-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-thickness-vertical-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-decoration-underline-wavy-covers-whole-line-length-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-emphasis-position-auto-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-emphasis-position-auto-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-emphasis-position-default-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-emphasis-property-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-emphasis-punctuation-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 172,
+    "ms": 190,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-emphasis-punctuation-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-emphasis-style-001.html"
@@ -519,28 +526,28 @@
   },
   {
     "kind": "reftest",
-    "ms": 111,
+    "ms": 113,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-emphasis-style-property-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 322,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-emphasis-style-property-010Cc.html"
   },
   {
     "kind": "reftest",
-    "ms": 439,
+    "ms": 303,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-emphasis-style-property-010Cf.html"
   },
   {
     "kind": "reftest",
-    "ms": 895,
+    "ms": 842,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-emphasis-style-property-010Cn.html"
@@ -554,119 +561,119 @@
   },
   {
     "kind": "reftest",
-    "ms": 265,
+    "ms": 253,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-emphasis-style-property-010Zp.html"
   },
   {
     "kind": "reftest",
-    "ms": 276,
+    "ms": 288,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-emphasis-style-property-010Zs.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/basic-negcoord.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 74,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/basic-opacity-near-zero.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/basic-opacity-zero.html"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/basic-opacity.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/basic.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/blur.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/color-inherit.html"
   },
   {
     "kind": "reftest",
-    "ms": 69,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/color-parserorder.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 91,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/currentcolor.html"
   },
   {
     "kind": "reftest",
-    "ms": 274,
+    "ms": 273,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/dynamic-blur.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/lineoverflow.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/multiple-noblur.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/overflow-not-scrollable-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/overflow-not-scrollable-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/padding-decoration.html"
@@ -680,168 +687,168 @@
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/standards-decor-noblur-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/standards-decor-noblur.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/svg-fill-opacity.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 97,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/svg-stroke.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/text-shadow-emoji-transparent.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-shadow/textindent.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-offset-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-offset-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 95,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-offset-calc.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-offset-negative.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-offset-overline-vertical.html"
   },
   {
     "kind": "reftest",
-    "ms": 118,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-offset-overline.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-offset-percentage.html"
   },
   {
     "kind": "reftest",
-    "ms": 157,
+    "ms": 148,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-offset-scroll-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 99,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-offset-variable.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-offset-vertical-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 104,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-offset-vertical-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 115,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-offset-vertical-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-offset-zero-position.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-position-001a.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-position-001b.html"
   },
   {
     "kind": "reftest",
-    "ms": 150,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-position-auto-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-position-from-font-variable.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-text-decor/text-underline-position-horizontal.html"

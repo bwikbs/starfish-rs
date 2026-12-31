@@ -40,7 +40,7 @@ http://web-platform.test:8000/custom-elements/form-associated/ElementInternals-s
 http://web-platform.test:8000/custom-elements/form-associated/ElementInternals-validation.html
 http://web-platform.test:8000/custom-elements/form-associated/disabled-delegatesFocus.html
 http://web-platform.test:8000/custom-elements/form-associated/fieldset-elements.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/custom-elements/form-associated/focusability.html
+http://web-platform.test:8000/custom-elements/form-associated/focusability.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/form-associated/form-associated-callback.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/custom-elements/form-associated/form-disabled-callback.html
 http://web-platform.test:8000/custom-elements/form-associated/form-elements-namedItem.html

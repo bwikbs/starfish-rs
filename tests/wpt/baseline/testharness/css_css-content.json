@@ -1,7 +1,20 @@
 [
   {
     "kind": "testharness",
-    "ms": 540,
+    "ms": 275,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "The content property can be animated with a discrete animation type.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-content/content-animation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -219,7 +232,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {

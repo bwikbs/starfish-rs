@@ -90,7 +90,7 @@ http://web-platform.test:8000/css/css-conditional/container-queries/inline-size-
 http://web-platform.test:8000/css/css-conditional/container-queries/multicol-container-001.html
 http://web-platform.test:8000/css/css-conditional/container-queries/multiple-size-containers-comma-separated-queries.html
 http://web-platform.test:8000/css/css-conditional/container-queries/multiple-style-containers-comma-separated-queries.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-conditional/container-queries/nested-query-containers.html
+http://web-platform.test:8000/css/css-conditional/container-queries/nested-query-containers.html
 http://web-platform.test:8000/css/css-conditional/container-queries/nested-size-style-container-invalidation.html
 http://web-platform.test:8000/css/css-conditional/container-queries/nested-style-size-container.html
 http://web-platform.test:8000/css/css-conditional/container-queries/never-match-container.html

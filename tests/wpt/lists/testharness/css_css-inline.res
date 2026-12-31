@@ -17,15 +17,15 @@ http://web-platform.test:8000/css/css-inline/baseline-shift/baseline-shift-sub-s
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-002.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-003.html
 http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-001.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-002.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-003.tentative.html
+http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-002.tentative.html
+http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-003.tentative.html
 http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-no-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-valid.html
 http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-vertical-align.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-inline/inheritance.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-sign-function.html
+http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-sign-function.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-valid.html
 http://web-platform.test:8000/css/css-inline/inline-crash-chrome-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-inline/parsing/alignment-baseline-computed.html

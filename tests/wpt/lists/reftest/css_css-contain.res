@@ -3,7 +3,7 @@ http://web-platform.test:8000/css/css-contain/contain-animation-001.html
 http://web-platform.test:8000/css/css-contain/contain-body-bg-001.html
 http://web-platform.test:8000/css/css-contain/contain-body-bg-002.html
 http://web-platform.test:8000/css/css-contain/contain-body-bg-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-body-bg-004.html
+http://web-platform.test:8000/css/css-contain/contain-body-bg-004.html
 http://web-platform.test:8000/css/css-contain/contain-body-dir-001.html
 http://web-platform.test:8000/css/css-contain/contain-body-dir-002.html
 http://web-platform.test:8000/css/css-contain/contain-body-dir-003.html
@@ -11,7 +11,7 @@ http://web-platform.test:8000/css/css-contain/contain-body-dir-004.html
 http://web-platform.test:8000/css/css-contain/contain-body-overflow-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-body-overflow-002.html
 http://web-platform.test:8000/css/css-contain/contain-body-overflow-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-body-overflow-004.html
+http://web-platform.test:8000/css/css-contain/contain-body-overflow-004.html
 http://web-platform.test:8000/css/css-contain/contain-body-t-o-001.html
 http://web-platform.test:8000/css/css-contain/contain-body-t-o-002.html
 http://web-platform.test:8000/css/css-contain/contain-body-t-o-003.html
@@ -28,7 +28,7 @@ http://web-platform.test:8000/css/css-contain/contain-content-004.html
 http://web-platform.test:8000/css/css-contain/contain-html-bg-001.html
 http://web-platform.test:8000/css/css-contain/contain-html-bg-002.html
 http://web-platform.test:8000/css/css-contain/contain-html-bg-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-html-bg-004.html
+http://web-platform.test:8000/css/css-contain/contain-html-bg-004.html
 http://web-platform.test:8000/css/css-contain/contain-html-dir-001.html
 http://web-platform.test:8000/css/css-contain/contain-html-dir-002.html
 http://web-platform.test:8000/css/css-contain/contain-html-dir-003.html
@@ -36,7 +36,7 @@ http://web-platform.test:8000/css/css-contain/contain-html-dir-004.html
 http://web-platform.test:8000/css/css-contain/contain-html-overflow-001.html
 http://web-platform.test:8000/css/css-contain/contain-html-overflow-002.html
 http://web-platform.test:8000/css/css-contain/contain-html-overflow-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-html-overflow-004.html
+http://web-platform.test:8000/css/css-contain/contain-html-overflow-004.html
 http://web-platform.test:8000/css/css-contain/contain-html-t-o-001.html
 http://web-platform.test:8000/css/css-contain/contain-html-t-o-002.html
 http://web-platform.test:8000/css/css-contain/contain-html-t-o-003.html
@@ -193,7 +193,7 @@ http://web-platform.test:8000/css/css-contain/contain-paint-size-003.html
 http://web-platform.test:8000/css/css-contain/contain-paint-stacking-context-001a.html
 http://web-platform.test:8000/css/css-contain/contain-paint-stacking-context-001b.html
 http://web-platform.test:8000/css/css-contain/contain-paint-table-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-paint-table-002.html
+http://web-platform.test:8000/css/css-contain/contain-paint-table-002.html
 http://web-platform.test:8000/css/css-contain/contain-size-001.html
 http://web-platform.test:8000/css/css-contain/contain-size-002.html
 http://web-platform.test:8000/css/css-contain/contain-size-003.html

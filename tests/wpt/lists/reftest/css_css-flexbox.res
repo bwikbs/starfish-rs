@@ -97,7 +97,7 @@ http://web-platform.test:8000/css/css-flexbox/aspect-ratio-intrinsic-size-014.ht
 http://web-platform.test:8000/css/css-flexbox/aspect-ratio-transferred-max-size.html
 http://web-platform.test:8000/css/css-flexbox/auto-height-column-with-border-and-padding.html
 http://web-platform.test:8000/css/css-flexbox/auto-height-with-flex.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/auto-margins-001.html
+http://web-platform.test:8000/css/css-flexbox/auto-margins-001.html
 http://web-platform.test:8000/css/css-flexbox/auto-margins-002.html
 http://web-platform.test:8000/css/css-flexbox/auto-margins-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/balance/balance-001.html
@@ -139,7 +139,7 @@ http://web-platform.test:8000/css/css-flexbox/balance/balance-min-line-count-008
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/balance/balance-start-bias-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/balance/balance-zero-size.html
 http://web-platform.test:8000/css/css-flexbox/balance/webkit-box-no-balance.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/baseline-outside-flex-item.html
+http://web-platform.test:8000/css/css-flexbox/baseline-outside-flex-item.html
 http://web-platform.test:8000/css/css-flexbox/baseline-synthesis-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/baseline-synthesis-002.html
 http://web-platform.test:8000/css/css-flexbox/baseline-synthesis-003.html
@@ -365,7 +365,7 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-005.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-006.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-007.xhtml
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-008.xhtml
+http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-baseline-horiz-008.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-001-block.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-001-table.xhtml
 http://web-platform.test:8000/css/css-flexbox/flexbox-align-self-horiz-002.xhtml
@@ -565,18 +565,18 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-007.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-008.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-009.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-012.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-011.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-012.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-013.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-015.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-015.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-slr-row-mix.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-slr-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-slr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-srl-row-mix.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-srl-rtl.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-srl.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-slr-row-mix.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-slr-rtl.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-slr.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-srl-row-mix.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-srl-rtl.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-writing-mode-srl.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_align-content-center.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_align-content-flexend.html
 http://web-platform.test:8000/css/css-flexbox/flexbox_align-content-flexstart.html
@@ -868,7 +868,7 @@ http://web-platform.test:8000/css/css-flexbox/justify-content-002.htm
 http://web-platform.test:8000/css/css-flexbox/justify-content-003.htm
 http://web-platform.test:8000/css/css-flexbox/justify-content-004.htm
 http://web-platform.test:8000/css/css-flexbox/justify-content-005.htm
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/justify-content-sideways-001.html
+http://web-platform.test:8000/css/css-flexbox/justify-content-sideways-001.html
 http://web-platform.test:8000/css/css-flexbox/justify-content_space-between-003.tentative.html
 http://web-platform.test:8000/css/css-flexbox/layout-algorithm_algo-cross-line-001.html
 http://web-platform.test:8000/css/css-flexbox/layout-algorithm_algo-cross-line-002.html
@@ -889,7 +889,7 @@ http://web-platform.test:8000/css/css-flexbox/overflow-area-001.html
 http://web-platform.test:8000/css/css-flexbox/overflow-area-002.html
 http://web-platform.test:8000/css/css-flexbox/overflow-area-003.html
 http://web-platform.test:8000/css/css-flexbox/overflow-auto-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/overflow-auto-005.html
+http://web-platform.test:8000/css/css-flexbox/overflow-auto-005.html
 http://web-platform.test:8000/css/css-flexbox/overflow-auto-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/overflow-top-left.html
 http://web-platform.test:8000/css/css-flexbox/padding-overflow.html

@@ -1,6 +1,6 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/testharness_lists/css_css-content.res
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-content/computed-value.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-content/content-animation.html
+http://web-platform.test:8000/css/css-content/content-animation.html
 http://web-platform.test:8000/css/css-content/content-no-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-content/inheritance.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-content/parsing/content-computed.html
