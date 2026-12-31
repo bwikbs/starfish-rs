@@ -56,7 +56,7 @@ pub use computed::{
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
     BorderImageSlice, BorderImageWidth,
     BorderStyle, BoxShadow, BoxSizing, VerticalAlign,
-    CaptionSide, Clear, ClipGeometryBox, ClipRadius, ClipShape, ColumnFill, ColumnSpan, ComputedStyle, ConicGradient, ContainerType, Content, Corners,
+    CaptionSide, Clear, ClipGeometryBox, ShapeOutside, ClipRadius, ClipShape, ColumnFill, ColumnSpan, ComputedStyle, ConicGradient, ContainerType, Content, Corners,
     ContentVisibility, Direction, Display, Easing, EmphasisMark, EmphasisShape,
     FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
     FontVariantLigatures, FontVariantNumeric, FontWeight, GradientStop, GradientStopPos,
@@ -89,7 +89,7 @@ pub use matching::{language, matches, with_scope};
 pub use memory::sheets_memory; // E104-M2
 pub use selection::selection_colors; // E101-M2
 pub use validity::{validity, will_validate, Validity}; // E58-M3
-pub use properties::declaration_valid; // E107-M7
+pub use properties::{clip_path_attribute, declaration_valid}; // E107-M7
 pub use grammar::positions_text; // E149-M4
 pub use media::media_matches;
 pub use starfish_css::{ColorScheme, Contrast, PointerKind, PseudoElement, Rgba};
@@ -2817,10 +2817,10 @@ mod tests {
 
     #[test]
     fn shape_outside_parses() {
-        use computed::ClipShape;
+        use computed::{ClipGeometryBox, ClipShape, ShapeOutside};
         let (d, t) = style("<p>x</p>", "p { shape-outside: circle(50%) }");
         match &t.computed(find(&d, "p")).shape_outside {
-            Some(b) => assert!(matches!(**b, ClipShape::Circle { .. })),
+            Some(b) => assert!(matches!(**b, ShapeOutside::Shape(ClipShape::Circle { .. }, ClipGeometryBox::MarginBox))),
             None => panic!("expected Some(Box<Circle>)"),
         }
         let (d2, t2) = style("<p>x</p>", "p { shape-outside: none }");
@@ -2829,10 +2829,11 @@ mod tests {
 
     #[test]
     fn shape_margin_parses() {
+        use computed::LengthPct;
         let (d, t) = style("<p>x</p>", "p { shape-margin: 10px }");
-        assert_eq!(t.computed(find(&d, "p")).shape_margin, 10.0);
+        assert_eq!(t.computed(find(&d, "p")).shape_margin, LengthPct::Px(10.0));
         let (d2, t2) = style("<p>x</p>", "p { color: red }");
-        assert_eq!(t2.computed(find(&d2, "p")).shape_margin, 0.0);
+        assert_eq!(t2.computed(find(&d2, "p")).shape_margin, LengthPct::Px(0.0));
     }
 
     // --- E30-M2: @property initial-value fallback ---

@@ -27,7 +27,9 @@ mod pin;
 mod rendered; // E191-M3
 mod responsive;
 mod rects;
+pub mod shape; // E212-M1
 mod space; // E148-M1
+pub mod svg_path;
 mod table;
 pub use pin::{pin, unpin}; // E108-M8
 pub use space::{moves_svg, svg_transform}; // E148-M4
@@ -61,7 +63,7 @@ pub use measure::{
     font_of, want_fonts, FaceState, TextMeasurer, WebFace, WebFonts,
 };
 pub use rendered::{rendered_text, selected_text}; // E191-M3
-pub use responsive::{image_file, image_key, resolve_img_src, DEVICE_PIXEL_RATIO};
+pub use responsive::{image_file, image_key, shape_image, resolve_img_src, DEVICE_PIXEL_RATIO};
 pub use starfish_dom::{Document as DomDocument, NodeId};
 pub use starfish_style::{ComputedStyle, FontKerning, FontStyle, FontWeight};
 // E149
@@ -443,6 +445,14 @@ fn lay_out(
     // resolves against, so `html { height: 100% }` is `100vh`.
     boxtree::missing_images(&mut root, doc, styled, images); // E160-M1
     root.cb_height = Some(vp.height);
+    // Whose `overflow` is the window's (CSS Overflow 3 §3.3): that box
+    // does not scroll, and its margins meet those in it (E212-M4).
+    let html = root.style.node();
+    root.window = Some(html);
+    if let Some(n) = window_body(doc, styled, html) {
+        let body = root.children.iter_mut().find(|c| c.style == BoxStyleRef::Node(n));
+        body.into_iter().for_each(|c| c.window = Some(html));
+    }
 
     let initial_cb = Dimensions {
         content: Rect {
@@ -536,13 +546,6 @@ fn lay_out(
         b.children.iter_mut().for_each(drop_sources);
     }
     drop_sources(&mut root); // E108-M4
-    // Whose `overflow` is the window's (CSS Overflow 3 §3.3).
-    let html = root.style.node();
-    root.window = Some(html);
-    if let Some(n) = window_body(doc, styled, html) {
-        let body = root.children.iter_mut().find(|c| c.style == BoxStyleRef::Node(n));
-        body.into_iter().for_each(|c| c.window = Some(html));
-    }
     (root, cache.measures.into_inner())
 }
 
@@ -1673,6 +1676,37 @@ mod tests {
         };
         assert_eq!(texts("X\u{3000}XX\u{3000}X", "", 40.0), ["X\u{3000}XX\u{3000}", "X"]);
         assert_eq!(texts("abcde", "line-break:anywhere", 20.0), ["ab", "cd", "e"]);
+    }
+
+    #[test]
+    fn e212_lines_beside_shapes() {
+        fn lines(b: &LayoutBox, out: &mut Vec<Rect>) {
+            if b.kind == BoxKind::TextRun && !b.children.iter().any(|c| c.kind == BoxKind::TextRun) {
+                out.push(b.dimensions.content);
+            }
+            b.children.iter().for_each(|c| lines(c, out));
+        }
+        let text = |shape: &str, text: &str, css: &str| -> Vec<Rect> {
+            let float = format!("<i style='float:left;width:100px;height:100px;shape-outside:{shape}'></i>");
+            let (doc, t) = build(
+                &format!("<html><body><p>{float}{text}</p></body></html>"),
+                &format!("body{{margin:0}} p{{margin:0;font-size:10px;line-height:20px;{css}}}"),
+            );
+            let mut out = Vec::new();
+            lines(&layout(&doc, &t, 160.0, &FixedMeasurer { per: 10.0 }, &NoImages), &mut out);
+            out
+        };
+        let tri = "polygon(0 0, 100% 0, 0 100%)";
+        let xs: Vec<f32> = text(tri, "xxxxxx xxxxxxx xxxxxxxx xxxxxxxxxx", "").iter().map(|r| r.x.round()).collect();
+        assert_eq!(xs, [100.0, 80.0, 60.0, 40.0]);
+        // One that does not fit beside it goes down as far as it has to, not below the float.
+        assert_eq!(text(tri, "xxxxxxxxxxxx", "")[0].y.floor(), 60.0 + 5.0);
+        // Shapes stay as they are on the page when the lines go down it.
+        assert_eq!(text("inset(0 0 60px 0)", "xx", "writing-mode:vertical-lr;height:120px")[0].y, 40.0);
+        // M4: the window scrolls instead of the body, whose margin meets that of `p`.
+        let (doc, t) = build("<html><body><p id='p'>x</p></body></html>", "body{margin:8px;overflow:hidden} p{margin:16px 0}");
+        let root = layout(&doc, &t, 160.0, &FixedMeasurer { per: 10.0 }, &NoImages);
+        assert_eq!(box_for(&root, find_id(&doc, "p")).unwrap().dimensions.content.y, 16.0);
     }
 
     /// E211: where lines end, by `white-space`, `overflow-wrap` and what is written.

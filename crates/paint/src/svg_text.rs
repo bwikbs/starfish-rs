@@ -363,7 +363,10 @@ pub(crate) fn emit(
         let Some(style) = styled.get(run.node).filter(|s| !hidden(s)) else {
             continue;
         };
-        let paints = resolve_paints(doc, styled, run.node, eff, &context(run.node), grads);
+        let mut paints = resolve_paints(doc, styled, run.node, eff, &context(run.node), grads);
+        if ctx.cut {
+            (paints.fill, paints.stroke) = (Some(SvgPaint::Color(crate::svg_clip::WHITE)), None);
+        }
         let font = Font::of(style);
         let turned = run.rotate != 0.0;
         if turned {

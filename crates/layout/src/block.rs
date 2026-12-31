@@ -13,6 +13,7 @@ use crate::boxtree::{is_normal_flow, rides_line, style_of, BoxKind, BoxStyleRef,
 use crate::cache::{same_bits, LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::{ClearSides, FloatContext, FloatSide};
+use crate::shape::Outline;
 use crate::grid::Axes;
 use crate::inline::{align_fraction, layout_inline, slack, translate_box};
 use crate::intrinsic::{content_widths, edge_base};
@@ -1365,8 +1366,7 @@ pub(crate) fn layout_block_children(
             // E133-M1: an inline-level box where it would start an empty line,
             // beside the floats; in rtl its right edge is there.
             let x = if crate::inline::inline_level(cstyle.display) {
-                let l = child_floats.left_offset(at, 0.0, left);
-                let r = child_floats.right_offset(at, 0.0, left + width);
+                let (l, r) = child_floats.line_offsets(at, 0.0, left, left + width);
                 let align = align_fraction(self_style.text_align, self_style.direction);
                 l + (width - l - r).max(0.0) * align
             } else if rtl {
@@ -1401,7 +1401,8 @@ pub(crate) fn layout_block_children(
                     crate::cache::REUSED_BOXES.with(|c| c.set(c.get() + 1));
                     let side = float_side(cstyle.float, rtl);
                     let mb = unmoved_margin_box(child, &cstyle, d.content.width);
-                    child_floats.add(side, mb, shape_outside_of(&cstyle), cstyle.shape_margin);
+                    let at = (mb, d.content.width);
+                    child_floats.add(side, mb, Outline::of(child, &cstyle, at, cache.frame.get(), images, m));
                     continue;
                 }
                 _ => {}
@@ -1664,7 +1665,7 @@ pub(crate) fn place_float(
         let cur_mb = unmoved_margin_box(child, cstyle, cbw);
         translate_box(child, x - cur_mb.x, y - cur_mb.y);
         let mb = unmoved_margin_box(child, cstyle, cbw);
-        floats.add(side, mb, shape_outside_of(cstyle), cstyle.shape_margin);
+        floats.add(side, mb, Outline::of(child, cstyle, (mb, cbw), cache.frame.get(), images, m));
         return;
     }
 }
@@ -1697,11 +1698,6 @@ fn clear_sides(clear: Clear, rtl: bool) -> Option<ClearSides> {
         Clear::Both => Some(ClearSides::Both),
         Clear::None => None,
     }
-}
-
-/// The float's `shape-outside` shape (E65-M1), unboxed, or `None`.
-fn shape_outside_of(cstyle: &ComputedStyle) -> Option<starfish_style::ClipShape> {
-    cstyle.shape_outside.as_deref().cloned()
 }
 
 /// E92-M2: vertical padding + border of a laid-out box.

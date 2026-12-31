@@ -438,8 +438,8 @@ http://web-platform.test:8000/css/css-flexbox/flexbox-column-row-gap-003.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-definite-cross-size-constrained-percentage.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-definite-sizes-001.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-definite-sizes-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-definite-sizes-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-flexbox/flexbox-definite-sizes-004.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-definite-sizes-003.html
+http://web-platform.test:8000/css/css-flexbox/flexbox-definite-sizes-004.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-definite-sizes-005.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-definite-sizes-006.html
 http://web-platform.test:8000/css/css-flexbox/flexbox-dyn-resize-001.html

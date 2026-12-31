@@ -296,6 +296,18 @@ pub trait ImageSource {
     fn natural_size(&self, src: &str) -> Option<NaturalSize> {
         self.intrinsic_size(src).map(|(w, h)| NaturalSize::of(w, h))
     }
+
+    /// E212-M3: from where to where each pixel row of `image`, drawn in this size, is more
+    /// opaque than `threshold`. `None` where nothing is known of its pixels.
+    fn filled_rows(
+        &self,
+        _image: &starfish_style::BgImage,
+        _size: (f32, f32),
+        _threshold: f32,
+        _m: &dyn TextMeasurer,
+    ) -> Option<Vec<Option<(u32, u32)>>> {
+        None
+    }
 }
 
 /// No-op source: every image is broken. Used by `layout_default` and tests that

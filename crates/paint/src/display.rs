@@ -12,7 +12,6 @@ use starfish_layout::{
     FormControl, LayoutBox, MeterRegion, Rect, SelectRow, TextFlavor, FILE_BUTTON_LABEL,
     FILE_BUTTON_PAD_H,
 };
-use starfish_style::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
 use starfish_style::{
     BgGeometryBox, BgImage, BlendMode, SvgValue,
     BorderStyle, BoxShadow,
@@ -33,53 +32,16 @@ use crate::border::Side; // E108-M9
 use crate::border_image;
 use crate::decoration;
 use crate::native; // E159-M4
+use crate::svg_clip::{self, Clipper}; // E212-M5
 use crate::svg_viewport;
 use crate::font::FontDb;
 use crate::image_store::{ImageStore, ParsedSvg};
 
 // Re-export the mask types so the rasterizer can refer to them via `crate::display`.
 pub use starfish_style::{MaskComposite, MaskMode};
-
-/// E96-M5: corner radii TL, TR, BR, BL — horizontal `x`, vertical `y` (equal
-/// for circular corners, built with `[r; 4].into()`). A corner with either
-/// radius zero is square; all square = sharp corners (the fast path).
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct Radii {
-    pub x: [f32; 4],
-    pub y: [f32; 4],
-}
-
-impl From<[f32; 4]> for Radii {
-    fn from(r: [f32; 4]) -> Self {
-        Radii { x: r, y: r }
-    }
-}
-
-impl Radii {
-    /// E108-M9: scaled down together until adjacent radii fit each side of a box
-    /// (CSS Backgrounds §5.5); a corner with a zero radius is square.
-    pub(crate) fn fit(self, w: f32, h: f32) -> Radii {
-        let square = |i: usize| self.x[i] <= 0.0 || self.y[i] <= 0.0;
-        let x: [f32; 4] = std::array::from_fn(|i| if square(i) { 0.0 } else { self.x[i] });
-        let y: [f32; 4] = std::array::from_fn(|i| if square(i) { 0.0 } else { self.y[i] });
-        let fit = |len: f32, a: f32, b: f32| if a + b > len { len.max(0.0) / (a + b) } else { 1.0 };
-        let f = fit(w, x[0], x[1]).min(fit(w, x[3], x[2])).min(fit(h, y[0], y[3])).min(fit(h, y[1], y[2]));
-        Radii { x: x.map(|v| v * f), y: y.map(|v| v * f) }
-    }
-
-    /// Every corner square (a corner is square when either radius is ≤ 0).
-    pub fn is_zero(&self) -> bool {
-        (0..4).all(|i| self.x[i] <= 0.0 || self.y[i] <= 0.0)
-    }
-
-    /// Apply `f` to every horizontal and vertical radius.
-    pub fn map(self, f: impl Fn(f32) -> f32) -> Radii {
-        Radii {
-            x: self.x.map(&f),
-            y: self.y.map(&f),
-        }
-    }
-}
+pub use starfish_layout::shape::Radii; // E212-M1
+pub(crate) use starfish_layout::shape::{area_corners, corners, inset_radius, shape_path_data, used_radius};
+use starfish_layout::shape::{flatten_ops, flatten_path, shape_perimeter};
 
 /// A resolved `mask` (E21-M3), the top layer first: their combined coverage
 /// multiplies the offscreen layer's alpha on pop.
@@ -648,16 +610,6 @@ fn own_replaced_box(b: &LayoutBox, s: &ComputedStyle) -> bool {
         && !(b.kind() == BoxKind::Image && s.list_style_image.as_deref() == b.text())
 }
 
-/// E92-M3: used corner radii — the px radii plus `%` radii resolved against the
-/// border box `bb`. E96-M5: a `%` resolves against the width (horizontal) and
-/// height (vertical), so a non-square box gets elliptical corners (a square one
-/// stays circular, as before: a `%` over 50 is clamped in the painter); the
-/// `a / b` vertical radii come from `border_radius_v`.
-pub(crate) fn used_radius(s: &ComputedStyle, bb: Rect) -> Radii {
-    let v = s.border_radius_v.as_deref();
-    corners(s.border_radius, s.border_radius_pct, v, (bb.width, bb.height))
-}
-
 #[cfg(feature = "js")]
 /// E207-M4: whether the point is in the rounded border box `bb` with this style; `inner`: in
 /// its padding box.
@@ -678,17 +630,6 @@ pub(crate) fn within_corners(s: &ComputedStyle, bb: Rect, inner: Option<EdgeSize
     })
 }
 
-/// The radii (`v`: the vertical ones) in a box of this size.
-pub(crate) fn corners(px: [f32; 4], pct: [f32; 4], v: Option<&[[f32; 4]; 2]>, (w, h): (f32, f32)) -> Radii {
-    let (vpx, vpct) = v.map_or((px, pct), |v| (v[0], v[1]));
-    Radii { x: resolve_radius(px, pct, w), y: resolve_radius(vpx, vpct, h) }.fit(w, h)
-}
-
-/// E96-M5: px radii plus `%` radii of the side length `len`.
-fn resolve_radius(px: [f32; 4], pct: [f32; 4], len: f32) -> [f32; 4] {
-    std::array::from_fn(|i| px[i] + pct[i] / 100.0 * len.max(0.0))
-}
-
 /// The display list of the laid-out box tree, in the order of `order::walk`.
 pub fn build_display_list(
     root: &LayoutBox,
@@ -696,19 +637,31 @@ pub fn build_display_list(
     fonts: &FontDb,
     images: &ImageStore,
     doc: &Document,
-    canvas: (f32, f32),
+    canvas_size: (f32, f32),
 ) -> Vec<PaintCmd> {
     let mut out = Vec::new();
     let src = Sources { styled, fonts, images };
-    emit_canvas_background(root, doc, canvas, src, &mut out);
+    emit_canvas_background(root, doc, canvas_size, src, &mut out);
     let canvas = out.len();
-    let mut painter = Painter { styled, fonts, images, doc, out: &mut out, ends: Vec::new() };
+    let window = styled.viewport(canvas_size.0);
+    let window = (window.width, window.height);
+    let mut painter = Painter { styled, fonts, images, doc, window, out: &mut out, ends: Vec::new() };
     crate::order::walk(root, styled, doc, &mut painter);
     if needs_layer(root, styled) {
         // The root's filter and opacity apply to the canvas background too.
         let layer = |c: &PaintCmd| matches!(c, PaintCmd::PushLayer { .. });
         if let Some(at) = out.iter().position(layer) {
             out[..=at].rotate_left(canvas);
+        }
+    } else if clip_path_of(root, styled).is_some() {
+        // E212-M6: as does its `clip-path`.
+        let clip = |c: &PaintCmd| {
+            matches!(c, PaintCmd::PushClipPath { .. } | PaintCmd::PushSvgClip { .. } | PaintCmd::PushSvgMask { .. })
+        };
+        if let Some(at) = out[canvas..].iter().position(clip) {
+            let at = canvas + at;
+            let n = out[at..].iter().take_while(|c| clip(c)).count();
+            out[..at + n].rotate_left(canvas);
         }
     }
     out
@@ -771,6 +724,7 @@ struct Painter<'a> {
     fonts: &'a FontDb,
     images: &'a ImageStore<'a>,
     doc: &'a Document,
+    window: (f32, f32),
     out: &'a mut Vec<PaintCmd>,
     /// What ends each open box and clip.
     ends: Vec<Vec<PaintCmd>>,
@@ -785,7 +739,7 @@ pub(crate) fn to_pixels(r: Rect) -> Rect {
 
 impl<'a> crate::order::Visit<'a> for Painter<'_> {
     fn open(&mut self, b: &'a LayoutBox, m: Option<Map>) {
-        let Painter { styled, fonts, images, doc, .. } = *self;
+        let Painter { styled, fonts, images, doc, window, .. } = *self;
         let out = &mut *self.out;
         let mut ends = Vec::new();
         // The transform is outside of the opacity layer (E5-M3 §3.2).
@@ -797,8 +751,10 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
         match clip_path_of(b, styled) {
             // E138-M3: one that names no `<clipPath>` clips nothing.
             Some((ClipShape::Url(url), rect)) => {
-                let geoms = box_clip_geoms(doc, styled, &url, rect);
-                clips.extend(geoms.map(|geoms| PaintCmd::PushSvgClip { geoms }));
+                let (ctx, grads) = (&SvgCtx::root(), &GradientRegistry::default());
+                let mut found = Clipper { doc, styled, fonts, images, ctx, grads, depth: 0, open: Vec::new(), left: svg_clip::CLIPS };
+                let _inside = svg_viewport::Inside::of(window);
+                clips.extend(found.of_box(&url, rect));
             }
             Some((shape, border_box)) => clips.push(PaintCmd::PushClipPath { shape, border_box }),
             None => {}
@@ -908,7 +864,8 @@ pub(crate) fn has_effects(b: &LayoutBox, styled: &StyledTree) -> bool {
 pub(crate) fn owns_effects(b: &LayoutBox, parent: &LayoutBox) -> bool {
     // E108-M7: those in an anonymous box borrow the ref of the element around it.
     let borrowed = matches!(parent.style, BoxStyleRef::Anonymous(n) if b.style == BoxStyleRef::Node(n));
-    b.style != parent.style && !borrowed
+    // (The `<svg>` of an SVG document is in one of its own.)
+    b.style != parent.style && !(borrowed && b.kind() != BoxKind::Svg)
 }
 
 /// Whether a box needs an offscreen layer —
@@ -1444,21 +1401,21 @@ fn clip_path_of(b: &LayoutBox, styled: &StyledTree) -> Option<(ClipShape, Rect)>
     // E70-M2: resolve the shape against the geometry-box reference rect
     // (default `border-box`).
     let d = b.dimensions();
-    let rect = match s.clip_geometry_box.unwrap_or(ClipGeometryBox::BorderBox) {
-        ClipGeometryBox::BorderBox => d.border_box(),
+    // E138-M3: a length as it is set, though a block that is not as wide as
+    // what it is in has more, and an inline box none above and below.
+    let set = |l: &Length, used: f32| if let Length::Px(v) = l { *v } else { used };
+    let margin = EdgeSizes {
+        top: set(&s.margin_top, d.margin.top),
+        right: set(&s.margin_right, d.margin.right),
+        bottom: set(&s.margin_bottom, d.margin.bottom),
+        left: set(&s.margin_left, d.margin.left),
+    };
+    let area = s.clip_geometry_box.map_or(ClipGeometryBox::BorderBox, |b| b.of_box());
+    let rect = match area {
         ClipGeometryBox::PaddingBox => d.padding_box(),
         ClipGeometryBox::ContentBox => d.content_box(),
-        ClipGeometryBox::MarginBox => {
-            // E138-M3: a length as it is set, though a block that is not as wide as
-            // what it is in has more, and an inline box none above and below.
-            let set = |l: &Length, used: f32| if let Length::Px(v) = l { *v } else { used };
-            d.border_box().expanded_by(&EdgeSizes {
-                top: set(&s.margin_top, d.margin.top),
-                right: set(&s.margin_right, d.margin.right),
-                bottom: set(&s.margin_bottom, d.margin.bottom),
-                left: set(&s.margin_left, d.margin.left),
-            })
-        }
+        ClipGeometryBox::MarginBox => d.border_box().expanded_by(&margin),
+        _ => d.border_box(),
     };
     let shape = match &s.clip_path {
         Some(shape) => shape.clone(),
@@ -1471,21 +1428,19 @@ fn clip_path_of(b: &LayoutBox, styled: &StyledTree) -> Option<(ClipShape, Rect)>
             bottom: LengthPct::Px(0.0),
             left: LengthPct::Px(0.0),
             round: {
-                let (bb, r) = (d.border_box(), used_radius(s, d.border_box()));
-                let side = |b: f32, p: f32, m: f32| match s.clip_geometry_box {
-                    Some(ClipGeometryBox::PaddingBox) => b,
-                    Some(ClipGeometryBox::ContentBox) => b + p,
-                    Some(ClipGeometryBox::MarginBox) => -m,
-                    _ => 0.0,
+                let bb = d.border_box();
+                let (b, p) = (d.border, d.padding);
+                let edges = match area {
+                    ClipGeometryBox::ContentBox => EdgeSizes {
+                        top: b.top + p.top,
+                        right: b.right + p.right,
+                        bottom: b.bottom + p.bottom,
+                        left: b.left + p.left,
+                    },
+                    _ => b,
                 };
-                let edges = EdgeSizes {
-                    top: side(d.border.top, d.padding.top, d.margin.top),
-                    right: side(d.border.right, d.padding.right, d.margin.right),
-                    bottom: side(d.border.bottom, d.padding.bottom, d.margin.bottom),
-                    left: side(d.border.left, d.padding.left, d.margin.left),
-                };
-                let square = r.is_zero() || bb.width <= 0.0;
-                let Radii { x, y } = inset_radius(r, &edges);
+                let Radii { x, y } = area_corners(s, bb, area, &margin, &edges);
+                let square = Radii { x, y }.is_zero() || bb.width <= 0.0;
                 (!square).then(|| Box::new(starfish_style::Corners { px: x, pct: [0.0; 4], v: Some(Box::new([y, [0.0; 4]])) }))
             },
         },
@@ -1670,181 +1625,6 @@ fn sample_polyline(
         (pt.0, pt.1, tan)
     };
     Some((ox + px, oy + py, tangent))
-}
-
-/// E69-M3: sample a basic-shape perimeter as a CLOSED polyline in path-local
-/// space (relative to the box top-left). Resolves the shape against the box's
-/// border box `bb`, mirroring `raster::clip_shape_path`'s geometry. Curves
-/// (circle/ellipse) are sampled into fixed-count segments.
-fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
-    const N: usize = 96; // samples around a full ellipse/circle
-    let (w, h) = (bb.width, bb.height);
-    match shape {
-        ClipShape::Circle { r, cx, cy } => {
-            let (clx, cly) = (cx.resolve(w), cy.resolve(h));
-            let rad = r.circle((w, h), (clx, cly));
-            (0..=N)
-                .map(|i| {
-                    let a = i as f32 / N as f32 * std::f32::consts::TAU;
-                    (clx + rad * a.cos(), cly + rad * a.sin())
-                })
-                .collect()
-        }
-        ClipShape::Ellipse { rx, ry, cx, cy } => {
-            let (clx, cly) = (cx.resolve(w), cy.resolve(h));
-            let rrx = rx.axis(w, clx);
-            let rry = ry.axis(h, cly);
-            (0..=N)
-                .map(|i| {
-                    let a = i as f32 / N as f32 * std::f32::consts::TAU;
-                    (clx + rrx * a.cos(), cly + rry * a.sin())
-                })
-                .collect()
-        }
-        ClipShape::Inset {
-            top,
-            right,
-            bottom,
-            left,
-            ..
-        } => {
-            let t = top.resolve(h);
-            let r = right.resolve(w);
-            let b = bottom.resolve(h);
-            let l = left.resolve(w);
-            let (x0, y0) = (l, t);
-            let (x1, y1) = ((w - r).max(l), (h - b).max(t));
-            vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
-        }
-        ClipShape::Polygon(pts) => {
-            let mut v: Vec<(f32, f32)> = pts
-                .iter()
-                .map(|(px, py)| (px.resolve(w), py.resolve(h)))
-                .collect();
-            if let Some(&first) = v.first() {
-                v.push(first); // close the loop
-            }
-            v
-        }
-        // E70-M1: path() — flatten the SVG path data (already path-local).
-        ClipShape::Path(data) => flatten_path(data),
-        ClipShape::EvenOdd(shape) => shape_perimeter(shape, bb),
-        ClipShape::Url(_) | ClipShape::Mix(_) => Vec::new(),
-        ClipShape::Shape(cmds) => flatten_path(&shape_path_data(cmds, (bb.width, bb.height))),
-    }
-}
-
-/// E138-M4: `shape()` as path data in a box of the size `(w, h)`.
-pub(crate) fn shape_path_data(cmds: &[ShapeCmd], (w, h): (f32, f32)) -> String {
-    use std::fmt::Write;
-    let point = |p: &(LengthPct, LengthPct)| (p.0.resolve(w), p.1.resolve(h));
-    let (mut cur, mut start, mut out) = ((0.0, 0.0), (0.0, 0.0), String::new());
-    for c in cmds {
-        let (x, y) = point(&c.end);
-        let end = match c.kind {
-            _ if c.by => (cur.0 + x, cur.1 + y),
-            ShapeKind::HLine => (x, cur.1),
-            ShapeKind::VLine => (cur.0, y),
-            _ => (x, y),
-        };
-        let mut controls = |letter: &str, list: &[ShapeControl]| {
-            out.push_str(letter);
-            for p in list {
-                let from = match p.from {
-                    ShapeFrom::Start => cur,
-                    ShapeFrom::End => end,
-                    ShapeFrom::Origin => (0.0, 0.0),
-                };
-                let (x, y) = point(&p.at);
-                let _ = write!(out, "{} {} ", from.0 + x, from.1 + y);
-            }
-        };
-        match &c.kind {
-            ShapeKind::Move => {
-                start = end;
-                controls("M", &[]);
-            }
-            ShapeKind::Line | ShapeKind::HLine | ShapeKind::VLine => controls("L", &[]),
-            ShapeKind::Curve(list) => controls(if list.len() == 1 { "Q" } else { "C" }, list),
-            ShapeKind::Smooth(list) => controls(if list.is_empty() { "T" } else { "S" }, list),
-            ShapeKind::Arc { radii: (rx, ry), rotate, large, cw } => {
-                // One percentage is of the box's diagonal, by the square root of 2.
-                let both = w.hypot(h) / std::f32::consts::SQRT_2;
-                let (rx, ry) = match ry {
-                    Some(ry) => (rx.resolve(w), ry.resolve(h)),
-                    None => (rx.resolve(both), rx.resolve(both)),
-                };
-                let _ = write!(out, "A{rx} {ry} {rotate} {} {} ", *large as u8, *cw as u8);
-            }
-            ShapeKind::Close => {
-                out.push('Z');
-                cur = start;
-                continue;
-            }
-        }
-        let _ = write!(out, "{} {} ", end.0, end.1);
-        cur = end;
-    }
-    out
-}
-
-/// E69-M1: flatten SVG path ops into a polyline (path order). Curves are
-/// sampled into fixed-count segments; multiple subpaths concatenate (MVP).
-fn flatten_path(data: &str) -> Vec<(f32, f32)> {
-    flatten_ops(&crate::svg_path::parse_path_data(data))
-}
-
-fn flatten_ops(ops: &[crate::svg_path::PathOp]) -> Vec<(f32, f32)> {
-    const N: usize = 24; // samples per curve
-    let mut pts: Vec<(f32, f32)> = Vec::new();
-    let mut cur = (0.0f32, 0.0f32);
-    let mut sub_start = (0.0f32, 0.0f32);
-    for op in ops {
-        match *op {
-            crate::svg_path::PathOp::MoveTo(x, y) => {
-                cur = (x, y);
-                sub_start = cur;
-                pts.push(cur);
-            }
-            crate::svg_path::PathOp::LineTo(x, y) => {
-                cur = (x, y);
-                pts.push(cur);
-            }
-            crate::svg_path::PathOp::QuadTo(cx, cy, x, y) => {
-                let (x0, y0) = cur;
-                for i in 1..=N {
-                    let t = i as f32 / N as f32;
-                    let mt = 1.0 - t;
-                    let bx = mt * mt * x0 + 2.0 * mt * t * cx + t * t * x;
-                    let by = mt * mt * y0 + 2.0 * mt * t * cy + t * t * y;
-                    pts.push((bx, by));
-                }
-                cur = (x, y);
-            }
-            crate::svg_path::PathOp::CubicTo(c1x, c1y, c2x, c2y, x, y) => {
-                let (x0, y0) = cur;
-                for i in 1..=N {
-                    let t = i as f32 / N as f32;
-                    let mt = 1.0 - t;
-                    let bx = mt * mt * mt * x0
-                        + 3.0 * mt * mt * t * c1x
-                        + 3.0 * mt * t * t * c2x
-                        + t * t * t * x;
-                    let by = mt * mt * mt * y0
-                        + 3.0 * mt * mt * t * c1y
-                        + 3.0 * mt * t * t * c2y
-                        + t * t * t * y;
-                    pts.push((bx, by));
-                }
-                cur = (x, y);
-            }
-            crate::svg_path::PathOp::Close => {
-                cur = sub_start;
-                pts.push(cur);
-            }
-        }
-    }
-    pts
 }
 
 /// Emit this box's own paint commands (bg/border, or text for text/marker runs).
@@ -2911,22 +2691,6 @@ fn radius_is_zero(r: Radii) -> bool {
     r.is_zero()
 }
 
-/// The corners of a box inside the one with the corners `r` (CSS Backgrounds
-/// §5.3): `x` is less by the left / right edge, `y` by the top / bottom one.
-pub(crate) fn inset_radius(r: Radii, border: &EdgeSizes) -> Radii {
-    // Per corner (TL, TR, BR, BL): its left/right border, then its top/bottom one.
-    let sides = [
-        (border.left, border.top),
-        (border.right, border.top),
-        (border.right, border.bottom),
-        (border.left, border.bottom),
-    ];
-    Radii {
-        x: std::array::from_fn(|i| (r.x[i] - sides[i].0).max(0.0)),
-        y: std::array::from_fn(|i| (r.y[i] - sides[i].1).max(0.0)),
-    }
-}
-
 /// Emit an `<img>`: an `ImageBlit` if the image decoded, else a line around it. `object-fit`/`object-position` map the
 /// decoded pixels into the content box; `image-rendering` selects the sampler
 /// (E15-M1).
@@ -3548,7 +3312,7 @@ fn clip_svg(out: &mut Vec<PaintCmd>, from: usize, rect: Rect, m: [f32; 6]) {
     }
 }
 
-fn rect_geom(r: Rect) -> SvgGeom {
+pub(crate) fn rect_geom(r: Rect) -> SvgGeom {
     SvgGeom::Rect { x: r.x, y: r.y, w: r.width, h: r.height, rx: 0.0, ry: 0.0 }
 }
 
@@ -3621,6 +3385,8 @@ pub(crate) struct SvgCtx {
     open: Vec<NodeId>,
     /// E137-M4: `context-fill` and `context-stroke`.
     context: Option<std::rc::Rc<[ContextPaint; 2]>>,
+    /// E212-M6: in a `<clipPath>` or the like: text is white, whatever its paint.
+    pub(crate) cut: bool,
     /// E148-M7: the boxes of containers measured so far, in a viewport of a size.
     boxes: std::rc::Rc<std::cell::RefCell<Measured>>,
 }
@@ -3656,7 +3422,7 @@ const SVG_INHERITED_STROKE: [&str; 14] = [
 ];
 
 impl SvgCtx {
-    fn root() -> Self {
+    pub(crate) fn root() -> Self {
         SvgCtx {
             fill: None,
             stroke: None,
@@ -3664,6 +3430,7 @@ impl SvgCtx {
             stroke_extra: Default::default(),
             open: Vec::new(),
             context: None,
+            cut: false,
             boxes: Default::default(),
         }
     }
@@ -3731,9 +3498,49 @@ impl SvgCtx {
             }),
             open: self.open.clone(),
             context: self.context.clone(),
+            cut: self.cut,
             boxes: self.boxes.clone(),
         }
     }
+}
+
+/// The box around what the SVG element `id` paints, without strokes, in its user space.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn svg_box(
+    doc: &Document,
+    styled: &StyledTree,
+    fonts: &FontDb,
+    images: &ImageStore,
+    id: NodeId,
+    ctx: &SvgCtx,
+    grads: &GradientRegistry,
+    depth: usize,
+) -> Rect {
+    let tag = doc.tag_name(id).unwrap_or_default();
+    // A container's box is around what it paints.
+    let size = ["width", "height"].map(|name| percent(doc, id, name, "100%").to_bits());
+    if let Some(b) = ctx.boxes.borrow().get(&(id, size)) {
+        return *b;
+    }
+    let bounds = || {
+        let black = || {
+            ContextPaint { value: "black".into(), bbox: Rect::default(), space: UNIT }
+        };
+        let mut cmds = Vec::new();
+        #[cfg(test)]
+        MEASURED.set(MEASURED.get() + 1);
+        if depth < SVG_USE_DEPTH_CAP {
+            let ctx = SvgCtx { context: Some([black(), black()].into()), ..ctx.clone() };
+            walk_svg_unclipped(
+                doc, styled, fonts, images, id, tag, UNIT, &ctx, grads, depth, &mut cmds,
+            );
+        }
+        svg_cmds_bounds(&cmds)
+    };
+    let shape = build_geom(doc, styled, id).map(|g| geom_bbox(&g));
+    let b = shape.or_else(|| crate::svg_hit::aside(bounds)).unwrap_or_default();
+    ctx.boxes.borrow_mut().insert((id, size), b);
+    b
 }
 
 /// Recursively walk one svg DOM node, painting shapes/text with the effective
@@ -3756,32 +3563,7 @@ fn walk_svg(
     if styled.get(id).is_some_and(|s| s.display == starfish_style::Display::None) {
         return; // E137-M1
     }
-    let eff = svg_space(doc, styled, id, parent_t, || {
-        // A container's box is around what it paints.
-        let size = ["width", "height"].map(|name| percent(doc, id, name, "100%").to_bits());
-        if let Some(b) = ctx.boxes.borrow().get(&(id, size)) {
-            return *b;
-        }
-        let bounds = || {
-            let black = || {
-                ContextPaint { value: "black".into(), bbox: Rect::default(), space: UNIT }
-            };
-            let mut cmds = Vec::new();
-            #[cfg(test)]
-            MEASURED.set(MEASURED.get() + 1);
-            if depth < SVG_USE_DEPTH_CAP {
-                let ctx = SvgCtx { context: Some([black(), black()].into()), ..ctx.clone() };
-                walk_svg_unclipped(
-                    doc, styled, fonts, images, id, tag, UNIT, &ctx, grads, depth, &mut cmds,
-                );
-            }
-            svg_cmds_bounds(&cmds)
-        };
-        let shape = build_geom(doc, styled, id).map(|g| geom_bbox(&g));
-        let b = shape.or_else(|| crate::svg_hit::aside(bounds)).unwrap_or_default();
-        ctx.boxes.borrow_mut().insert((id, size), b);
-        b
-    });
+    let eff = svg_space(doc, styled, id, parent_t, || svg_box(doc, styled, fonts, images, id, ctx, grads, depth));
     // E55-M3: `filter="url(#f)"` (feGaussianBlur) and `mask="url(#m)"` bracket the
     // WHOLE element (its clip-path + paint) in an offscreen layer. `mask`/`filter`
     // themselves are defs (handled in the render-nothing arm) and are never their
@@ -3795,7 +3577,8 @@ fn walk_svg(
         // E104-M5: without `svg-filters` the element paints unfiltered.
         let filter = svg_filter_of(doc, id).filter(|_| cfg!(feature = "svg-filters"));
         let blur = filter.and_then(|f| svg_filter_blur(doc, f));
-        let mask_cmds = svg_mask_cmds(doc, styled, fonts, images, id, eff, grads, depth);
+        let bbox = || svg_box(doc, styled, fonts, images, id, ctx, grads, depth);
+        let mask_cmds = svg_mask_cmds(doc, styled, fonts, images, id, eff, bbox, grads, depth);
         if filter.is_some() || mask_cmds.is_some() {
             let graph = filter.filter(|_| blur.is_none());
             let mut inner = Vec::new();
@@ -3893,7 +3676,7 @@ fn svg_filter_bracket(
 // shortcut: a text run's box is estimated (0.6em per char, 1.2em high);
 // measure the glyphs if filtered SVG text with objectBoundingBox regions
 // looks off.
-fn svg_cmds_bounds(cmds: &[PaintCmd]) -> Option<Rect> {
+pub(crate) fn svg_cmds_bounds(cmds: &[PaintCmd]) -> Option<Rect> {
     let id = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
     let mut stack: Vec<[f32; 6]> = vec![id];
     let mut acc: Option<Rect> = None;
@@ -3999,16 +3782,17 @@ fn walk_svg_at_opacity(
     out: &mut Vec<PaintCmd>,
 ) {
     if tag != "clipPath" {
-        if let Some(geoms) = svg_clip_geoms(doc, styled, id, eff) {
-            if crate::svg_hit::collecting() {
-                let walk = || walk_svg_unclipped(doc, styled, fonts, images, id, tag, eff, ctx, grads, depth, out);
-                return crate::svg_hit::within(walk, |a| a.clip(&geoms));
-            }
-            out.push(PaintCmd::PushSvgClip { geoms });
-            walk_svg_unclipped(doc, styled, fonts, images, id, tag, eff, ctx, grads, depth, out);
-            out.push(PaintCmd::PopClip);
-            return;
+        let mut clips = Clipper { doc, styled, fonts, images, ctx, grads, depth, open: Vec::new(), left: svg_clip::CLIPS };
+        let clips = clips.of(id, eff);
+        if crate::svg_hit::collecting() {
+            let walk = || walk_svg_unclipped(doc, styled, fonts, images, id, tag, eff, ctx, grads, depth, out);
+            return crate::svg_hit::within(walk, |a| clips.iter().for_each(|c| a.clip(&svg_clip::geoms(c))));
         }
+        let ends = clips.len();
+        out.extend(clips);
+        walk_svg_unclipped(doc, styled, fonts, images, id, tag, eff, ctx, grads, depth, out);
+        out.extend(vec![PaintCmd::PopClip; ends]);
+        return;
     }
     walk_svg_unclipped(doc, styled, fonts, images, id, tag, eff, ctx, grads, depth, out);
 }
@@ -4016,7 +3800,7 @@ fn walk_svg_at_opacity(
 /// E38-M3: the body of `walk_svg` after `clip-path` handling — dispatches one
 /// element by `tag` with its already-computed effective transform `eff`.
 #[allow(clippy::too_many_arguments)]
-fn walk_svg_unclipped(
+pub(crate) fn walk_svg_unclipped(
     doc: &Document,
     styled: &StyledTree,
     fonts: &FontDb,
@@ -4128,7 +3912,7 @@ fn walk_svg_unclipped(
 }
 
 /// E38-M1: max `<use>`-expansion depth, bounding cycles (use → target → use → …).
-const SVG_USE_DEPTH_CAP: usize = 32;
+pub(crate) const SVG_USE_DEPTH_CAP: usize = 32;
 
 /// E38-M1: instantiate a `<use href="#id" x y>`. `use_t` is the use element's
 /// effective matrix (parent · its `transform`); we further translate the instance
@@ -4215,7 +3999,7 @@ fn walk_svg_use(
 
 /// E38-M1: DFS the whole document for an element whose `id` attribute equals
 /// `target_id` (SVG ids are document-unique in practice). `None` if absent.
-fn svg_find_by_id(doc: &Document, target_id: &str) -> Option<NodeId> {
+pub(crate) fn svg_find_by_id(doc: &Document, target_id: &str) -> Option<NodeId> {
     fn rec(doc: &Document, id: NodeId, target: &str) -> Option<NodeId> {
         if doc.get_attribute(id, "id") == Some(target) {
             return Some(id);
@@ -4397,7 +4181,7 @@ pub(crate) const UNIT: [f32; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 /// about its `transform-origin`. `bbox`: the box around it, in its own space.
 // shortcut: `bbox` leaves out how wide the stroke is at a corner (`stroke-box`),
 // and text is measured roughly.
-fn svg_space(
+pub(crate) fn svg_space(
     doc: &Document,
     styled: &StyledTree,
     id: NodeId,
@@ -4517,7 +4301,7 @@ pub(crate) struct Paints {
 /// Build the user-space `SvgGeom` for a basic-shape element, or `None` for an
 /// unknown tag (`defs`/…) or a degenerate shape. (Factored from `build_shape`
 /// so E38-M3 `<clipPath>` children can reuse the geometry.)
-fn build_geom(doc: &Document, styled: &StyledTree, id: NodeId) -> Option<SvgGeom> {
+pub(crate) fn build_geom(doc: &Document, styled: &StyledTree, id: NodeId) -> Option<SvgGeom> {
     let tag = doc.tag_name(id)?;
     let geom = match tag {
         "rect" => {
@@ -4601,76 +4385,6 @@ pub(crate) fn path_data<'a>(doc: &'a Document, styled: &'a StyledTree, id: NodeI
     }
 }
 
-/// E38-M3: if element `id` has `clip-path="url(#cp)"` (attribute or
-/// `style="clip-path:url(#cp)"`) and `#cp` is a `<clipPath>` with usable child
-/// shapes, collect each child's `(SvgGeom, eff_transform)`. `eff_transform` is
-/// the referencing element's effective transform (clipPathUnits defaults to
-/// userSpaceOnUse → the clip shapes share the referencing element's user space).
-/// Returns `None` (paint unclipped) if there's no `clip-path`, `#cp` is missing/
-/// not a clipPath, or it has no usable shapes — graceful degradation.
-fn svg_clip_geoms(
-    doc: &Document,
-    styled: &StyledTree,
-    id: NodeId,
-    eff: [f32; 6],
-) -> Option<Vec<ClipGeom>> {
-    let cp_v = svg_style_prop(doc.get_attribute(id, "style"), "clip-path")
-        .or_else(|| doc.get_attribute(id, "clip-path").map(str::to_string))?;
-    let cp_id = parse_url_ref(cp_v.trim())?;
-    clip_geoms(doc, styled, svg_find_by_id(doc, cp_id)?, eff)
-}
-
-/// E138-M3: the same for `clip-path: url(#id)` on a box: its user space starts
-/// at the corner of `rect`, its reference box (CSS Masking 1 §5.1).
-fn box_clip_geoms(
-    doc: &Document,
-    styled: &StyledTree,
-    url: &str,
-    rect: Rect,
-) -> Option<Vec<ClipGeom>> {
-    let cp = svg_find_by_id(doc, url.strip_prefix('#')?)?;
-    let of_box = doc.get_attribute(cp, "clipPathUnits") == Some("objectBoundingBox");
-    let (w, h) = if of_box { (rect.width, rect.height) } else { (1.0, 1.0) };
-    clip_geoms(doc, styled, cp, [w, 0.0, 0.0, h, rect.x, rect.y])
-}
-
-/// What `cp`, if a `<clipPath>`, has in it, in the space `eff`.
-// shortcut: no `<text>`, no `<use>` and no `clip-path` of its own; add them when
-// a page clips with one.
-fn clip_geoms(
-    doc: &Document,
-    styled: &StyledTree,
-    cp: NodeId,
-    eff: [f32; 6],
-) -> Option<Vec<ClipGeom>> {
-    if doc.tag_name(cp) != Some("clipPath") {
-        return None;
-    }
-    let set = |id, name: &str| {
-        let own = svg_style_prop(doc.get_attribute(id, "style"), name);
-        own.or_else(|| doc.get_attribute(id, name).map(str::to_string))
-    };
-    let eff = svg_space(doc, styled, cp, eff, Rect::default);
-    let mut geoms = Vec::new();
-    for c in doc.children(cp) {
-        if let Some(geom) = build_geom(doc, styled, c) {
-            // Each clip child may carry its own `transform` (composed onto the
-            // referencing element's effective user→device matrix).
-            let ct = svg_space(doc, styled, c, eff, || geom_bbox(&geom));
-            let rule = match set(c, "clip-rule").or_else(|| set(cp, "clip-rule")) {
-                Some(r) if r.trim() == "evenodd" => SvgFillRule::EvenOdd,
-                _ => SvgFillRule::NonZero,
-            };
-            geoms.push((geom, ct, rule));
-        }
-    }
-    if geoms.is_empty() {
-        None
-    } else {
-        Some(geoms)
-    }
-}
-
 /// E55-M3 / E100-M2: the `<filter>` element `id` references with
 /// `filter="url(#f)"` (attribute or `style="filter:url(#f)"`); `None` when
 /// there is none or `#f` is missing / not a `<filter>` (no filter applies).
@@ -4730,6 +4444,7 @@ fn svg_mask_cmds(
     images: &ImageStore,
     id: NodeId,
     eff: [f32; 6],
+    bbox: impl FnOnce() -> Rect,
     grads: &GradientRegistry,
     depth: usize,
 ) -> Option<Vec<PaintCmd>> {
@@ -4742,6 +4457,15 @@ fn svg_mask_cmds(
     }
     let mut cmds = Vec::new();
     let child_ctx = SvgCtx::of(doc, styled, m);
+    // E212-M6
+    // shortcut: neither its `x`, `y`, `width` and `height` cut it nor does `mask-type`
+    // count; upgrade when a page masks with less than all of the content.
+    let mut eff = eff;
+    if doc.get_attribute(m, "maskContentUnits") == Some("objectBoundingBox") {
+        let b = bbox();
+        let t = to_transform(eff).pre_concat(Transform::from_row(b.width, 0.0, 0.0, b.height, b.x, b.y));
+        eff = [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty];
+    }
     for c in doc.children(m) {
         walk_svg(doc, styled, fonts, images, c, eff, &child_ctx, grads, depth, &mut cmds);
     }
@@ -4811,7 +4535,7 @@ fn svg_shape_area(
 
 /// E156-M3: the box around the text of `el`, the `<text>` `id` or an element in it, in
 /// its user space.
-fn svg_text_box(doc: &Document, styled: &StyledTree, fonts: &FontDb, id: NodeId, el: NodeId, ctx: &SvgCtx) -> Option<Rect> {
+pub(crate) fn svg_text_box(doc: &Document, styled: &StyledTree, fonts: &FontDb, id: NodeId, el: NodeId, ctx: &SvgCtx) -> Option<Rect> {
     let within = |n| std::iter::successors(Some(n), |&n| doc.parent(n)).any(|n| n == el);
     let mut paths = doc.children(id);
     paths.retain(|&c| doc.tag_name(c) == Some("textPath"));
@@ -5074,7 +4798,7 @@ fn paint_one_marker(
 }
 
 /// The user-space bounding box of a shape geometry (objectBoundingBox, §4.1).
-fn geom_bbox(geom: &SvgGeom) -> Rect {
+pub(crate) fn geom_bbox(geom: &SvgGeom) -> Rect {
     match geom {
         &SvgGeom::Rect { x, y, w, h, .. } => Rect {
             x,
@@ -5138,7 +4862,7 @@ fn geom_bbox(geom: &SvgGeom) -> Rect {
     }
 }
 
-fn svg_stroke_width(doc: &Document, styled: &StyledTree, id: NodeId, ctx: &SvgCtx) -> f32 {
+pub(crate) fn svg_stroke_width(doc: &Document, styled: &StyledTree, id: NodeId, ctx: &SvgCtx) -> f32 {
     svg_prop(doc, styled, id, "stroke-width")
         .filter(|v| !v.trim().eq_ignore_ascii_case("inherit"))
         .or_else(|| ctx.stroke_width.clone())
@@ -5374,7 +5098,7 @@ fn svg_value(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> Opt
 }
 
 /// Parse a numeric shape attribute (px/unitless), default 0 if absent/invalid.
-fn attr_f(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> f32 {
+pub(crate) fn attr_f(doc: &Document, styled: &StyledTree, id: NodeId, name: &str) -> f32 {
     attr_opt_f(doc, styled, id, name).unwrap_or(0.0)
 }
 
@@ -5411,7 +5135,7 @@ pub(crate) fn attr_opt_f(doc: &Document, styled: &StyledTree, id: NodeId, name: 
 }
 
 /// The percentage `v` of the viewport, for attribute `name`.
-fn percent(doc: &Document, id: NodeId, name: &str, v: &str) -> f32 {
+pub(crate) fn percent(doc: &Document, id: NodeId, name: &str, v: &str) -> f32 {
     svg_viewport::length(doc, id, name, v).unwrap_or(0.0)
 }
 
@@ -5583,7 +5307,7 @@ fn parse_offset(s: &str) -> Option<f32> {
 
 /// Emit an SVG `<text>`: along its paths, or as `svg_text` lays it out.
 #[allow(clippy::too_many_arguments)]
-fn emit_svg_text(
+pub(crate) fn emit_svg_text(
     doc: &Document,
     styled: &StyledTree,
     fonts: &FontDb,
@@ -5603,6 +5327,7 @@ fn emit_svg_text(
     for tp in paths {
         // shortcut: one colour for the text on a path: the first of a gradient, and no stroke.
         let color = match resolve_paints(doc, styled, tp, eff, &ctx, grads).fill {
+            _ if ctx.cut => crate::svg_clip::WHITE,
             Some(SvgPaint::Color(c)) => c,
             Some(SvgPaint::Gradient(g)) => g.stops.first().map_or(BLACK, |s| s.color),
             None => continue,
@@ -14588,6 +14313,37 @@ mod e96_tests {
             let p = pm.pixel(x, y).expect("in page").demultiply();
             (p.red(), p.green(), p.blue())
         }
+    }
+
+    /// E212-M5: basic shapes on SVG elements, and clips in a `<clipPath>`.
+    #[test]
+    fn clips_in_svg() {
+        let px = page(
+            "<body style='margin:0'><svg width='200' height='40' style='display:block'>\
+             <clipPath id='none'/><clipPath id='half'><rect width='100' height='20'/></clipPath>\
+             <clipPath id='both'><rect x='120' width='40' height='40' clip-path='url(#half)'/>\
+               <use href='#r' clip-path='url(#half)'/></clipPath>\
+             <defs><rect id='r' x='80' width='40' height='40'/></defs>\
+             <rect width='40' height='40' fill='#f00' clip-path='circle(10px at 20px 30px)'/>\
+             <rect x='40' width='40' height='40' fill='#f00' clip-path='url(#none)'/>\
+             <rect x='80' width='80' height='40' fill='#f00' clip-path='url(#both)'/>\
+             <rect x='160' width='20' height='20' fill='#f00' stroke='#f00' stroke-width='20'\
+               style='clip-path: inset(0 0 0 10px) fill-box'/></svg>",
+        );
+        // The circle, nothing in an empty one, what both clips have, and the box without
+        // its stroke.
+        assert_eq!([(20, 30), (20, 5), (60, 20)].map(|(x, y)| px(x, y)), [RED, WHITE, WHITE]);
+        assert_eq!([(90, 10), (90, 30), (110, 10)].map(|(x, y)| px(x, y)), [RED, WHITE, WHITE]);
+        assert_eq!([(175, 10), (165, 10), (185, 10)].map(|(x, y)| px(x, y)), [RED, WHITE, WHITE]);
+    }
+
+    /// E212-M5: ten clips in each of ten, twelve deep, end soon.
+    #[test]
+    fn clips_in_clips_have_a_limit() {
+        let rects = |k| format!("<rect width='9' height='9' clip-path='url(#c{k})'/>").repeat(10);
+        let all: String = (0..12).map(|k| format!("<clipPath id='c{k}'>{}</clipPath>", rects(k + 1))).collect();
+        let html = format!("<svg>{all}<rect width='9' height='9' clip-path='url(#c0)'/></svg>");
+        assert!(list(&html).len() < 1000);
     }
 
     #[test]

@@ -18,7 +18,7 @@ pub enum PathOp {
 }
 
 /// E148-M4: numbers with at most one comma between them; `None`: something else.
-pub(crate) fn parse_numbers(s: &str) -> Option<Vec<f32>> {
+pub fn parse_numbers(s: &str) -> Option<Vec<f32>> {
     let commas = |s: &str| s.bytes().filter(|b| *b == b',').count();
     let mut lx = Lexer::new(s);
     let mut out = Vec::new();
@@ -249,7 +249,7 @@ pub fn parse_path_data(d: &str) -> Vec<PathOp> {
 
 /// E137-M3: the ops, and how many of them there are after each segment of the
 /// path (none more after a `Z` that closes nothing).
-pub(crate) fn parse_segments(d: &str) -> (Vec<PathOp>, Vec<usize>) {
+pub fn parse_segments(d: &str) -> (Vec<PathOp>, Vec<usize>) {
     let st = parse(d);
     (st.ops, st.ends)
 }

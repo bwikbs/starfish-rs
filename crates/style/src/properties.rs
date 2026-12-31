@@ -17,7 +17,7 @@ use crate::computed::{
     BorderImageSlice, BorderImageWidth,
     BorderStyle, BoxShadow, BoxSizing, VerticalAlign,
     CaptionSide, Corners,
-    Clear, ClipGeometryBox, ClipRadius, ClipShape, ComputedStyle, ContainerType, Content,
+    Clear, ClipGeometryBox, ClipRadius, ClipShape, ShapeOutside, ComputedStyle, ContainerType, Content,
     ContentVisibility, Direction, Display, Easing, EmphasisMark, EmphasisShape,
     FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
     FontVariantLigatures, FontVariantNumeric, Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm, JustifyContent, Length,
@@ -1226,30 +1226,8 @@ pub(crate) fn apply_declaration(
                     return false;
                 }
             }
-            // Split out a geometry-box keyword (any order); the remaining
-            // components (the shape function) go to `parse_clip_path`.
-            let mut gbox = None;
-            let rest: Vec<Component> = comps
-                .iter()
-                .filter(|c| {
-                    if let Component::Keyword(k) = c {
-                        if let Some(g) = clip_geometry_box(k) {
-                            gbox = Some(g);
-                            return false;
-                        }
-                    }
-                    true
-                })
-                .cloned()
-                .collect();
             // E110-M5: an invalid value changes nothing; a lone geometry box is valid.
-            let shape = match &rest[..] {
-                [Component::Function { name, raw_args }] if name.eq_ignore_ascii_case("url") => {
-                    Some(ClipShape::Url(strip_quotes(raw_args)))
-                }
-                _ => parse_clip_path(&rest, u),
-            };
-            if shape.is_some() || rest.is_empty() && gbox.is_some() {
+            if let Some((shape, gbox)) = clip_path_value(comps, u) {
                 style.clip_geometry_box = gbox;
                 style.clip_path = shape;
             }
@@ -1274,22 +1252,35 @@ pub(crate) fn apply_declaration(
                     return false;
                 }
             }
-            if let Some(shape) = parse_clip_path(comps, u) {
-                // The rule makes no difference to the sides of it.
-                let shape = if let ClipShape::EvenOdd(s) = shape { *s } else { shape };
-                // shortcut: no `shape()` here; flatten it in `float.rs` when a page
-                // has text around one.
-                if !matches!(shape, ClipShape::Shape(_)) {
-                    style.shape_outside = Some(Box::new(shape));
+            // E212-M2: `<image> | <basic-shape> || <shape-box>`
+            let area = |c: &Component| match c {
+                Component::Keyword(k) => clip_geometry_box(k).filter(|b| b.of_box() == *b),
+                _ => None,
+            };
+            let shape = |c: &Component| parse_clip_path(std::slice::from_ref(c), u);
+            let value = match comps {
+                [one] => (area(one).map(ShapeOutside::Area))
+                    .or_else(|| shape(one).map(|s| ShapeOutside::Shape(s, ClipGeometryBox::MarginBox)))
+                    .or_else(|| parse_one_mask_image(comps, u).map(ShapeOutside::Image)),
+                [a, b] => (shape(a).zip(area(b)).or_else(|| shape(b).zip(area(a)))).map(|(s, a)| ShapeOutside::Shape(s, a)),
+                _ => None,
+            };
+            if value.is_some() {
+                style.shape_outside = value.map(Box::new);
+            }
+        }
+
+        "shape-margin" => {
+            if let [one] = comps {
+                if let Some(l) = comp_length_pct(one, em_basis, rem, vp) {
+                    style.shape_margin = l;
                 }
             }
         }
 
-        // shape-margin (E65-M3) — a <length> (percentage relative to the
-        // containing block width is treated as 0 for this MVP).
-        "shape-margin" => {
-            if let Some(px) = as_px_with(comps, em_basis, rem, vp) {
-                style.shape_margin = px.max(0.0);
+        "shape-image-threshold" => {
+            if let Some(v) = single_number(comps).or_else(|| single_percent(comps).map(|p| p / 100.0)) {
+                style.shape_image_threshold = v.clamp(0.0, 1.0);
             }
         }
 
@@ -2589,6 +2580,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "clip" => c!(clip),
         "shape-outside" => c!(shape_outside),
         "shape-margin" => c!(shape_margin),
+        "shape-image-threshold" => c!(shape_image_threshold),
         "margin-inline-start" => side!(Margin, true, true),
         "margin-inline-end" => side!(Margin, true, false),
         "margin-block-start" => side!(Margin, false, true),
@@ -6897,10 +6889,9 @@ fn clip_geometry_box(k: &str) -> Option<ClipGeometryBox> {
         _ if k.eq_ignore_ascii_case("border-box") => Some(ClipGeometryBox::BorderBox),
         _ if k.eq_ignore_ascii_case("padding-box") => Some(ClipGeometryBox::PaddingBox),
         _ if k.eq_ignore_ascii_case("content-box") => Some(ClipGeometryBox::ContentBox),
-        // E108-M9: what the boxes of SVG are of other elements.
-        _ if k.eq_ignore_ascii_case("fill-box") => Some(ClipGeometryBox::ContentBox),
-        _ if k.eq_ignore_ascii_case("stroke-box") => Some(ClipGeometryBox::BorderBox),
-        _ if k.eq_ignore_ascii_case("view-box") => Some(ClipGeometryBox::BorderBox),
+        _ if k.eq_ignore_ascii_case("fill-box") => Some(ClipGeometryBox::FillBox),
+        _ if k.eq_ignore_ascii_case("stroke-box") => Some(ClipGeometryBox::StrokeBox),
+        _ if k.eq_ignore_ascii_case("view-box") => Some(ClipGeometryBox::ViewBox),
         _ if k.eq_ignore_ascii_case("margin-box") => Some(ClipGeometryBox::MarginBox),
         _ => None,
     }
@@ -6913,6 +6904,33 @@ fn fill_rule(k: &str) -> Option<bool> {
         _ if k.eq_ignore_ascii_case("nonzero") => Some(false),
         _ => None,
     }
+}
+
+/// `<clip-source> | <basic-shape> || <geometry-box>`
+fn clip_path_value(comps: &[Component], u: grid::Units) -> Option<(Option<ClipShape>, Option<ClipGeometryBox>)> {
+    // Split out a geometry-box keyword (any order); the remaining
+    // components (the shape function) go to `parse_clip_path`.
+    let mut gbox = None;
+    let mut rest = comps.to_vec();
+    rest.retain(|c| {
+        let found = if let Component::Keyword(k) = c { clip_geometry_box(k) } else { None };
+        gbox = found.or(gbox);
+        found.is_none()
+    });
+    let shape = match &rest[..] {
+        [Component::Function { name, raw_args }] if name.eq_ignore_ascii_case("url") => {
+            Some(ClipShape::Url(strip_quotes(raw_args)))
+        }
+        _ => parse_clip_path(&rest, u),
+    };
+    (shape.is_some() || rest.is_empty() && gbox.is_some()).then_some((shape, gbox))
+}
+
+/// E212-M5: the value of a `clip-path` attribute in a file that has no styles.
+// shortcut: an `em` is that of the initial font size.
+pub fn clip_path_attribute(text: &str) -> Option<(Option<ClipShape>, Option<ClipGeometryBox>)> {
+    let u = grid::Units { em: 16.0, rem: 16.0, vp: Viewport::from_width(0.0) };
+    clip_path_value(&starfish_css::parse_component_values(text), u)
 }
 
 fn filled(shape: ClipShape, evenodd: Option<bool>) -> ClipShape {

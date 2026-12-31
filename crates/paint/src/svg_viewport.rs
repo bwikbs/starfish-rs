@@ -15,6 +15,13 @@ thread_local! {
 /// In a viewport until it is dropped.
 pub(crate) struct Inside(Option<(f32, f32)>);
 
+impl Inside {
+    /// E212-M6: in the viewport of a page, `size` large.
+    pub(crate) fn of(size: (f32, f32)) -> Inside {
+        Inside(SIZE.replace(Some(size)))
+    }
+}
+
 impl Drop for Inside {
     fn drop(&mut self) {
         SIZE.set(self.0);

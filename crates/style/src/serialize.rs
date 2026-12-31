@@ -936,7 +936,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         }
         "container-type" => kw(&c.container_type)?,
         "container-name" => c.container_name.clone().unwrap_or_else(|| "none".into()),
-        "shape-margin" => px(c.shape_margin),
+        "shape-margin" => length_pct(&c.shape_margin),
         "initial-letter" => c.initial_letter.map_or("normal".into(), num),
         "-webkit-line-clamp" => c.line_clamp.map_or("none".into(), |n| n.to_string()),
         "-webkit-box-orient" => {

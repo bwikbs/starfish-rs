@@ -221,9 +221,10 @@ impl ComputedStyle {
 // as in browsers but for a document in quirks mode.
 pub(crate) fn attributes(doc: &Document, el: NodeId) -> Vec<(&str, Option<String>)> {
     let NodeKind::Element(e) = doc.kind(el) else { return Vec::new() };
-    const TAGS: [&str; 18] = [
+    const TAGS: [&str; 20] = [
         "rect", "circle", "ellipse", "line", "path", "polyline", "polygon", "g", "use", "image",
         "text", "tspan", "textPath", "stop", "marker", "svg", "symbol", "a",
+        "clipPath", "switch",
     ];
     if !TAGS.contains(&e.name.as_str()) {
         return Vec::new();
@@ -234,7 +235,7 @@ pub(crate) fn attributes(doc: &Document, el: NodeId) -> Vec<(&str, Option<String
     let safe = |v: &str| !v.contains([';', '{', '}', '!']);
     let takes = |a: &&Attr| match a.name.as_str() {
         // (E156-M3: the others say what the pointer finds.)
-        "color" | "display" | "visibility" | "pointer-events" | "cursor" => safe(&a.value),
+        "color" | "display" | "visibility" | "pointer-events" | "cursor" | "clip-path" => safe(&a.value),
         n if FONT.contains(&n) => safe(&a.value),
         n => a.value.contains("var(") && safe(&a.value) && takes(n),
     };

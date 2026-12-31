@@ -1,247 +1,1605 @@
 [
   {
     "kind": "reftest",
-    "ms": 190,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-functions/polygon-function-rounding-clamp.html"
   },
   {
     "kind": "reftest",
-    "ms": 188,
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/assorted/float-retry-push-circle.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/assorted/float-retry-push-image.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/assorted/float-retry-push-inset.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/assorted/float-retry-push-polygon.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/assorted/float-retry-push-rect.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/assorted/float-retry-push-xywh.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/assorted/float-should-push.html"
   },
   {
     "kind": "reftest",
-    "ms": 178,
-    "outcome": "fail",
+    "ms": 95,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/formatting-context/shape-outside-formatting-context.tentative.html"
   },
   {
     "kind": "reftest",
-    "ms": 165,
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-border-radius-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-border-radius-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-border-radius-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-border-radius-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 80,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-border-radius-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-border-radius-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-border-radius-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-border-radius-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-border-radius-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 80,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-border-radius-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-border-radius-011.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-border-box-border-radius-012.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-box-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-box-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-box-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-box-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-box-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-box-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-box-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 164,
+    "ms": 72,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-content-box-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-content-box-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-content-box-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-content-box-border-radius-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-content-box-border-radius-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 70,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-margin-box-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 140,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-margin-box-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 199,
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-margin-box-border-radius-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-margin-box-border-radius-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-margin-box-border-radius-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-margin-box-border-radius-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-margin-box-border-radius-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 81,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-margin-box-border-radius-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-margin-box-border-radius-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 81,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-margin-box-border-radius-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 75,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-padding-box-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-padding-box-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-padding-box-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 79,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-padding-box-border-radius-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-box/shape-outside-padding-box-border-radius-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 115,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 128,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 123,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-011.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 129,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-012.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-013.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 123,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-014.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-015.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 113,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-016.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/gradients/shape-outside-linear-gradient-horizontal-rtl.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-000.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 199,
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-003.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 117,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-005.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-006.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-011.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 119,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-012.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-013.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-014.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-015.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-016.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 109,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-017.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 314,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-018.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-019.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-020.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-021.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-022.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 113,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-023.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-025.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-026.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 404,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-027.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 290,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/shape-image/shape-image-029.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-013.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 103,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-014.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-015.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-016.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-017.html"
   },
   {
     "kind": "reftest",
-    "ms": 1044,
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-018.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 110,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-019.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 106,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-020.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-021.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-022.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-024.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-025.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-026.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-027.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 118,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-028.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-029.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 676,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-030.html"
   },
   {
     "kind": "reftest",
-    "ms": 995,
+    "ms": 501,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-031.html"
   },
   {
     "kind": "reftest",
-    "ms": 149,
+    "ms": 81,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-032.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-033.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-034.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-035.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-036.html"
   },
   {
     "kind": "reftest",
-    "ms": 166,
+    "ms": 83,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-037.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-038.html"
   },
   {
     "kind": "reftest",
-    "ms": 117,
-    "outcome": "fail",
+    "ms": 87,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-041.html"
   },
   {
     "kind": "reftest",
-    "ms": 125,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-042.html"
   },
   {
     "kind": "reftest",
-    "ms": 146,
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-043.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-044.html"
   },
   {
     "kind": "reftest",
-    "ms": 138,
-    "outcome": "fail",
+    "ms": 73,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-047.html"
   },
   {
     "kind": "reftest",
-    "ms": 146,
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-048.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-049.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-050.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-051.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-052.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-053.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-054.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-055.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/circle/shape-outside-circle-056.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 181,
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-014.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-015.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-016.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-017.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-018.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-019.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-020.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-021.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-022.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-023.html"
   },
   {
     "kind": "reftest",
-    "ms": 141,
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-024.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-025.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 643,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-030.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 541,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-031.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-032.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-033.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-034.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 84,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-035.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-036.html"
   },
   {
     "kind": "reftest",
-    "ms": 177,
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-037.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-038.html"
   },
   {
     "kind": "reftest",
-    "ms": 145,
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-039.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 99,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-040.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-041.html"
   },
   {
     "kind": "reftest",
-    "ms": 137,
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-042.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-043.html"
   },
   {
     "kind": "reftest",
-    "ms": 164,
-    "outcome": "fail",
+    "ms": 90,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-044.html"
   },
   {
     "kind": "reftest",
-    "ms": 153,
-    "outcome": "fail",
+    "ms": 85,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-045.html"
   },
   {
     "kind": "reftest",
-    "ms": 158,
+    "ms": 80,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-046.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-047.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-048.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-049.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-050.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-051.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/ellipse/shape-outside-ellipse-052.html"
   },
   {
     "kind": "reftest",
-    "ms": 598,
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-011.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-012.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 107,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-013.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-014.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 79,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-015.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-016.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 86,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-017.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-020.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 87,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-021.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 91,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-022.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-023.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 92,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-024.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-025.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-026.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 90,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-027.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 96,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-028.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-029.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 130,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-030.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-031.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 357,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/inset/shape-outside-inset-refcrash.html"
   },
   {
     "kind": "reftest",
-    "ms": 177,
+    "ms": 128,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/path/shape-outside-path-000.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 126,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/path/shape-outside-path-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 112,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/path/shape-outside-path-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 172,
-    "outcome": "fail",
+    "ms": 117,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/path/shape-outside-path-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 167,
-    "outcome": "fail",
+    "ms": 123,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 102,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-008.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 100,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-009.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 89,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-011.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 116,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-012.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-013.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 113,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-014.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-015.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 115,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-016.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-017.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 77,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-018.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 81,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-019.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 80,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-020.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 88,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-021.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 104,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-022.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 82,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-023.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-024.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 85,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-025.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 95,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/polygon/shape-outside-polygon-032.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 97,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/shape/shape-outside-shape-000.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 98,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/shape/shape-outside-shape-001.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 105,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/shape/shape-outside-shape-002.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
+    "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/supported-shapes/shape/shape-outside-shape-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 188,
+    "ms": 94,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/shape-outside/values/shape-outside-inset-0010.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 201,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 187,
+    "ms": 131,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 166,
+    "ms": 111,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-004.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 114,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 165,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 192,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-007.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 101,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-shapes/spec-examples/shape-outside-008.html"
   }
 ]

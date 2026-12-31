@@ -125,8 +125,8 @@ http://web-platform.test:8000/mathml/presentation-markup/scripts/mover-accent-dy
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/scripts/mprescripts-001.html
 http://web-platform.test:8000/mathml/presentation-markup/scripts/munder-mover-align-accent-false.html
 http://web-platform.test:8000/mathml/presentation-markup/scripts/munder-mover-align-accent-true.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/scripts/munderover-align-accent-false.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/scripts/munderover-align-accent-true.html
+http://web-platform.test:8000/mathml/presentation-markup/scripts/munderover-align-accent-false.html
+http://web-platform.test:8000/mathml/presentation-markup/scripts/munderover-align-accent-true.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/mathml/presentation-markup/scripts/none-001.html
 http://web-platform.test:8000/mathml/presentation-markup/scripts/none-002.html
 http://web-platform.test:8000/mathml/presentation-markup/scripts/stretchy-mover-1a.html

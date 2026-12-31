@@ -1676,8 +1676,14 @@ pub(crate) fn replaced_size(
     doc: &Document,
     images: &dyn ImageSource,
 ) -> (f32, f32) {
-    let Natural { size, default } = natural_size(b, doc, images);
-    let ratio = replaced_ratio(b, style, doc, images);
+    let Natural { mut size, default } = natural_size(b, doc, images);
+    let mut ratio = replaced_ratio(b, style, doc, images);
+    // E212-M6: an SVG document is as large as the window, unless it says else.
+    if b.kind == BoxKind::Svg && doc.parent(b.style.node()) == Some(doc.root()) {
+        ratio = ratio.filter(|_| size.width.is_some() && size.height.is_some());
+        size.width = size.width.or(Some(cbw));
+        size.height = size.height.or(b.cb_height);
+    }
     let (pb_h, pb_v) = replaced_pb(style, cbw);
     let sizing = style.box_sizing;
     let on_height = |l: &Length| drop_percent(l, b.cb_height);
@@ -2160,8 +2166,7 @@ pub(crate) fn layout_inline(
     let spot = |i: usize| spots.borrow().get(i).copied().unwrap_or((0.0, band_h));
     // The insets of the floats in the band of height `h` at `y`.
     let insets = |floats: &FloatContext, y: f32, h: f32, width: f32| {
-        let y = origin.y + y;
-        (floats.left_offset(y, h, origin.x), floats.right_offset(y, h, origin.x + width))
+        floats.line_offsets(origin.y + y, h, origin.x, origin.x + width)
     };
     // E211-M7: `wrap_avail` is that of each paragraph (what a forced break ends); the last
     // one goes for those after it, too.
@@ -2866,6 +2871,7 @@ pub(crate) fn layout_inline(
     // its height, and one whose content does not fit beside them below (§9.5).
     let fit_lines = |floats: &FloatContext, atomics: &[LayoutBox], items: &[CollectedItem]| {
         spots.borrow_mut().clear();
+        let mut lowered = None;
         loop {
             let (lines, end) = break_lines(floats, atomics, &[avail], items.to_vec());
             let moved = lines.iter().enumerate().find_map(|(i, l)| {
@@ -2875,6 +2881,16 @@ pub(crate) fn layout_inline(
                 if l2 > left || r2 > right {
                     return Some((i, (least, l.height)));
                 }
+                // E212-M1: what made it so high may be on the next line now. (Once: it may
+                // come back.)
+                let low = l.height.max(band_h);
+                if low < h && lowered != Some(i) {
+                    let (l3, r3) = insets(floats, l.y, low, avail);
+                    if l3 < left || r3 < right {
+                        lowered = Some(i);
+                        return Some((i, (least, low)));
+                    }
+                }
                 let shows = |i: &&PlacedItem| match i {
                     // (E211-M5: what may hang does not have to fit.)
                     PlacedItem::Word { text, .. } => !text.chars().all(other_space),
@@ -2882,10 +2898,13 @@ pub(crate) fn layout_inline(
                 };
                 let ends = l.items.iter().filter(shows).map(|i| i.right_edge() - l.start);
                 let beside = left > 0.0 || right > 0.0;
-                let below = floats.next_bottom(origin.y + l.y).filter(|_| beside)?;
-                let too_wide = ends.fold(0.0, f32::max) > l.avail + FITS;
+                let needed = ends.fold(0.0, f32::max);
+                let room = (origin.x, origin.x + avail);
+                let below = || floats.next_line(origin.y + l.y, l.height.max(h), room, needed);
+                let too_wide = needed > l.avail + FITS;
+                let below = if beside && too_wide { below()? } else { return None };
                 // (`next_up`: the page coordinate can round to above the float's bottom.)
-                (wraps && too_wide).then_some((i, ((below - origin.y).max(l.y.next_up()), band_h)))
+                wraps.then_some((i, ((below - origin.y).max(l.y.next_up()), band_h)))
             });
             let Some((i, to)) = moved else { return (lines, end) };
             let mut spots = spots.borrow_mut();
@@ -3009,7 +3028,7 @@ pub(crate) fn layout_inline(
         // E134-M6: the lines are aligned in the whole width.
         let forced: Vec<bool> = cand_lines.iter().map(|l| l.forced).collect();
         for (i, line) in cand_lines.iter_mut().enumerate() {
-            let right = floats.right_offset(origin.y + line.y, band_h, origin.x + avail);
+            let (_, right) = insets(floats, line.y, band_h, avail);
             let rtl = container_style.direction == Direction::Rtl;
             let indent = if rtl { indent_of(i, i > 0 && forced[i - 1]) } else { 0.0 };
             line.avail = (avail - line.start - right - indent).max(0.0);

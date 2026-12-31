@@ -1,20 +1,20 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/reftest_lists/svg.res
 http://web-platform.test:8000/svg/animations/animate-display-to-none-001.html
 http://web-platform.test:8000/svg/animations/animate-fill-underlying-value-change.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/animate-rewind-freeze-indefinite.svg
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/animations/conditional-processing-01.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/invalid-attribute-type-does-not-block-other-animations.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/invalid-attribute-type-does-not-block-same-group-animation.html
+http://web-platform.test:8000/svg/animations/animate-rewind-freeze-indefinite.svg
+http://web-platform.test:8000/svg/animations/conditional-processing-01.html
+http://web-platform.test:8000/svg/animations/invalid-attribute-type-does-not-block-other-animations.html
+http://web-platform.test:8000/svg/animations/invalid-attribute-type-does-not-block-same-group-animation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/media-fragment-override-animation.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/scripted/animateMotion-animated-line.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/scripted/clear-mapped-animation.svg
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/animations/set-animation-end-1.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/svg/animations/set-animation-end-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/stop-animation-01.html
+http://web-platform.test:8000/svg/animations/set-animation-end-1.html
+http://web-platform.test:8000/svg/animations/set-animation-end-2.html
+http://web-platform.test:8000/svg/animations/stop-animation-01.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/switch-animation-01.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/switch-animation-02.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/use-animate-display-none-symbol-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/animations/use-animate-display-none-symbol.html
+http://web-platform.test:8000/svg/animations/use-animate-display-none-symbol-2.html
+http://web-platform.test:8000/svg/animations/use-animate-display-none-symbol.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/as-image/external-resource-inline-sheet.html
 http://web-platform.test:8000/svg/coordinate-systems/abspos.html
 http://web-platform.test:8000/svg/coordinate-systems/out-of-flow-svg-root.html
@@ -156,7 +156,7 @@ http://web-platform.test:8000/svg/painting/marker-005.svg
 http://web-platform.test:8000/svg/painting/marker-006.svg
 http://web-platform.test:8000/svg/painting/marker-007.svg
 http://web-platform.test:8000/svg/painting/marker-008.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/marker-009.svg
+http://web-platform.test:8000/svg/painting/marker-009.svg
 http://web-platform.test:8000/svg/painting/marker-orient-001.svg
 http://web-platform.test:8000/svg/painting/mask-containing-image-with-clip-path.svg
 http://web-platform.test:8000/svg/painting/negative-dashoffset-odd-dasharray.html
@@ -215,7 +215,7 @@ http://web-platform.test:8000/svg/painting/subpixel-clip-path-transform.html
 http://web-platform.test:8000/svg/painting/svg-child-will-change-transform-invalidation.html
 http://web-platform.test:8000/svg/painting/svg-percent-stroke-width-viewbox-update.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/svg-with-outline.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/painting/text-clip-path-transform.html
+http://web-platform.test:8000/svg/painting/text-clip-path-transform.html
 http://web-platform.test:8000/svg/painting/text-mask-transform.html
 http://web-platform.test:8000/svg/painting/will-change-under-mask.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/path/bearing/absolute.svg

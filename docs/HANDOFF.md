@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 211. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–211 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 212. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–212 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -426,6 +426,10 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
       다른 곳에서 못 끊을 때만 씁니다(`loose`, `chain_w`: 떨어질 수 없는 항목 전체의 폭). `break-spaces`의 공백은 하나하나가
       낱말(`" "`)이고, 줄 끝에 걸리는 공백(`hangs`)은 정렬과 상자 크기에서 빠집니다(`hang`, `lead`). 셀을 꽉 채우는 네모
       글리프는 픽셀 줄에 맞춥니다(`glyph.rs`의 `bar`). 남은 것은 `docs/ROADMAP-epic211.md`.
+    - 212: 도형. `shape-outside`의 윤곽은 `layout/src/shape.rs`의 `Outline`(픽셀 줄마다 좌우 끝)이고, 줄은 `line_offsets`로
+      윤곽을 따라가지만 블록과 다른 플로트는 여백 상자를 따릅니다. 이미지의 불투명한 픽셀은 `ImageSource::filled_rows`가 줍니다.
+      SVG 요소의 `clip-path`와 `<clipPath>` 내용은 `paint/src/svg_clip.rs`(`Clipper`)가 만듭니다. 도형뿐이면 `PushSvgClip`,
+      글자나 겹친 클립이 있으면 흰색으로 그린 `PushSvgMask`입니다. 남은 것은 `docs/ROADMAP-epic212.md`.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.
