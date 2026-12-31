@@ -745,7 +745,7 @@ fn break_opportunities(
                 || p == '\u{ad}'
                 || word_break(ta.chars().rev().nth(1), p, c)
                 // E118-M4: where `break-all` may split a word.
-                || (wa == WordBreak::BreakAll || wb == WordBreak::BreakAll) && break_all_between(p, c, strict)
+                || (wa == WordBreak::BreakAll || wb == WordBreak::BreakAll) && break_all_between(p, c, line_break)
         }
         // E211-M3: beside an atomic inline all but U+00A0 of these keep the line (CSS Text 3 §5.1).
         (CollectedItem::Word { text, .. }, _) => !text.ends_with(glues),
@@ -1072,7 +1072,7 @@ fn cjk_units(word: String, word_break: WordBreak, line_break: LineBreak) -> Vec<
     let keep_all = word_break == WordBreak::KeepAll;
     let split_cjk = keep_all || matches!(word_break, WordBreak::Normal | WordBreak::BreakWord);
     let breakable = |c: char| is_cjk(c) || loose && matches!(c, '‥' | '…');
-    if !(anywhere || split_cjk && word.chars().any(breakable)) {
+    if word.is_empty() || !(anywhere || split_cjk && word.chars().any(breakable)) {
         return vec![word];
     }
     if anywhere {
@@ -1251,7 +1251,11 @@ fn cjk_no_break_before(c: char, strict: bool) -> bool {
 /// PR), on top of the CJK rules.
 // shortcut: a hand-picked ASCII subset of those classes; use the full class
 // table with the rest of UAX #14.
-fn break_all_between(p: char, c: char, strict: bool) -> bool {
+fn break_all_between(p: char, c: char, line_break: LineBreak) -> bool {
+    let strict = line_break == LineBreak::Strict;
+    if line_break == LineBreak::Loose && loose_starter(c) {
+        return true; // E211-M8
+    }
     !cjk_no_break_before(c, strict)
         && !cjk_no_break_after(p)
         && !matches!(c, ' ' | ')' | ']' | '}' | '!' | '?' | ',' | '.' | ':' | ';' | '/' | '\u{1361}' | '\u{2010}' | '\u{2013}')
@@ -2120,13 +2124,13 @@ pub(crate) fn layout_inline(
         };
         stuck[i - 1] = width + stuck[i];
     }
-    // E211-M8: words that may break anywhere, if nothing else can break the line, may also
-    // break between them; so what such a one is stuck to is only what follows them.
+    // E211-M8: a word that may break anywhere if nothing else can break the line lets it
+    // break before and after itself, too.
     let last_resort = |i: &CollectedItem| match i {
         CollectedItem::Word { style_ref, .. } => breaks_inside(lookup_style(style_ref, styled, &container_style), at_min),
         _ => false,
     };
-    let loose: Vec<bool> = items.windows(2).map(|p| last_resort(&p[0]) && last_resort(&p[1])).collect();
+    let loose: Vec<bool> = items.windows(2).map(|p| last_resort(&p[0]) || last_resort(&p[1])).collect();
 
     // E140-M2: the widths of the closing mark at the end of what `item` cannot be
     // parted from, and the item that is.
@@ -2404,15 +2408,16 @@ pub(crate) fn layout_inline(
                 let style = lookup_style(style_ref, styled, &container_style);
                 let wraps = wraps && style.white_space.wraps();
                 // E211-M8: `keep-all` gives way when nothing else can (CSS Text 3 §5.5).
-                let gives = wraps && style.word_break == WordBreak::KeepAll && !at_min && width > line_avail + FITS;
-                let pieces = match soft || wraps {
-                    true if gives => {
-                        let units = cjk_units(word.clone(), WordBreak::Normal, style.line_break);
-                        units.into_iter().map(|u| (u, false)).collect()
-                    }
+                let mut gives = wraps && style.word_break == WordBreak::KeepAll && !at_min && width > line_avail + FITS;
+                let mut pieces = match soft || wraps {
                     true => word_pieces(word, style.hyphens != Hyphens::None),
                     false => Vec::new(),
                 };
+                gives &= pieces.len() == 1;
+                if gives {
+                    let units = cjk_units(word.clone(), WordBreak::Normal, style.line_break);
+                    pieces = units.into_iter().map(|u| (u, false)).collect();
+                }
                 let feats = style.run_features(*half);
                 let q = font_query(style, &feats);
                 // (A piece that fits on no line is for the breaks inside of words below.)
@@ -2655,11 +2660,10 @@ pub(crate) fn layout_inline(
                         }
                         // E118-M3: not before what may not start a line (U+3000,
                         // closing punctuation, small kana) unless nothing else fits.
-                        let strict = style.line_break == LineBreak::Strict;
                         let glued = |take: usize| idx + take < chars.len() && !break_all_between(
                             chars[idx + take - 1].chars().next_back().unwrap(),
                             chars[idx + take].chars().next().unwrap(),
-                            strict,
+                            style.line_break,
                         );
                         while eager && take > 1 && glued(take) {
                             take -= 1;
@@ -2716,9 +2720,10 @@ pub(crate) fn layout_inline(
         let eager = word_break == WordBreak::BreakAll;
         // (E118-M4: `break-all` breaks between words only where it may
         // split one, `may_break`.)
-        let breaks = item_i == 0 || may_break[item_i - 1] || !eager && force_break && loose[item_i - 1];
+        let breaks = item_i == 0 || may_break[item_i - 1] || !eager && loose[item_i - 1] && chain_w > line_avail + FITS;
         // E108-M7: with what cannot be on another line.
-        let with_stuck = width + stuck[item_i];
+        let ends_loose = !eager && chain_w > line_avail + FITS && loose.get(item_i) == Some(&true);
+        let with_stuck = width + if ends_loose && item_i > 0 && !may_break[item_i - 1] { 0.0 } else { stuck[item_i] };
         // (E211-M8: a word that breaks as a last resort starts on a line of its own.)
         let needed = if force_break && with_stuck > line_avail && (eager || !may_break[item_i.max(1) - 1]) { width } else { with_stuck };
         // E118-M2: preserved spaces hang at the end of a line (`pre-wrap`):
@@ -3181,7 +3186,9 @@ pub(crate) fn layout_inline(
                 (_, false) => (kept..line.len(), 0..kept),
             };
             // (What has nothing to widen is in the middle when all lines are justified.)
-            if justify_line(&mut line[words], l_start + if rtl { hang } else { 0.0 }, slack) {
+            // (Nor does it move what is before a tab that hangs.)
+            let tab = |i: &PlacedItem| matches!(i, PlacedItem::Word { text, width, .. } if text.is_empty() && *width > 0.0);
+            if hang > 0.0 && !rtl && line[kept..].iter().any(tab) || justify_line(&mut line[words], l_start + if rtl { hang } else { 0.0 }, slack) {
                 for item in &mut line[spaces] {
                     let (PlacedItem::Word { x, .. } | PlacedItem::Atomic { x, .. }) = item;
                     *x += slack;

@@ -1675,6 +1675,44 @@ mod tests {
         assert_eq!(texts("abcde", "line-break:anywhere", 20.0), ["ab", "cd", "e"]);
     }
 
+    /// E211: where lines end, by `white-space`, `overflow-wrap` and what is written.
+    #[test]
+    fn e211_lines() {
+        let m = FixedMeasurer { per: 10.0 };
+        let lines = |text: &str, css: &str, w: f32| {
+            cjk_lines(text, &format!("body{{margin:0}} p{{margin:0;{css}}}"), w, &m)
+        };
+        let texts = |text: &str, css: &str, w: f32| -> Vec<String> {
+            lines(text, css, w).iter().map(|l| line_text(l)).collect()
+        };
+        // M3: a zero width space and `<wbr>` part a word; a word joiner holds an image.
+        assert_eq!(texts("XX<wbr>XX", "", 20.0), ["XX\u{200B}", "XX"]);
+        // M4: the spaces of `break-spaces` take room, each may end a line, none is parted
+        // from the word before it.
+        assert_eq!(texts("XX   XX", "white-space:break-spaces", 40.0), ["XX  ", " XX"]);
+        assert_eq!(texts("X XX X", "white-space:break-spaces;overflow-wrap:anywhere", 40.0), ["X ", "XX X"]);
+        // M5: other spaces hang, so they move nothing.
+        let right = lines("XX\u{2003}XX", "text-align:right", 40.0);
+        assert_eq!((right.len(), right[0][0].1), (2, 20.0));
+        // M8: a word breaks only when it fits on no line, over all it is stuck to.
+        assert_eq!(texts("a XX<b>XX</b>", "overflow-wrap:anywhere", 50.0), ["a", "XXXX"]);
+        assert_eq!(texts("a XX<b>XXXX</b>", "overflow-wrap:anywhere", 50.0), ["a", "XXXXX", "X"]);
+        assert_eq!(texts("12345<b>67890</b>", "", 80.0), ["1234567890"]);
+        // ... not inside of what is one letter.
+        assert_eq!(texts("e\u{301}e\u{301}", "overflow-wrap:anywhere", 20.0), ["e\u{301}", "e\u{301}"]);
+        // M9: no space between two wide characters.
+        assert_eq!(texts("文\n文 a\nb", "", 400.0)[0], "文文ab");
+        assert_eq!(lines("文\n文", "", 400.0)[0][1].1, 10.0);
+        // M2, M8: the last line, and the lines that are indented.
+        let xs = |css: &str| lines("aa bb<br>cc dd", css, 100.0).iter().map(|l| l[1].1).collect::<Vec<_>>();
+        assert_eq!(xs("text-align:justify"), [30.0, 30.0]);
+        assert_eq!(xs("text-align:justify;text-align-last:justify"), [80.0, 80.0]);
+        assert_eq!(xs("text-align-last:right"), [80.0, 80.0]);
+        assert_eq!(xs("text-indent:10px"), [40.0, 30.0]);
+        assert_eq!(xs("text-indent:10px each-line"), [40.0, 40.0]);
+        assert_eq!(xs("text-indent:10px hanging"), [30.0, 40.0]);
+    }
+
     /// E118-M4: `break-all` of an inline box splits its words, not before
     /// `.` nor around a no-break space; a space alone in a span separates words.
     #[test]
