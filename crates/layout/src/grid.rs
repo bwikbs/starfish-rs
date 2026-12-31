@@ -31,6 +31,8 @@ use crate::intrinsic::ContentWidths;
 use crate::measure::{ImageSource, TextMeasurer};
 use crate::tracks::{size_tracks, Need, Room};
 
+pub(crate) mod lanes; // E213
+
 /// E31-M3: the tracks of one axis a subgrid takes from its grid: their sizes, the
 /// gap between them and the names of the lines.
 pub type SubTracks = (Vec<f32>, f32, Vec<(LineName, usize)>);
@@ -54,6 +56,8 @@ pub struct AxisTracks {
     pub subgrid: bool,
     /// How many of them are before the first line of the template.
     pub(crate) lead: usize,
+    /// E213-M2: on the axis that grid lanes stack their items on: how far these reach.
+    pub(crate) stacked: Option<f32>,
 }
 
 /// E201-M2: what limits the number of repetitions of `auto-fill` (Grid §7.2.3.2).
@@ -279,10 +283,16 @@ struct PlacedItem<'a> {
     col_end: usize,
     row_start: usize,
     row_end: usize,
-    style: Cow<'a, ComputedStyle>, // E96-M6: borrowed, not cloned
+    style: std::rc::Rc<Cow<'a, ComputedStyle>>, // E96-M6: borrowed, not cloned
 }
 
-impl PlacedItem<'_> {
+impl<'a> PlacedItem<'a> {
+    /// E213-M1: one on the tracks `at` of the axis `i`, in the one track of the other.
+    fn in_lane(idx: usize, i: usize, at: (usize, usize), style: std::rc::Rc<Cow<'a, ComputedStyle>>) -> Self {
+        let [(col_start, col_end), (row_start, row_end)] = if i == 0 { [at, (0, 1)] } else { [(0, 1), at] };
+        PlacedItem { idx, col_start, col_end, row_start, row_end, style }
+    }
+
     /// Its tracks on axis `i`, 0 the columns.
     fn range(&self, i: usize) -> (usize, usize) {
         [(self.col_start, self.col_end), (self.row_start, self.row_end)][i]
@@ -292,6 +302,13 @@ impl PlacedItem<'_> {
 /// E201-M4: how wide the tracks of `repeat(auto-fill)` make the grid container `s`
 /// without its items: as many as `max-width` allows, else as `min-width` asks for.
 pub(crate) fn repeated_width(s: &ComputedStyle, gap: f32) -> f32 {
+    let axis = Axis::new(&s.grid_template_columns, &s.grid_template_columns_autorepeat, &[], 0.0, gap, width_limit(s), None);
+    let open: Vec<f32> = axis.tracks.iter().enumerate().filter(|t| !axis.fit.contains(&t.0)).map(|t| fixed_size(*t.1, 0.0)).collect();
+    open.iter().sum::<f32>() + gap * open.len().saturating_sub(1) as f32
+}
+
+/// How far the columns of a grid container `s` of no known width are repeated.
+fn width_limit(s: &ComputedStyle) -> Limit {
     let edges = |l: &Length| resolve_or_zero(l, 0.0);
     let pb = edges(&s.padding_left) + edges(&s.padding_right) + s.border_left_width + s.border_right_width;
     let content = |l: &Length| match l {
@@ -299,70 +316,7 @@ pub(crate) fn repeated_width(s: &ComputedStyle, gap: f32) -> f32 {
         _ => None,
     };
     let least = content(&s.min_width).unwrap_or(0.0);
-    let limit = content(&s.max_width).map_or(Limit::Least(least), |v| Limit::Most(v.max(least)));
-    let axis = Axis::new(&s.grid_template_columns, &s.grid_template_columns_autorepeat, &[], 0.0, gap, limit);
-    let open: Vec<f32> = axis.tracks.iter().enumerate().filter(|t| !axis.fit.contains(&t.0)).map(|t| fixed_size(*t.1, 0.0)).collect();
-    open.iter().sum::<f32>() + gap * open.len().saturating_sub(1) as f32
-}
-
-/// Masonry layout (E31-M2): place each item into the shortest of the `columns`
-/// so far.
-// shortcut: no item is measured for the columns: those sized by them share the
-// space as `1fr` does.
-#[allow(clippy::too_many_arguments)]
-fn layout_masonry(
-    b: &mut LayoutBox,
-    content_x: f32,
-    content_y: f32,
-    content_w: f32,
-    col_gap: f32,
-    row_gap: f32,
-    columns: &[TrackSize],
-    styled: &StyledTree,
-    doc: &Document,
-    m: &dyn TextMeasurer,
-    images: &dyn ImageSource,
-    cache: &LayoutCache,
-) -> f32 {
-    let known = |t: &TrackSize| match t {
-        TrackSize::Auto | TrackSize::MinContent | TrackSize::MaxContent | TrackSize::FitContent(_) => {
-            TrackSize::Fr(1.0)
-        }
-        t => *t,
-    };
-    let mut list: Vec<TrackSize> = columns.iter().map(known).collect();
-    if list.is_empty() {
-        list.push(TrackSize::Fr(1.0));
-    }
-    let widths = size_tracks(&list, Room::Definite(content_w), col_gap, &[], &mut |_, _| 0.0, true);
-    let n = widths.len();
-    let mut col_x = vec![0.0f32; n];
-    let mut acc = 0.0;
-    for i in 0..n {
-        col_x[i] = acc;
-        acc += widths[i] + col_gap;
-    }
-    let mut children = std::mem::take(&mut b.children);
-    let mut col_h = vec![0.0f32; n];
-    for item in &mut children {
-        // Pick the shortest column (ties → leftmost).
-        let c = (0..n).fold(0, |best, i| if col_h[i] < col_h[best] { i } else { best });
-        let cb = Dimensions {
-            content: Rect {
-                x: content_x + col_x[c],
-                y: content_y + col_h[c],
-                width: widths[c],
-                height: 0.0,
-            },
-            ..Dimensions::default()
-        };
-        let mut floats = FloatContext::default();
-        layout_block(item, cb, styled, doc, m, images, &mut floats, cache);
-        col_h[c] += item.dimensions.margin_box().height + row_gap;
-    }
-    b.children = children;
-    let max_h = col_h.iter().cloned().fold(0.0_f32, f32::max);
-    (max_h - row_gap).max(0.0)
+    content(&s.max_width).map_or(Limit::Least(least), |v| Limit::Most(v.max(least)))
 }
 
 /// E108-M7: the explicit tracks of one axis, its auto-repeat written out.
@@ -380,7 +334,8 @@ struct Axis {
 }
 
 impl Axis {
-    /// `room`: what percentages are of, 0 when not known.
+    /// `room`: what percentages are of, 0 when not known. `sizes`: E213-M3: what the tracks
+    /// count with, those of `list` and those repeated, where the items have a say in that.
     fn new(
         list: &[TrackSize],
         repeat: &Option<GridAutoRepeat>,
@@ -388,13 +343,15 @@ impl Axis {
         room: f32,
         gap: f32,
         limit: Limit,
+        sizes: Option<&(Vec<f32>, Vec<f32>)>,
     ) -> Axis {
         let mut tracks = list.to_vec();
         let (mut at, mut len, mut count) = (list.len(), 0, 0);
         let mut fit = 0..0;
         if let Some(r) = repeat {
             let sum = |l: &[TrackSize]| l.iter().map(|t| fixed_size(*t, room) + gap).sum::<f32>();
-            let (others, each) = (sum(list), sum(&r.tracks));
+            let given = |l: &[f32]| l.iter().map(|v| v + gap).sum::<f32>();
+            let (others, each) = sizes.map_or_else(|| (sum(list), sum(&r.tracks)), |(o, e)| (given(o), given(e)));
             (at, len) = (r.at, r.tracks.len());
             count = match limit {
                 _ if each <= 0.0 => 1,
@@ -490,8 +447,9 @@ impl Axis {
                 let mut at = from;
                 while left > 0 {
                     at += way;
-                    let outside = at < 0 || at > n as i32;
-                    left -= i32::from(outside || self.names.contains(&(name, at as usize)));
+                    // (E213-M2: of the implicit lines, those on the side it looks to.)
+                    let outside = if way < 0 { at < 0 } else { at > n as i32 };
+                    left -= i32::from(outside || at >= 0 && self.names.contains(&(name, at as usize)));
                 }
                 at
             }
@@ -583,16 +541,22 @@ struct Grid<'a> {
     placed: Vec<PlacedItem<'a>>,
     /// Its columns run from the right.
     rtl: bool,
+    /// E213-M1: which tracks of grid lanes are taken for empty; empty: ask `placed`.
+    empty: Vec<bool>,
+    /// The grid axis of grid lanes, along which there are copies of an item to place.
+    lanes: Option<usize>,
 }
 
 /// Place the `children` of a grid container styled `s`, `room` large where that
-/// is known; `subs`: the tracks a subgrid has from its grid on each axis.
+/// is known; `subs`: the tracks a subgrid has from its grid on each axis; `sizes`: what the
+/// tracks of grid lanes count with for the number of repetitions (`lanes::hypothetical`).
 fn place_grid<'a>(
     children: &[LayoutBox],
     s: &ComputedStyle,
     room: [Option<f32>; 2],
     limits: [Limit; 2],
     subs: [Option<&SubTracks>; 2],
+    sizes: Option<&(Vec<f32>, Vec<f32>)>,
     styled: &'a StyledTree,
 ) -> Grid<'a> {
     // E141-M2: a percentage gap is of the content height for the rows.
@@ -601,11 +565,15 @@ fn place_grid<'a>(
         None => resolve_or_zero(gap, room[i].unwrap_or(0.0)),
     });
     let lines = sub_lines(s);
+    // E213-M1: on the axis they stack on, grid lanes are one track.
+    let stacked = lanes::grid_axis(s).map(|i| 1 - i);
+    let subs = [0, 1].map(|i| subs[i].filter(|_| stacked != Some(i)));
     let axis = |i: usize, list, repeat, names| match (subs[i], lines[i]) {
+        _ if stacked == Some(i) => Axis::new(&[TrackSize::Auto], &None, &[], 0.0, 0.0, Limit::Most(0.0), None),
         (Some(sub), Some(lines)) => Axis::subgrid(lines, names, sub),
         // Without a grid around it `subgrid` is `none`.
-        (None, Some(_)) => Axis::new(&[], &None, &[], 0.0, 0.0, Limit::Most(0.0)),
-        _ => Axis::new(list, repeat, names, room[i].unwrap_or(0.0), gaps[i], limits[i]),
+        (None, Some(_)) => Axis::new(&[], &None, &[], 0.0, 0.0, Limit::Most(0.0), None),
+        _ => Axis::new(list, repeat, names, room[i].unwrap_or(0.0), gaps[i], limits[i], sizes),
     };
     let mut axes = [
         axis(
@@ -619,12 +587,17 @@ fn place_grid<'a>(
     let areas = named_areas(&s.grid_template_areas);
     // (E201-M4: an area is cut to the tracks of a subgrid.)
     let most = subs.map(|s| s.map_or(usize::MAX, |s| s.0.len()));
-    axes[0].add_areas(areas.iter().map(|a| (a.0, a.1 .0.min(most[0]), a.1 .1.min(most[0]))));
-    axes[1].add_areas(areas.iter().map(|a| (a.0, a.2 .0.min(most[1]), a.2 .1.min(most[1]))));
+    if stacked != Some(0) {
+        axes[0].add_areas(areas.iter().map(|a| (a.0, a.1 .0.min(most[0]), a.1 .1.min(most[0]))));
+    }
+    if stacked != Some(1) {
+        axes[1].add_areas(areas.iter().map(|a| (a.0, a.2 .0.min(most[1]), a.2 .1.min(most[1]))));
+    }
     // The explicit tracks: those of the template or of `grid-template-areas`
     // (Grid §7.3), E108-M4; a subgrid has no others than its grid's.
     let cells = [s.grid_template_areas.first().map_or(0, Vec::len), s.grid_template_areas.len()];
     let explicit = [0, 1].map(|i| match subs[i] {
+        _ if stacked == Some(i) => 1,
         Some(sub) => sub.0.len(),
         None => axes[i].tracks.len().max(cells[i]),
     });
@@ -637,7 +610,7 @@ fn place_grid<'a>(
             is_normal_flow(&s).then(|| axes[i].find(line, explicit[i])).flatten().map_or(0, |l| l.0)
         };
         let first = children.iter().map(start).min().unwrap_or(0).max(-MAX_TRACKS);
-        let lead = if fixed[i] || first > 0 { 0 } else { first.unsigned_abs() as usize };
+        let lead = if fixed[i] || first > 0 || stacked == Some(i) { 0 } else { first.unsigned_abs() as usize };
         if lead > 0 {
             let axis = &mut axes[i];
             axis.tracks.splice(0..0, before_first(auto, lead));
@@ -646,10 +619,46 @@ fn place_grid<'a>(
         }
     }
     let all = [0, 1].map(|i| explicit[i] + axes[i].lead);
+    let rtl = s.starts_far();
+    if let Some(i) = stacked.map(|i| 1 - i) {
+        let (placed, n, empty) = place_lanes(children, styled, &axes[i], explicit[i], all[i], fixed[i], i);
+        let counts = if i == 0 { [n, 1] } else { [1, n] };
+        return Grid { axes, gaps, explicit, counts, placed, rtl, empty, lanes: Some(i) };
+    }
     let (placed, cols) = place_items(children, styled, s, &axes, explicit, all, fixed);
     let rows = placed.iter().map(|p| p.row_end).fold(all[1], usize::max);
-    let rtl = s.starts_far();
-    Grid { axes, gaps, explicit, counts: [cols, rows], placed, rtl }
+    Grid { axes, gaps, explicit, counts: [cols, rows], placed, rtl, empty: Vec::new(), lanes: None }
+}
+
+/// E213-M1: the items of grid lanes with the grid axis `i`, one to place at each line it can
+/// start at; the number of tracks for them, and which are taken for empty.
+#[allow(clippy::too_many_arguments)]
+fn place_lanes<'a>(
+    children: &[LayoutBox],
+    styled: &'a StyledTree,
+    axis: &Axis,
+    explicit: usize,
+    all: usize,
+    fixed: bool,
+    i: usize,
+) -> (Vec<PlacedItem<'a>>, usize, Vec<bool>) {
+    let items: Vec<_> = children.iter().enumerate().filter_map(|(idx, c)| {
+        let style = lanes::item_style(style_of(styled, c), 1 - i);
+        let line = [style.grid_column, style.grid_row][i];
+        is_normal_flow(&style).then(|| {
+            let span = axis_span(line, sub_lines_in(&style)[i]);
+            (idx, axis.resolve(line, explicit, fixed), if fixed { span.min(all) } else { span }, std::rc::Rc::new(style))
+        })
+    }).collect();
+    let ranges: Vec<_> = items.iter().map(|i| (i.1, i.2)).collect();
+    let (n, empty) = lanes::tracks_for(&ranges, all, &axis.fit);
+    let mut placed = Vec::new();
+    for (idx, at, span, style) in items {
+        let all = at.map_or_else(|| lanes::starts(span, n, &empty), |a| vec![a.0]);
+        let end = |s: usize| at.map_or(s + span, |a| a.1);
+        placed.extend(all.into_iter().map(|s| PlacedItem::in_lane(idx, i, (s, end(s)), style.clone())));
+    }
+    (placed, n, empty)
 }
 
 /// E141-M3: the axes on which a box styled `s`, an item of a grid, is a subgrid.
@@ -706,6 +715,7 @@ impl<'a> Grid<'a> {
                 names: axis.own.iter().map(|&(n, l)| (n, l + axis.lead)).collect(),
                 subgrid: subgrid[i],
                 lead: axis.lead,
+                stacked: None,
             }
         }))
     }
@@ -751,22 +761,27 @@ impl<'a> Grid<'a> {
         let subs = [0, 1].map(|i| sub_lines(&p.style)[i].map(|_| self.hand_down(p, i, None, 0.0)));
         let subs = [subs[0].as_ref(), subs[1].as_ref()];
         let limits = [width.map_or(Limit::Least(0.0), Limit::Most), Limit::Least(0.0)];
-        place_grid(&item.children, &p.style, [width, None], limits, subs, styled)
+        place_grid(&item.children, &p.style, [width, None], limits, subs, None, styled)
     }
 }
 
 /// An item the tracks of a grid must hold: one of its own, or (E141-M3) one in a
 /// subgrid of it, further down along `path`.
+#[derive(Clone)]
 struct Leaf<'a> {
     idx: usize,
+    /// Which of `Grid::placed` it is, or is in.
+    nth: usize,
     path: Vec<usize>,
     at: (usize, usize),
+    /// The tracks of the item, all of them where `at` is one of an empty subgrid.
+    whole: (usize, usize),
     /// What the subgrids it is in have around it.
     extra: f32,
     /// For the height of the item: the width of its area.
     width: f32,
     /// `None`: only `extra`, for a subgrid with nothing in it.
-    style: Option<Cow<'a, ComputedStyle>>,
+    style: Option<std::rc::Rc<Cow<'a, ComputedStyle>>>,
 }
 
 impl Leaf<'_> {
@@ -779,6 +794,8 @@ impl Leaf<'_> {
 struct Around<'a> {
     /// The way down to this grid: the item of the outermost one, then in it.
     path: Vec<usize>,
+    /// Which of the `placed` of the outermost grid it is in.
+    nth: usize,
     /// Its first track in the outermost grid.
     from: usize,
     /// What lies at its start, its end and its lines between them.
@@ -791,7 +808,7 @@ struct Around<'a> {
 
 impl<'a> Around<'a> {
     fn nothing(rtl: bool, styled: &'a StyledTree) -> Self {
-        Around { path: Vec::new(), from: 0, edges: (0.0, 0.0), inner: 0.0, rtl, styled }
+        Around { path: Vec::new(), nth: 0, from: 0, edges: (0.0, 0.0), inner: 0.0, rtl, styled }
     }
 }
 
@@ -807,7 +824,9 @@ fn leaves<'a>(
     size_cols: &mut dyn FnMut(&Grid<'a>, &mut LayoutBox, &ComputedStyle, f32) -> Tracks,
     out: &mut Vec<Leaf<'a>>,
 ) {
-    for p in &grid.placed {
+    let mut any = lanes::Anywhere::default();
+    for (k, p) in grid.placed.iter().enumerate() {
+        let nth = if around.path.is_empty() { k } else { around.nth };
         let (start, end) = match (p.range(i), grid.counts[i]) {
             ((s, e), n) if i == 0 && grid.rtl != around.rtl => (n - e, n - s),
             (range, _) => range,
@@ -823,7 +842,17 @@ fn leaves<'a>(
                 None => (p.idx, Vec::new()),
             };
             let style = Some(p.style.clone());
-            out.push(Leaf { idx, path, at, extra: before + after, width, style });
+            out.push(Leaf { idx, nth, path, at, whole: at, extra: before + after, width, style });
+            continue;
+        }
+        // E213-M6: what is in a subgrid to place counts at each line it could be at.
+        let filled = children[p.idx].children.iter().any(|c| is_normal_flow(&style_of(around.styled, c)));
+        let auto = filled && grid.lanes == Some(i) && lanes::is_auto([p.style.grid_column, p.style.grid_row][i]);
+        let last = grid.placed.get(k + 1).is_none_or(|q| q.idx != p.idx);
+        if auto && !any.is_new(at, (before, after)) {
+            if last {
+                out.append(&mut any.take());
+            }
             continue;
         }
         let item = &mut children[p.idx];
@@ -832,14 +861,16 @@ fn leaves<'a>(
         let sub = grid.place_in(item, p, cols.map(|_| room), around.styled);
         let own = start_edges(&p.style, cbw, i, around.rtl);
         let edges = (before + own.0, after + own.1);
+        let inner = around.inner + (sub.gaps[i] - grid.gaps[i]) / 2.0;
+        let into = if auto { &mut any.found } else { &mut *out };
         if sub.placed.is_empty() {
-            let leaf = |at, extra| {
-                Leaf { idx: 0, path: Vec::new(), at: (at, at + 1), extra, width, style: None }
-            };
-            out.extend([leaf(at.0, edges.0), leaf(at.1 - 1, edges.1)]);
+            let side = |t: usize, of: usize, edge: f32| if t == of { edge } else { inner.max(0.0) };
+            into.extend((at.0..at.1).map(|t| {
+                let extra = side(t, at.0, edges.0) + side(t + 1, at.1, edges.1);
+                Leaf { idx: 0, nth, path: Vec::new(), at: (t, t + 1), whole: at, extra, width, style: None }
+            }));
             continue;
         }
-        let inner = (sub.gaps[i] - grid.gaps[i]) / 2.0;
         let sub_cols = cols.map(|t| match sub_lines(&p.style)[0] {
             Some(_) => {
                 let (sizes, gap, _) = grid.hand_down(p, 0, Some(&t.sizes), width);
@@ -850,8 +881,11 @@ fn leaves<'a>(
             None => size_cols(&sub, item, &p.style, room),
         });
         let path = [&around.path[..], &[p.idx]].concat();
-        let around = Around { path, from: at.0, edges, inner, ..*around };
-        leaves(&sub, &mut item.children, (i, cbw), sub_cols.as_ref(), &around, size_cols, out);
+        let around = Around { path, nth, from: at.0, edges, inner, ..*around };
+        leaves(&sub, &mut item.children, (i, cbw), sub_cols.as_ref(), &around, size_cols, into);
+        if auto && last {
+            out.append(&mut any.take());
+        }
     }
 }
 
@@ -861,6 +895,11 @@ struct Cell {
     area: Rect,
     from_right: bool,
     shim: f32,
+    /// E213-M2: in grid lanes: the axis it is stacked on, along which it has its own size, or
+    /// the one it is stretched to; `area` is then the content box of the grid.
+    stack: Option<(usize, Option<f32>)>,
+    /// The height percentages in it are of.
+    cb_height: Option<f32>,
 }
 
 /// Lay out `item`, styled `s`, of the grid styled `self_style` and place it in its cell.
@@ -876,10 +915,12 @@ fn lay_out_item(
     images: &dyn ImageSource,
     cache: &LayoutCache,
 ) {
-    let &Cell { area: Rect { x: abs_x, y: abs_y, width: area_w, height: area_h }, from_right, shim } = cell;
+    let &Cell { area: Rect { x: abs_x, y: abs_y, width: area_w, height: area_h }, from_right, shim, stack, cb_height } = cell;
     let replaced =
         item.replaced_block && !matches!(item.kind, BoxKind::FormControl | BoxKind::Embed);
     let (justify, align) = item_alignment(s, self_style, replaced);
+    let own = |to: Option<f32>| if to.is_some() { AlignItems::Stretch } else { AlignItems::FlexStart };
+    let (align, to_h) = if let Some((1, to)) = stack { (own(to), to) } else { (align, None) };
     // E119-M5: an item with an `aspect-ratio` is sized as a block in the
     // inline axis when `normal`: its width from a definite height (its own,
     // or one it is stretched to), else filling (Grid §6.2).
@@ -896,6 +937,7 @@ fn lay_out_item(
     } else {
         justify
     };
+    let (justify, to_w) = if let Some((0, to)) = stack { (own(to), to) } else { (justify, None) };
 
     // E141-M3: a subgrid fills its area on its grid's axes.
     let sub = sub_lines_in(s).map(|l| l.is_some());
@@ -913,7 +955,7 @@ fn lay_out_item(
     let mut floats = FloatContext::default();
     // E93-M2: the grid area is the item's containing block, and its height
     // is definite once the rows are sized (Grid §6.1).
-    item.cb_height = Some(area_h);
+    item.cb_height = cb_height;
     // E95-M4: stretching respects min / max-width / -height; a replaced
     // item aligned to start keeps its replaced used size (ratio, max-width)
     // as `layout_block` sizes it against the area. E108-M7: an item is laid
@@ -924,7 +966,7 @@ fn lay_out_item(
         (rz(&s.margin_left) + rz(&s.margin_right), rz(&s.margin_top) + rz(&s.margin_bottom));
     let (hbpm, vbpm) = item_extras(s, area_w);
     let width = if justify == AlignItems::Stretch {
-        Some((area_w - hbpm).max(0.0))
+        Some((to_w.unwrap_or(area_w) - hbpm).max(0.0))
     } else if item.replaced_block || !matches!(s.width, Length::Auto) || by_ratio && own_h
         || s.writing_mode.is_vertical()
     {
@@ -937,7 +979,7 @@ fn lay_out_item(
         clamp_size(w, &s.min_width, &s.max_width, area_w, s.box_sizing, hbpm - margins_h)
     });
     let height = (align == AlignItems::Stretch).then(|| {
-        let h = (area_h - vbpm).max(0.0);
+        let h = (to_h.unwrap_or(area_h) - vbpm).max(0.0);
         clamp_size(h, &s.min_height, &s.max_height, area_h, s.box_sizing, vbpm - margins_v)
     });
     let ratio = if replaced { crate::inline::replaced_ratio(item, s, doc, images) } else { None };
@@ -965,13 +1007,15 @@ fn lay_out_item(
     item.dimensions.content.height = content_h;
 
     // E108-M7: `auto` margins take the space left in the area (Grid §10.2).
+    // (E213-M2: not those along the stacking axis: what is left is known when all are placed.)
     let auto = |l: &Length| matches!(l, Length::Auto);
+    let free = |i: usize, v: f32| if stack.is_some_and(|s| s.0 == i) { 0.0 } else { v };
     let share = |free: f32, start: bool, end: bool| {
         let each = free.max(0.0) / f32::from(u8::from(start) + u8::from(end)).max(1.0);
         (if start { each } else { 0.0 }, if end { each } else { 0.0 })
     };
-    let (l, r) = share(area_w - content_w - hbpm, auto(&s.margin_left), auto(&s.margin_right));
-    let (t, bottom) = share(area_h - content_h - vbpm, auto(&s.margin_top), auto(&s.margin_bottom));
+    let (l, r) = share(free(0, area_w - content_w - hbpm), auto(&s.margin_left), auto(&s.margin_right));
+    let (t, bottom) = share(free(1, area_h - content_h - vbpm), auto(&s.margin_top), auto(&s.margin_bottom));
     let margin = &mut item.dimensions.margin;
     (margin.left, margin.right) = (margin.left + l, margin.right + r);
     (margin.top, margin.bottom) = (margin.top + t, margin.bottom + bottom);
@@ -1005,23 +1049,6 @@ pub(crate) fn layout_grid(
     let content_x = b.dimensions.content.x;
     let content_y = b.dimensions.content.y;
     let content_w = b.dimensions.content.width;
-    // E31-M2: masonry packs items by shortest column instead of forming rows.
-    if self_style.grid_masonry_rows {
-        let gap = |l| resolve_or_zero(l, content_w);
-        let (col_gap, row_gap) = (gap(&self_style.column_gap), gap(&self_style.row_gap));
-        let columns = Axis::new(
-            &self_style.grid_template_columns,
-            &self_style.grid_template_columns_autorepeat,
-            &self_style.grid_column_names,
-            content_w,
-            col_gap,
-            Limit::Most(content_w),
-        );
-        return layout_masonry(
-            b, content_x, content_y, content_w, col_gap, row_gap, &columns.tracks, styled,
-            doc, m, images, cache,
-        );
-    }
     // E93-M2: a percentage height resolves against the definite containing
     // block height (`cb_height`), else acts as `auto` — not against
     // `containing.content.height` (a running y cursor, or 0 in a grid area).
@@ -1050,7 +1077,12 @@ pub(crate) fn layout_grid(
         Some(h) => Limit::Most(h.max(least_h(b, self_style))),
         None => Limit::Least(least_h(b, self_style)),
     };
-    let mut grid = place_grid(&children, self_style, room, [Limit::Most(content_w), rows], from, styled);
+    // E213-M3: how often a track that is sized by the items fits.
+    let grid_axis = lanes::grid_axis(self_style);
+    let sizes = grid_axis.and_then(|i| {
+        hypothetical_sizes(i, self_style, room[i], content_w, &mut children, styled, doc, m, images, cache)
+    });
+    let mut grid = place_grid(&children, self_style, room, [Limit::Most(content_w), rows], from, sizes.as_ref(), styled);
     let placed = &grid.placed;
     for p in placed {
         children[p.idx].grid_cols = Some((p.col_start, p.col_end)); // E108-M4
@@ -1064,7 +1096,9 @@ pub(crate) fn layout_grid(
     let is_subgrid = [sub_cols.is_some(), sub_rows.is_some()];
 
     // --- Size columns (§3.3). ---
+    let one = |size: f32| given((vec![size], 0.0, Vec::new()));
     let cols_tracks = match sub_cols {
+        _ if grid_axis == Some(1) => one(content_w),
         Some(sub) => given(sub),
         None => size_columns(
             &grid, self_style, content_w, &mut children, styled, doc, m, images, cache,
@@ -1083,12 +1117,12 @@ pub(crate) fn layout_grid(
     // that of the others in its first row (Grid §10.6, §12.5); E202-M3: above the end, in
     // its last row, for the last one.
     // shortcut: an item in a subgrid does not share the baselines of the rows outside.
-    let mut baselines = vec![None; children.len()];
-    for p in placed {
+    let mut baselines = vec![None; placed.len()];
+    for (nth, p) in placed.iter().enumerate().filter(|_| grid_axis != Some(0)) {
         let Some(last) = by_baseline(&p.style, self_style) else { continue };
         let width = cols_tracks.span_extent(p.col_start, p.col_end);
         let v = measure_item_baseline(&mut children[p.idx], &p.style, last, width, styled, doc, m, images, cache);
-        baselines[p.idx] = Some(if last { grid.counts[1] + p.row_end - 1 } else { p.row_start }).map(|row| (row, v));
+        baselines[nth] = Some(if last { grid.counts[1] + p.row_end - 1 } else { p.row_start }).map(|row| (row, v));
     }
     let mut of_row = vec![f32::MIN; 2 * grid.counts[1]];
     baselines.iter().flatten().for_each(|&(row, v): &(usize, f32)| of_row[row] = of_row[row].max(v));
@@ -1096,6 +1130,7 @@ pub(crate) fn layout_grid(
 
     // --- Size rows (§3.4). ---
     let mut rows_tracks = match sub_rows {
+        _ if grid_axis == Some(0) => one(0.0),
         Some(sub) => given(sub),
         None => {
             let room = match explicit_h {
@@ -1117,7 +1152,7 @@ pub(crate) fn layout_grid(
     // E141-M2, E201-M4: percentages of the rows and of their gap are of the height
     // that comes out without them (Grid §7.2.1, §12.1).
     let height = total_rows_h.max(least_h(b, self_style));
-    let percent = !is_subgrid[1] && grid.axes[1].tracks.iter().chain(&self_style.grid_auto_rows).any(of_percent);
+    let percent = !is_subgrid[1] && grid_axis != Some(0) && grid.axes[1].tracks.iter().chain(&self_style.grid_auto_rows).any(of_percent);
     if explicit_h.is_none() && (percent || !matches!(self_style.row_gap, Length::Px(_) | Length::Auto)) {
         if !is_subgrid[1] {
             grid.gaps[1] = resolve_or_zero(&self_style.row_gap, height);
@@ -1133,8 +1168,18 @@ pub(crate) fn layout_grid(
     }
 
     let rtl = grid.rtl;
+    if grid_axis.is_some() {
+        let known = (explicit_h, most_h(b, self_style), least_h(b, self_style));
+        let (tracks, stacked) = fill_lanes(
+            grid, [cols_tracks, rows_tracks], &baselines, &of_row, known, b, &mut children, self_style,
+            styled, doc, m, images, cache,
+        );
+        b.grid_tracks = Some(tracks);
+        b.children = children;
+        return explicit_h.unwrap_or(stacked);
+    }
     // --- Lay out + position items into their areas (§5). ---
-    for p in placed {
+    for (nth, p) in placed.iter().enumerate() {
         let col_off = cols_tracks.line_offset(p.col_start);
         let row_off = rows_tracks.line_offset(p.row_start);
         let area_w = cols_tracks.span_extent(p.col_start, p.col_end);
@@ -1149,7 +1194,7 @@ pub(crate) fn layout_grid(
         item.subgrid_rows =
             sub[1].then(|| grid.hand_down(p, 1, Some(&rows_tracks.sizes), area_w));
         let area = Rect { x: abs_x, y: abs_y, width: area_w, height: area_h };
-        let cell = Cell { area, from_right: rtl, shim: shims[p.idx] };
+        let cell = Cell { area, from_right: rtl, shim: shims[nth], stack: None, cb_height: Some(area_h) };
         lay_out_item(item, &p.style, self_style, &cell, styled, doc, m, images, cache);
     }
 
@@ -1167,6 +1212,226 @@ pub(crate) fn layout_grid(
     b.grid_tracks = Some(grid.told([&cols_tracks, &rows_tracks], is_subgrid));
     b.children = children;
     explicit_h.unwrap_or(total_rows_h)
+}
+
+/// E213-M3: `lanes::hypothetical` for the tracks of the grid lanes styled `s` on their grid
+/// axis `i`, `room` long; `None` where no item has a say in how often they are repeated.
+#[allow(clippy::too_many_arguments)]
+fn hypothetical_sizes(
+    i: usize,
+    s: &ComputedStyle,
+    room: Option<f32>,
+    content_w: f32,
+    children: &mut [LayoutBox],
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    cache: &LayoutCache,
+) -> Option<(Vec<f32>, Vec<f32>)> {
+    let (list, repeat, gap) = match i {
+        0 => (&s.grid_template_columns, &s.grid_template_columns_autorepeat, &s.column_gap),
+        _ => (&s.grid_template_rows, &s.grid_template_rows_autorepeat, &s.row_gap),
+    };
+    if !lanes::by_content(list, repeat) || sub_lines(s)[i].is_some() {
+        return None;
+    }
+    let of = |c: &LayoutBox| lanes::item_style(style_of(styled, c), 1 - i);
+    let items: Vec<(usize, Cow<ComputedStyle>)> =
+        children.iter().enumerate().map(|(n, c)| (n, of(c))).filter(|(_, s)| is_normal_flow(s)).collect();
+    // (An explicit placement does not count, its span does.)
+    let span = |s: &ComputedStyle| match [s.grid_column, s.grid_row][i] {
+        GridLine { start: GridPlacement::Line(a), end: GridPlacement::Line(b) } if a.signum() == b.signum() => {
+            a.abs_diff(b).clamp(1, MAX_TRACKS as u32) as usize
+        }
+        line => axis_span(line, sub_lines_in(s)[i]),
+    };
+    let spans: Vec<usize> = items.iter().map(|(_, s)| span(s)).collect();
+    let mut need = |n: usize, need: Need| {
+        let (idx, s) = &items[n];
+        let child = &mut children[*idx];
+        if i == 1 {
+            let w = lane_width(child, s, content_w, styled, doc, m, images, cache);
+            return item_extras(s, content_w).1 + measure_item_height(child, w, styled, doc, m, images, cache);
+        }
+        let w = item_widths(child, s, content_w, Some(f32::INFINITY), styled, doc, m, images, cache);
+        match need {
+            Need::Minimum => w.0,
+            Need::MinContent => w.1,
+            Need::MaxContent => w.2,
+        }
+    };
+    let gap = resolve_or_zero(gap, room.unwrap_or(0.0));
+    Some(lanes::hypothetical(list, repeat.as_ref()?, room, gap, &spans, &mut need))
+}
+
+/// E213-M2: how wide the area is in which an item stacked along a row has its own width:
+/// `room` with what is around it, but no more than its content needs.
+#[allow(clippy::too_many_arguments)]
+fn lane_width(
+    item: &mut LayoutBox,
+    s: &ComputedStyle,
+    room: f32,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    cache: &LayoutCache,
+) -> f32 {
+    if s.width != Length::Auto || item.replaced_block || s.writing_mode.is_vertical() {
+        return room;
+    }
+    let extra = item_extras(s, room).0;
+    item_content_widths(item, room, styled, doc, m, images, cache).fit((room - extra).max(0.0)) + extra
+}
+
+/// E213-M2: lay out the items of the grid lanes `b` and stack them (Grid 3 §4.4), `known`:
+/// its height, the most and the least it may be. Returns its tracks and how far they reach.
+#[allow(clippy::too_many_arguments)]
+fn fill_lanes(
+    mut grid: Grid,
+    tracks: [Tracks; 2],
+    baselines: &[Option<(usize, f32)>],
+    of_row: &[f32],
+    known: (Option<f32>, Option<f32>, f32),
+    b: &LayoutBox,
+    children: &mut [LayoutBox],
+    self_style: &ComputedStyle,
+    styled: &StyledTree,
+    doc: &Document,
+    m: &dyn TextMeasurer,
+    images: &dyn ImageSource,
+    cache: &LayoutCache,
+) -> (std::rc::Rc<[AxisTracks; 2]>, f32) {
+    let i = usize::from(grid.counts[0] == 1 && lanes::grid_axis(self_style) == Some(1));
+    let (explicit_h, most, least) = known;
+    let content = b.dimensions.content;
+    let room = if i == 0 { Some(content.width) } else { explicit_h };
+    let (dist, along) = match i {
+        0 => (self_style.align_content, explicit_h),
+        _ => (self_style.justify_content, Some(content.width)),
+    };
+    let tolerance = lanes::tolerance(self_style, room.unwrap_or(0.0));
+    let empty = std::mem::take(&mut grid.empty);
+    let mut filled = lanes::Lanes::new(&tracks[i], &empty, grid.gaps[1 - i], tolerance, self_style);
+
+    // Lay out the item `p` on its tracks, at the start of the stacking axis.
+    let lay = |grid: &Grid, p: &PlacedItem, shim: f32, to: Option<f32>, children: &mut [LayoutBox]| {
+        let (start, end) = p.range(i);
+        let size = tracks[i].span_extent(start, end);
+        let off = tracks[i].line_offset(start);
+        let area = match i {
+            0 => Rect {
+                x: content.x + if grid.rtl { content.width - off - size } else { off },
+                y: content.y,
+                width: size,
+                height: explicit_h.unwrap_or(0.0),
+            },
+            _ => Rect { x: content.x, y: content.y + off, width: content.width, height: size },
+        };
+        let item = &mut children[p.idx];
+        let sub = sub_lines_in(&p.style)[i].is_some();
+        let handed = sub.then(|| grid.hand_down(p, i, Some(&tracks[i].sizes), area.width));
+        (item.subgrid_cols, item.subgrid_rows) = if i == 0 { (handed, None) } else { (None, handed) };
+        item.grid_cols = Some((p.col_start, p.col_end)); // E108-M4
+        let cb_height = if i == 0 { explicit_h } else { Some(size) };
+        let cell = Cell { area, from_right: grid.rtl, shim, stack: Some((1 - i, to)), cb_height };
+        lay_out_item(item, &p.style, self_style, &cell, styled, doc, m, images, cache);
+        let outer = item.dimensions.margin_box();
+        if i == 0 { outer.height } else { outer.width }
+    };
+
+    let copies = std::mem::take(&mut grid.placed);
+    let mut items: Vec<(PlacedItem, f32, lanes::Spot, f32)> = Vec::new();
+    for (nth, p) in copies.iter().enumerate() {
+        if nth > 0 && copies[nth - 1].idx == p.idx {
+            continue; // (Another place it could have been in.)
+        }
+        let (start, end) = p.range(i);
+        let at = (!lanes::is_auto([p.style.grid_column, p.style.grid_row][i])).then_some(start);
+        let spot = filled.next(at, end - start);
+        let mut p = PlacedItem::in_lane(p.idx, i, (spot.start, spot.start + end - start), p.style.clone());
+        let shim = |start: usize, end: usize| baselines[nth].map_or(0.0, |(row, v)| {
+            of_row[if row < grid.counts[1] { start } else { grid.counts[1] + end - 1 }] - v
+        });
+        let outer = lay(&grid, &p, shim(spot.start, spot.start + end - start), None, children);
+        let put = filled.put(at, end - start, spot, outer);
+        if put.start != spot.start {
+            p = PlacedItem::in_lane(p.idx, i, (put.start, put.start + end - start), p.style.clone());
+            lay(&grid, &p, shim(put.start, put.start + end - start), None, children);
+        }
+        let shim = shim(put.start, put.start + end - start);
+        items.push((p, shim, put, outer));
+    }
+
+    // Where they go along the stacking axis, all as one (§6.3), then each in what is free
+    // after it (§6.4).
+    let total = filled.total();
+    let along = along.unwrap_or_else(|| total.min(most.unwrap_or(f32::INFINITY)).max(least));
+    let lead = content_offsets(dist, along - total, 1).0;
+    let gap = grid.gaps[1 - i];
+    let spans: Vec<_> = items.iter().map(|(p, _, s, outer)| (p.range(i), s.at, s.at + (outer + gap).max(0.0) - gap)).collect();
+    let free = lanes::free_after(&spans, tracks[i].count(), gap, total);
+    let far = (i == 1 && grid.rtl) != self_style.grid_lanes_direction.fill_reverse;
+    let stretches = |s: &ComputedStyle| match i {
+        0 => s.align_self.or(self_style.align_items) == AlignItems::Stretch,
+        _ => s.justify_self.or(self_style.justify_items) == AlignItems::Stretch,
+    };
+    for ((p, shim, spot, outer), free) in items.iter().zip(free) {
+        let replaced = children[p.idx].replaced_block && !matches!(children[p.idx].kind, BoxKind::FormControl | BoxKind::Embed);
+        let (justify, align) = item_alignment(&p.style, self_style, replaced);
+        let (side, margins) = match i {
+            0 => (align, [&p.style.margin_top, &p.style.margin_bottom]),
+            _ => (justify, [&p.style.margin_left, &p.style.margin_right]),
+        };
+        let auto = margins.map(|l| *l == Length::Auto);
+        let mut outer = *outer;
+        let within = match (side, auto) {
+            _ if free <= 0.0 => 0.0,
+            (_, [true, true]) => free / 2.0,
+            (_, [true, false]) => free,
+            (_, [false, true]) => 0.0,
+            // (`normal` is not `stretch` here.)
+            (AlignItems::Stretch, _) if stretches(&p.style) => {
+                outer = lay(&grid, p, *shim, Some(outer + free), children);
+                0.0
+            }
+            (side, _) => axis_offset(side, outer + free, outer),
+        };
+        let at = lead + spot.at + within;
+        let at = if far { along - at - outer } else { at };
+        match i {
+            0 => translate_box(&mut children[p.idx], 0.0, at),
+            _ => {
+                let from = if grid.rtl { content.width - outer } else { 0.0 };
+                translate_box(&mut children[p.idx], at - from, 0.0);
+            }
+        }
+    }
+    for (p, ..) in &items {
+        children[p.idx].lanes = p.range(i);
+    }
+    grid.placed = items.into_iter().map(|i| i.0).collect();
+
+    if b.holds(styled).0 {
+        // On the stacking axis there are the edges of the content box alone (§4.4.1).
+        let along = along.max(0.0);
+        let whole = Tracks { sizes: vec![along], offsets: vec![0.0, along], gap: 0.0, collapsed: Vec::new() };
+        let on = |a: usize| if a == i { &tracks[a] } else { &whole };
+        let pad = b.dimensions.padding;
+        let area = |s: &ComputedStyle| {
+            let x = grid.edges(0, on(0), s.grid_column, grid.rtl.then_some(content.width), pad.left);
+            [x, grid.edges(1, on(1), s.grid_row, None, pad.top)]
+        };
+        areas_below(children, styled, cache.frame.get(), &area);
+    }
+    let sub = [0, 1].map(|a| a == i && sub_lines(self_style)[a].is_some() && !tracks[a].sizes.is_empty());
+    let mut told = grid.told([&tracks[0], &tracks[1]], sub);
+    if let Some(told) = std::rc::Rc::get_mut(&mut told) {
+        told[1 - i] = AxisTracks { stacked: Some(total), ..AxisTracks::default() };
+    }
+    let height = if i == 0 { total } else { tracks[1].total() };
+    (told, height)
 }
 
 /// E108-M4: the last track an item can start in, for `grid-column: 100000000`.
@@ -1209,7 +1474,7 @@ fn place_items<'a>(
 
     struct Pending<'a> {
         idx: usize,
-        style: Cow<'a, ComputedStyle>,
+        style: std::rc::Rc<Cow<'a, ComputedStyle>>,
         cross: Option<(usize, usize)>,
         main: Option<(usize, usize)>,
         cross_span: usize,
@@ -1234,7 +1499,7 @@ fn place_items<'a>(
             true => (row, col, row_span, col_span),
             false => (col, row, col_span, row_span),
         };
-        pendings.push(Pending { idx, style: cstyle, cross, main, cross_span, main_span });
+        pendings.push(Pending { idx, style: cstyle.into(), cross, main, cross_span, main_span });
     }
 
     // taken[main][cross], grown as items are placed.
@@ -1403,10 +1668,18 @@ fn item_widths(
     };
     let own = match px(&s.width).or_else(ratio_w) {
         Some(w) if !content(&s.min_width) && !content(&s.max_width) => ContentWidths { min: w, max: w },
+        // E213-M3: without the percentage an image has its natural size.
+        _ if child.replaced_block && child.kind != BoxKind::FormControl && matches!(s.width, Length::Percent(_)) => {
+            let mut auto = s.clone();
+            auto.width = Length::Auto;
+            let w = crate::inline::replaced_size(child, &auto, cbw, doc, images).0;
+            ContentWidths { min: w, max: w }
+        }
         _ => item_content_widths(child, cbw, styled, doc, m, images, cache),
     };
     let keyword = |l: &Length, or: f32| match l {
         Length::Content(ContentSize::Min) => Some(own.min),
+        Length::Content(ContentSize::Max) => Some(own.max),
         Length::Content(_) => Some(or),
         l => px(l),
     };
@@ -1623,7 +1896,7 @@ fn size_open(
     stretch: bool,
 ) -> (Vec<f32>, Vec<bool>) {
     let (fit, gap) = (&grid.axes[i].fit, grid.gaps[i]);
-    let empty = |t: usize| fit.contains(&t) && !grid.placed.iter().any(|p| (p.range(i).0..p.range(i).1).contains(&t));
+    let empty = |t: usize| if !grid.empty.is_empty() { grid.empty[t] } else { fit.contains(&t) && !grid.placed.iter().any(|p| (p.range(i).0..p.range(i).1).contains(&t)) };
     let collapsed: Vec<bool> = (0..list.len()).map(empty).collect();
     if !collapsed.contains(&true) {
         return (size_tracks(list, room, gap, spans, need, stretch), Vec::new());
@@ -1660,6 +1933,7 @@ fn size_rows(
     cache: &LayoutCache,
 ) -> Tracks {
     let gap = grid.gaps[1];
+    let by_row = lanes::grid_axis(self_style).is_some();
     let list = &with_implicit(&grid.axes[1].tracks, &self_style.grid_auto_rows, grid.counts[1]);
     let mut items = Vec::with_capacity(grid.placed.len());
     let around = Around::nothing(grid.rtl, styled);
@@ -1668,12 +1942,14 @@ fn size_rows(
         size_columns(sub, s, w, &mut item.children, styled, doc, m, images, cache)
     };
     leaves(grid, children, (1, cbw), Some(cols_tracks), &around, &mut size_cols, &mut items);
-    items.iter_mut().filter(|l| l.path.is_empty() && l.style.is_some()).for_each(|l| l.extra += shims[l.idx]);
+    items.iter_mut().filter(|l| l.path.is_empty() && l.style.is_some()).for_each(|l| l.extra += shims[l.nth]);
     let spans: Vec<(usize, usize)> = items.iter().map(|l| l.at).collect();
     let mut need = |i: usize, need: Need| {
         let l = &items[i];
         let Some(s) = &l.style else { return l.extra };
         let w = l.width;
+        // E213-M2: one that is stacked along the row has its own width.
+        let w = if by_row && l.path.is_empty() { lane_width(l.child(children), s, w, styled, doc, m, images, cache) } else { w };
         let extra = item_extras(s, w).1 + l.extra;
         if need == Need::Minimum && matches!(s.height, Length::Auto | Length::Percent(_)) {
             let edges = resolve_or_zero(&s.margin_top, w) + resolve_or_zero(&s.margin_bottom, w);

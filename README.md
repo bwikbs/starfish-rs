@@ -59,7 +59,7 @@ renders the resulting HTML+CSS+SVG to PNG end to end, with shape/cascade/style/l
 caches keeping the hot paths cheap. The supported surface spans, among much else:
 
 - **Layout** — block/inline flow, floats, positioning (rel/abs/fixed/sticky), flexbox,
-  CSS Grid (incl. subgrid, masonry, `minmax()`/`fit-content()`/intrinsic tracks,
+  CSS Grid (incl. subgrid, grid lanes, `minmax()`/`fit-content()`/intrinsic tracks,
   `repeat(auto-fill/auto-fit)`, dense flow), tables (collapsed borders, `table-layout:
   fixed`, caption, `<col>`), multi-column, vertical writing modes, `display: contents`/
   `flow-root`, containment, `aspect-ratio`, box-sizing, min/max sizing.

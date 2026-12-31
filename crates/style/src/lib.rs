@@ -61,7 +61,7 @@ pub use computed::{
     FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
     FontVariantLigatures, FontVariantNumeric, FontWeight, GradientStop, GradientStopPos,
     AutoRepeatKind, GridAutoRepeat, GridLine, SubgridLines,
-    GridPlacement, Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm,
+    FitTolerance, GridPlacement, Hyphens, LanesDirection, ImageRendering, IndividualTransform, Isolation, JumpTerm,
     JustifyContent, Length, LengthPct,
     LineHeight, LinearGradient, ListStylePosition, ListStyleType, MaskComposite,
     MaskMode, MaskSpec, MinMaxSize, ObjectFit, OffsetAnchor, OffsetPath, OffsetPathValue, OffsetRotate, Outline, Overflow, Overflows, OverflowWrap, PointerEvents, Position,
