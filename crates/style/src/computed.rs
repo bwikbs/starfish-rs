@@ -691,6 +691,16 @@ pub enum ClipShape {
     Mix(Box<(ClipShape, ClipShape, f32)>),
 }
 
+/// E212-M2: what `shape-outside` takes for the shape of a float.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ShapeOutside {
+    /// One of its boxes, with the corners it has.
+    Area(ClipGeometryBox),
+    Shape(ClipShape, ClipGeometryBox),
+    /// Where the image, in its content box, is opaque enough.
+    Image(BgImage),
+}
+
 /// E138-M4: a command of `shape()` (CSS Shapes 2 §3.1): `by` (else `to`) `end`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShapeCmd {
@@ -1592,7 +1602,7 @@ pub struct BackgroundLayer {
 
 impl BackgroundLayer {
     /// A layer with the initial values.
-    pub(crate) fn new(image: BgImage) -> BackgroundLayer {
+    pub fn new(image: BgImage) -> BackgroundLayer {
         BackgroundLayer {
             image,
             size: BgSize::Auto,
@@ -2455,11 +2465,12 @@ pub struct ComputedStyle {
 
     /// shape-outside (E65-M1) — NOT inherited. Boxed to keep `ComputedStyle`
     /// small (recursive style/layout stack-depth limit).
-    pub shape_outside: Option<Box<ClipShape>>,
+    pub shape_outside: Option<Box<ShapeOutside>>,
 
-    /// shape-margin (E65-M3) in px — NOT inherited. Plain f32; inflates the
+    /// shape-margin (E65-M3) — NOT inherited; inflates the
     /// `shape-outside` exclusion outward (no effect without a shape).
-    pub shape_margin: f32,
+    pub shape_margin: LengthPct,
+    pub shape_image_threshold: f32,
 
     /// `border-image` (E68-M1) — NOT inherited. Boxed so the (rare) border-image
     /// spec doesn't grow `ComputedStyle` (recursive style/layout stack-depth
@@ -3610,7 +3621,8 @@ impl ComputedStyle {
             clip: None,
             clip_geometry_box: None,
             shape_outside: None,
-            shape_margin: 0.0,
+            shape_margin: LengthPct::Px(0.0),
+            shape_image_threshold: 0.0,
             content_visibility: ContentVisibility::Visible,
             contain_size: false,
             contain_inline_size: false,

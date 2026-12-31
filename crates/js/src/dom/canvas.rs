@@ -33,11 +33,7 @@ use starfish_style::{FontKerning, FontStyle, FontWeight};
 
 use super::{type_err, NodeHandle};
 
-// E100-M5: `Path2D("M…")` reuses paint's SVG path parser (paint depends on js,
-// so the file is compiled into this crate too rather than copied).
-#[allow(dead_code)]
-#[path = "../../../paint/src/svg_path.rs"]
-mod svg_path;
+use starfish_layout::svg_path;
 
 /// E100-M5: paint's canvas rasterizer: what these ops make of a blank canvas of this
 /// size, with the fonts of the measurer; `None` for one too large. js can't call paint

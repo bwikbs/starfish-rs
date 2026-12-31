@@ -222,6 +222,19 @@ impl crate::ImageSource for SeenImages<'_> {
         self.intrinsic_size(src)?;
         self.inner.natural_size(src)
     }
+
+    fn filled_rows(
+        &self,
+        image: &starfish_style::BgImage,
+        size: (f32, f32),
+        threshold: f32,
+        m: &dyn crate::TextMeasurer,
+    ) -> Option<Vec<Option<(u32, u32)>>> {
+        if let starfish_style::BgImage::Url(src) = image {
+            self.look(src); // (Layout is not taken over when this changes.)
+        }
+        self.inner.filled_rows(image, size, threshold, m)
+    }
 }
 
 impl LayoutCache<'_> {
@@ -305,5 +318,15 @@ impl crate::ImageSource for AskedImages<'_> {
     fn natural_size(&self, src: &str) -> Option<crate::NaturalSize> {
         self.asked.set(true);
         self.inner.natural_size(src)
+    }
+
+    fn filled_rows(
+        &self,
+        image: &starfish_style::BgImage,
+        size: (f32, f32),
+        threshold: f32,
+        m: &dyn crate::TextMeasurer,
+    ) -> Option<Vec<Option<(u32, u32)>>> {
+        self.inner.filled_rows(image, size, threshold, m)
     }
 }

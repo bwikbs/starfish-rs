@@ -9,6 +9,7 @@
 
 use starfish_css::parse_media_query;
 use starfish_dom::{Document, NodeId};
+use starfish_style::BgImage;
 use starfish_style::{media_matches, Viewport};
 
 /// Fixed device-pixel-ratio. The engine has no real DPR yet; 1.0 keeps a plain
@@ -224,6 +225,18 @@ pub fn image_key(doc: &Document, id: NodeId, src: String) -> String {
     };
     let cookies = usize::from(!mode.eq_ignore_ascii_case(CORS[0].0));
     src + CORS[cookies].1
+}
+
+/// E212-M3: `image` with its files asked for as a shape needs it: where the lines go tells
+/// the page of the pixels, so another origin has to allow that.
+pub fn shape_image(image: &BgImage) -> BgImage {
+    match image {
+        BgImage::Url(src) => BgImage::Url(format!("{src}{}", CORS[1].1)),
+        BgImage::CrossFade { a, b, p } => {
+            BgImage::CrossFade { a: Box::new(shape_image(a)), b: Box::new(shape_image(b)), p: *p }
+        }
+        other => other.clone(),
+    }
 }
 
 /// The URL in a key of an image, and the `crossorigin` it is asked for with.

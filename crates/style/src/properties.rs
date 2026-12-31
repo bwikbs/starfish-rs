@@ -17,7 +17,7 @@ use crate::computed::{
     BorderImageSlice, BorderImageWidth,
     BorderStyle, BoxShadow, BoxSizing, VerticalAlign,
     CaptionSide, Corners,
-    Clear, ClipGeometryBox, ClipRadius, ClipShape, ComputedStyle, ContainerType, Content,
+    Clear, ClipGeometryBox, ClipRadius, ClipShape, ShapeOutside, ComputedStyle, ContainerType, Content,
     ContentVisibility, Direction, Display, Easing, EmphasisMark, EmphasisShape,
     FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
     FontVariantLigatures, FontVariantNumeric, Hyphens, ImageRendering, IndividualTransform, Isolation, JumpTerm, JustifyContent, Length,
@@ -1274,22 +1274,35 @@ pub(crate) fn apply_declaration(
                     return false;
                 }
             }
-            if let Some(shape) = parse_clip_path(comps, u) {
-                // The rule makes no difference to the sides of it.
-                let shape = if let ClipShape::EvenOdd(s) = shape { *s } else { shape };
-                // shortcut: no `shape()` here; flatten it in `float.rs` when a page
-                // has text around one.
-                if !matches!(shape, ClipShape::Shape(_)) {
-                    style.shape_outside = Some(Box::new(shape));
+            // E212-M2: `<image> | <basic-shape> || <shape-box>`
+            let area = |c: &Component| match c {
+                Component::Keyword(k) if k.to_ascii_lowercase().ends_with("-box") => clip_geometry_box(k),
+                _ => None,
+            };
+            let shape = |c: &Component| parse_clip_path(std::slice::from_ref(c), u);
+            let value = match comps {
+                [one] => (area(one).map(ShapeOutside::Area))
+                    .or_else(|| shape(one).map(|s| ShapeOutside::Shape(s, ClipGeometryBox::MarginBox)))
+                    .or_else(|| parse_one_mask_image(comps, u).map(ShapeOutside::Image)),
+                [a, b] => (shape(a).zip(area(b)).or_else(|| shape(b).zip(area(a)))).map(|(s, a)| ShapeOutside::Shape(s, a)),
+                _ => None,
+            };
+            if value.is_some() {
+                style.shape_outside = value.map(Box::new);
+            }
+        }
+
+        "shape-margin" => {
+            if let [one] = comps {
+                if let Some(l) = comp_length_pct(one, em_basis, rem, vp) {
+                    style.shape_margin = l;
                 }
             }
         }
 
-        // shape-margin (E65-M3) — a <length> (percentage relative to the
-        // containing block width is treated as 0 for this MVP).
-        "shape-margin" => {
-            if let Some(px) = as_px_with(comps, em_basis, rem, vp) {
-                style.shape_margin = px.max(0.0);
+        "shape-image-threshold" => {
+            if let Some(v) = single_number(comps).or_else(|| single_percent(comps).map(|p| p / 100.0)) {
+                style.shape_image_threshold = v.clamp(0.0, 1.0);
             }
         }
 
@@ -2589,6 +2602,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "clip" => c!(clip),
         "shape-outside" => c!(shape_outside),
         "shape-margin" => c!(shape_margin),
+        "shape-image-threshold" => c!(shape_image_threshold),
         "margin-inline-start" => side!(Margin, true, true),
         "margin-inline-end" => side!(Margin, true, false),
         "margin-block-start" => side!(Margin, false, true),

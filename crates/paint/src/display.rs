@@ -12,7 +12,6 @@ use starfish_layout::{
     FormControl, LayoutBox, MeterRegion, Rect, SelectRow, TextFlavor, FILE_BUTTON_LABEL,
     FILE_BUTTON_PAD_H,
 };
-use starfish_style::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
 use starfish_style::{
     BgGeometryBox, BgImage, BlendMode, SvgValue,
     BorderStyle, BoxShadow,
@@ -39,47 +38,9 @@ use crate::image_store::{ImageStore, ParsedSvg};
 
 // Re-export the mask types so the rasterizer can refer to them via `crate::display`.
 pub use starfish_style::{MaskComposite, MaskMode};
-
-/// E96-M5: corner radii TL, TR, BR, BL — horizontal `x`, vertical `y` (equal
-/// for circular corners, built with `[r; 4].into()`). A corner with either
-/// radius zero is square; all square = sharp corners (the fast path).
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct Radii {
-    pub x: [f32; 4],
-    pub y: [f32; 4],
-}
-
-impl From<[f32; 4]> for Radii {
-    fn from(r: [f32; 4]) -> Self {
-        Radii { x: r, y: r }
-    }
-}
-
-impl Radii {
-    /// E108-M9: scaled down together until adjacent radii fit each side of a box
-    /// (CSS Backgrounds §5.5); a corner with a zero radius is square.
-    pub(crate) fn fit(self, w: f32, h: f32) -> Radii {
-        let square = |i: usize| self.x[i] <= 0.0 || self.y[i] <= 0.0;
-        let x: [f32; 4] = std::array::from_fn(|i| if square(i) { 0.0 } else { self.x[i] });
-        let y: [f32; 4] = std::array::from_fn(|i| if square(i) { 0.0 } else { self.y[i] });
-        let fit = |len: f32, a: f32, b: f32| if a + b > len { len.max(0.0) / (a + b) } else { 1.0 };
-        let f = fit(w, x[0], x[1]).min(fit(w, x[3], x[2])).min(fit(h, y[0], y[3])).min(fit(h, y[1], y[2]));
-        Radii { x: x.map(|v| v * f), y: y.map(|v| v * f) }
-    }
-
-    /// Every corner square (a corner is square when either radius is ≤ 0).
-    pub fn is_zero(&self) -> bool {
-        (0..4).all(|i| self.x[i] <= 0.0 || self.y[i] <= 0.0)
-    }
-
-    /// Apply `f` to every horizontal and vertical radius.
-    pub fn map(self, f: impl Fn(f32) -> f32) -> Radii {
-        Radii {
-            x: self.x.map(&f),
-            y: self.y.map(&f),
-        }
-    }
-}
+pub use starfish_layout::shape::Radii; // E212-M1
+pub(crate) use starfish_layout::shape::{area_corners, corners, inset_radius, shape_path_data, used_radius};
+use starfish_layout::shape::{flatten_ops, flatten_path, shape_perimeter};
 
 /// A resolved `mask` (E21-M3), the top layer first: their combined coverage
 /// multiplies the offscreen layer's alpha on pop.
@@ -648,16 +609,6 @@ fn own_replaced_box(b: &LayoutBox, s: &ComputedStyle) -> bool {
         && !(b.kind() == BoxKind::Image && s.list_style_image.as_deref() == b.text())
 }
 
-/// E92-M3: used corner radii — the px radii plus `%` radii resolved against the
-/// border box `bb`. E96-M5: a `%` resolves against the width (horizontal) and
-/// height (vertical), so a non-square box gets elliptical corners (a square one
-/// stays circular, as before: a `%` over 50 is clamped in the painter); the
-/// `a / b` vertical radii come from `border_radius_v`.
-pub(crate) fn used_radius(s: &ComputedStyle, bb: Rect) -> Radii {
-    let v = s.border_radius_v.as_deref();
-    corners(s.border_radius, s.border_radius_pct, v, (bb.width, bb.height))
-}
-
 #[cfg(feature = "js")]
 /// E207-M4: whether the point is in the rounded border box `bb` with this style; `inner`: in
 /// its padding box.
@@ -676,17 +627,6 @@ pub(crate) fn within_corners(s: &ComputedStyle, bb: Rect, inner: Option<EdgeSize
         let (rx, ry) = (radius.x[i], radius.y[i]);
         dx >= rx || dy >= ry || (1.0 - dx / rx).powi(2) + (1.0 - dy / ry).powi(2) <= 1.0
     })
-}
-
-/// The radii (`v`: the vertical ones) in a box of this size.
-pub(crate) fn corners(px: [f32; 4], pct: [f32; 4], v: Option<&[[f32; 4]; 2]>, (w, h): (f32, f32)) -> Radii {
-    let (vpx, vpct) = v.map_or((px, pct), |v| (v[0], v[1]));
-    Radii { x: resolve_radius(px, pct, w), y: resolve_radius(vpx, vpct, h) }.fit(w, h)
-}
-
-/// E96-M5: px radii plus `%` radii of the side length `len`.
-fn resolve_radius(px: [f32; 4], pct: [f32; 4], len: f32) -> [f32; 4] {
-    std::array::from_fn(|i| px[i] + pct[i] / 100.0 * len.max(0.0))
 }
 
 /// The display list of the laid-out box tree, in the order of `order::walk`.
@@ -1444,21 +1384,20 @@ fn clip_path_of(b: &LayoutBox, styled: &StyledTree) -> Option<(ClipShape, Rect)>
     // E70-M2: resolve the shape against the geometry-box reference rect
     // (default `border-box`).
     let d = b.dimensions();
+    // E138-M3: a length as it is set, though a block that is not as wide as
+    // what it is in has more, and an inline box none above and below.
+    let set = |l: &Length, used: f32| if let Length::Px(v) = l { *v } else { used };
+    let margin = EdgeSizes {
+        top: set(&s.margin_top, d.margin.top),
+        right: set(&s.margin_right, d.margin.right),
+        bottom: set(&s.margin_bottom, d.margin.bottom),
+        left: set(&s.margin_left, d.margin.left),
+    };
     let rect = match s.clip_geometry_box.unwrap_or(ClipGeometryBox::BorderBox) {
         ClipGeometryBox::BorderBox => d.border_box(),
         ClipGeometryBox::PaddingBox => d.padding_box(),
         ClipGeometryBox::ContentBox => d.content_box(),
-        ClipGeometryBox::MarginBox => {
-            // E138-M3: a length as it is set, though a block that is not as wide as
-            // what it is in has more, and an inline box none above and below.
-            let set = |l: &Length, used: f32| if let Length::Px(v) = l { *v } else { used };
-            d.border_box().expanded_by(&EdgeSizes {
-                top: set(&s.margin_top, d.margin.top),
-                right: set(&s.margin_right, d.margin.right),
-                bottom: set(&s.margin_bottom, d.margin.bottom),
-                left: set(&s.margin_left, d.margin.left),
-            })
-        }
+        ClipGeometryBox::MarginBox => d.border_box().expanded_by(&margin),
     };
     let shape = match &s.clip_path {
         Some(shape) => shape.clone(),
@@ -1471,21 +1410,20 @@ fn clip_path_of(b: &LayoutBox, styled: &StyledTree) -> Option<(ClipShape, Rect)>
             bottom: LengthPct::Px(0.0),
             left: LengthPct::Px(0.0),
             round: {
-                let (bb, r) = (d.border_box(), used_radius(s, d.border_box()));
-                let side = |b: f32, p: f32, m: f32| match s.clip_geometry_box {
-                    Some(ClipGeometryBox::PaddingBox) => b,
-                    Some(ClipGeometryBox::ContentBox) => b + p,
-                    Some(ClipGeometryBox::MarginBox) => -m,
-                    _ => 0.0,
+                let bb = d.border_box();
+                let (b, p) = (d.border, d.padding);
+                let edges = match s.clip_geometry_box {
+                    Some(ClipGeometryBox::ContentBox) => EdgeSizes {
+                        top: b.top + p.top,
+                        right: b.right + p.right,
+                        bottom: b.bottom + p.bottom,
+                        left: b.left + p.left,
+                    },
+                    _ => b,
                 };
-                let edges = EdgeSizes {
-                    top: side(d.border.top, d.padding.top, d.margin.top),
-                    right: side(d.border.right, d.padding.right, d.margin.right),
-                    bottom: side(d.border.bottom, d.padding.bottom, d.margin.bottom),
-                    left: side(d.border.left, d.padding.left, d.margin.left),
-                };
-                let square = r.is_zero() || bb.width <= 0.0;
-                let Radii { x, y } = inset_radius(r, &edges);
+                let area = s.clip_geometry_box.unwrap_or(ClipGeometryBox::BorderBox);
+                let Radii { x, y } = area_corners(s, bb, area, &margin, &edges);
+                let square = Radii { x, y }.is_zero() || bb.width <= 0.0;
                 (!square).then(|| Box::new(starfish_style::Corners { px: x, pct: [0.0; 4], v: Some(Box::new([y, [0.0; 4]])) }))
             },
         },
@@ -1670,181 +1608,6 @@ fn sample_polyline(
         (pt.0, pt.1, tan)
     };
     Some((ox + px, oy + py, tangent))
-}
-
-/// E69-M3: sample a basic-shape perimeter as a CLOSED polyline in path-local
-/// space (relative to the box top-left). Resolves the shape against the box's
-/// border box `bb`, mirroring `raster::clip_shape_path`'s geometry. Curves
-/// (circle/ellipse) are sampled into fixed-count segments.
-fn shape_perimeter(shape: &ClipShape, bb: &Rect) -> Vec<(f32, f32)> {
-    const N: usize = 96; // samples around a full ellipse/circle
-    let (w, h) = (bb.width, bb.height);
-    match shape {
-        ClipShape::Circle { r, cx, cy } => {
-            let (clx, cly) = (cx.resolve(w), cy.resolve(h));
-            let rad = r.circle((w, h), (clx, cly));
-            (0..=N)
-                .map(|i| {
-                    let a = i as f32 / N as f32 * std::f32::consts::TAU;
-                    (clx + rad * a.cos(), cly + rad * a.sin())
-                })
-                .collect()
-        }
-        ClipShape::Ellipse { rx, ry, cx, cy } => {
-            let (clx, cly) = (cx.resolve(w), cy.resolve(h));
-            let rrx = rx.axis(w, clx);
-            let rry = ry.axis(h, cly);
-            (0..=N)
-                .map(|i| {
-                    let a = i as f32 / N as f32 * std::f32::consts::TAU;
-                    (clx + rrx * a.cos(), cly + rry * a.sin())
-                })
-                .collect()
-        }
-        ClipShape::Inset {
-            top,
-            right,
-            bottom,
-            left,
-            ..
-        } => {
-            let t = top.resolve(h);
-            let r = right.resolve(w);
-            let b = bottom.resolve(h);
-            let l = left.resolve(w);
-            let (x0, y0) = (l, t);
-            let (x1, y1) = ((w - r).max(l), (h - b).max(t));
-            vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
-        }
-        ClipShape::Polygon(pts) => {
-            let mut v: Vec<(f32, f32)> = pts
-                .iter()
-                .map(|(px, py)| (px.resolve(w), py.resolve(h)))
-                .collect();
-            if let Some(&first) = v.first() {
-                v.push(first); // close the loop
-            }
-            v
-        }
-        // E70-M1: path() — flatten the SVG path data (already path-local).
-        ClipShape::Path(data) => flatten_path(data),
-        ClipShape::EvenOdd(shape) => shape_perimeter(shape, bb),
-        ClipShape::Url(_) | ClipShape::Mix(_) => Vec::new(),
-        ClipShape::Shape(cmds) => flatten_path(&shape_path_data(cmds, (bb.width, bb.height))),
-    }
-}
-
-/// E138-M4: `shape()` as path data in a box of the size `(w, h)`.
-pub(crate) fn shape_path_data(cmds: &[ShapeCmd], (w, h): (f32, f32)) -> String {
-    use std::fmt::Write;
-    let point = |p: &(LengthPct, LengthPct)| (p.0.resolve(w), p.1.resolve(h));
-    let (mut cur, mut start, mut out) = ((0.0, 0.0), (0.0, 0.0), String::new());
-    for c in cmds {
-        let (x, y) = point(&c.end);
-        let end = match c.kind {
-            _ if c.by => (cur.0 + x, cur.1 + y),
-            ShapeKind::HLine => (x, cur.1),
-            ShapeKind::VLine => (cur.0, y),
-            _ => (x, y),
-        };
-        let mut controls = |letter: &str, list: &[ShapeControl]| {
-            out.push_str(letter);
-            for p in list {
-                let from = match p.from {
-                    ShapeFrom::Start => cur,
-                    ShapeFrom::End => end,
-                    ShapeFrom::Origin => (0.0, 0.0),
-                };
-                let (x, y) = point(&p.at);
-                let _ = write!(out, "{} {} ", from.0 + x, from.1 + y);
-            }
-        };
-        match &c.kind {
-            ShapeKind::Move => {
-                start = end;
-                controls("M", &[]);
-            }
-            ShapeKind::Line | ShapeKind::HLine | ShapeKind::VLine => controls("L", &[]),
-            ShapeKind::Curve(list) => controls(if list.len() == 1 { "Q" } else { "C" }, list),
-            ShapeKind::Smooth(list) => controls(if list.is_empty() { "T" } else { "S" }, list),
-            ShapeKind::Arc { radii: (rx, ry), rotate, large, cw } => {
-                // One percentage is of the box's diagonal, by the square root of 2.
-                let both = w.hypot(h) / std::f32::consts::SQRT_2;
-                let (rx, ry) = match ry {
-                    Some(ry) => (rx.resolve(w), ry.resolve(h)),
-                    None => (rx.resolve(both), rx.resolve(both)),
-                };
-                let _ = write!(out, "A{rx} {ry} {rotate} {} {} ", *large as u8, *cw as u8);
-            }
-            ShapeKind::Close => {
-                out.push('Z');
-                cur = start;
-                continue;
-            }
-        }
-        let _ = write!(out, "{} {} ", end.0, end.1);
-        cur = end;
-    }
-    out
-}
-
-/// E69-M1: flatten SVG path ops into a polyline (path order). Curves are
-/// sampled into fixed-count segments; multiple subpaths concatenate (MVP).
-fn flatten_path(data: &str) -> Vec<(f32, f32)> {
-    flatten_ops(&crate::svg_path::parse_path_data(data))
-}
-
-fn flatten_ops(ops: &[crate::svg_path::PathOp]) -> Vec<(f32, f32)> {
-    const N: usize = 24; // samples per curve
-    let mut pts: Vec<(f32, f32)> = Vec::new();
-    let mut cur = (0.0f32, 0.0f32);
-    let mut sub_start = (0.0f32, 0.0f32);
-    for op in ops {
-        match *op {
-            crate::svg_path::PathOp::MoveTo(x, y) => {
-                cur = (x, y);
-                sub_start = cur;
-                pts.push(cur);
-            }
-            crate::svg_path::PathOp::LineTo(x, y) => {
-                cur = (x, y);
-                pts.push(cur);
-            }
-            crate::svg_path::PathOp::QuadTo(cx, cy, x, y) => {
-                let (x0, y0) = cur;
-                for i in 1..=N {
-                    let t = i as f32 / N as f32;
-                    let mt = 1.0 - t;
-                    let bx = mt * mt * x0 + 2.0 * mt * t * cx + t * t * x;
-                    let by = mt * mt * y0 + 2.0 * mt * t * cy + t * t * y;
-                    pts.push((bx, by));
-                }
-                cur = (x, y);
-            }
-            crate::svg_path::PathOp::CubicTo(c1x, c1y, c2x, c2y, x, y) => {
-                let (x0, y0) = cur;
-                for i in 1..=N {
-                    let t = i as f32 / N as f32;
-                    let mt = 1.0 - t;
-                    let bx = mt * mt * mt * x0
-                        + 3.0 * mt * mt * t * c1x
-                        + 3.0 * mt * t * t * c2x
-                        + t * t * t * x;
-                    let by = mt * mt * mt * y0
-                        + 3.0 * mt * mt * t * c1y
-                        + 3.0 * mt * t * t * c2y
-                        + t * t * t * y;
-                    pts.push((bx, by));
-                }
-                cur = (x, y);
-            }
-            crate::svg_path::PathOp::Close => {
-                cur = sub_start;
-                pts.push(cur);
-            }
-        }
-    }
-    pts
 }
 
 /// Emit this box's own paint commands (bg/border, or text for text/marker runs).
@@ -2909,22 +2672,6 @@ fn emit_shadow(bb: Rect, radius: Radii, s: BoxShadow, out: &mut Vec<PaintCmd>) {
 
 fn radius_is_zero(r: Radii) -> bool {
     r.is_zero()
-}
-
-/// The corners of a box inside the one with the corners `r` (CSS Backgrounds
-/// §5.3): `x` is less by the left / right edge, `y` by the top / bottom one.
-pub(crate) fn inset_radius(r: Radii, border: &EdgeSizes) -> Radii {
-    // Per corner (TL, TR, BR, BL): its left/right border, then its top/bottom one.
-    let sides = [
-        (border.left, border.top),
-        (border.right, border.top),
-        (border.right, border.bottom),
-        (border.left, border.bottom),
-    ];
-    Radii {
-        x: std::array::from_fn(|i| (r.x[i] - sides[i].0).max(0.0)),
-        y: std::array::from_fn(|i| (r.y[i] - sides[i].1).max(0.0)),
-    }
 }
 
 /// Emit an `<img>`: an `ImageBlit` if the image decoded, else a line around it. `object-fit`/`object-position` map the

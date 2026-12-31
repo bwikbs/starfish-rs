@@ -39,7 +39,7 @@ mod smil; // E100-M3
 mod svg_filter; // E100-M1
 mod drag; // E179-M1
 mod svg_hit; // E156-M3
-mod svg_path;
+pub(crate) use starfish_layout::svg_path;
 mod svg_text; // E160-M3
 mod textsel; // E101-M3
 mod sane; // E152-M2
@@ -562,9 +562,14 @@ fn bg_url_srcs(style: Option<&ComputedStyle>) -> impl Iterator<Item = String> + 
         .flat_map(|s| {
             let layers = s.background_layers.iter().chain(s.mask.iter().map(|m| &m.layer));
             let border = s.border_image.as_ref().and_then(|b| b.source.as_ref());
-            layers.map(|l| &l.image).chain(border)
+            let shape = match s.shape_outside.as_deref() {
+                Some(starfish_style::ShapeOutside::Image(image)) => {
+                    bg_image_url_srcs(&starfish_layout::shape_image(image)) // E212-M3
+                }
+                _ => Vec::new(),
+            };
+            layers.map(|l| &l.image).chain(border).flat_map(bg_image_url_srcs).chain(shape)
         })
-        .flat_map(bg_image_url_srcs)
 }
 
 /// E48-M3: the `url(...)` sources reachable from a `BgImage`, recursing into

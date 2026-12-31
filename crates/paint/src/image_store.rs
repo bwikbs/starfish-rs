@@ -7,6 +7,7 @@
 use std::collections::HashMap;
 
 use image::ImageDecoder;
+use starfish_style::BgImage;
 use starfish_net::{ResourceLoader, Url};
 
 /// One decoded image: tightly-packed RGBA8, row-major, `width*height*4` bytes.
@@ -287,6 +288,17 @@ impl starfish_layout::ImageSource for ImageStore<'_> {
     fn natural_size(&self, src: &str) -> Option<starfish_layout::NaturalSize> {
         let svg = self.peek_svg(src).map(|p| p.natural);
         svg.or_else(|| self.intrinsic_size(src).map(|(w, h)| starfish_layout::NaturalSize::of(w, h)))
+    }
+
+    fn filled_rows(
+        &self,
+        image: &BgImage,
+        (w, h): (f32, f32),
+        threshold: f32,
+        m: &dyn starfish_layout::TextMeasurer,
+    ) -> Option<Vec<Option<(u32, u32)>>> {
+        let fonts = m.as_any()?.downcast_ref::<crate::font::FontDb>()?;
+        crate::background::filled_rows(image, (w, h), threshold, fonts, self)
     }
 }
 

@@ -1752,6 +1752,9 @@ impl TextMeasurer for FontDb {
 }
 
 impl TextMeasurer for FontMeasurer<'_> {
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        self.0.as_any() // E212-M3
+    }
     fn measure(&self, text: &str, font: &FontQuery) -> f32 {
         self.0.advance_width(text, font)
     }

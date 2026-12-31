@@ -711,3 +711,27 @@ fn a_form_sent_to_a_frame_asks_the_policy_on_each_redirect() {
     assert!(x.seen("").is_empty(), "{:?}", x.seen(""));
     assert_eq!(run(None, page).2.seen("POST /form").len(), 1);
 }
+
+/// E212-M3: lines go beside the pixels of an image only if its origin lets the page know them.
+#[test]
+fn shapes_are_of_images_the_page_may_read() {
+    // Where the line after a float starts: beside its content, or its margin.
+    let starts = |image: &str| {
+        let x = other();
+        let body = format!(
+            "<style>*{{margin:0}} i{{float:left;width:60px;height:60px;margin-right:40px;shape-outside:{image}}}\
+             b{{display:inline-block;width:20px;height:20px;background:#0f0}}</style><i></i><b></b>"
+        );
+        let page = body.replace("X/", &format!("{}/", x.base));
+        let own = serve(move |path| match path {
+            "/p" => (200, vec![h("Content-Type: text/html")], page.clone()),
+            _ => (200, vec![h("Content-Type: image/svg+xml")], h(RED)),
+        });
+        let drawn = render_url(&Url::parse(&format!("{}/p", own.base)).unwrap(), 300.0).unwrap();
+        (0..300).find(|&at| drawn.pixel(at, 5).is_some_and(|p| (p.red(), p.green()) == (0, 255))).unwrap()
+    };
+    assert_eq!(starts("linear-gradient(red, red)"), 60);
+    assert_eq!(starts("url(/own.svg)"), 60);
+    assert_eq!(starts("url(X/shared.svg)"), 60);
+    assert_eq!(starts("url(X/red.svg)"), 100);
+}

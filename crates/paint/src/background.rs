@@ -130,6 +130,38 @@ pub(crate) fn masks(d: &Dimensions, style: &ComputedStyle, src: Sources<'_>) -> 
     style.mask.iter().map(layer).collect()
 }
 
+/// E212-M3: see `ImageSource::filled_rows`.
+pub(crate) fn filled_rows(
+    image: &BgImage,
+    (w, h): (f32, f32),
+    threshold: f32,
+    fonts: &FontDb,
+    images: &ImageStore,
+) -> Option<Vec<Option<(u32, u32)>>> {
+    // shortcut: an image this large has no shape; draw it row by row when a page has one.
+    let (w, h) = (w.round(), h.round());
+    if !(1.0..=4096.0).contains(&w) || !(1.0..=4096.0).contains(&h) {
+        return None;
+    }
+    let all = || BgSizeAxis::Length(LengthPct::Percent(100.0));
+    let layer = BackgroundLayer { size: BgSize::Explicit(all(), all()), ..BackgroundLayer::new(image.clone()) };
+    let origin = Rect { x: 0.0, y: 0.0, width: w, height: h };
+    let clip = (origin, Radii::default());
+    let (mut cmds, styled) = (Vec::new(), StyledTree::default());
+    Tiling { layer: &layer, origin, clip, blend: BlendMode::Normal, smooth: false }
+        .emit(image, Sources { styled: &styled, fonts, images }, &mut cmds);
+    if cmds.is_empty() {
+        return None; // (It has not come, or is none.)
+    }
+    let (w, h) = (w as u32, h as u32);
+    let drawn = crate::raster::rasterize_rows_on(tiny_skia::Color::TRANSPARENT, &cmds, w, h, 0..h, fonts, images);
+    let opaque = |p: &tiny_skia::PremultipliedColorU8| p.alpha() as f32 > threshold * 255.0;
+    let row = |r: &[tiny_skia::PremultipliedColorU8]| {
+        Some((r.iter().position(opaque)? as u32, r.iter().rposition(opaque)? as u32 + 1))
+    };
+    Some(drawn.pixels().chunks(w as usize).map(row).collect())
+}
+
 /// How one image covers a box.
 struct Tiling<'a> {
     /// Its size, position and repetition.
