@@ -1209,6 +1209,26 @@ pub(crate) fn layout_grid(
         };
         areas_below(&mut children, styled, cache.frame.get(), &area);
     }
+    // E214-M2
+    b.gap_lines = crate::gaps::Rules::of(self_style).map_or(Vec::new(), |rules| {
+        let tracks = [&cols_tracks, &rows_tracks];
+        let open = [0, 1].map(|i| {
+            (0..grid.known(i, tracks[i])).filter(|&t| !tracks[i].is_collapsed(t)).collect::<Vec<_>>()
+        });
+        let on = [0, 1].map(|i| {
+            let of = |&t: &usize| (tracks[i].offsets[t], tracks[i].offsets[t] + tracks[i].sizes[t]);
+            open[i].iter().map(of).collect::<Vec<_>>()
+        });
+        let area = |p: &PlacedItem| {
+            [0, 1].map(|i| {
+                let (from, to) = p.range(i);
+                (open[i].partition_point(|&t| t < from), open[i].partition_point(|&t| t < to))
+            })
+        };
+        let areas: Vec<_> = grid.placed.iter().map(area).collect();
+        let size = (content_w, explicit_h.unwrap_or(total_rows_h));
+        crate::gaps::in_grid(rules, [&on[0], &on[1]], &areas, crate::gaps::Room { size, far: (rtl, false) })
+    });
     b.grid_tracks = Some(grid.told([&cols_tracks, &rows_tracks], is_subgrid));
     b.children = children;
     explicit_h.unwrap_or(total_rows_h)

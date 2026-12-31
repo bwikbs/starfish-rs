@@ -832,6 +832,13 @@ impl<'a> crate::order::Visit<'a> for Painter<'_> {
 
     fn paint(&mut self, b: &'a LayoutBox) {
         emit_self(b, self.styled, self.fonts, self.images, self.doc, self.out);
+        // E214-M3: these move with what is in the box.
+        let style = b.own_style(self.styled).filter(|s| s.visibility == Visibility::Visible);
+        if let Some(style) = style.filter(|_| !b.gap_lines.is_empty()) {
+            self.enter(b);
+            emit_gap_lines(b, style, self.out);
+            self.leave();
+        }
     }
 
     fn lines(&mut self, b: &'a LayoutBox) {
@@ -2500,7 +2507,7 @@ fn emit_control_box(
             let radius: Radii = [2.0; 4].into();
             s.box_shadow.iter().rev().filter(|s| !s.inset).for_each(|s| emit_shadow(bb, radius, *s, out));
             native::field(bb, 2.0, fill.unwrap_or(s.background_color), s.border_color[0], out);
-            emit_rules_and_outline(b, s, bb, radius, out);
+            emit_own_outline(s, bb, radius, out);
         }
         _ => emit_box(b, styled, fonts, images, true, out),
     }
@@ -2591,7 +2598,7 @@ fn emit_box(
         }
     }
 
-    emit_rules_and_outline(b, style, bb, radius, out);
+    emit_own_outline(style, bb, radius, out);
 }
 
 /// Whether a child of a table row is one of its cells, which a box out of the flow is not.
@@ -2623,17 +2630,7 @@ fn emit_in_cells(
     shown.into_iter().for_each(|r| background::emit(&boxes, Some(of(r)), style, src, out));
 }
 
-fn emit_rules_and_outline(b: &LayoutBox, style: &ComputedStyle, bb: Rect, radius: Radii, out: &mut Vec<PaintCmd>) {
-    // column rules (E18-M2): a vertical stroke centered in each inter-column gap.
-    // Skipped entirely for non-multicol boxes and invisible rules (byte-identical).
-    if (style.column_count.is_some() || style.column_width.is_some())
-        && style.column_rule_width > 0.0
-        && !style.column_rule_style.is_none()
-        && style.column_rule_color.a != 0
-    {
-        emit_column_rules(b, style, out);
-    }
-
+fn emit_own_outline(style: &ComputedStyle, bb: Rect, radius: Radii, out: &mut Vec<PaintCmd>) {
     // outline (E16-M3): drawn AFTER bg + border, OUTSIDE the border box. Skipped
     // for the common no-outline case (byte-identical).
     let o = style.outline;
@@ -2642,14 +2639,25 @@ fn emit_rules_and_outline(b: &LayoutBox, style: &ComputedStyle, bb: Rect, radius
     }
 }
 
-/// Emit the column rules of a multi-column box (E18-M2): a line in the middle of
-/// each gap between two columns with content (E142-M3: as layout put them).
-fn emit_column_rules(b: &LayoutBox, style: &ComputedStyle, out: &mut Vec<PaintCmd>) {
-    let (content, width) = (b.dimensions().content, style.column_rule_width);
-    for r in &b.column_rules {
-        let (x, y) = (content.x + r.x - width / 2.0, content.y + r.y);
-        let rect = Rect { x, y, width, height: r.height };
-        emit_line(rect, true, style.column_rule_color, style.column_rule_style, out);
+/// The lines in the gaps of a container (CSS Gaps 1 §3.5), where layout put them.
+fn emit_gap_lines(b: &LayoutBox, style: &ComputedStyle, out: &mut Vec<PaintCmd>) {
+    if b.gap_lines.is_empty() {
+        return;
+    }
+    let (content, rules) = (b.dimensions().content, style.gap_rules());
+    let order = if rules.column_over_row { [0, 1] } else { [1, 0] };
+    for l in order.iter().flat_map(|axis| b.gap_lines.iter().filter(move |l| l.axis == *axis)) {
+        let (rule, (i, n)) = (&rules.rules[l.axis], l.nth);
+        let (width, color) = (*rule.width.at(i, n), style.rule_color(l.axis, i, n));
+        let (mut rect, half) = (Rect { x: content.x + l.rect.x, y: content.y + l.rect.y, ..l.rect }, width / 2.0);
+        match l.vertical {
+            true => (rect.x, rect.width) = (rect.x - half, width),
+            false => (rect.y, rect.height) = (rect.y - half, width),
+        }
+        let line = *rule.style.at(i, n);
+        if width > 0.0 && color.a != 0 && !line.is_none() {
+            emit_line(rect, l.vertical, color, line, out);
+        }
     }
 }
 

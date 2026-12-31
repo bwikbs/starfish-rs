@@ -11,6 +11,7 @@ mod computed;
 mod container;
 mod counters;
 mod custom; // E151-M6
+mod gap_rules; // E214-M1
 mod gradient; // E108-M9
 mod grammar; // E113-M1
 mod grid;
@@ -48,6 +49,7 @@ pub use animate::{
 };
 // E42-M3: custom `@counter-style` data, consumed by the layout marker formatter.
 pub use counters::{format_counter, CounterStyleData, CounterStyleKind, CounterSystem};
+pub use gap_rules::{GapRule, GapRules, RuleBreak, RuleList, RuleVisibility}; // E214-M1
 pub use grid::{specified_grid, LineName, ListPart, NamedLine}; // E108-M7
 pub use computed::{
     ContentSize, AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BgAttachment,
@@ -56,7 +58,7 @@ pub use computed::{
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
     BorderImageSlice, BorderImageWidth,
     BorderStyle, BoxShadow, BoxSizing, VerticalAlign,
-    CaptionSide, Clear, ClipGeometryBox, ShapeOutside, ClipRadius, ClipShape, ColumnFill, ColumnSpan, ComputedStyle, ConicGradient, ContainerType, Content, Corners,
+    CaptionSide, Clear, ClipGeometryBox, ShapeOutside, ClipRadius, ClipShape, ColumnFill, ColumnSpan, ColumnWrap, ComputedStyle, ConicGradient, ContainerType, Content, Corners,
     ContentVisibility, Direction, Display, Easing, EmphasisMark, EmphasisShape,
     FilterFn, FlexDirection, FlexWrap, Float, FontKerning, FontStyle, FontVariantCaps,
     FontVariantLigatures, FontVariantNumeric, FontWeight, GradientStop, GradientStopPos,
@@ -5456,9 +5458,11 @@ mod tests {
         assert_eq!(d.column_count, Some(3));
         assert_eq!(d.column_width, Some(Length::Px(200.0)));
         assert_eq!(d.column_gap, Length::Px(20.0));
-        assert_eq!(d.column_rule_width, 2.0);
-        assert_eq!(d.column_rule_style, BorderStyle::Solid);
-        assert_eq!(d.column_rule_color, red());
+        let rule = |d: &ComputedStyle| {
+            let r = &d.gap_rules().rules[1];
+            (*r.width.at(0, 1), *r.style.at(0, 1), d.rule_color(1, 0, 1))
+        };
+        assert_eq!(rule(d), (2.0, BorderStyle::Solid, red()));
 
         // `auto` keywords → None.
         let (doc2, t2) = style(
@@ -5474,9 +5478,7 @@ mod tests {
         let d3 = t3.computed(find(&doc3, "div"));
         assert_eq!(d3.column_count, None);
         assert_eq!(d3.column_width, None);
-        assert_eq!(d3.column_rule_width, 0.0);
-        assert_eq!(d3.column_rule_style, BorderStyle::None);
-        assert_eq!(d3.column_rule_color, black());
+        assert_eq!(rule(d3), (3.0, BorderStyle::None, d3.color));
 
         // `columns` shorthand: integer → count, length → width.
         let (doc4, t4) = style("<div>x</div>", "div { columns: 3 200px }");
@@ -5496,9 +5498,7 @@ mod tests {
         // `column-rule` shorthand: width || style || color, any order.
         let (doc6, t6) = style("<div>x</div>", "div { column-rule: 2px solid #f00 }");
         let d6 = t6.computed(find(&doc6, "div"));
-        assert_eq!(d6.column_rule_width, 2.0);
-        assert_eq!(d6.column_rule_style, BorderStyle::Solid);
-        assert_eq!(d6.column_rule_color, red());
+        assert_eq!(rule(d6), (2.0, BorderStyle::Solid, red()));
     }
 
     // E66-M2: `column-span: all | none`.

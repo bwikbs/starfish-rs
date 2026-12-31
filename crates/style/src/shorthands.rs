@@ -36,8 +36,31 @@ pub fn longhands(name: &str) -> Option<&'static [&'static str]> {
         ],
         "border-radius" => names!["border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius"],
         "outline" => names!["outline-color", "outline-style", "outline-width"],
+        // E214-M1
         "column-rule" => names!["column-rule-width", "column-rule-style", "column-rule-color"],
-        "columns" => names!["column-width", "column-count"],
+        "row-rule" => names!["row-rule-width", "row-rule-style", "row-rule-color"],
+        "rule" => names!["column-rule-width", "column-rule-style", "column-rule-color", "row-rule-width", "row-rule-style", "row-rule-color"],
+        "rule-width" => names!["column-rule-width", "row-rule-width"],
+        "rule-style" => names!["column-rule-style", "row-rule-style"],
+        "rule-color" => names!["column-rule-color", "row-rule-color"],
+        "rule-break" => names!["column-rule-break", "row-rule-break"],
+        "rule-visibility-items" => names!["column-rule-visibility-items", "row-rule-visibility-items"],
+        "column-rule-inset" => names!["column-rule-inset-cap-start", "column-rule-inset-cap-end", "column-rule-inset-junction-start", "column-rule-inset-junction-end"],
+        "row-rule-inset" => names!["row-rule-inset-cap-start", "row-rule-inset-cap-end", "row-rule-inset-junction-start", "row-rule-inset-junction-end"],
+        "rule-inset" => names!["column-rule-inset-cap-start", "column-rule-inset-cap-end", "column-rule-inset-junction-start", "column-rule-inset-junction-end", "row-rule-inset-cap-start", "row-rule-inset-cap-end", "row-rule-inset-junction-start", "row-rule-inset-junction-end"],
+        "column-rule-inset-cap" => names!["column-rule-inset-cap-start", "column-rule-inset-cap-end"],
+        "row-rule-inset-cap" => names!["row-rule-inset-cap-start", "row-rule-inset-cap-end"],
+        "rule-inset-cap" => names!["column-rule-inset-cap-start", "column-rule-inset-cap-end", "row-rule-inset-cap-start", "row-rule-inset-cap-end"],
+        "column-rule-inset-junction" => names!["column-rule-inset-junction-start", "column-rule-inset-junction-end"],
+        "row-rule-inset-junction" => names!["row-rule-inset-junction-start", "row-rule-inset-junction-end"],
+        "rule-inset-junction" => names!["column-rule-inset-junction-start", "column-rule-inset-junction-end", "row-rule-inset-junction-start", "row-rule-inset-junction-end"],
+        "column-rule-inset-start" => names!["column-rule-inset-cap-start", "column-rule-inset-junction-start"],
+        "row-rule-inset-start" => names!["row-rule-inset-cap-start", "row-rule-inset-junction-start"],
+        "rule-inset-start" => names!["column-rule-inset-cap-start", "column-rule-inset-junction-start", "row-rule-inset-cap-start", "row-rule-inset-junction-start"],
+        "column-rule-inset-end" => names!["column-rule-inset-cap-end", "column-rule-inset-junction-end"],
+        "row-rule-inset-end" => names!["row-rule-inset-cap-end", "row-rule-inset-junction-end"],
+        "rule-inset-end" => names!["column-rule-inset-cap-end", "column-rule-inset-junction-end", "row-rule-inset-cap-end", "row-rule-inset-junction-end"],
+        "columns" => names!["column-width", "column-count", "column-height", "column-wrap"],
         "flex" => names!["flex-grow", "flex-shrink", "flex-basis"],
         "flex-flow" => names!["flex-direction", "flex-wrap"],
         "gap" => names!["row-gap", "column-gap"],
@@ -95,9 +118,27 @@ pub fn of(longhand: &str) -> &'static [&'static str] {
     BY_LONGHAND.get(longhand).map_or(&[], |v| v)
 }
 
+/// `columns` as text; empty with a `column-wrap`, which it cannot tell.
+pub(crate) fn columns(get: &dyn Fn(&str) -> String) -> String {
+    let [w, c, h, wrap] = ["column-width", "column-count", "column-height", "column-wrap"].map(|n| {
+        let v = get(n);
+        if v == "initial" { "auto".to_string() } else { v }
+    });
+    let columns = match (w.as_str(), c.as_str()) {
+        (w, "auto") => w.to_string(),
+        ("auto", c) => c.to_string(),
+        (w, c) => format!("{w} {c}"),
+    };
+    match (wrap.as_str(), h.as_str()) {
+        ("auto", "auto") => columns,
+        ("auto", h) => format!("{columns} / {h}"),
+        _ => String::new(),
+    }
+}
+
 const ALL: &[&str] = &[
     "margin", "padding", "inset", "scroll-margin", "scroll-padding", "border-width", "border-style", "border-color",
-    "border-top", "border-right", "border-bottom", "border-left", "border", "border-radius", "outline", "column-rule",
+    "border-top", "border-right", "border-bottom", "border-left", "border", "border-radius", "outline", "column-rule", "row-rule", "rule", "rule-width", "rule-style", "rule-color", "rule-break", "rule-visibility-items", "column-rule-inset", "row-rule-inset", "rule-inset", "column-rule-inset-cap", "row-rule-inset-cap", "rule-inset-cap", "column-rule-inset-junction", "row-rule-inset-junction", "rule-inset-junction", "column-rule-inset-start", "row-rule-inset-start", "rule-inset-start", "column-rule-inset-end", "row-rule-inset-end", "rule-inset-end",
     "columns", "flex", "flex-flow", "gap", "place-content", "place-items", "place-self", "overflow", "list-style",
     "text-decoration", "background", "background-position", "transition", "animation", "grid", "grid-template", "grid-area", "grid-row",
     "grid-column", "font", "margin-block", "margin-inline", "padding-block", "padding-inline", "inset-block", "inset-inline",
@@ -110,7 +151,7 @@ fn is_length(t: &str) -> bool {
 }
 
 fn is_color(t: &str) -> bool {
-    t.eq_ignore_ascii_case("currentcolor") || starfish_css::parse_color(t).is_some()
+    crate::grammar::color(&t.to_ascii_lowercase())
 }
 
 /// A colour as a declaration keeps it (`#fff` → `rgb(255, 255, 255)`).
@@ -191,7 +232,7 @@ fn sides(v: &str) -> Option<[String; 4]> {
 }
 
 /// A width, a style and a color in any order, each at most once.
-fn line(v: &str, initial: [&str; 3]) -> Option<[String; 3]> {
+pub(crate) fn line(v: &str, initial: [&str; 3]) -> Option<[String; 3]> {
     let mut out: [Option<String>; 3] = [None, None, None];
     for t in split_ws_top(v) {
         let lower = t.to_ascii_lowercase();
@@ -261,12 +302,13 @@ fn split(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
     let all = |vals: Vec<String>| Some(names.iter().copied().zip(vals).collect::<Vec<_>>());
     let t = split_ws_top(v);
     match name {
+        n if crate::gap_rules::is(n) => crate::gap_rules::expand(n, v), // E214-M1
         "margin" | "padding" | "inset" | "scroll-margin" | "scroll-padding" | "border-width" | "border-style" | "border-color" => {
             let s = sides(v)?;
             let s = s.map(|x| if x == "0" { "0px".into() } else if name == "border-style" { x.to_ascii_lowercase() } else { x });
             all(s.to_vec())
         }
-        "border-top" | "border-right" | "border-bottom" | "border-left" | "column-rule" => {
+        "border-top" | "border-right" | "border-bottom" | "border-left" => {
             all(line(v, ["medium", "none", "currentcolor"])?.to_vec())
         }
         "border" => {
@@ -291,14 +333,26 @@ fn split(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
             all((0..4).map(|i| if corner(&h, i) == corner(&vv, i) { corner(&h, i) } else { format!("{} {}", corner(&h, i), corner(&vv, i)) }).collect())
         }
         "columns" => {
+            let (v, height) = v.split_once('/').map_or((v, "auto"), |(v, h)| (v, h.trim()));
+            let t = split_ws_top(v);
+            if t.is_empty() || t.len() > 2 || crate::grammar::check("column-height", height) != Some(true) {
+                return None;
+            }
             let (mut w, mut c) = (None, None);
             for x in &t {
                 if x.eq_ignore_ascii_case("auto") {
                     continue;
                 }
-                if x.parse::<u32>().is_ok() { c = Some(x.to_string()) } else if is_length(x) { w = Some(x.to_string()) } else { return None }
+                let slot = match x.parse::<u32>() {
+                    Ok(n) if n > 0 => &mut c,
+                    _ if crate::grammar::check("column-width", x) == Some(true) => &mut w,
+                    _ => return None,
+                };
+                if slot.replace(zero(x)).is_some() {
+                    return None;
+                }
             }
-            all(vec![w.unwrap_or_else(|| "auto".into()), c.unwrap_or_else(|| "auto".into())])
+            all(vec![w.unwrap_or_else(|| "auto".into()), c.unwrap_or_else(|| "auto".into()), zero(height), "auto".into()])
         }
         "flex" => {
             if matches!(t.as_slice(), [n] if n.eq_ignore_ascii_case("none")) {
@@ -568,13 +622,17 @@ pub fn specified(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
         return Some(String::new());
     }
     Some(match name {
-        "border-top" | "border-right" | "border-bottom" | "border-left" | "column-rule" | "border" => {
+        // E214-M1
+        n if crate::gap_rules::is(n) => crate::gap_rules::shorthand(n, get, &|parts| {
+            let kept: Vec<_> = parts.into_iter().zip(["medium", "none", "currentcolor"]).filter(|(v, i)| v != i).map(|p| p.0).collect();
+            if kept.is_empty() { "medium".into() } else { kept.join(" ") }
+        }),
+        "border-top" | "border-right" | "border-bottom" | "border-left" | "border" => {
             let side = |p: &str| SIDES.map(|side| get(&format!("border-{side}-{p}")));
             if name == "border" && ["width", "style", "color"].iter().any(|p| side(p).iter().any(|x| *x != side(p)[0])) {
                 return Some(String::new());
             }
             let [w, s, c] = ["width", "style", "color"].map(|p| match name {
-                "column-rule" => get(&format!("column-rule-{p}")),
                 "border" => get(&format!("border-top-{p}")),
                 _ => get(&format!("{name}-{p}")),
             });
@@ -593,10 +651,7 @@ pub fn specified(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
             let kept = skip(vec![(get("flex-direction"), &["row"]), (get("flex-wrap"), &["nowrap"])]);
             if kept.is_empty() { "row".into() } else { kept.join(" ") }
         }
-        "columns" => {
-            let kept = skip(vec![(get("column-width"), &["auto"]), (get("column-count"), &["auto"])]);
-            if kept.is_empty() { "auto".into() } else { kept.join(" ") }
-        }
+        "columns" => columns(get),
         "border-radius" => {
             let corners: Vec<(String, String)> = names.iter().map(|n| {
                 let v = get(n);

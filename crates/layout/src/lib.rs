@@ -15,6 +15,7 @@ mod flex;
 mod float;
 mod form;
 mod fragments; // E151-M3
+mod gaps; // E214-M2
 mod grid;
 mod bidi;
 mod inline;
@@ -35,6 +36,7 @@ pub use pin::{pin, unpin}; // E108-M8
 pub use space::{moves_svg, svg_transform}; // E148-M4
 pub use space::{has_plane, in_inline, invert3, lens, preserves_3d, Map, Place}; // E148-M1
 pub use rects::{transform_matrix, transform_of, untransform, Line, Rects}; // E108-M7
+pub use gaps::GapLine; // E214-M2
 pub use table::{BorderLine, ColumnBox}; // E108-M7
 mod tracks;
 
@@ -7708,6 +7710,39 @@ mod tests {
         assert_eq!(pos("b"), (0.0, 30.0));
         assert_eq!(pos("c"), (0.0, 60.0));
         assert_eq!(pos("d"), (0.0, 90.0));
+    }
+
+    /// E214: where the lines in the gaps of `#m` go: x, y, width, height.
+    fn gap_lines_of(css: &str, items: usize) -> Vec<(f32, f32, f32, f32)> {
+        let html = format!("<div id='m'>{}</div>", "<p></p>".repeat(items));
+        let base = "body,p{margin:0} p{height:20px} #m{width:100px;gap:10px;rule:2px solid red}";
+        let (doc, t) = build(&html, &format!("{base} {css}"));
+        let root = layout(&doc, &t, 400.0, &DefaultMeasurer, &NoImages);
+        let lines = &box_for(&root, find_id(&doc, "m")).unwrap().gap_lines;
+        lines.iter().map(|l| (l.rect.x, l.rect.y, l.rect.width, l.rect.height)).collect()
+    }
+
+    #[test]
+    fn lines_go_in_the_gaps_of_a_container() {
+        let grid = "#m{display:grid;grid-template-columns:1fr 1fr}";
+        assert_eq!(gap_lines_of(grid, 4), [(50.0, 0.0, 0.0, 50.0), (0.0, 25.0, 100.0, 0.0)]);
+        // One across both columns: no line under it.
+        let wide = format!("{grid} p:first-child{{grid-column:span 2}}");
+        assert_eq!(gap_lines_of(&wide, 3), [(50.0, 30.0, 0.0, 20.0), (0.0, 25.0, 100.0, 0.0)]);
+        let flex = "#m{display:flex;flex-wrap:wrap} p{width:45px}";
+        assert_eq!(gap_lines_of(flex, 3), [(50.0, 0.0, 0.0, 20.0), (0.0, 25.0, 100.0, 0.0)]);
+    }
+
+    /// E214-M4: columns go on in a row below.
+    #[test]
+    fn columns_wrap_at_their_height() {
+        let css = "#m{columns:2 / 20px}";
+        // (`rule-break: normal` ends those between columns at each row.)
+        let lines = [(50.0, 0.0, 0.0, 20.0), (50.0, 30.0, 0.0, 20.0), (0.0, 25.0, 100.0, 0.0)];
+        assert_eq!(gap_lines_of(css, 4), lines);
+        assert_eq!(gap_lines_of(&format!("{css} #m{{column-wrap:nowrap}}"), 4).len(), 3);
+        // (Less than a pixel high: it ends.)
+        gap_lines_of("#m{columns:2 / 0;gap:0}", 4);
     }
 
     // --- E18-M3: vertical writing modes ---

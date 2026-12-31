@@ -789,7 +789,7 @@ fn apply_cascaded(
 }
 
 /// E108-M7: whole pixels, at least one (CSS Values 4 §6.2, "snap as a border width").
-fn line_width(px: f32) -> f32 {
+pub(crate) fn line_width(px: f32) -> f32 {
     if px > 0.0 { px.floor().max(1.0) } else { px }
 }
 
@@ -840,7 +840,6 @@ fn finish_borders(style: &mut ComputedStyle, border_color_set: [bool; 4]) {
         };
     }
     style.outline.width = line_width(style.outline.width);
-    style.column_rule_width = line_width(style.column_rule_width); // E142-M3
     // E122-M3: so is a size or padding in px; one with a percent is clamped
     // where it is resolved.
     for l in [

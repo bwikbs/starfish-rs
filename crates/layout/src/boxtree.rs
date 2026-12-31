@@ -293,9 +293,8 @@ pub struct LayoutBox {
     pub columns: Vec<crate::ColumnBox>,
     /// E209-M2: a table cell that a collapsed column or row makes smaller than its content.
     pub(crate) cut: bool,
-    /// E142-M3: the middle of the gaps between the columns, where `column-rule`
-    /// goes, from the top left of the content.
-    pub column_rules: Vec<crate::Rect>,
+    /// E142-M3, E214-M2: the lines in its gaps.
+    pub gap_lines: Vec<crate::GapLine>,
     /// E142-M3: a multi-column box laid out in rows that end where the columns
     /// around it do.
     pub(crate) in_rows: bool,
@@ -427,7 +426,7 @@ impl LayoutBox {
             border_lines: None,
             columns: Vec::new(),
             cut: false,
-            column_rules: Vec::new(),
+            gap_lines: Vec::new(),
             in_rows: false,
             captions: EdgeSizes::default(),
             legend: None,
