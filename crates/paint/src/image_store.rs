@@ -150,7 +150,12 @@ impl<'a> ImageStore<'a> {
     /// Resolve a raw `src` attribute to the absolute `Url` we key on. `None` for
     /// an unresolvable reference (cached as a broken image by the caller).
     pub(crate) fn resolve(&self, src: &str) -> Option<Url> {
-        self.base.join(src).ok()
+        // E215-M6: the same pixels at any density (that of a `srcset` can go with the window).
+        let Some((file, rest)) = src.split_once(starfish_style::DENSITY) else {
+            return self.base.join(src).ok();
+        };
+        let marks = rest.find('#').map_or("", |i| &rest[i..]);
+        self.base.join(&format!("{file}{marks}")).ok()
     }
 
     /// E108-M9: the file of an image, and if it is drawn as it is stored. (Not one
@@ -277,11 +282,6 @@ impl<'a> ImageStore<'a> {
 
 impl starfish_layout::ImageSource for ImageStore<'_> {
     fn intrinsic_size(&self, src: &str) -> Option<(f32, f32)> {
-        // An SVG `<img>` sizes from the parsed SVG's intrinsic size (E15-M3); a
-        // raster `<img>` from its decoded pixel dimensions.
-        if let Some(p) = self.peek_svg(src) {
-            return Some(p.intrinsic);
-        }
         self.natural_size(src).map(|n| n.concrete())
     }
 
@@ -490,6 +490,21 @@ mod tests {
         let path = dir.join("px.png");
         img.save(&path).unwrap();
         path
+    }
+
+    /// E215-M6: an image is there once for all densities.
+    #[test]
+    fn one_file_for_every_density() {
+        let dir = temp_dir();
+        write_2x2_png(&dir);
+        let mut store = ImageStore::new(base_for(&dir), &LocalLoader);
+        for (density, width) in [("0.5", 4.0), ("2", 1.0)] {
+            let key = format!("px.png{}{density}#starfish-cors", starfish_style::DENSITY);
+            assert_eq!(store.resolve(&key), store.resolve("px.png#starfish-cors"));
+            assert!(store.get(&key).is_some());
+            assert_eq!(starfish_layout::ImageSource::intrinsic_size(&store, &key), Some((width, width)));
+        }
+        assert_eq!(store.cache.len(), 1);
     }
 
     #[test]
