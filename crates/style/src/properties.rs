@@ -964,7 +964,7 @@ pub(crate) fn apply_declaration(
         },
         "text-indent" => {
             if let Some(v) = text_indent_of(comps, em_basis, rem, vp) {
-                style.text_indent = v;
+                (style.text_indent, style.text_indent_on) = v;
             }
         }
         "text-justify" => {
@@ -2522,7 +2522,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "line-height" => c!(line_height),
         "text-align" => c!(text_align),
         "text-align-last" => c!(text_align_last),
-        "text-indent" => c!(text_indent),
+        "text-indent" => c!(text_indent, text_indent_on),
         "text-justify" => c!(text_justify),
         "font-family" => c!(font_family),
         "font-feature-settings" => c!(font_feature_settings),
@@ -6489,13 +6489,19 @@ fn text_align_of(comps: &[Component]) -> Option<TextAlign> {
     }
 }
 
-/// `text-indent: <length>|<percentage>`. Negatives allowed; `0` → `Px(0)`.
-/// `inter-character`/`distribute` are not valid here (handled by text-justify).
-fn text_indent_of(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Option<LengthPct> {
-    match comps {
-        [c] => comp_length_pct(c, em, rem, vp),
-        _ => None,
+/// `text-indent: <length-percentage> && hanging? && each-line?`. Negatives allowed; `0` →
+/// `Px(0)`.
+fn text_indent_of(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Option<(LengthPct, (bool, bool))> {
+    let (mut length, mut hanging, mut each_line) = (None, false, false);
+    for c in comps {
+        match c {
+            c if !hanging && is_kw(c, "hanging") => hanging = true,
+            c if !each_line && is_kw(c, "each-line") => each_line = true,
+            c if length.is_none() => length = Some(comp_length_pct(c, em, rem, vp)?),
+            _ => return None,
+        }
     }
+    Some((length?, (hanging, each_line)))
 }
 
 /// `text-justify: auto|inter-word|none`. `inter-character`/`distribute` fold to

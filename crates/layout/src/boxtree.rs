@@ -742,6 +742,14 @@ fn build_node(
                 b.text = Some("\n".to_string());
                 return Some(b);
             }
+            // E211-M6: `<wbr>` is a zero width space, whatever its `display`.
+            if doc.tag_name(id) == Some("wbr")
+                && styled.get(id).is_some_and(|s| s.display != Display::None)
+            {
+                let mut b = LayoutBox::new(BoxKind::TextRun, BoxStyleRef::Node(id));
+                b.text = Some("\u{200B}".to_string());
+                return Some(b);
+            }
             // Replaced element: <img> with a src → a leaf Image box (no children).
             if doc.is_image(id) {
                 let display = styled.get(id).map(|s| s.display).unwrap_or(Display::Inline);

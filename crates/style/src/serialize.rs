@@ -597,7 +597,11 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         },
         "text-justify" => kw(&c.text_justify)?,
         "text-transform" => kw(&c.text_transform)?,
-        "text-indent" => length_pct(&c.text_indent),
+        "text-indent" => {
+            let (hanging, each_line) = c.text_indent_on;
+            let on = |on, word| if on { word } else { "" };
+            length_pct(&c.text_indent) + on(hanging, " hanging") + on(each_line, " each-line")
+        }
         "text-overflow" => kw(&c.text_overflow)?,
         "letter-spacing" if c.letter_spacing == 0.0 => "normal".into(),
         "letter-spacing" => px(c.letter_spacing),

@@ -588,6 +588,10 @@ impl TreeBuilder {
                     self.mode = Mode::AfterBody;
                     return;
                 }
+                // E211-M6: `</br>` is a `<br>` (HTML §13.2.6.4.7).
+                if name == "br" {
+                    return self.process(Token::StartTag { name, attrs: Vec::new(), self_closing: false });
+                }
                 if name == "p" && !self.p_in_scope() {
                     return; // E90-M5: a `</p>` in a cell spares a `<p>` around the table
                 }
