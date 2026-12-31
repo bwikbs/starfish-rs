@@ -653,24 +653,24 @@ http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explici
 http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-007.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-008.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/column-intrinsic-inline-container-size.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-011.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-006.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-007.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-008.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-010.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-011.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-013.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-013.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-014.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-015.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-column-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-column-002.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-column-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-logical-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-logical-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-row-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-row-002.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-row-003.html

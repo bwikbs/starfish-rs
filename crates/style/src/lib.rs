@@ -16,6 +16,7 @@ mod gradient; // E108-M9
 mod grammar; // E113-M1
 mod grid;
 mod hints;
+mod images; // E215-M7
 mod interpolate;
 mod kept; // E200-M1
 mod matching;
@@ -84,7 +85,7 @@ pub use space::sin_cos; // E148-M5
 pub use space::{from_2d, matrix4, mul4, perspective4, to_2d, translate4}; // E148-M1
 pub use space::{Mat4, Space, SpaceFn, TransformBox, IDENTITY4};
 pub use computed::{REFLOW_FIELDS, REPAINT_FIELDS}; // E103-M2
-pub use computed::AS_STORED; // E108-M9
+pub use computed::{AS_STORED, DENSITY}; // E108-M9, E215-M6
 pub use computed::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
 pub use restyle_mutation::{prepare_restyle, restyle_mutation}; // E103-M2
 pub use matching::{language, matches, with_scope};
@@ -92,7 +93,7 @@ pub use memory::sheets_memory; // E104-M2
 pub use selection::selection_colors; // E101-M2
 pub use validity::{validity, will_validate, Validity}; // E58-M3
 pub use properties::{clip_path_attribute, declaration_valid}; // E107-M7
-pub use grammar::positions_text; // E149-M4
+pub use grammar::images_text; // E149-M4
 pub use media::media_matches;
 pub use starfish_css::{ColorScheme, Contrast, PointerKind, PseudoElement, Rgba};
 pub use starfish_dom::NodeId;
@@ -4753,6 +4754,18 @@ mod tests {
     // E53-M1: `list-style-image: url(...)` / `none`, inheritance, and the
     // `list-style` shorthand picking up the image url.
     #[test]
+    fn currentcolor_is_the_color_that_wins() {
+        // E215-M8: also in a rule before that of the colour, and `all` leaves it alone.
+        let css = "p{color:red;background-color:currentcolor} body p{color:lime} \
+                   div{color:lime} body div{all:initial;color:lime;background-color:currentcolor}";
+        let (doc, t) = style("<body><p>a</p><div>b</div></body>", css);
+        for tag in ["p", "div"] {
+            let s = t.computed(find(&doc, tag));
+            assert_eq!((s.color.g, s.background_color.g), (255, 255), "{tag}");
+        }
+    }
+
+    #[test]
     fn list_style_image_url_and_none() {
         let (doc, t) = style("<ul><li>a</li></ul>", "ul { list-style-image: url(d.png) }");
         assert_eq!(
@@ -7125,7 +7138,7 @@ mod tests {
         for (kw, want) in [
             ("auto", ImageRendering::Auto),
             ("smooth", ImageRendering::Smooth),
-            ("high-quality", ImageRendering::Smooth),
+            ("high-quality", ImageRendering::HighQuality),
             ("pixelated", ImageRendering::Pixelated),
             ("crisp-edges", ImageRendering::CrispEdges),
         ] {

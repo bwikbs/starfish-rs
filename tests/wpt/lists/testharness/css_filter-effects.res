@@ -21,18 +21,18 @@ http://web-platform.test:8000/css/filter-effects/css-filters-opacity-hit-testing
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/filter-effects/parsing/backdrop-filter-parsing-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/filter-effects/parsing/backdrop-filter-parsing-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/filter-effects/parsing/color-interpolation-filters-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/filter-effects/parsing/color-interpolation-filters-parsing-invalid.html
+http://web-platform.test:8000/css/filter-effects/parsing/color-interpolation-filters-parsing-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/filter-effects/parsing/color-interpolation-filters-parsing-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/filter-effects/parsing/filter-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/filter-effects/parsing/filter-parsing-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/filter-effects/parsing/filter-parsing-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/filter-effects/parsing/flood-color-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/filter-effects/parsing/flood-color-invalid.html
+http://web-platform.test:8000/css/filter-effects/parsing/flood-color-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/filter-effects/parsing/flood-color-valid.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/filter-effects/parsing/flood-opacity-computed.svg
 http://web-platform.test:8000/css/filter-effects/parsing/flood-opacity-invalid.svg
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/filter-effects/parsing/flood-opacity-valid.svg
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/filter-effects/parsing/lighting-color-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/filter-effects/parsing/lighting-color-parsing-invalid.html
+http://web-platform.test:8000/css/filter-effects/parsing/lighting-color-parsing-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/filter-effects/parsing/lighting-color-parsing-valid.html
 http://web-platform.test:8000/css/filter-effects/svgfeblendelement-mode-001.html

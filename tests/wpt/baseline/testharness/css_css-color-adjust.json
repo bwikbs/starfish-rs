@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 332,
+    "ms": 377,
     "outcome": "pass",
     "subtests": [
       {
@@ -219,7 +219,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 311,
+    "ms": 392,
     "outcome": "pass",
     "subtests": [
       {
@@ -437,7 +437,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 239,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [
       {
@@ -455,7 +455,38 @@
   },
   {
     "kind": "testharness",
-    "ms": 245,
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "In light mode as indicated by <meta> color-scheme, explicit color: initial matches CanvasText",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "In dark mode as indicated by <meta> color-scheme, explicit color: initial matches CanvasText",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-color-adjust/rendering/dark-color-scheme/color-scheme-color-initial-affected-by-meta-color-scheme-dynamic.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 336,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Root element background should be transparent for dark color-scheme.",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-color-adjust/rendering/dark-color-scheme/color-scheme-root-background.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {

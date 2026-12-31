@@ -1293,6 +1293,9 @@ mod tests {
         let of = |css: &str| absolute_urls(css, |u| Some(format!("http://h/{u}")));
         let absolute = "a{b:url(\"http://h/x.png\") url(\"http://h/y\" )}";
         assert_eq!(of("a{b:url(x.png) url( 'y' )}"), absolute);
+        // E215-M6
+        let set = "image-set(\"http://h/a\" 1x type('image/png'), url(\"http://h/b\") 2x) 'c'";
+        assert_eq!(of("image-set('a' 1x type('image/png'), url(b) 2x) 'c'"), set.replace("\"http://h/a\"", "url(\"http://h/a\")"));
         let same = "/* url(a) */ a::before{content:'url(b)\\'url(c)';fill:url(#d)} xurl(e) é";
         assert_eq!(of(same), same);
         for broken in ["url(", "url('", "/*", "'\\", "\\", "a:url(é", "url(\"a\\\"b\""] {

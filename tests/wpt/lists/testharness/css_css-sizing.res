@@ -58,13 +58,13 @@ http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/animation/co
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/auto-017.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/auto-018.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-028.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-029.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-030.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-028.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-029.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-030.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-031.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-032.html
 http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-033.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-logical-003.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-logical-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/forget-on-disconnect-in-iframe.html
 http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/parsing/contain-intrinsic-size-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/parsing/contain-intrinsic-size-invalid.html
@@ -90,13 +90,13 @@ http://web-platform.test:8000/css/css-sizing/min-width-max-width-precedence.html
 http://web-platform.test:8000/css/css-sizing/parsing/box-sizing-computed.html
 http://web-platform.test:8000/css/css-sizing/parsing/box-sizing-invalid.html
 http://web-platform.test:8000/css/css-sizing/parsing/box-sizing-valid.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-sizing/parsing/height-invalid.html
+http://web-platform.test:8000/css/css-sizing/parsing/height-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/parsing/height-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/parsing/max-height-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-sizing/parsing/max-height-invalid.html
+http://web-platform.test:8000/css/css-sizing/parsing/max-height-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/parsing/max-height-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/parsing/max-width-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-sizing/parsing/max-width-invalid.html
+http://web-platform.test:8000/css/css-sizing/parsing/max-width-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/parsing/max-width-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/parsing/min-height-computed.html
 http://web-platform.test:8000/css/css-sizing/parsing/min-height-invalid.html
@@ -104,14 +104,14 @@ http://web-platform.test:8000/css/css-sizing/parsing/min-height-invalid.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-sizing/parsing/min-width-computed.html
 http://web-platform.test:8000/css/css-sizing/parsing/min-width-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/parsing/min-width-valid.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-sizing/parsing/width-invalid.html
+http://web-platform.test:8000/css/css-sizing/parsing/width-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/parsing/width-valid.html
 http://web-platform.test:8000/css/css-sizing/percentage-height-in-flexbox.html
 http://web-platform.test:8000/css/css-sizing/percentage-height-replaced-content-in-auto-cb.html
 http://web-platform.test:8000/css/css-sizing/percentage-min-width.html
 http://web-platform.test:8000/css/css-sizing/replaced-element-transferred-size-flex.html
 http://web-platform.test:8000/css/css-sizing/replaced-fractional-height-from-aspect-ratio-2.html
-# [vacuous-pass:ZOOM_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/replaced-fractional-height-from-aspect-ratio.html
+http://web-platform.test:8000/css/css-sizing/replaced-fractional-height-from-aspect-ratio.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/responsive-iframe/parsing/frame-sizing-computed.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/responsive-iframe/parsing/frame-sizing-valid.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-dom-content-loaded.html
@@ -120,7 +120,7 @@ http://web-platform.test:8000/css/css-sizing/replaced-fractional-height-from-asp
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-navigation-unsized.html?origin=same
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-navigation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-request-resize-error.html
-# [vacuous-pass:FRAME_SIZING_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-value.html?value=,300,150
+http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-value.html?value=,300,150
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-value.html?value=content-block-size,300,200
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-value.html?value=content-block-size,400,150,vertical-rl
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe-value.html?value=content-height,300,200
@@ -137,24 +137,24 @@ http://web-platform.test:8000/css/css-sizing/stretch/auto-margins-2.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/stretch/block-height-005.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/stretch/block-height-007.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/stretch/block-height-008.html
-# [vacuous-pass:STRETCH_SIZING_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/stretch/content-contribution-001.html
+http://web-platform.test:8000/css/css-sizing/stretch/content-contribution-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/stretch/flex-basis-1.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/stretch/flex-item-height-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/stretch/flex-item-height-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/stretch/flex-item-height-003.html
 http://web-platform.test:8000/css/css-sizing/stretch/flex-line-001.html
-# [vacuous-pass:STRETCH_SIZING_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/stretch/flex-line-002.html
+http://web-platform.test:8000/css/css-sizing/stretch/flex-line-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/stretch/flex-line-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/stretch/flex-line-004.html
-# [vacuous-pass:STRETCH_SIZING_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/stretch/flex-line-005.html
+http://web-platform.test:8000/css/css-sizing/stretch/flex-line-005.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/stretch/flex-stretch-min-max-cross-001.html
-# [vacuous-pass:STRETCH_SIZING_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/stretch/grid-item-height-001.html
-# [vacuous-pass:STRETCH_SIZING_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/stretch/indefinite-1.html
-# [vacuous-pass:STRETCH_SIZING_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/stretch/indefinite-2.html
-# [vacuous-pass:STRETCH_SIZING_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/stretch/indefinite-3.html
+http://web-platform.test:8000/css/css-sizing/stretch/grid-item-height-001.html
+http://web-platform.test:8000/css/css-sizing/stretch/indefinite-1.html
+http://web-platform.test:8000/css/css-sizing/stretch/indefinite-2.html
+http://web-platform.test:8000/css/css-sizing/stretch/indefinite-3.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/stretch/indefinite-4.html
-# [vacuous-pass:STRETCH_SIZING_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/stretch/indefinite-5.html
-# [vacuous-pass:STRETCH_SIZING_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/stretch/indefinite-6.html
+http://web-platform.test:8000/css/css-sizing/stretch/indefinite-5.html
+http://web-platform.test:8000/css/css-sizing/stretch/indefinite-6.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/stretch/parsing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/stretch/replaced-stretch-height-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/stretch/stretch-alias-block-size-001.tentative.html

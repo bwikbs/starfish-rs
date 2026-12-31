@@ -53,7 +53,7 @@ http://web-platform.test:8000/css/css-contain/contain-inline-size-flexitem.html
 http://web-platform.test:8000/css/css-contain/contain-inline-size-grid-auto-fit.html
 http://web-platform.test:8000/css/css-contain/contain-inline-size-grid-stretches-auto-rows.html
 http://web-platform.test:8000/css/css-contain/contain-inline-size-grid.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-inline-size-intrinsic.html
+http://web-platform.test:8000/css/css-contain/contain-inline-size-intrinsic.html
 http://web-platform.test:8000/css/css-contain/contain-inline-size-legend.html
 http://web-platform.test:8000/css/css-contain/contain-inline-size-multicol.html
 http://web-platform.test:8000/css/css-contain/contain-inline-size-regular-container.html
@@ -207,14 +207,14 @@ http://web-platform.test:8000/css/css-contain/contain-size-010.html
 http://web-platform.test:8000/css/css-contain/contain-size-011.html
 http://web-platform.test:8000/css/css-contain/contain-size-012.html
 http://web-platform.test:8000/css/css-contain/contain-size-012b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-size-013.html
-# [vacuous-pass:CONTAINER_QUERIES_UNIMPLEMENTED] http://web-platform.test:8000/css/css-contain/contain-size-014.html
+http://web-platform.test:8000/css/css-contain/contain-size-013.html
+http://web-platform.test:8000/css/css-contain/contain-size-014.html
 http://web-platform.test:8000/css/css-contain/contain-size-021.html
 http://web-platform.test:8000/css/css-contain/contain-size-023.html
 http://web-platform.test:8000/css/css-contain/contain-size-025.html
 http://web-platform.test:8000/css/css-contain/contain-size-027.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-size-041.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-size-042.html
+http://web-platform.test:8000/css/css-contain/contain-size-041.html
+http://web-platform.test:8000/css/css-contain/contain-size-042.html
 http://web-platform.test:8000/css/css-contain/contain-size-051.html
 http://web-platform.test:8000/css/css-contain/contain-size-052.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-size-056.html
@@ -255,14 +255,14 @@ http://web-platform.test:8000/css/css-contain/contain-size-monolithic-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-size-multicol-003.html
 http://web-platform.test:8000/css/css-contain/contain-size-multicol-004.html
 http://web-platform.test:8000/css/css-contain/contain-size-removed.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-size-replaced-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-size-replaced-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-size-replaced-003a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-size-replaced-003b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-size-replaced-003c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-size-replaced-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-size-replaced-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-contain/contain-size-replaced-006.html
+http://web-platform.test:8000/css/css-contain/contain-size-replaced-001.html
+http://web-platform.test:8000/css/css-contain/contain-size-replaced-002.html
+http://web-platform.test:8000/css/css-contain/contain-size-replaced-003a.html
+http://web-platform.test:8000/css/css-contain/contain-size-replaced-003b.html
+http://web-platform.test:8000/css/css-contain/contain-size-replaced-003c.html
+http://web-platform.test:8000/css/css-contain/contain-size-replaced-004.html
+http://web-platform.test:8000/css/css-contain/contain-size-replaced-005.html
+http://web-platform.test:8000/css/css-contain/contain-size-replaced-006.html
 http://web-platform.test:8000/css/css-contain/contain-size-replaced-007.html
 http://web-platform.test:8000/css/css-contain/contain-size-scrollbars-001.html
 http://web-platform.test:8000/css/css-contain/contain-size-scrollbars-002.html

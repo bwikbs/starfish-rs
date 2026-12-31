@@ -159,7 +159,7 @@ http://web-platform.test:8000/css/cssom-view/scrollLeftTop.html
 http://web-platform.test:8000/css/cssom-view/scrollParent-quirks-mode.html
 http://web-platform.test:8000/css/cssom-view/scrollParent-shadow-tree.html
 http://web-platform.test:8000/css/cssom-view/scrollParent.html
-# [vacuous-pass:CONTAIN_UNIMPLEMENTED] http://web-platform.test:8000/css/cssom-view/scrollWidthHeight-contain-layout.html
+http://web-platform.test:8000/css/cssom-view/scrollWidthHeight-contain-layout.html
 http://web-platform.test:8000/css/cssom-view/scrollWidthHeight-negative-margin-001.html
 http://web-platform.test:8000/css/cssom-view/scrollWidthHeight-negative-margin-002.html
 http://web-platform.test:8000/css/cssom-view/scrollWidthHeight-overflow-visible-margin-collapsing.html

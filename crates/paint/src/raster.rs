@@ -1118,8 +1118,8 @@ fn draw_into(pixmap: &mut Pixmap, cmd: &PaintCmd, fonts: &FontDb, images: &Image
             bbox,
         ),
         // E104-M5
-        PaintCmd::Canvas { rect, backing, ops } if cfg!(feature = "canvas") => {
-            replay_canvas(pixmap, rect, *backing, ops, fonts, images)
+        PaintCmd::Canvas { rect, backing, smooth, ops } if cfg!(feature = "canvas") => {
+            replay_canvas(pixmap, rect, *backing, *smooth, ops, fonts, images)
         }
         PaintCmd::Canvas { .. } => PX_EMPTY,
         PaintCmd::PushLayer { .. }
@@ -1167,6 +1167,7 @@ fn to_sk_blend(b: BlendMode) -> tiny_skia::BlendMode {
         BlendMode::Saturation => Sk::Saturation,
         BlendMode::Color => Sk::Color,
         BlendMode::Luminosity => Sk::Luminosity,
+        BlendMode::PlusLighter => Sk::Plus,
     }
 }
 
@@ -3226,6 +3227,7 @@ fn replay_canvas(
     pixmap: &mut Pixmap,
     rect: &Rect,
     backing: (f32, f32),
+    smooth: bool,
     ops: &[CanvasOp],
     fonts: &FontDb,
     images: &ImageStore,
@@ -3246,10 +3248,8 @@ fn replay_canvas(
     if !t.is_finite() {
         return PX_EMPTY;
     }
-    let paint = PixmapPaint {
-        quality: FilterQuality::Bilinear,
-        ..Default::default()
-    };
+    let quality = if smooth { FilterQuality::Bilinear } else { FilterQuality::Nearest };
+    let paint = PixmapPaint { quality, ..Default::default() };
     pixmap.draw_pixmap(0, 0, back.as_ref(), &paint, t, None);
     // E90-M6: the backing's whole pixels (`bw ≥ backing`) mapped through `t`.
     map_px(
@@ -5360,6 +5360,7 @@ mod tests {
                 height: s as f32,
             },
             backing: (s as f32, s as f32),
+            smooth: true,
             ops,
         }];
         rasterize(&cmds, s, s, &fonts, &empty_store())
@@ -5720,6 +5721,7 @@ mod tests {
                 height: 40.0,
             },
             backing: (40.0, 40.0),
+            smooth: true,
             ops: vec![CanvasOp::DrawImage {
                 source: CanvasImageSrc::Image(green),
                 src_rect: None,

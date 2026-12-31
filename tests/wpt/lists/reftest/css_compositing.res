@@ -32,11 +32,11 @@ http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-pare
 http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-parent-with-3D-transform.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-parent-with-border-radius.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-parent-with-text.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-plus-lighter-basic.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-plus-lighter-svg-basic.html
+http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-plus-lighter-basic.html
+http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-plus-lighter-svg-basic.html
 # The plus-lighter blend does not yet match the reference colors.
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-plus-lighter-svg.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-plus-lighter.html
+http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-plus-lighter-svg.html
+http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-plus-lighter.html
 http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-root-element-group.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-rotated-clip.html
 http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-script.html

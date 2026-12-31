@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 677,
+    "ms": 901,
     "outcome": "pass",
     "subtests": [
       {
@@ -1269,7 +1269,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 845,
+    "ms": 885,
     "outcome": "pass",
     "subtests": [
       {
@@ -2717,7 +2717,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 952,
+    "ms": 875,
     "outcome": "pass",
     "subtests": [
       {
@@ -4325,7 +4325,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -4353,7 +4353,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 265,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [
       {
@@ -4376,7 +4376,60 @@
   },
   {
     "kind": "testharness",
-    "ms": 259,
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-decoration-inset'] = \"none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-inset'] = \"normal\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-inset'] = \"auto auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-inset'] = \"0 auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-inset'] = \"auto none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-inset'] = \"1px auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-inset'] = \"auto -1px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-inset'] = \"10%\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-inset'] = \"45deg\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-inset-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -4409,7 +4462,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [
       {
@@ -4432,7 +4485,110 @@
   },
   {
     "kind": "testharness",
-    "ms": 305,
+    "ms": 280,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"none start\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"none end\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"none all\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"start none\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"all start\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"all end\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"start all\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"end all\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"start end all\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"auto\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"underline\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"edges\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"box-decoration\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"10px\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"20%\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"0\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"star\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"ends\" should not set the property value",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "e.style['text-decoration-skip-spaces'] = \"invalid\" should not set the property value",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-spaces-invalid.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -4465,7 +4621,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {
@@ -4498,7 +4654,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 261,
+    "ms": 316,
     "outcome": "pass",
     "subtests": [
       {
@@ -4541,7 +4697,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 407,
+    "ms": 326,
     "outcome": "pass",
     "subtests": [
       {
@@ -4584,7 +4740,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 255,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -4637,7 +4793,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -4655,7 +4811,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 234,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -4668,7 +4824,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 249,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -4749,7 +4905,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 285,
+    "ms": 260,
     "outcome": "fail",
     "subtests": [
       {
@@ -4792,7 +4948,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 341,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -4840,7 +4996,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 295,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -4898,7 +5054,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -4911,7 +5067,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 316,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {

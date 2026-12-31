@@ -472,6 +472,7 @@ fn load_fonts(fonts: &FontDb, doc: &Document, base: &Url, loader: &dyn ResourceL
 /// Pre-pass: decode every `<img src>` in the document into `images` so layout
 /// and paint can read intrinsic sizes / pixels immutably (E2-M4 §3.2).
 fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut ImageStore<'_>) {
+    let csp = Csp::of(doc.csp());
     let mut srcs: Vec<String> = Vec::new();
     let mut stack = vec![doc.root()];
     while let Some(id) = stack.pop() {
@@ -499,16 +500,20 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
                 srcs.push(src.clone());
             }
         }
+        // E215-M6
+        if let Some(Content::Url(src)) = styled.get(id).map(|s| &s.content) {
+            srcs.push(src.clone());
+        }
         if doc.is_image(id) {
             // E15-M2: decode the SAME url the box tree will blit (resolve_img_src
             // is shared with boxtree.rs), so decode == blit even for responsive
             // <img>. A plain `<img src=x>` resolves to `x` — byte-identical.
-            if let Some(src) =
-                starfish_layout::resolve_img_src(doc, id, vp, starfish_layout::DEVICE_PIXEL_RATIO)
-            {
-                srcs.push(named(starfish_layout::image_key(doc, id, src))); // E145-M7
-            }
+            srcs.extend(starfish_layout::image_key(doc, id, vp).map(named)); // E145-M7
         }
+        // E215-M3
+        let embedded = starfish_layout::embedded_image(doc, id);
+        let allowed = |src: &&str| images.resolve(src).is_some_and(|u| csp.allows_url("object-src", &u, None));
+        srcs.extend(embedded.filter(allowed).map(str::to_string));
         // E15-M3: decode a `<video poster>` so the poster can be blitted.
         if doc.tag_name(id) == Some("video") {
             if let Some(poster) = doc.get_attribute(id, "poster") {
@@ -533,7 +538,6 @@ fn decode_images(doc: &Document, styled: &StyledTree, vp: Viewport, images: &mut
         }
     }
     // E102-M5: an image CSP `img-src` blocks stays undecoded (broken).
-    let csp = Csp::of(doc.csp());
     srcs.retain(|s| {
         images
             .resolve(s)
@@ -577,12 +581,9 @@ fn bg_url_srcs(style: Option<&ComputedStyle>) -> impl Iterator<Item = String> + 
 /// `cross-fade()` operands so a faded `url` is still fetched.
 fn bg_image_url_srcs(image: &BgImage) -> Vec<String> {
     match image {
+        BgImage::Url(src) if src.is_empty() => Vec::new(),
         BgImage::Url(src) => vec![src.clone()],
-        BgImage::CrossFade { a, b, .. } => {
-            let mut v = bg_image_url_srcs(a);
-            v.extend(bg_image_url_srcs(b));
-            v
-        }
+        BgImage::CrossFade(parts) => parts.iter().flat_map(|(i, _)| bg_image_url_srcs(i)).collect(),
         _ => Vec::new(),
     }
 }

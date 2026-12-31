@@ -8,7 +8,7 @@ use starfish_css::split_ws_top;
 /// Whether `value` is in `prop`'s grammar; `None` when it is not checked
 /// here (a `url()` with bad modifiers is invalid anywhere).
 pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
-    if !urls_valid(value) || !gradient_positions_valid(value) {
+    if !urls_valid(value) {
         return Some(false);
     }
     let lower = value.to_ascii_lowercase();
@@ -39,8 +39,21 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
         "box-shadow" => Some(lower.trim() == "none" || top_commas(value).iter().all(|s| shadow(s))),
         // A bare string is not an `<image>` (only `url("…")` is).
         "background-image" | "list-style-image" | "border-image-source" | "mask-image" => {
-            (w.iter().any(|t| t.starts_with(['"', '\'']))).then_some(false)
+            // E215-M7
+            let string = w.iter().any(|t| t.starts_with(['"', '\'']));
+            (string || crate::images::specified(value).is_none()).then_some(false)
         }
+        "background" | "border-image" | "list-style" | "mask" | "shape-outside" | "content"
+            if crate::images::specified(value).is_none() =>
+        {
+            Some(false)
+        }
+        // E215-M8
+        "image-orientation" => Some(matches!(w[..], ["none" | "from-image"])),
+        "image-rendering" => {
+            Some(matches!(w[..], ["auto" | "smooth" | "high-quality" | "crisp-edges" | "pixelated"]))
+        }
+        "object-position" => Some(position(&w)),
         // E204-M2
         "container-type" => Some(matches!(w[..], ["normal" | "size" | "inline-size"])),
         "container-name" => Some(container_names(value)),
@@ -506,7 +519,7 @@ fn transform_origin(w: &[&str]) -> bool {
 }
 
 /// CSS Values 4 §8.3 `<position>`: the short forms, or `edge offset` twice.
-fn position(w: &[&str]) -> bool {
+pub(crate) fn position(w: &[&str]) -> bool {
     let edge_x = |t: &str| matches!(t, "left" | "right");
     let edge_y = |t: &str| matches!(t, "top" | "bottom");
     match w {
@@ -515,42 +528,8 @@ fn position(w: &[&str]) -> bool {
     }
 }
 
-/// Where the `at <position>` of every radial / conic gradient in `value` is, after the `at`.
-fn gradient_positions(value: &str) -> Vec<std::ops::Range<usize>> {
-    let lower = value.to_ascii_lowercase();
-    let mut out = Vec::new();
-    for name in ["radial-gradient(", "conic-gradient("] {
-        let mut at = 0;
-        while let Some(i) = lower[at..].find(name).map(|i| i + at + name.len()) {
-            let mut depth = 1;
-            let end = lower[i..].char_indices().find_map(|(j, c)| {
-                match c {
-                    '(' => depth += 1,
-                    ')' => depth -= 1,
-                    _ => {}
-                }
-                (depth == 0).then_some(i + j)
-            });
-            let Some(end) = end else { return out };
-            let first = top_commas(&lower[i..end])[0];
-            if let Some(word) = split_ws_top(first).into_iter().find(|t| *t == "at") {
-                // Both are parts of `lower`.
-                let from = word.as_ptr() as usize - lower.as_ptr() as usize + 2;
-                out.push(from..first.as_ptr() as usize - lower.as_ptr() as usize + first.len());
-            }
-            at = end;
-        }
-    }
-    out
-}
-
-fn gradient_positions_valid(value: &str) -> bool {
-    let lower = value.to_ascii_lowercase();
-    gradient_positions(value).into_iter().all(|at| position(&split_ws_top(&lower[at])))
-}
-
 /// E149-M4: a `<position>` with what is across first (CSS Values 4 §8.3.2).
-fn position_order(value: &str) -> String {
+pub(crate) fn position_order(value: &str) -> String {
     let w = split_ws_top(value);
     let is = |t: &str, of: [&str; 2]| of.iter().any(|k| t.eq_ignore_ascii_case(k));
     let (a, b) = w.split_at(w.len() / 2);
@@ -558,8 +537,8 @@ fn position_order(value: &str) -> String {
     if swap { [b, a].concat() } else { w }.join(" ")
 }
 
-/// E149-M4: `value`, valid for `prop`, with its `<position>`s as CSSOM writes them.
-pub fn positions_text(prop: &str, value: &str) -> String {
+/// E149-M4: `value`, valid for `prop`, with its `<position>`s and images as CSSOM writes them.
+pub fn images_text(prop: &str, value: &str) -> String {
     if prop == "object-position" {
         return match split_ws_top(value)[..] {
             [y] if y_keyword(&y.to_ascii_lowercase()) && !y.eq_ignore_ascii_case("center") => {
@@ -569,14 +548,7 @@ pub fn positions_text(prop: &str, value: &str) -> String {
             _ => position_order(value),
         };
     }
-    let mut out = value.to_string();
-    let mut all = gradient_positions(value);
-    all.sort_by_key(|r| std::cmp::Reverse(r.start));
-    for at in all {
-        let text = position_order(&value[at.clone()]);
-        out.replace_range(at, &format!(" {text}"));
-    }
-    out
+    crate::images::specified(value).unwrap_or_else(|| value.to_string()) // E215-M7
 }
 
 // --- CSS Box Alignment 3 §4–6 ---
@@ -669,7 +641,7 @@ const LENGTH_UNITS: &[&str] = &[
 /// `Some(valid)` for a token shaped like a length (a number, a dimension or
 /// a math function); `None` for anything else. `nonneg`: a literal may not
 /// be negative; `pct`: a percentage is allowed.
-fn length(t: &str, nonneg: bool, pct: bool) -> Option<bool> {
+pub(crate) fn length(t: &str, nonneg: bool, pct: bool) -> Option<bool> {
     let lt = t.to_ascii_lowercase();
     if ["calc(", "min(", "max(", "clamp("].iter().any(|f| lt.starts_with(f)) {
         let types = starfish_css::math_types(t);
@@ -844,13 +816,13 @@ mod tests {
     /// E149-M4: what is across comes first.
     #[test]
     fn positions_are_written_in_one_order() {
-        let of = |v: &str| super::positions_text("object-position", v);
+        let of = |v: &str| super::images_text("object-position", v);
         assert_eq!(of("bottom 10% right 20%"), "right 20% bottom 10%");
         assert_eq!(of("center left"), "left center");
         assert_eq!(of("top"), "center top");
         assert_eq!(of("10%"), "10% center");
         assert_eq!(of("calc(1px + 2%) top"), "calc(1px + 2%) top");
-        let of = |v: &str| super::positions_text("background-image", v);
+        let of = |v: &str| super::images_text("background-image", v);
         assert_eq!(
             of("radial-gradient(circle at top center, red), conic-gradient(at bottom right, red)"),
             "radial-gradient(circle at center top, red), conic-gradient(at right bottom, red)"

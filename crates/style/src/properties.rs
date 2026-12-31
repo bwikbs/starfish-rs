@@ -133,10 +133,8 @@ fn content_of(
             }
         }
         // E53-M2: a lone `url(...)` → an image replaced pseudo.
-        if let Component::Function { name, raw_args } = &comps[0] {
-            if name.eq_ignore_ascii_case("url") {
-                return Content::Url(strip_quotes(raw_args));
-            }
+        if let Some(url) = image_url(&comps[0]) {
+            return Content::Url(url);
         }
     }
     let mut out = String::new();
@@ -425,7 +423,7 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     text-overflow:ellipsis;word-break:break-all;overflow-wrap:anywhere;tab-size:7;\
     border-collapse:collapse;table-layout:fixed;caption-side:bottom;empty-cells:hide;\
     fit-tolerance:9px;grid-lanes-direction:row fill-reverse;grid-lanes-pack:dense;\
-    grid-template-areas:\"a\";aspect-ratio:7;object-fit:cover;isolation:isolate;mix-blend-mode:multiply;\
+    grid-template-areas:\"a\";aspect-ratio:7;object-fit:cover;object-position:7px;object-view-box:inset(7px);image-rendering:pixelated;isolation:isolate;mix-blend-mode:multiply;\
     clip-path:circle(7px);outline-width:7px;outline-style:solid;outline-offset:7px;\
     border-image-outset:7px;border-image-width:7px;border-image-repeat:round;border-image-source:url(x);\
     text-wrap-mode:nowrap;text-wrap-style:balance;font-kerning:none;\
@@ -2214,7 +2212,8 @@ pub(crate) fn apply_declaration(
         // blend modes (E21-M2)
         "mix-blend-mode" => {
             if let [Component::Keyword(k)] = comps {
-                if let Some(m) = blend_mode_kw(k) {
+                let add = k.eq_ignore_ascii_case("plus-lighter").then_some(BlendMode::PlusLighter); // E215-M5
+                if let Some(m) = blend_mode_kw(k).or(add) {
                     style.mix_blend_mode = m;
                 }
             }
@@ -2316,6 +2315,20 @@ pub(crate) fn apply_declaration(
         "object-position" => {
             if let Some(p) = parse_position(comps, em_basis, rem, vp) {
                 style.object_position = p;
+            }
+        }
+        // E215-M6: of an element: the image it is replaced by. (That of a pseudo-element is
+        // read with its counters.)
+        "content" => {
+            let image = if let [c] = comps { image_url(c) } else { None };
+            style.content = image.map_or(Content::Normal, Content::Url);
+        }
+        // E215-M2
+        "object-view-box" => {
+            if matches!(comps, [Component::Keyword(k)] if k.eq_ignore_ascii_case("none")) {
+                style.object_view_box = None;
+            } else if let Some(shape @ ClipShape::Inset { .. }) = parse_clip_path(comps, u) {
+                style.object_view_box = Some(Box::new(shape));
             }
         }
         "image-rendering" => {
@@ -2948,6 +2961,8 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "backdrop-filter" => c!(backdrop_filter),
         "object-fit" => c!(object_fit),
         "object-position" => c!(object_position),
+        "object-view-box" => c!(object_view_box),
+        "content" => c!(content),
         "image-rendering" => c!(image_rendering),
         "image-orientation" => c!(image_orientation_none),
         "quotes" => c!(quotes),
@@ -4237,6 +4252,15 @@ fn object_fit_of(comps: &[Component]) -> Option<ObjectFit> {
             "scale-down" => Some(ObjectFit::ScaleDown),
             _ => None,
         },
+        // E215-M8: `[contain | cover] || scale-down` (CSS Images 4 §5.1)
+        [Component::Keyword(a), Component::Keyword(b)] => {
+            let (a, b) = (a.to_ascii_lowercase(), b.to_ascii_lowercase());
+            match (&*a, &*b) {
+                ("contain", "scale-down") | ("scale-down", "contain") => Some(ObjectFit::ScaleDown),
+                ("cover", "scale-down") | ("scale-down", "cover") => Some(ObjectFit::CoverScaleDown),
+                _ => None,
+            }
+        }
         _ => None,
     }
 }
@@ -4247,7 +4271,8 @@ fn image_rendering_of(comps: &[Component]) -> Option<ImageRendering> {
     match comps {
         [Component::Keyword(k)] => match k.to_ascii_lowercase().as_str() {
             "auto" => Some(ImageRendering::Auto),
-            "smooth" | "high-quality" => Some(ImageRendering::Smooth),
+            "smooth" => Some(ImageRendering::Smooth),
+            "high-quality" => Some(ImageRendering::HighQuality),
             "pixelated" => Some(ImageRendering::Pixelated),
             "crisp-edges" => Some(ImageRendering::CrispEdges),
             _ => None,
@@ -4441,7 +4466,7 @@ fn first_color(comps: &[Component]) -> Option<Rgba> {
 // --- E16-M2: background layers (image/size/position/repeat) ---
 
 /// Strip a single pair of matching `"`/`'` quotes from a `url(...)` raw arg.
-fn strip_quotes(raw: &str) -> String {
+pub(crate) fn strip_quotes(raw: &str) -> String {
     let t = raw.trim();
     let b = t.as_bytes();
     if b.len() >= 2 && (b[0] == b'"' || b[0] == b'\'') && b[b.len() - 1] == b[0] {
@@ -4485,6 +4510,13 @@ fn bg_image_from_function(name: &str, raw_args: &str, u: grid::Units) -> Option<
         let webkit = name.eq_ignore_ascii_case("-webkit-cross-fade");
         return cross_fade_parse(raw_args, webkit, u);
     }
+    // E215-M5: `image(<color>)` (CSS Images 4 §2.4).
+    if name.eq_ignore_ascii_case("image") {
+        return match parse_component_values(raw_args)[..] {
+            [ref c] => crate::gradient::color(c).map(solid),
+            _ => None,
+        };
+    }
     // E48-M1: `repeating-` prefix selects the repeating flavour.
     let (gname, rep) = strip_repeating(name);
     if gname.eq_ignore_ascii_case("linear-gradient") {
@@ -4499,120 +4531,144 @@ fn bg_image_from_function(name: &str, raw_args: &str, u: grid::Units) -> Option<
     None
 }
 
-/// E48-M2: from `image-set()` raw args `<image> [<resolution>], ...`, pick the
-/// candidate for dpr=1 — the smallest resolution >= 1x (missing resolution =
-/// 1x), falling back to the lowest available — then parse that candidate's
-/// image as a normal background image. A trailing `type("image/...")` per
-/// candidate is ignored (MVP).
-fn image_set_pick(raw_args: &str, u: grid::Units) -> Option<BgImage> {
-    let comps = parse_component_values(raw_args);
-    let mut best: Option<(f32, BgImage)> = None;
-    for cand in split_layers(&comps) {
-        // The candidate image is the first url/gradient function.
-        let image = cand.iter().find_map(|c| match c {
-            Component::Function { name, raw_args } if !name.eq_ignore_ascii_case("type") => {
-                bg_image_from_function(name, raw_args, u)
-            }
-            _ => None,
-        })?;
-        // Resolution: `<number>x` / `<number>dppx` dimension, or a bare number
-        // treated as `x`. Default (none present) is 1x.
-        let res = cand
-            .iter()
-            .find_map(|c| match c {
-                Component::Dimension { value, unit }
-                    if unit.eq_ignore_ascii_case("x") || unit.eq_ignore_ascii_case("dppx") =>
-                {
-                    Some(*value)
-                }
-                Component::Number(n) => Some(*n),
-                _ => None,
-            })
-            .unwrap_or(1.0);
-        // E149-M4: one below zero is invalid, and the declaration with it.
-        if res < 0.0 {
-            return None;
-        }
-        // Prefer the smallest resolution >= 1; otherwise the lowest available.
-        let better = match &best {
-            None => true,
-            Some((bres, _)) => {
-                let cand_ge = res >= 1.0;
-                let best_ge = *bres >= 1.0;
-                match (cand_ge, best_ge) {
-                    (true, false) => true,
-                    (false, true) => false,
-                    _ => res < *bres,
-                }
-            }
-        };
-        if better {
-            best = Some((res, image));
-        }
-    }
-    best.map(|(_, img)| img)
-}
-
-/// E48-M3: parse `cross-fade()` / `-webkit-cross-fade()` raw args into a
-/// `BgImage::CrossFade`. MVP: exactly two image operands. The standard form
-/// `cross-fade(<image> <p>, <image>)` carries the percentage on the first
-/// operand (a trailing `<percentage>`/`<number>`); the `-webkit-` form takes a
-/// third argument `(a, b, <p>)`. Missing percentage → 0.5. Each operand's image
-/// recurses through `bg_image_from_function`. Returns `None` if either operand
-/// has no parseable image.
-fn cross_fade_parse(raw_args: &str, webkit: bool, u: grid::Units) -> Option<BgImage> {
-    let parts = split_top_level_commas(raw_args);
-    // Standard: 2 operands (pct on the first). -webkit-: 2 operands + a pct arg.
-    let (a_raw, b_raw, p_arg): (&str, &str, Option<&str>) = match parts.as_slice() {
-        [a, b] => (a.as_str(), b.as_str(), None),
-        [a, b, p] if webkit => (a.as_str(), b.as_str(), Some(p.as_str())),
-        _ => return None,
-    };
-    // Parse the first operand: image + optional trailing percentage/number.
-    let (a_img, a_pct) = cross_fade_operand(a_raw, u)?;
-    let (b_img, _) = cross_fade_operand(b_raw, u)?;
-    // Percentage precedence: -webkit- third arg, else the first operand's pct,
-    // else default 0.5. Clamp to 0..1.
-    let p = p_arg
-        .and_then(cross_fade_percent)
-        .or(a_pct)
-        .unwrap_or(0.5)
-        .clamp(0.0, 1.0);
-    Some(BgImage::CrossFade {
-        a: Box::new(a_img),
-        b: Box::new(b_img),
-        p,
+/// E215-M5: `color` as an image: a gradient of nothing else.
+fn solid(color: Rgba) -> BgImage {
+    let stop = crate::GradientStop { color, wide: None, pos: None, hint: None };
+    BgImage::Gradient(crate::LinearGradient {
+        angle_deg: 180.0,
+        corner: None,
+        stops: vec![stop; 2],
+        repeating: false,
+        mix: starfish_css::ColorMix::SRGB,
     })
 }
 
-/// E48-M3: parse one cross-fade operand string (`<image>` with an optional
-/// trailing `<percentage>`/`<number>`) into its `BgImage` plus the percentage
-/// (0..1) if present.
-fn cross_fade_operand(raw: &str, u: grid::Units) -> Option<(BgImage, Option<f32>)> {
-    let comps = parse_component_values(raw);
-    let img = comps.iter().find_map(|c| match c {
-        Component::Function { name, raw_args } => bg_image_from_function(name, raw_args, u),
+/// E215-M6: a `<resolution>` in `dppx`.
+pub(crate) fn resolution(c: &Component) -> Option<f32> {
+    let dppx = |v: f32, unit: &str| match unit.to_ascii_lowercase().as_str() {
+        "x" | "dppx" => Some(v),
+        "dpi" => Some(v / 96.0),
+        "dpcm" => Some(v * 2.54 / 96.0),
         _ => None,
-    })?;
-    let pct = comps.iter().find_map(cross_fade_percent_comp);
-    Some((img, pct))
-}
-
-/// E48-M3: a cross-fade percentage from a raw string (`50%` → 0.5, `0.5` → 0.5).
-fn cross_fade_percent(raw: &str) -> Option<f32> {
-    parse_component_values(raw)
-        .iter()
-        .find_map(cross_fade_percent_comp)
-}
-
-/// E48-M3: a cross-fade percentage from a single component (`50%` → 0.5,
-/// `0.5` → 0.5).
-fn cross_fade_percent_comp(c: &Component) -> Option<f32> {
+    };
     match c {
-        Component::Dimension { value, unit } if unit == "%" => Some(value / 100.0),
-        Component::Number(n) => Some(*n),
+        Component::Dimension { value, unit } => dppx(*value, unit),
+        Component::Function { name, raw_args } if crate::calc::is_math_fn(name) => {
+            let math = starfish_css::serialize_specified_math(&format!("{name}({raw_args})"))?;
+            // shortcut: `1x` for one with `sign()` or the like; evaluate that when a page has one.
+            let sum = math.strip_prefix("calc(").and_then(|m| m.strip_suffix("dppx)")?.parse().ok());
+            Some(sum.unwrap_or(1.0f32).max(0.0))
+        }
         _ => None,
     }
+}
+
+/// E215-M6: whether images of this MIME type can be drawn.
+fn draws(kind: &str) -> bool {
+    let kind = kind.trim().to_ascii_lowercase();
+    let known = ["png", "jpeg", "jpg", "gif", "webp", "bmp", "svg+xml"];
+    kind.strip_prefix("image/").is_some_and(|k| known.contains(&k))
+}
+
+/// E48-M2: from `image-set()` raw args `[<image> | <string>] [<resolution> || type(<string>)]?, …`
+/// the image for a screen of `1x`: the one of the smallest resolution from there on, else of
+/// the largest one (`1x` if it has none). E215-M6: of the types that can be drawn, and not
+/// of no resolution; nothing is drawn if there is no such image.
+fn image_set_pick(raw_args: &str, u: grid::Units) -> Option<BgImage> {
+    let comps = parse_component_values(raw_args);
+    let mut best: Option<(f32, BgImage)> = None;
+    for option in split_layers(&comps) {
+        let (image, rest) = option.split_first()?;
+        let image = match image {
+            Component::Str(url) => BgImage::Url(url.to_string()),
+            Component::Function { name, raw_args } => bg_image_from_function(name, raw_args, u)?,
+            _ => return None,
+        };
+        let (mut at, mut drawn) = (1.0, true);
+        for c in rest {
+            match c {
+                Component::Function { name, raw_args } if name.eq_ignore_ascii_case("type") => {
+                    drawn = draws(&strip_quotes(raw_args));
+                }
+                // E149-M4: one below zero is invalid, and the declaration with it.
+                c => at = resolution(c).filter(|r| *r >= 0.0)?,
+            }
+        }
+        // Whether `a` is a better resolution than `b`.
+        let better = |a: f32, b: f32| if a >= 1.0 { b < 1.0 || a < b } else { b < 1.0 && a > b };
+        if drawn && at > 0.0 && best.as_ref().is_none_or(|(b, _)| better(at, *b)) {
+            best = Some((at, image));
+        }
+    }
+    Some(match best {
+        Some((at, BgImage::Url(url))) if at != 1.0 => BgImage::Url(format!("{url}{}{at}", crate::DENSITY)),
+        Some((_, image)) => image,
+        None => BgImage::Url(String::new()),
+    })
+}
+
+/// E215-M6: the file a lone `url()` or an `image-set()` stands for, where only a file will do.
+// shortcut: no gradient or `cross-fade()` as a `list-style-image` or in `content`; give those
+// boxes a `BgImage` when a page has one.
+fn image_url(c: &Component) -> Option<String> {
+    let Component::Function { name, raw_args } = c else { return None };
+    let set = ["url", "image-set", "-webkit-image-set"].iter().any(|n| name.eq_ignore_ascii_case(n));
+    let u = grid::Units { em: 16.0, rem: 16.0, vp: Viewport::default() };
+    match set.then(|| bg_image_from_function(name, raw_args, u))?? {
+        BgImage::Url(url) => Some(url),
+        _ => None,
+    }
+}
+
+/// E48-M3: `cross-fade([<percentage>? && [<image> | <color>]]#)` (CSS Images 4 §2.6), and
+/// `-webkit-cross-fade(<image>, <image>, <p>)` for the second one at `<p>` over the first.
+fn cross_fade_parse(raw_args: &str, webkit: bool, u: grid::Units) -> Option<BgImage> {
+    let comps = parse_component_values(raw_args);
+    let mut parts = split_layers(&comps);
+    let mut by = None;
+    if webkit {
+        by = Some(match parts[..] {
+            [_, _, [p]] => percent_of(p, u)?,
+            _ => return None,
+        });
+        parts.truncate(2);
+    }
+    let mut images = Vec::new();
+    for part in parts {
+        let (mut image, mut weight) = (None, None);
+        for c in part {
+            match (c, percent_of(c, u)) {
+                (_, Some(p)) if weight.is_none() => weight = Some(p),
+                (c, _) if image.is_none() && crate::gradient::color(c).is_some() => image = crate::gradient::color(c).map(solid),
+                (Component::Function { name, raw_args }, None) if image.is_none() => {
+                    image = Some(bg_image_from_function(name, raw_args, u)?);
+                }
+                _ => return None,
+            }
+        }
+        images.push((image?, weight));
+    }
+    if let (Some(p), [a, b]) = (by, &mut images[..]) {
+        (a.1, b.1) = (Some(1.0 - p), Some(p));
+    }
+    // Those without a weight share what the others leave; more than 100% is scaled down.
+    let given: f32 = images.iter().filter_map(|(_, w)| *w).sum();
+    let without = images.iter().filter(|(_, w)| w.is_none()).count();
+    let rest = (1.0 - given).max(0.0) / without.max(1) as f32;
+    let scale = given.max(1.0);
+    Some(BgImage::CrossFade(images.into_iter().map(|(i, w)| (i, w.unwrap_or(rest) / scale)).collect()))
+}
+
+/// E48-M3: a percentage or a number (`-webkit-cross-fade()`) as a part of 1.
+fn percent_of(c: &Component, u: grid::Units) -> Option<f32> {
+    let p = match c {
+        Component::Number(n) => *n,
+        c => match comp_length_pct(c, u.em, u.rem, u.vp)? {
+            LengthPct::Percent(p) => p / 100.0,
+            _ => return None,
+        },
+    };
+    Some(p.clamp(0.0, 1.0))
 }
 
 /// E108-M7: keep the list one of the `background-*` longhands declares (not an
@@ -8274,12 +8330,7 @@ fn list_style_image_of(comps: &[Component]) -> Option<Option<Box<str>>> {
 /// E53-M1: the first `url(...)` argument among `comps`, if any (shared by the
 /// `list-style-image` property and the `list-style` shorthand).
 fn list_style_image_url(comps: &[Component]) -> Option<String> {
-    comps.iter().find_map(|c| match c {
-        Component::Function { name, raw_args } if name.eq_ignore_ascii_case("url") => {
-            Some(strip_quotes(raw_args))
-        }
-        _ => None,
-    })
+    comps.iter().find_map(image_url)
 }
 
 /// E68-M1: get a mutable `BorderImage`, creating a default (empty source) one
@@ -8972,7 +9023,7 @@ mod e48m2_tests {
         // No candidate >= 1x → fall back to the lowest available.
         assert_eq!(
             bg_image("image-set(url(hi.png) 3x, url(lo.png) 2x)"),
-            BgImage::Url("lo.png".to_string())
+            BgImage::Url(format!("lo.png{}2", crate::DENSITY))
         );
     }
 
@@ -9012,52 +9063,36 @@ mod e48m2_tests {
 
     // E48-M3 ----------------------------------------------------------------
 
-    #[test]
-    fn cross_fade_url_operands_with_percent() {
-        // The percentage rides on the first operand; the second gets 1-p.
-        match bg_image("cross-fade(url(a) 30%, url(b))") {
-            BgImage::CrossFade { a, b, p } => {
-                assert_eq!(*a, BgImage::Url("a".to_string()));
-                assert_eq!(*b, BgImage::Url("b".to_string()));
-                assert!((p - 0.3).abs() < 1e-6, "p={p}");
-            }
-            other => panic!("expected CrossFade, got {other:?}"),
-        }
+    /// The images of a `cross-fade()` and their weights in percent.
+    fn faded(value: &str) -> Vec<(BgImage, i32)> {
+        let BgImage::CrossFade(parts) = bg_image(value) else { panic!("{value}") };
+        parts.into_iter().map(|(i, w)| (i, (w * 100.0).round() as i32)).collect()
     }
 
+    /// E215-M5
     #[test]
-    fn cross_fade_default_percent_is_half() {
-        // No percentage anywhere → 0.5.
-        match bg_image("cross-fade(url(a), url(b))") {
-            BgImage::CrossFade { p, .. } => assert!((p - 0.5).abs() < 1e-6, "p={p}"),
-            other => panic!("expected CrossFade, got {other:?}"),
-        }
+    fn cross_fade_weights() {
+        let url = |s: &str| BgImage::Url(s.to_string());
+        let weights = |v: &str| faded(v).iter().map(|p| p.1).collect::<Vec<_>>();
+        assert_eq!(faded("cross-fade(url(a) 30%, url(b))"), [(url("a"), 30), (url("b"), 70)]);
+        assert_eq!(faded("-webkit-cross-fade(url(a), url(b), 0.25)"), [(url("a"), 75), (url("b"), 25)]);
+        assert_eq!(weights("cross-fade(url(a), url(b))"), [50, 50]);
+        assert_eq!(weights("cross-fade(50% red, green, linear-gradient(red, blue))"), [50, 25, 25]);
+        assert_eq!(weights("cross-fade(calc(150%) red, 100% green)"), [50, 50]);
+        assert_eq!(weights("cross-fade(20% red, image(green) 20%)"), [20, 20]);
     }
 
+    /// E215-M6
     #[test]
-    fn webkit_cross_fade_third_arg_percent() {
-        // `-webkit-cross-fade(a, b, 0.25)` — bare number percentage as 3rd arg.
-        match bg_image("-webkit-cross-fade(url(a), url(b), 0.25)") {
-            BgImage::CrossFade { a, b, p } => {
-                assert_eq!(*a, BgImage::Url("a".to_string()));
-                assert_eq!(*b, BgImage::Url("b".to_string()));
-                assert!((p - 0.25).abs() < 1e-6, "p={p}");
-            }
-            other => panic!("expected CrossFade, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn cross_fade_gradient_operands_nest() {
-        // Gradient operands parse and recurse.
-        match bg_image("cross-fade(linear-gradient(#f00, #f00) 50%, linear-gradient(#00f, #00f))") {
-            BgImage::CrossFade { a, b, p } => {
-                assert!(matches!(*a, BgImage::Gradient(_)), "a not gradient: {a:?}");
-                assert!(matches!(*b, BgImage::Gradient(_)), "b not gradient: {b:?}");
-                assert!((p - 0.5).abs() < 1e-6, "p={p}");
-            }
-            other => panic!("expected CrossFade, got {other:?}"),
-        }
+    fn image_sets_choose() {
+        let set = |v: &str| match bg_image(&format!("image-set({v})")) {
+            BgImage::Url(url) => url,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(set("'a' 2x, 'b' 96dpi"), "b");
+        assert_eq!(set("'a' .5x, 'b' .25x"), format!("a{}0.5", crate::DENSITY));
+        assert_eq!(set("'a' type('image/none'), url(b) type('image/png')"), "b");
+        assert_eq!(set("'a' 0x, 'b' calc(-1 * 1x)"), "");
     }
 }
 

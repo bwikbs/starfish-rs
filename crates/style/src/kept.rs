@@ -87,7 +87,6 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("math-depth", true, Number),
     ("math-shift", true, Words(&["normal", "compact"])),
     ("math-style", true, Words(&["normal", "compact"])),
-    ("object-view-box", false, Any),
     ("offset-anchor", false, Any),
     ("offset-distance", false, Length),
     ("offset-path", false, Any),
@@ -163,6 +162,12 @@ impl ComputedStyle {
         if self.kept(name) == value.as_deref() {
             return;
         }
+        // E215-M4: `[auto]? [none | <length>]`
+        let axis = ["contain-intrinsic-width", "contain-intrinsic-height"].iter().position(|n| *n == name);
+        if let Some(axis) = axis {
+            let length = value.as_deref().and_then(|v| v.rsplit(' ').next()?.strip_suffix("px")?.parse().ok());
+            self.contain_intrinsic[axis] = length;
+        }
         let kept = Rc::make_mut(self.kept.get_or_insert_with(Default::default));
         kept.retain(|p| p.0 != name);
         kept.extend(value.map(|v| (name, v)));
@@ -237,7 +242,10 @@ pub(crate) fn apply(
     if matches!(comps, [] | [_]) && comps.first().is_none_or(|c| word(c, &["inherit", "initial", "unset", "revert", "revert-layer", "revert-rule"])) {
         return;
     }
-    if let Some((name, _, kind)) = property(name) {
+    // E215-M4
+    let sized = name.starts_with("contain-intrinsic-").then(|| longhands(style, name));
+    let own = sized.filter(|to| to.len() == 1).map_or(name, |to| to[0]);
+    if let Some((name, _, kind)) = property(own) {
         if let Some(v) = value(kind, name, comps, length) {
             // The words the engine knows need no room.
             let same = matches!(kind, Align) && !comps.iter().any(|c| word(c, ALIGN));
@@ -371,7 +379,13 @@ fn value(
                 return None;
             }
             let one = |l: &[Component]| matches!(l, [c] if is_image(c) || matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case("none")));
-            comps.split(|c| *c == Component::Comma).all(one).then(|| text(comps, false, length))
+            // E215-M7
+            let valid = |c: &Component| match c {
+                Component::Function { name, raw_args } => crate::images::computed(&format!("{name}({raw_args})")).is_some(),
+                _ => true,
+            };
+            let ok = comps.iter().all(valid) && comps.split(|c| *c == Component::Comma).all(one);
+            ok.then(|| text(comps, false, length))
         }
         Align => {
             let v = text(comps, false, length);
@@ -413,8 +427,12 @@ fn text(comps: &[Component], names: bool, length: &dyn Fn(&[Component]) -> Optio
                     }
                     None if crate::calc::is_math_fn(name) => format!("{name}({raw_args})"),
                     None => {
-                        let args = starfish_css::parse_component_values(raw_args);
-                        format!("{}({})", name.to_ascii_lowercase(), text(&args, names, length))
+                        // E215-M7
+                        let whole = format!("{}({raw_args})", name.to_ascii_lowercase());
+                        let whole = crate::images::computed(&whole).unwrap_or(whole);
+                        let (name, args) = whole.split_once('(').expect("a function");
+                        let args = starfish_css::parse_component_values(args.strip_suffix(')').unwrap_or(args));
+                        format!("{name}({})", text(&args, names, length))
                     }
                 }
             }

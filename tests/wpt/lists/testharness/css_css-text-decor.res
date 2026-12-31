@@ -8,7 +8,7 @@ http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-color-i
 http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-color-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-computed.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-inset-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-inset-invalid.html
+http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-inset-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-inset-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-line-computed.html
@@ -19,7 +19,7 @@ http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-shortha
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-ink-invalid.html
 http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-ink-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-spaces-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-spaces-invalid.html
+http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-spaces-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-skip-spaces-valid.html
 http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-style-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-text-decor/parsing/text-decoration-style-invalid.html

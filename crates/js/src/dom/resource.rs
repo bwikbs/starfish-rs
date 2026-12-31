@@ -100,8 +100,9 @@ impl ImageSource for Images<'_> {
         if sizes.is_empty() {
             return None;
         }
-        let (src, _) = starfish_layout::image_file(src);
-        sizes.get(&self.0.document_base().join(src).ok()?).copied()
+        let (file, _) = starfish_layout::image_file(src);
+        let size = sizes.get(&self.0.document_base().join(file).ok()?)?;
+        Some(starfish_layout::at_density(src, *size))
     }
 
     fn missing(&self, src: &str) -> bool {
@@ -127,6 +128,10 @@ fn source(state: &DomState, id: NodeId) -> Option<String> {
             starfish_layout::DEVICE_PIXEL_RATIO,
         )
         .or_else(|| doc.get_attribute(id, "src").map(str::to_string)),
+        // E215-M3
+        "embed" | "object" if super::script::connected(&doc, id) => {
+            starfish_layout::embedded_image(&doc, id).map(str::to_string)
+        }
         "link" => {
             let rel = doc.get_attribute(id, "rel")?.to_ascii_lowercase();
             let css = doc.get_attribute(id, "type").is_none_or(|t| {
@@ -198,7 +203,7 @@ fn loading(doc: &Document, roots: &[NodeId]) -> Vec<NodeId> {
     let mut found = Vec::new();
     let mut stack: Vec<NodeId> = roots.iter().rev().copied().collect();
     while let Some(n) = stack.pop() {
-        if doc.is_image(n) || doc.tag_name(n) == Some("link") || hooked(doc, n) {
+        if doc.is_image(n) || matches!(doc.tag_name(n), Some("link" | "embed" | "object")) || hooked(doc, n) {
             found.push(n);
         }
         stack.extend(doc.children(n).into_iter().rev());
@@ -254,6 +259,7 @@ pub(crate) fn attribute_set(ctx: &mut Context, id: NodeId, name: &str) {
     let tag = with(ctx, |s| match (s.doc.borrow().tag_name(id), name) {
         (Some("img" | "input"), "src") => Some(true), // also the same one again
         (Some("input"), "type") => Some(false), // E143-M1
+        (Some("embed"), "src" | "type") | (Some("object"), "data" | "type") => Some(false), // E215-M3
         (Some("img"), "srcset" | "sizes") | (Some("link"), "href" | "rel" | "disabled") => {
             Some(false)
         }
@@ -292,12 +298,14 @@ fn wanted(ctx: &Context, id: NodeId, turn: u32) -> Option<Wanted> {
             source.and_then(|src| s.document_base().join(src).ok())
         };
         let doc = s.doc.borrow();
-        let image = doc.is_image(id);
+        let embedded = matches!(doc.tag_name(id), Some("embed" | "object"));
+        let image = doc.is_image(id) || embedded;
         // E152-M3: what is preloaded falls under what it is loaded for, and is there then.
         let rel = doc.get_attribute(id, "rel").unwrap_or_default().to_ascii_lowercase();
         let word = |w| rel.split_ascii_whitespace().any(|r| r == w);
         let kind = doc.get_attribute(id, "as").unwrap_or_default().to_ascii_lowercase();
         let directive = match kind.as_str() {
+            _ if embedded => "object-src",
             _ if image => "img-src",
             _ if word("stylesheet") => "style-src",
             "font" => "font-src",
@@ -419,7 +427,10 @@ fn state_of(this: &JsValue, ctx: &Context) -> JsResult<(Option<Load>, Option<(f3
     let found = with(ctx, |s| {
         let load = s.resources.loads.borrow().get(&id.index()).cloned();
         let size = load.as_ref().filter(|l| l.done == Some(true));
-        let size = size.and_then(|l| Images(s).intrinsic_size(l.source.trim()));
+        let size = size.and_then(|l| Images(s).natural_size(l.source.trim())).map(|size| {
+            let key = starfish_layout::image_key(&s.doc.borrow(), id, s.viewport.get()); // E215-M6
+            starfish_layout::at_density(&key.unwrap_or_default(), size).concrete()
+        });
         (load, size)
     });
     Ok(found.unwrap_or_default())

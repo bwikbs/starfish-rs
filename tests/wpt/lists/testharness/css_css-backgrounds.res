@@ -61,7 +61,7 @@ http://web-platform.test:8000/css/css-backgrounds/parsing/background-color-valid
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/parsing/background-computed.html
 # [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-backgrounds/parsing/background-image-computed.sub.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-backgrounds/parsing/background-image-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/parsing/background-image-valid.html
+http://web-platform.test:8000/css/css-backgrounds/parsing/background-image-valid.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-backgrounds/parsing/background-invalid.html
 http://web-platform.test:8000/css/css-backgrounds/parsing/background-origin-computed.html
 http://web-platform.test:8000/css/css-backgrounds/parsing/background-origin-invalid.html

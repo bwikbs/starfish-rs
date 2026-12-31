@@ -150,7 +150,12 @@ impl<'a> ImageStore<'a> {
     /// Resolve a raw `src` attribute to the absolute `Url` we key on. `None` for
     /// an unresolvable reference (cached as a broken image by the caller).
     pub(crate) fn resolve(&self, src: &str) -> Option<Url> {
-        self.base.join(src).ok()
+        // E215-M6: the same pixels at any density (that of a `srcset` can go with the window).
+        let Some((file, rest)) = src.split_once(starfish_style::DENSITY) else {
+            return self.base.join(src).ok();
+        };
+        let marks = rest.find('#').map_or("", |i| &rest[i..]);
+        self.base.join(&format!("{file}{marks}")).ok()
     }
 
     /// E108-M9: the file of an image, and if it is drawn as it is stored. (Not one
@@ -277,17 +282,13 @@ impl<'a> ImageStore<'a> {
 
 impl starfish_layout::ImageSource for ImageStore<'_> {
     fn intrinsic_size(&self, src: &str) -> Option<(f32, f32)> {
-        // An SVG `<img>` sizes from the parsed SVG's intrinsic size (E15-M3); a
-        // raster `<img>` from its decoded pixel dimensions.
-        if let Some(p) = self.peek_svg(src) {
-            return Some(p.intrinsic);
-        }
-        self.peek(src).map(|d| (d.width as f32, d.height as f32))
+        self.natural_size(src).map(|n| n.concrete())
     }
 
     fn natural_size(&self, src: &str) -> Option<starfish_layout::NaturalSize> {
-        let svg = self.peek_svg(src).map(|p| p.natural);
-        svg.or_else(|| self.intrinsic_size(src).map(|(w, h)| starfish_layout::NaturalSize::of(w, h)))
+        let raster = || self.peek(src).map(|d| starfish_layout::NaturalSize::of(d.width as f32, d.height as f32));
+        let size = self.peek_svg(src).map(|p| p.natural).or_else(raster)?;
+        Some(starfish_layout::at_density(src, size)) // E215-M6
     }
 
     fn filled_rows(
@@ -416,12 +417,15 @@ fn parse_svg(bytes: &[u8]) -> Option<ParsedSvg> {
 }
 
 /// E137-M1: the computed styles of the SVG file `doc`, `width` wide, if it has a
-/// `<style>` (else the painter needs just its attributes).
+/// `<style>`, or (E215-M5) a style of what only they have (else the painter needs just its
+/// attributes).
 // shortcut: no `@import` and no `@font-face`, as an image loads nothing.
 fn styles_of(doc: &starfish_dom::Document, width: f32) -> starfish_style::StyledTree {
-    let (mut sheets, mut stack) = (Vec::new(), vec![doc.root()]);
+    let (mut sheets, mut stack, mut styled) = (Vec::new(), vec![doc.root()], false);
     while let Some(id) = stack.pop() {
         let kids = doc.children(id);
+        let own = doc.get_attribute(id, "style");
+        styled |= own.is_some_and(|s| s.contains("background") || s.contains("mix-blend-mode"));
         if doc.tag_name(id) == Some("style") {
             let text = |&c: &starfish_dom::NodeId| match doc.kind(c) {
                 starfish_dom::NodeKind::Text(t) => Some(&**t),
@@ -432,7 +436,7 @@ fn styles_of(doc: &starfish_dom::Document, width: f32) -> starfish_style::Styled
         }
         stack.extend(kids.into_iter().rev());
     }
-    if sheets.is_empty() {
+    if sheets.is_empty() && !styled {
         return Default::default();
     }
     starfish_style::style_tree_vp(doc, &sheets, starfish_style::Viewport::from_width(width))
@@ -486,6 +490,21 @@ mod tests {
         let path = dir.join("px.png");
         img.save(&path).unwrap();
         path
+    }
+
+    /// E215-M6: an image is there once for all densities.
+    #[test]
+    fn one_file_for_every_density() {
+        let dir = temp_dir();
+        write_2x2_png(&dir);
+        let mut store = ImageStore::new(base_for(&dir), &LocalLoader);
+        for (density, width) in [("0.5", 4.0), ("2", 1.0)] {
+            let key = format!("px.png{}{density}#starfish-cors", starfish_style::DENSITY);
+            assert_eq!(store.resolve(&key), store.resolve("px.png#starfish-cors"));
+            assert!(store.get(&key).is_some());
+            assert_eq!(starfish_layout::ImageSource::intrinsic_size(&store, &key), Some((width, width)));
+        }
+        assert_eq!(store.cache.len(), 1);
     }
 
     #[test]

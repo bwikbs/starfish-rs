@@ -249,13 +249,13 @@ https://web-platform.test:8443/html/infrastructure/urls/terminology-0/document-b
 https://web-platform.test:8443/html/infrastructure/urls/terminology-0/document-base-url-changes-about-srcdoc.https.window.html
 https://web-platform.test:8443/html/infrastructure/urls/base-url/base-url-detached-document-srcdoc.https.window.html
 https://web-platform.test:8443/html/infrastructure/urls/base-url/document-base-url-changes-about-srcdoc-2.https.html
-# [auto-fail] http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/same_origin_parentage.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/same_origin_parentage.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/move_iframe_in_dom_04.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/move_iframe_in_dom_03.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/move_iframe_in_dom_02.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/move_iframe_in_dom_01.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/historical.html
-# [auto-fail] http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/cross_origin_parentage.sub.html
+http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/cross_origin_parentage.sub.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-iframe-element/change_parentage.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-embed-element/historical.html
 http://web-platform.test:8000/html/semantics/embedded-content/the-embed-element/embed-ignored-in-media-element.html

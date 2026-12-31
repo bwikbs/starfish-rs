@@ -121,8 +121,9 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
     // E142-M5: (a line or an anonymous box borrows its element's style).
     // shortcut: the columns of a grid do not count either; upgrade when a page
     // contains the size of a grid with tracks of its own.
-    if b.own_style(styled).is_some_and(|s| s.size_contained().0) && b.kind != BoxKind::LineBox {
-        return 0.0;
+    let contained = b.own_style(styled).and_then(|s| s.size_contained().0);
+    if let Some(w) = contained.filter(|_| b.kind != BoxKind::LineBox) {
+        return w;
     }
     // E141-M6: a vertical box is as wide as its lines or blocks side by side,
     // whatever the probe's width.

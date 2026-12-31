@@ -539,6 +539,11 @@ pub(crate) fn layout_block_sized(
         b.dimensions.content.height = h;
     } else if matches!(style.display, Display::Grid | Display::InlineGrid) {
         // Grid container: the grid algorithm replaces the children+height phase.
+        // E215-M4: into the height it has with nothing in it.
+        let def_h = def_h.or_else(|| {
+            let h = style.contain_intrinsic[1].and(style.size_contained().1).filter(|_| own_h.is_none())?;
+            Some(clamp_height(h, &style, b.cb_height, pb_v(b)))
+        });
         let h = crate::grid::layout_grid(b, &style, def_h, styled, doc, m, images, cache);
         b.dimensions.content.height = h;
     } else if matches!(style.display, Display::Table | Display::InlineTable) {
@@ -567,8 +572,8 @@ pub(crate) fn layout_block_sized(
     if let Some((at, legend)) = legend {
         put_legend(b, at, legend);
     }
-    if style.size_contained().1 {
-        b.dimensions.content.height = 0.0; // E142-M5: as if it were empty
+    if let Some(h) = style.size_contained().1 {
+        b.dimensions.content.height = h; // E142-M5: as if it were empty
     }
     let natural = b.dimensions.content.height;
     // (A table has seen to its height, which is at least what its rows need.)

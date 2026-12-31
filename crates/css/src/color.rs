@@ -100,7 +100,14 @@ pub fn parse_color(token: &str) -> Option<Rgba> {
     // E107-M6: the CSS Color 4 forms the lenient parsers miss.
     parse_color_lenient(token)
         .or_else(|| parse_color_strict(token))
+        .or_else(|| relative(token.trim()))
         .or_else(|| mix_text(token.trim()).map(WideColor::rgba))
+}
+
+/// E215-M8: `rgb(from red r g b)` and the like.
+fn relative(t: &str) -> Option<Rgba> {
+    let (func, args) = t.strip_suffix(')')?.split_once('(')?;
+    parse_relative_color(&func.to_ascii_lowercase(), args)
 }
 
 fn parse_color_lenient(token: &str) -> Option<Rgba> {
@@ -451,8 +458,10 @@ pub(crate) fn parse_relative_color(func: &str, raw_args: &str) -> Option<Rgba> {
         .strip_prefix("from ")
         .or_else(|| body.strip_prefix("FROM "))?
         .trim_start();
-    let (origin_tok, rest) = rest.split_once(char::is_whitespace)?;
-    let origin = parse_color(origin_tok.trim())?;
+    // (The origin can have spaces in its brackets.)
+    let origin_tok = *split_ws_top(rest).first()?;
+    let rest = &rest[origin_tok.len()..];
+    let origin = parse_color(origin_tok)?;
 
     // Decompose the origin into func-space channels (name → value) + alpha 0..1,
     // plus each output channel's percentage full-scale.
@@ -1025,6 +1034,7 @@ enum MixSpace {
     Lab,
     Lch,
     Hsl,
+    Hwb, // E215-M7
     /// E128-M2: `srgb-linear`, `xyz`, `xyz-d50`, `xyz-d65` — linear maps of
     /// one another, so a mix in any of them is the same colour.
     Linear,
@@ -1051,7 +1061,7 @@ impl ColorMix {
     /// Where between 0 and 1 the way from `a` to `b` turns: in HSL it goes straight from
     /// one multiple of 60° to the next.
     pub fn turns(self, a: WideColor, b: WideColor) -> Vec<f32> {
-        if self.0 != MixSpace::Hsl {
+        if !matches!(self.0, MixSpace::Hsl | MixSpace::Hwb) {
             return (1..8).map(|k| k as f32 / 8.0).collect();
         }
         let (k1, k2, _) = decompose(self.0, a, b);
@@ -1105,6 +1115,7 @@ fn parse_mix_prelude(s: &str) -> Option<(MixSpace, HueMethod)> {
         "lab" => MixSpace::Lab,
         "lch" => MixSpace::Lch,
         "hsl" => MixSpace::Hsl,
+        "hwb" => MixSpace::Hwb,
         "srgb-linear" | "xyz" | "xyz-d50" | "xyz-d65" => MixSpace::Linear,
         _ => return None,
     };
@@ -1172,6 +1183,15 @@ fn decompose(space: MixSpace, c1: WideColor, c2: WideColor) -> ([f32; 3], [f32; 
         MixSpace::Oklch => hues(to_polar(rgba_to_oklab(c1)), to_polar(rgba_to_oklab(c2)), 2, 1e-4),
         MixSpace::Lch => hues(to_polar(rgba_to_lab(c1)), to_polar(rgba_to_lab(c2)), 2, 0.02),
         MixSpace::Hsl => hues(rgba_to_hsl(c1), rgba_to_hsl(c2), 0, 1e-3),
+        MixSpace::Hwb => {
+            // (Which has a hue is as in HSL.)
+            let (p, q, hue) = hues(rgba_to_hsl(c1), rgba_to_hsl(c2), 0, 1e-3);
+            let of = |h: f32, c: WideColor| {
+                let (low, high) = (c.rgb.iter().fold(f32::MAX, |a, b| a.min(*b)), c.rgb.iter().fold(f32::MIN, |a, b| a.max(*b)));
+                [h, low / 255.0, 1.0 - high / 255.0]
+            };
+            (of(p[0], c1), of(q[0], c2), hue)
+        }
         MixSpace::Linear => (c1.linear(), c2.linear(), None),
         MixSpace::Srgb => (c1.rgb, c2.rgb, None),
     }
@@ -1192,6 +1212,13 @@ fn recompose(space: MixSpace, k: [f32; 3], alpha: f32) -> WideColor {
         }
         MixSpace::Hsl => {
             WideColor { rgb: hsl_to_wide(k[0].rem_euclid(360.0), k[1], k[2]), a: alpha }
+        }
+        MixSpace::Hwb => {
+            let [h, w, b] = k;
+            let sum = (w + b).max(1.0);
+            let (w, b) = (w / sum, b / sum);
+            let rgb = hsl_to_wide(h.rem_euclid(360.0), 1.0, 0.5);
+            WideColor { rgb: rgb.map(|v| v * (1.0 - w - b) + w * 255.0), a: alpha }
         }
         MixSpace::Linear => WideColor::from_linear(k, alpha),
         MixSpace::Srgb => WideColor { rgb: k, a: alpha },
@@ -2380,6 +2407,15 @@ mod e44m3_tests {
             Some(Rgba { r: 255, g: 0, b: 0, a: 255 })
         );
         close_tol(parse_color("hwb(240 0% 0%)"), 0, 0, 255, 1);
+    }
+
+    #[test]
+    fn mixes_in_hwb() {
+        // E215-M7
+        close_tol(parse_color("color-mix(in hwb, red, lime)"), 255, 255, 0, 1);
+        close_tol(parse_color("color-mix(in hwb, red, white)"), 255, 128, 128, 1);
+        close_tol(parse_color("color-mix(in hwb, white, black)"), 128, 128, 128, 1);
+        close_tol(parse_color("RGB(from rgb(1, 2, 3) b g r)"), 3, 2, 1, 0);
     }
 
     #[test]

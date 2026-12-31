@@ -173,6 +173,30 @@ fn img_src_none_blocks_an_image() {
     assert_ne!(blocked, render(&s, "/shown"));
 }
 
+/// E215-M3: the image of an `<object>` or an `<embed>` falls under `object-src`.
+#[test]
+fn object_src_none_blocks_what_is_embedded() {
+    let mut png = Vec::new();
+    let red = image::RgbaImage::from_pixel(40, 40, image::Rgba([255, 0, 0, 255]));
+    red.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
+    let meta = "<meta http-equiv=Content-Security-Policy content=\"object-src 'none'\">";
+    let s = serve(|_| {
+        let page = |path, html: String| (path, typed("text/html", &[]), html.into_bytes());
+        vec![
+            page("/o", "<object data=r.png>".into()),
+            page("/e", "<embed src=r.png>".into()),
+            page("/i", "<img src=r.png>".into()),
+            page("/o-none", format!("{meta}<object data=r.png>")),
+            page("/e-none", format!("{meta}<embed src=r.png>")),
+            ("/r.png", typed("image/png", &[]), png),
+        ]
+    });
+    for path in ["/o", "/e"] {
+        assert_eq!(render(&s, path), render(&s, "/i"), "{path}");
+        assert_ne!(render(&s, &format!("{path}-none")), render(&s, "/i"), "{path}");
+    }
+}
+
 #[cfg(feature = "js")] // E104-M5
 #[test]
 fn nosniff_blocks_a_text_plain_script() {

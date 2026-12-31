@@ -344,6 +344,8 @@ pub enum PaintCmd {
         rect: Rect,
         /// Backing pixmap size in canvas-coordinate px (width attr, height attr).
         backing: (f32, f32),
+        /// E215-M1: bilinear, not the nearest pixel (`image-rendering`).
+        smooth: bool,
         ops: Vec<starfish_dom::CanvasOp>,
     },
 }
@@ -1679,9 +1681,9 @@ fn emit_self(
         BoxKind::TextRun | BoxKind::Marker => emit_text(b, styled, fonts, out),
         BoxKind::Image => emit_image(b, styled, fonts, images, out),
         BoxKind::Svg => emit_svg(b, styled, fonts, images, doc, out),
-        BoxKind::Media => emit_media(b, styled, images, doc, out),
+        BoxKind::Media => emit_media(b, styled, fonts, images, doc, out),
         // E104-M5: without `canvas` the box keeps its background and border.
-        BoxKind::Canvas if cfg!(feature = "canvas") => emit_canvas(b, doc, out),
+        BoxKind::Canvas if cfg!(feature = "canvas") => emit_canvas(b, styled, doc, out),
         BoxKind::Canvas => {}
         BoxKind::Embed => emit_embed(b, styled, fonts, images, doc, out), // E61-M2
         BoxKind::FormControl => emit_form_control(b, styled, fonts, images, doc, out),
@@ -2716,39 +2718,7 @@ fn emit_image(
     let Some(src) = b.text() else {
         return native::missing_image(dest, false, out);
     };
-    // E15-M3: an `<img src=*.svg>` renders via the inline-SVG painter into the
-    // img content box (vector, crisp). Checked before the raster peek (an SVG
-    // ref never has a raster cache entry).
-    if let Some(parsed) = images.peek_svg(src) {
-        // E108-M9: on whole pixels, as the pixels of other images.
-        // (Browsers lay out in 64ths, so 99.99999 is 100.)
-        let snap = |v: f32| ((v * 64.0).round() / 64.0).round();
-        let (x, y) = (snap(dest.x), snap(dest.y));
-        let dest = Rect { x, y, width: snap(dest.x + dest.width) - x, height: snap(dest.y + dest.height) - y };
-        let initial = ComputedStyle::initial();
-        let s = b.style(styled).unwrap_or(&initial);
-        let size = |size| background::tile_size(size, parsed.natural, (dest.width, dest.height));
-        let (w, h) = match s.object_fit {
-            ObjectFit::Fill => (dest.width, dest.height),
-            ObjectFit::Contain => size(BgSize::Contain),
-            ObjectFit::Cover => size(BgSize::Cover),
-            ObjectFit::None => size(BgSize::Auto),
-            ObjectFit::ScaleDown => {
-                let (a, b) = (size(BgSize::Auto), size(BgSize::Contain));
-                if a.0 < b.0 { a } else { b }
-            }
-        };
-        let (px, py) = s.object_position;
-        let at = Rect { x: x + px.resolve(dest.width - w), y: y + py.resolve(dest.height - h), width: w, height: h };
-        // E149-M4: also where `object-position` moves it out.
-        let clips = leaves(dest, at);
-        out.extend(clips.then_some(PaintCmd::PushClip { rect: dest, radius: [0.0; 4].into() }));
-        emit_svg_into(parsed, fonts, images, at, out);
-        out.extend(clips.then_some(PaintCmd::PopClip));
-        return;
-    }
-    if let Some(img) = images.peek(src) {
-        emit_image_blit(b, styled, src, img, dest, out);
+    if emit_picture(src, b.style(styled), dest, fonts, images, out) {
         return;
     }
     // E160-M1: without the picture: a line around it, and the icon if one was asked for.
@@ -2757,46 +2727,77 @@ fn emit_image(
     }
 }
 
-/// Emit the `ImageBlit` for a decoded raster image mapped into `dest` per
-/// `object-fit`/`object-position`/`image-rendering` (E15-M1). Shared by `<img>`
-/// and a `<video poster>` (E15-M3). The default `object-fit: fill` +
-/// `image-rendering: auto` stays byte-identical to the nearest-neighbour stretch.
-fn emit_image_blit(
-    b: &LayoutBox,
-    styled: &StyledTree,
+/// E215-M1: draw the image `src` in the content box `dest` of a box styled `s`, where its
+/// `object-*` properties and `image-rendering` want it. `false`: there is no such image.
+fn emit_picture(
     src: &str,
-    img: &crate::image_store::DecodedImage,
+    s: Option<&ComputedStyle>,
     dest: Rect,
+    fonts: &FontDb,
+    images: &ImageStore,
     out: &mut Vec<PaintCmd>,
-) {
+) -> bool {
     let initial = ComputedStyle::initial();
-    let s = b.style(styled).unwrap_or(&initial);
-    let (iw, ih) = (img.width as f32, img.height as f32);
-    // FAST PATH: object-fit:fill → full crop into the full box. This keeps
-    // the blit byte-identical to the original nearest-neighbour stretch.
-    let (drect, src_crop) = if s.object_fit == ObjectFit::Fill {
-        (
-            dest,
-            Rect {
-                x: 0.0,
-                y: 0.0,
-                width: iw,
-                height: ih,
-            },
-        )
-    } else {
-        fit_image(dest, iw, ih, s.object_fit, s.object_position)
-    };
-    let smooth = background::is_smooth(s);
-    let clips = leaves(dest, drect); // E149-M4
-    out.extend(clips.then_some(PaintCmd::PushClip { rect: dest, radius: [0.0; 4].into() }));
-    out.push(PaintCmd::ImageBlit {
-        dest: drect,
-        src: src.to_string(),
-        src_crop,
-        smooth,
-        blend: BlendMode::Normal,
+    let s = s.unwrap_or(&initial);
+    let (svg, raster) = (images.peek_svg(src), images.peek(src));
+    let Some(natural) = starfish_layout::ImageSource::natural_size(images, src) else { return false };
+    // E108-M9: a vector image on whole pixels, as the pixels of other images.
+    let dest = if svg.is_some() { whole_pixels(dest) } else { dest };
+    fitted(dest, natural, s, out, |at, out| {
+        if let Some(svg) = svg {
+            emit_svg_into(svg, fonts, images, at, out);
+        } else if let Some(img) = raster {
+            let src_crop = Rect { x: 0.0, y: 0.0, width: img.width as f32, height: img.height as f32 };
+            let (src, smooth) = (src.to_string(), background::is_smooth(s));
+            out.push(PaintCmd::ImageBlit { dest: at, src, src_crop, smooth, blend: BlendMode::Normal });
+        }
     });
+    true
+}
+
+/// `r` with its edges on whole pixels.
+fn whole_pixels(r: Rect) -> Rect {
+    // (Browsers lay out in 64ths, so 99.99999 is 100.)
+    let snap = |v: f32| ((v * 64.0).round() / 64.0).round();
+    let (x, y) = (snap(r.x), snap(r.y));
+    Rect { x, y, width: snap(r.x + r.width) - x, height: snap(r.y + r.height) - y }
+}
+
+/// E215-M1: `draw` what has a `natural` size where `object-fit`, `object-position` (CSS
+/// Images 3 §5.5) and `object-view-box` (4 §5.4) want all of it in the box `dest`, and no
+/// further than that box.
+fn fitted(
+    dest: Rect,
+    natural: starfish_layout::NaturalSize,
+    s: &ComputedStyle,
+    out: &mut Vec<PaintCmd>,
+    draw: impl FnOnce(Rect, &mut Vec<PaintCmd>),
+) {
+    let view = starfish_layout::view_box(s, natural);
+    let seen = view.map_or(natural, |v| starfish_layout::NaturalSize::of(v.width, v.height));
+    let size = |size| background::tile_size(size, seen, (dest.width, dest.height));
+    let (w, h) = match s.object_fit {
+        ObjectFit::Fill => (dest.width, dest.height),
+        ObjectFit::Contain => size(BgSize::Contain),
+        ObjectFit::Cover => size(BgSize::Cover),
+        ObjectFit::None => size(BgSize::Auto),
+        ObjectFit::ScaleDown | ObjectFit::CoverScaleDown => {
+            let covers = s.object_fit == ObjectFit::CoverScaleDown;
+            let (a, b) = (size(BgSize::Auto), size(if covers { BgSize::Cover } else { BgSize::Contain }));
+            if a.0 < b.0 { a } else { b }
+        }
+    };
+    let (px, py) = s.object_position;
+    let (x, y) = (dest.x + px.resolve(dest.width - w), dest.y + py.resolve(dest.height - h));
+    let mut at = Rect { x, y, width: w, height: h };
+    if let (Some(v), Some(iw), Some(ih)) = (view, natural.width, natural.height) {
+        let (sx, sy) = (w / v.width, h / v.height);
+        at = Rect { x: x - v.x * sx, y: y - v.y * sy, width: iw * sx, height: ih * sy };
+    }
+    let clips = leaves(dest, at); // E149-M4
+    let rect = whole_pixels(dest);
+    out.extend(clips.then_some(PaintCmd::PushClip { rect, radius: [0.0; 4].into() }));
+    draw(at, out);
     out.extend(clips.then_some(PaintCmd::PopClip));
 }
 
@@ -2806,6 +2807,7 @@ fn emit_image_blit(
 fn emit_media(
     b: &LayoutBox,
     styled: &StyledTree,
+    fonts: &FontDb,
     images: &ImageStore,
     doc: &Document,
     out: &mut Vec<PaintCmd>,
@@ -2816,28 +2818,9 @@ fn emit_media(
     }
     // `text` carries the `<video poster>` url (audio → None). A decoded poster
     // blits like an `<img>`; otherwise the placeholder box.
-    let mut poster_painted = false;
-    if let Some(poster) = b.text() {
-        if let Some(img) = images.peek(poster) {
-            // E61-M3: a poster is `object-fit: contain` in the UA sheet; E149-M4: a page
-            // may say otherwise.
-            let (iw, ih) = (img.width as f32, img.height as f32);
-            let initial = ComputedStyle::initial();
-            let s = b.style(styled).unwrap_or(&initial);
-            let (drect, src_crop) = fit_image(dest, iw, ih, s.object_fit, s.object_position);
-            let clips = leaves(dest, drect);
-            out.extend(clips.then_some(PaintCmd::PushClip { rect: dest, radius: [0.0; 4].into() }));
-            out.push(PaintCmd::ImageBlit {
-                dest: drect,
-                src: poster.to_string(),
-                src_crop,
-                smooth: false,
-                blend: BlendMode::Normal,
-            });
-            out.extend(clips.then_some(PaintCmd::PopClip));
-            poster_painted = true;
-        }
-    }
+    // E61-M3: a poster is `object-fit: contain` in the UA sheet.
+    let poster_painted =
+        b.text().is_some_and(|poster| emit_picture(poster, b.style(styled), dest, fonts, images, out));
     let is_video = doc.tag_name(b.style.node()) == Some("video");
     if !poster_painted {
         emit_media_placeholder(dest, is_video, out);
@@ -2942,7 +2925,7 @@ fn emit_media_controls(dest: Rect, out: &mut Vec<PaintCmd>) {
 /// Emit a `<canvas>` (E20-M1): replay the recorded 2D ops into a backing pixmap
 /// and composite it into the content box. No recorded ops (or an undrawn canvas
 /// — `getContext` never called) → nothing emitted (a transparent box).
-fn emit_canvas(b: &LayoutBox, doc: &Document, out: &mut Vec<PaintCmd>) {
+fn emit_canvas(b: &LayoutBox, styled: &StyledTree, doc: &Document, out: &mut Vec<PaintCmd>) {
     let dest = b.dimensions().content;
     if dest.width <= 0.0 || dest.height <= 0.0 {
         return;
@@ -2960,10 +2943,10 @@ fn emit_canvas(b: &LayoutBox, doc: &Document, out: &mut Vec<PaintCmd>) {
     if bw <= 0.0 || bh <= 0.0 {
         return;
     }
-    out.push(PaintCmd::Canvas {
-        rect: dest,
-        backing: (bw, bh),
-        ops: ops.to_vec(),
+    let initial = ComputedStyle::initial();
+    let s = b.style(styled).unwrap_or(&initial);
+    fitted(dest, starfish_layout::NaturalSize::of(bw, bh), s, out, |rect, out| {
+        out.push(PaintCmd::Canvas { rect, backing: (bw, bh), smooth: background::is_smooth(s), ops: ops.to_vec() });
     });
 }
 
@@ -3121,114 +3104,12 @@ fn emit_embed(
     out.push(PaintCmd::PopClip);
 }
 
-/// Map a decoded `iw`×`ih` image into the content box `cb` per `object-fit` +
-/// `object-position`, returning `(dest_rect, src_crop)` where `src_crop` is in
-/// SOURCE pixels (E15-M1). `Fill` is handled on the fast path by the caller but
-/// is implemented here too for completeness.
-fn fit_image(
-    cb: Rect,
-    iw: f32,
-    ih: f32,
-    fit: ObjectFit,
-    pos: (LengthPct, LengthPct),
-) -> (Rect, Rect) {
-    let full = Rect {
-        x: 0.0,
-        y: 0.0,
-        width: iw,
-        height: ih,
-    };
-    match fit {
-        ObjectFit::Fill => (cb, full),
-        ObjectFit::Contain => {
-            let s = (cb.width / iw).min(cb.height / ih);
-            let (dw, dh) = (iw * s, ih * s);
-            let dx = cb.x + pos.0.resolve(cb.width - dw);
-            let dy = cb.y + pos.1.resolve(cb.height - dh);
-            (Rect { x: dx, y: dy, width: dw, height: dh }, full)
-        }
-        ObjectFit::Cover => {
-            let s = (cb.width / iw).max(cb.height / ih);
-            let sw = (cb.width / s).min(iw);
-            let sh = (cb.height / s).min(ih);
-            let sx = pos.0.resolve(iw - sw);
-            let sy = pos.1.resolve(ih - sh);
-            if sx < 0.0 || sy < 0.0 || sx + sw > iw || sy + sh > ih {
-                let at = Rect { x: cb.x - sx * s, y: cb.y - sy * s, width: iw * s, height: ih * s };
-                return (at, full);
-            }
-            (
-                cb,
-                Rect {
-                    x: sx,
-                    y: sy,
-                    width: sw,
-                    height: sh,
-                },
-            )
-        }
-        ObjectFit::None => fit_none(cb, iw, ih, pos),
-        ObjectFit::ScaleDown => {
-            // The smaller of `none` and `contain` (CSS: pick whichever yields a
-            // smaller rendered size). When the image fits, `none` (1:1) is
-            // smaller; otherwise `contain` shrinks it.
-            if iw <= cb.width && ih <= cb.height {
-                fit_none(cb, iw, ih, pos)
-            } else {
-                fit_image(cb, iw, ih, ObjectFit::Contain, pos)
-            }
-        }
-    }
-}
-
 /// E149-M4: whether `at` reaches out of the box `cb`, by more than the error of a sum.
-fn leaves(cb: Rect, at: Rect) -> bool {
+pub(crate) fn leaves(cb: Rect, at: Rect) -> bool {
     at.x < cb.x - 0.01
         || at.y < cb.y - 0.01
         || at.x + at.width > cb.x + cb.width + 0.01
         || at.y + at.height > cb.y + cb.height + 0.01
-}
-
-/// `object-fit: none` (E15-M1): the image at its intrinsic size, positioned by
-/// `object-position`, clipped to the box on each axis. Returns `(dest, src_crop)`
-/// at a 1:1 scale (a pixel-accurate sub-rect of the source mapped to the matching
-/// dest sub-rect). A fully off-box image yields a zero-area dest.
-fn fit_none(cb: Rect, iw: f32, ih: f32, pos: (LengthPct, LengthPct)) -> (Rect, Rect) {
-    // Top-left of the intrinsic-size image inside the box.
-    let off_x = pos.0.resolve(cb.width - iw);
-    let off_y = pos.1.resolve(cb.height - ih);
-    let (dx, sx, dw) = intersect_axis(cb.x, cb.width, off_x, iw);
-    let (dy, sy, dh) = intersect_axis(cb.y, cb.height, off_y, ih);
-    (
-        Rect {
-            x: dx,
-            y: dy,
-            width: dw,
-            height: dh,
-        },
-        Rect {
-            x: sx,
-            y: sy,
-            width: dw,
-            height: dh,
-        },
-    )
-}
-
-/// Intersect a 1:1-placed image span with the box span on one axis. The image's
-/// box-relative start is `off` and its length is `len`; the box starts at
-/// `box_start` with length `box_len`. Returns `(dest_start, src_start, span)`:
-/// the device-space dest position, the source-pixel offset into the image, and
-/// the visible length (0 if disjoint).
-fn intersect_axis(box_start: f32, box_len: f32, off: f32, len: f32) -> (f32, f32, f32) {
-    // Visible range in box-relative coords: [max(0,off), min(box_len, off+len)).
-    let vis_start = off.max(0.0);
-    let vis_end = (off + len).min(box_len);
-    let span = (vis_end - vis_start).max(0.0);
-    let dest_start = box_start + vis_start;
-    // Source offset: how far into the image the visible part begins.
-    let src_start = (vis_start - off).max(0.0);
-    (dest_start, src_start, span)
 }
 
 // --- E9-M1: inline SVG shape flattening ---
@@ -3275,8 +3156,30 @@ pub(crate) fn emit_svg_at(
     out: &mut Vec<PaintCmd>,
 ) {
     // E137-M1: in its own styles; the node ids are not those of the page.
+    let from = out.len();
+    let behind = svg.styled.get(svg.svg_id).map(|s| s.background_color).filter(|c| c.a > 0);
+    // E215-M5
+    // shortcut: no `background-image`; paint the box of the root when an image has one.
+    out.extend(behind.map(|color| PaintCmd::SvgShape {
+        geom: rect_geom(dest),
+        transform: m,
+        fill: Some(SvgPaint::Color(color)),
+        fill_rule: SvgFillRule::NonZero,
+        stroke: None,
+        stroke_width: 0.0,
+        stroke_cap: SvgLineCap::Butt,
+        stroke_join: SvgLineJoin::Miter,
+        stroke_style: SvgStrokeStyle::default(),
+        bbox: dest,
+    }));
     let drawn = paint_svg(&svg.doc, &svg.styled, fonts, images, svg.svg_id, dest, m, out);
-    clip_svg(out, drawn, dest, m);
+    // E215-M5: what is blended in an image does not see the page.
+    let blends = |c: &PaintCmd| matches!(c, PaintCmd::PushLayer { blend, .. } if *blend != BlendMode::Normal);
+    if out[drawn..].iter().any(blends) {
+        out.insert(from, PaintCmd::PushLayer { opacity: 1.0, filter: Vec::new(), blend: BlendMode::Normal, mask: None });
+        out.push(PaintCmd::PopLayer);
+    }
+    clip_svg(out, from, dest, m);
 }
 
 /// Flatten the `<svg>` element `svg_id` of `doc` into `out` (E9-M1 §5.3), not
@@ -3768,11 +3671,15 @@ fn walk_svg_clipped(
     if opacity == Some(0.0) {
         return;
     }
-    if let Some(opacity) = opacity {
-        out.push(PaintCmd::PushLayer { opacity, filter: Vec::new(), blend: BlendMode::Normal, mask: None });
+    // E215-M5
+    let (blend, alone) = styled.get(id).map_or((BlendMode::Normal, false), |s| (s.mix_blend_mode, s.isolation == Isolation::Isolate));
+    let alone = alone || blend != BlendMode::Normal;
+    let layer = opacity.is_some() || alone && !crate::svg_hit::collecting();
+    if layer {
+        out.push(PaintCmd::PushLayer { opacity: opacity.unwrap_or(1.0), filter: Vec::new(), blend, mask: None });
     }
     walk_svg_at_opacity(doc, styled, fonts, images, id, tag, eff, ctx, grads, depth, out);
-    out.extend(opacity.map(|_| PaintCmd::PopLayer));
+    out.extend(layer.then_some(PaintCmd::PopLayer));
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -7693,66 +7600,26 @@ mod tests {
         );
     }
 
+    /// All of the picture is drawn, and what is out of the box is cut off (E215-M1).
     #[test]
-    fn object_fit_cover_fills_box_and_crops_source() {
-        // Box 8×4, image 2×2. cover → scale = max(8/2,4/2)=4 → sw=8/4=2 (full),
-        // sh=4/4=1 (half). Dest = box; crop = vertical half centered: sy=(2-1)/2=0.5.
-        let cmds = list_with_image(
-            2,
-            2,
-            "<html><body><img src='obj.png' width='8' height='4' style='object-fit:cover'></body></html>",
-            "body{margin:0}",
-        );
-        let (dest, src_crop, _) = blit_of(&cmds);
-        assert_eq!(
-            dest,
-            Rect {
-                x: 0.0,
-                y: 0.0,
-                width: 8.0,
-                height: 4.0
-            }
-        );
-        assert_eq!(
-            src_crop,
-            Rect {
-                x: 0.0,
-                y: 0.5,
-                width: 2.0,
-                height: 1.0
-            }
-        );
-    }
-
-    #[test]
-    fn object_fit_none_is_intrinsic_clipped() {
-        // Box 4×4, image 8×8. none → 1:1, centered: off = (4-8)/2 = -2 each axis.
-        // Visible box-relative [0,4); src offset 2; span 4. Dest = box; crop 4×4 at (2,2).
-        let cmds = list_with_image(
-            8,
-            8,
-            "<html><body><img src='obj.png' width='4' height='4' style='object-fit:none'></body></html>",
-            "body{margin:0}",
-        );
-        let (dest, src_crop, _) = blit_of(&cmds);
-        assert_eq!(
-            dest,
-            Rect {
-                x: 0.0,
-                y: 0.0,
-                width: 4.0,
-                height: 4.0
-            }
-        );
-        assert_eq!(
-            src_crop,
-            Rect {
-                x: 2.0,
-                y: 2.0,
-                width: 4.0,
-                height: 4.0
-            }
-        );
+    fn object_fit_cover_and_none_reach_out_of_the_box() {
+        let of = |(iw, ih), size: &str, style: &str| {
+            let html = format!("<body><img src='obj.png' {size} style='{style}'>");
+            let (dest, crop, _) = blit_of(&list_with_image(iw, ih, &html, "body{margin:0}"));
+            assert_eq!(crop, Rect { x: 0.0, y: 0.0, width: iw as f32, height: ih as f32 });
+            (dest.x, dest.y, dest.width, dest.height)
+        };
+        let wide = "width=8 height=4";
+        assert_eq!(of((2, 2), wide, "object-fit:cover"), (0.0, -2.0, 8.0, 8.0));
+        assert_eq!(of((8, 8), "width=4 height=4", "object-fit:none"), (-2.0, -2.0, 8.0, 8.0));
+        assert_eq!(of((2, 2), wide, "object-fit:cover scale-down"), (3.0, 1.0, 2.0, 2.0));
+        // Pixels are those of the page, not of the picture.
+        assert_eq!(of((2, 2), wide, "object-fit:cover;object-position:0 -1px"), (0.0, -1.0, 8.0, 8.0));
+        // E215-M2: the lower half fills the box.
+        assert_eq!(of((2, 2), wide, "object-view-box:inset(50% 0 0)"), (0.0, -4.0, 8.0, 8.0));
+        let half = "object-view-box:xywh(1px 0 1px 2px)";
+        assert_eq!(of((2, 2), "", half), (-1.0, 0.0, 2.0, 2.0));
+        assert_eq!(of((2, 2), "", "object-view-box:inset(100%)"), (0.0, 0.0, 2.0, 2.0));
     }
 
     #[test]
@@ -7856,7 +7723,21 @@ mod tests {
         let left = at(-2.0, 0.0, 4.0, 4.0);
         assert_eq!(of("object-fit:contain;object-position:-50% 0"), (left, true));
         assert_eq!(of("object-fit:cover;object-position:0 150%"), (at(0.0, -6.0, 8.0, 8.0), true));
-        assert_eq!(of("object-fit:cover"), (at(0.0, 0.0, 8.0, 4.0), false));
+        assert_eq!(of("object-fit:contain"), (at(2.0, 0.0, 4.0, 4.0), false));
+    }
+
+    /// E215-M3, M6: an `<object>`, an `<embed>` and any element with `content: url()` show a
+    /// picture; without one the first two show their URL.
+    #[test]
+    fn other_elements_show_pictures() {
+        let of = |html: &str| list_with_image(2, 2, html, "body{margin:0} p{content:url(obj.png);width:6px}");
+        for html in ["<object data=obj.png width=6>", "<embed src=obj.png width=6>", "<p>text</p>"] {
+            let dest = blit_of(&of(html)).0;
+            assert_eq!((dest.width, dest.height), (6.0, 6.0), "{html}");
+        }
+        for html in ["<object data=no.png>", "<object data=obj.png type=text/html>"] {
+            assert!(!of(html).iter().any(|c| matches!(c, PaintCmd::ImageBlit { .. })), "{html}");
+        }
     }
 
     #[test]
@@ -11889,38 +11770,21 @@ mod tests {
         );
     }
 
+    /// E48-M3, E215-M5: the images at their weights are added up in a group of their own.
     #[test]
-    fn cross_fade_emits_b_then_a_in_opacity_layer() {
-        // E48-M3: `cross-fade(grad_a 50%, grad_b)` paints `b` first, then `a`
-        // inside a PushLayer{opacity:0.5} ("a over b at alpha p"). So: two
-        // GradientRects with a PushLayer(0.5) / PopLayer wrapping the second.
+    fn cross_fade_adds_its_images() {
         let cmds = list(
             "<html><body><div id='d'></div></body></html>",
             "body{margin:0} #d{width:80px;height:40px;\
-             background:cross-fade(linear-gradient(#f00,#f00) 50%, linear-gradient(#00f,#00f))}",
+             background:cross-fade(25% #f00, linear-gradient(#00f,#00f))}",
         );
-        let grads = cmds
-            .iter()
-            .filter(|c| matches!(c, PaintCmd::GradientRect { .. }))
-            .count();
-        assert_eq!(grads, 2, "cross-fade → two GradientRects: {cmds:?}");
-        // The opacity layer carries p = 0.5.
-        let push = cmds.iter().position(|c| {
-            matches!(c, PaintCmd::PushLayer { opacity, .. } if (*opacity - 0.5).abs() < 1e-6)
+        let layers = cmds.iter().filter_map(|c| match c {
+            PaintCmd::PushLayer { opacity, blend, .. } => Some((*opacity, *blend)),
+            _ => None,
         });
-        assert!(push.is_some(), "expected PushLayer(opacity=0.5): {cmds:?}");
-        let push = push.unwrap();
-        // `b` (first gradient) is emitted before the layer; `a` is inside it.
-        let first_grad = cmds
-            .iter()
-            .position(|c| matches!(c, PaintCmd::GradientRect { .. }))
-            .unwrap();
-        assert!(first_grad < push, "b's gradient must precede the opacity layer");
-        // A PopLayer closes it.
-        assert!(
-            cmds[push..].iter().any(|c| matches!(c, PaintCmd::PopLayer)),
-            "expected PopLayer after the cross-fade opacity layer: {cmds:?}"
-        );
+        let add = BlendMode::PlusLighter;
+        assert_eq!(layers.collect::<Vec<_>>(), [(1.0, BlendMode::Normal), (0.25, add), (0.75, add)]);
+        assert_eq!(cmds.iter().filter(|c| matches!(c, PaintCmd::GradientRect { .. })).count(), 2);
     }
 
     #[test]

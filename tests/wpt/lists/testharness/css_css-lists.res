@@ -8,7 +8,7 @@ http://web-platform.test:8000/css/css-lists/li-counter-increment-computed-style.
 http://web-platform.test:8000/css/css-lists/list-and-block-textarea-001.html
 http://web-platform.test:8000/css/css-lists/list-and-margin-collapse-001.html
 http://web-platform.test:8000/css/css-lists/list-and-margin-collapse-002.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-lists/list-and-writing-mode-001.html
+http://web-platform.test:8000/css/css-lists/list-and-writing-mode-001.html
 http://web-platform.test:8000/css/css-lists/list-inside-contain.html
 http://web-platform.test:8000/css/css-lists/nested-list-with-list-style-type-none.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-lists/parsing/content-invalid.html

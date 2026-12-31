@@ -109,7 +109,7 @@ fn split_commas(raw: &str) -> Vec<&str> {
 
 /// Whether a stop has a colour that is not a legacy one: such a gradient is mixed in
 /// Oklab unless it says otherwise (CSS Images 4 §3.1).
-fn modern(stop: &str) -> bool {
+pub(crate) fn modern(stop: &str) -> bool {
     let stop = stop.trim_start().to_ascii_lowercase();
     ["lab(", "lch(", "oklab(", "oklch(", "color(", "color-mix("].iter().any(|f| stop.starts_with(f))
 }
@@ -119,7 +119,7 @@ fn wide(stop: &str) -> Option<starfish_css::WideColor> {
     words.into_iter().find_map(starfish_css::parse_wide_color).filter(|c| !c.in_srgb())
 }
 
-fn color(c: &Component) -> Option<starfish_css::Rgba> {
+pub(crate) fn color(c: &Component) -> Option<starfish_css::Rgba> {
     match c {
         Component::Color(c) => Some(*c),
         Component::Keyword(k) => starfish_css::parse_color(k),

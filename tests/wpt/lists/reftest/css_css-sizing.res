@@ -22,18 +22,18 @@ http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-010.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-011.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-012.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-014.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-015.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-014.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-015.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-016.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-017.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-018.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-019.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-020.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-020.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/abspos-021.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/auto-margins-001.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-001.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-002.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-003.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-003.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-004.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-005.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-006.html
@@ -44,10 +44,10 @@ http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-010
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-011.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-012.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-013.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-014.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-014.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-015.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-016.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-017.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-017.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-018.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-019.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/block-aspect-ratio-020.html
@@ -96,7 +96,7 @@ http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-002.
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-003.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-004.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-005.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-006.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-006.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-007.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-008.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/flex-aspect-ratio-009.html
@@ -157,19 +157,19 @@ http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-007.
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-008.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-009.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-010.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-011.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-012.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-011.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-012.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-014.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-015.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-016.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-017.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-017.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-018.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-019.html
-# [vacuous-pass:GRID_AUTO_FLOW_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-020.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-020.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-021.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-022.html
-# [vacuous-pass:GRID_AUTO_FLOW_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-023.html
-# [vacuous-pass:GRID_AUTO_FLOW_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-024.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-023.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-024.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-025.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-026.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/aspect-ratio/grid-aspect-ratio-027.html
@@ -193,7 +193,7 @@ http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-001.htm
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-002.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-003.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-004.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-005.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-005.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-006.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-007.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-008.html
@@ -215,42 +215,42 @@ http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-023.htm
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-024.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/intrinsic-size-025.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/percentage-resolution-001.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/percentage-resolution-002.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/percentage-resolution-003.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/percentage-resolution-002.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/percentage-resolution-003.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/percentage-resolution-004.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/percentage-resolution-005.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-001.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-002.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-006.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-004.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-005.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-006.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-007.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-008.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-010.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-011.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-009.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-010.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-011.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-012.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-013.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-014.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-015.html
-# [vacuous-pass:SVG_ELEMENT_ASPECT_RATIO_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-016.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-016.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-019.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-022.html
-# [vacuous-pass:CONTAIN_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-023.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-018.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-019.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-020.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-021.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-022.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-023.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-024.html
-# [vacuous-pass:CONTAIN_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-025.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-025.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-026.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-027.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-029.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-030.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-031.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-032.html
-# [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-033.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-033.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-034.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-035.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-037.html
@@ -312,34 +312,34 @@ http://web-platform.test:8000/css/css-sizing/canvas-intrinsic-dynamic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/clone-intrinsic-size.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/clone-nowrap-intrinsic-size-bidi.html
 http://web-platform.test:8000/css/css-sizing/clone-nowrap-intrinsic-size.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-017.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-001.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-002.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-003.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-004.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-005.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-006.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-007.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-008.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-010.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-011.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-012.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-013.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-014.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-015.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-016.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-017.html
 http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-019.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-022.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-023.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-024.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-025.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-026.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-019.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-020.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-021.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-022.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-023.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-024.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-025.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-026.html
 http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-027.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-logical-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-logical-002.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-logical-001.html
+http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/contain-intrinsic-size-logical-002.html
 http://web-platform.test:8000/css/css-sizing/div-fit-content-auto-margin-bottom.tentative.html
 http://web-platform.test:8000/css/css-sizing/div-fit-content-auto-margin-top.tentative.html
 http://web-platform.test:8000/css/css-sizing/div-fit-content-auto-margin.tentative.html
@@ -480,7 +480,7 @@ http://web-platform.test:8000/css/css-sizing/margin-collapse-with-indefinite-blo
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/max-content-input-001.html
 http://web-platform.test:8000/css/css-sizing/min-content-le-max-content.tentative.html
 http://web-platform.test:8000/css/css-sizing/min-content-min-width-000.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/nested-flexbox-image-percentage-max-height-computes-as-none.html
+http://web-platform.test:8000/css/css-sizing/nested-flexbox-image-percentage-max-height-computes-as-none.html
 http://web-platform.test:8000/css/css-sizing/ortho-writing-mode-001.html
 http://web-platform.test:8000/css/css-sizing/orthogonal-writing-mode-float-in-inline.html
 http://web-platform.test:8000/css/css-sizing/percentage-width-subpixels.tentative.html
@@ -520,7 +520,7 @@ http://web-platform.test:8000/css/css-sizing/responsive-iframe/responsive-iframe
 http://web-platform.test:8000/css/css-sizing/slice-nowrap-intrinsic-size.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/stretch/abspos-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/stretch/abspos-2.html
-# [vacuous-pass:STRETCH_SIZING_UNIMPLEMENTED] http://web-platform.test:8000/css/css-sizing/stretch/bfc-next-to-float-1.html
+http://web-platform.test:8000/css/css-sizing/stretch/bfc-next-to-float-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/stretch/bfc-next-to-float-2.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/stretch/block-height-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/stretch/block-height-006.html

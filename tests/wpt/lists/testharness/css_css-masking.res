@@ -35,7 +35,7 @@ http://web-platform.test:8000/css/css-masking/clip-rule/clip-rule-no-interpolati
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/hit-test/clip-path-element-objectboundingbox-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/hit-test/clip-path-element-userspaceonuse-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/hit-test/clip-path-shape-polygon-and-box-shadow.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/hit-test/clip-path-svg-geometry-box.html
+http://web-platform.test:8000/css/css-masking/hit-test/clip-path-svg-geometry-box.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-masking/idlharness.html
 http://web-platform.test:8000/css/css-masking/parsing/clip-computed.html
 http://web-platform.test:8000/css/css-masking/parsing/clip-invalid.html

@@ -89,6 +89,8 @@ pub enum ObjectFit {
     Cover,
     None,
     ScaleDown,
+    /// E215-M8: `cover scale-down`
+    CoverScaleDown,
 }
 
 /// `image-rendering` (E15-M1). Selects the blit sampler: `Smooth` = bilinear,
@@ -97,6 +99,7 @@ pub enum ObjectFit {
 pub enum ImageRendering {
     Auto,
     Smooth,
+    HighQuality,
     Pixelated,
     CrispEdges,
 }
@@ -1560,15 +1563,9 @@ pub enum BgImage {
     Radial(RadialGradient),
     /// `conic-gradient(...)` (E16-M3).
     Conic(ConicGradient),
-    /// E48-M3: `cross-fade(<image> <p>, <image>)` (and `-webkit-cross-fade(a, b, p)`).
-    /// Blends two image sources by `p` (0..1): visually `a*p + b*(1-p)`. The
-    /// operands are boxed so the `CrossFade` variant doesn't bloat `BgImage`
-    /// (ComputedStyle is at a stack limit).
-    CrossFade {
-        a: Box<BgImage>,
-        b: Box<BgImage>,
-        p: f32,
-    },
+    /// E48-M3: `cross-fade()`: the sum of its images, each at its weight (E215-M5: of any
+    /// number of them; the weights add up to 1 at most).
+    CrossFade(Vec<(BgImage, f32)>),
 }
 
 /// `background-size` (E16-M2). `Explicit` carries one axis spec per axis.
@@ -1954,6 +1951,8 @@ pub enum BlendMode {
     Saturation,
     Color,
     Luminosity,
+    /// E215-M5: the sum of both (Compositing 1 §10.1, only `mix-blend-mode`).
+    PlusLighter,
 }
 
 /// `isolation` (E32-M3). `Isolate` forces a new stacking context / offscreen
@@ -2435,6 +2434,8 @@ pub struct ComputedStyle {
     /// `object-position`; initial `(Percent(50), Percent(50))` = center, NOT
     /// inherited. Resolved against the free space at fit time.
     pub object_position: (LengthPct, LengthPct),
+    /// E215-M2: `object-view-box`, always an `inset()`; `None` = `none`, NOT inherited.
+    pub object_view_box: Option<Box<ClipShape>>,
     /// `image-rendering`; initial `Auto`, INHERITED. Drives the blit sampler.
     pub image_rendering: ImageRendering,
     /// E108-M9: `image-orientation: none`, INHERITED. The URLs of the style's
@@ -2540,6 +2541,8 @@ pub struct ComputedStyle {
     // containment (E31-M1) — NOT inherited.
     pub content_visibility: ContentVisibility,
     pub contain_size: bool,
+    /// E215-M4: the lengths of `contain-intrinsic-width` and `-height` (kept.rs has their text).
+    pub contain_intrinsic: [Option<f32>; 2],
     /// E142-M5: `contain: inline-size`.
     pub contain_inline_size: bool,
     pub contain_layout: bool,
@@ -2910,7 +2913,7 @@ pub const REFLOW_FIELDS: &[&str] = &[
     "min_height", "max_width", "max_height", "margin_top", "margin_right", "margin_bottom",
     "margin_left", "padding_top", "padding_right", "padding_bottom", "padding_left",
     "border_top_width", "border_right_width", "border_bottom_width", "border_left_width",
-    "border_style", "background_color", "background_layers", "object_fit", "object_position",
+    "border_style", "background_color", "background_layers", "object_fit", "object_position", "object_view_box",
     "font_size", "font_size_absolute", "font_weight", "font_style", "line_height", "text_align", "text_align_last", "text_indent", "text_indent_on",
     "text_justify", "font_family", "font_feature_settings", "font_kerning", "font_variant_caps",
     "font_variant_ligatures", "font_variant_numeric", "font_variation_settings",
@@ -2928,6 +2931,10 @@ pub const REFLOW_FIELDS: &[&str] = &[
 /// E108-M9: at the end of the URL of an image that is drawn as it is stored, not
 /// turned as its EXIF data says.
 pub const AS_STORED: &str = "#starfish-as-stored";
+
+/// E215-M6: at the end of the URL of an image of an `image-set()` (before [`AS_STORED`] and
+/// what tells of CORS), with its resolution after it if that is not `1x`.
+pub const DENSITY: &str = "#starfish-density=";
 
 impl ComputedStyle {
     /// Whether a block with this style is a multi-column container.
@@ -3036,6 +3043,7 @@ impl ComputedStyle {
                 "background_color" => self.background_color.clone_from(&old.background_color),
                 "background_layers" => self.background_layers.clone_from(&old.background_layers),
                 "object_fit" => self.object_fit.clone_from(&old.object_fit),
+                "object_view_box" => self.object_view_box.clone_from(&old.object_view_box),
                 "object_position" => self.object_position.clone_from(&old.object_position),
                 "font_size" => self.font_size.clone_from(&old.font_size),
                 "font_size_absolute" => self.font_size_absolute = old.font_size_absolute,
@@ -3132,21 +3140,26 @@ impl ComputedStyle {
             || self.text_orientation == TextOrientation::Sideways
     }
 
-    /// E142-M5: whether what is in the box of this style has no part in its width
-    /// and in its height (CSS Contain 2 §3.1, 3 §3): not on a table or its parts.
-    pub fn size_contained(&self) -> (bool, bool) {
+    /// E142-M5: the width and the height of the content of the box of this style where what
+    /// is in it has no part in that (CSS Contain 2 §3.1, 3 §3): not on a table or its parts.
+    /// E215-M4: `contain-intrinsic-size`, or nothing (CSS Sizing 4 §5.2).
+    // shortcut: `auto` does not remember the size the box had before; keep that with the box
+    // when `content-visibility: auto` leaves boxes out.
+    pub fn size_contained(&self) -> (Option<f32>, Option<f32>) {
         let table = matches!(
             self.display,
             Display::Table | Display::InlineTable | Display::TableRow | Display::TableCell
         );
         if table || self.display.is_row_group() {
-            return (false, false);
+            return (None, None);
         }
         let hidden = self.content_visibility == ContentVisibility::Hidden;
         let both = self.contain_size || hidden || self.container_type == ContainerType::Size;
         let inline =
             both || self.contain_inline_size || self.container_type == ContainerType::InlineSize;
-        if self.writing_mode.is_vertical() { (both, inline) } else { (inline, both) }
+        let (width, height) = if self.writing_mode.is_vertical() { (both, inline) } else { (inline, both) };
+        let [w, h] = self.contain_intrinsic.map(|v| v.unwrap_or(0.0));
+        (width.then_some(w), height.then_some(h))
     }
 
     /// E142-M5: `contain` has a value: on the root or the `<body>`, nothing of the
@@ -3533,6 +3546,7 @@ impl ComputedStyle {
             backdrop_filter: Vec::new(),
             object_fit: ObjectFit::Fill,
             object_position: (LengthPct::Percent(50.0), LengthPct::Percent(50.0)),
+            object_view_box: None,
             image_rendering: ImageRendering::Auto,
             image_orientation_none: false,
             font_size: 16.0,
@@ -3690,6 +3704,7 @@ impl ComputedStyle {
             shape_image_threshold: 0.0,
             content_visibility: ContentVisibility::Visible,
             contain_size: false,
+            contain_intrinsic: [None; 2],
             contain_inline_size: false,
             contain_layout: false,
             contain_paint: false,
