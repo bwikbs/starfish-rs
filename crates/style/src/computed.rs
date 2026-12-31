@@ -27,6 +27,26 @@ pub enum Length {
     Content(ContentSize),
 }
 
+/// E213-M1: `grid-lanes-direction`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LanesDirection {
+    /// Whether the lanes are rows; `None`: `normal`.
+    pub rows: Option<bool>,
+    /// The items stack from the end.
+    pub fill_reverse: bool,
+    /// The last lane comes first.
+    pub track_reverse: bool,
+}
+
+/// E213-M1: `fit-tolerance`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum FitTolerance {
+    /// `1em`
+    Normal,
+    Infinite,
+    Within(LengthPct),
+}
+
 /// E108-M4: `min-content`, `max-content`, `fit-content`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ContentSize {
@@ -2721,9 +2741,13 @@ pub struct ComputedStyle {
     /// tracks take in turn; empty = `auto`.
     pub grid_auto_columns: Vec<TrackSize>,
     pub grid_auto_rows: Vec<TrackSize>,
-    /// `grid-template-rows: masonry` (E31-M2): items pack into the columns by
-    /// shortest-column-first instead of forming explicit rows.
-    pub grid_masonry_rows: bool,
+    /// E213-M1: `display: grid-lanes`, with `display` a grid: tracks on one axis, along
+    /// which the items stack.
+    pub grid_lanes: bool,
+    pub grid_lanes_direction: LanesDirection,
+    pub grid_lanes_dense: bool,
+    /// How much further a lane may be filled than the least filled one to count the same.
+    pub fit_tolerance: FitTolerance,
     /// `grid-template-columns: subgrid` (E31-M3): this grid adopts its parent
     /// grid's column tracks (spanned by its placement) instead of its own.
     pub subgrid_columns: Option<SubgridLines>,
@@ -3599,7 +3623,10 @@ impl ComputedStyle {
             grid_auto_flow_column: false,           // E108-M4
             grid_auto_columns: Vec::new(),
             grid_auto_rows: Vec::new(),
-            grid_masonry_rows: false,
+            grid_lanes: false,
+            grid_lanes_direction: LanesDirection::default(),
+            grid_lanes_dense: false,
+            fit_tolerance: FitTolerance::Normal,
             subgrid_columns: None,
             subgrid_rows: None,
             grid_column: GridLine::AUTO,

@@ -526,7 +526,22 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             let inline = matches!(c.display, Display::InlineFlex | Display::InlineBlock);
             (if inline { "-webkit-inline-box" } else { "-webkit-box" }).into()
         }
+        "display" if c.grid_lanes && c.display == Display::InlineGrid => "inline-grid-lanes".into(),
+        "display" if c.grid_lanes => "grid-lanes".into(),
         "display" => kw(&c.display)?,
+        "fit-tolerance" | "flow-tolerance" => match &c.fit_tolerance {
+            FitTolerance::Normal => "normal".into(),
+            FitTolerance::Infinite => "infinite".into(),
+            FitTolerance::Within(l) => length_pct(l),
+        },
+        "grid-lanes-direction" => {
+            let d = c.grid_lanes_direction;
+            let mut out = String::from(d.rows.map_or("normal", |rows| if rows { "row" } else { "column" }));
+            out += if d.fill_reverse { " fill-reverse" } else { "" };
+            out += if d.track_reverse { " track-reverse" } else { "" };
+            out
+        }
+        "grid-lanes-pack" => if c.grid_lanes_dense { "dense" } else { "normal" }.into(),
         "position" => kw(&c.position)?,
         "float" => kw(&c.float)?,
         "clear" => kw(&c.clear)?,
@@ -1456,6 +1471,7 @@ pub const PROPERTIES: &[(&str, &str)] = &[
     ("fill-opacity", "1"),
     ("fill-rule", "nonzero"),
     ("filter", "none"),
+    ("fit-tolerance", "normal"),
     ("flex-basis", "auto"),
     ("flex-direction", "row"),
     ("flex-grow", "0"),
@@ -1465,6 +1481,7 @@ pub const PROPERTIES: &[(&str, &str)] = &[
     ("float", "none"),
     ("flood-color", "rgb(0, 0, 0)"),
     ("flood-opacity", "1"),
+    ("flow-tolerance", "normal"),
     ("font-family", "\"Times New Roman\""),
     ("font-feature-settings", "normal"),
     ("font-kerning", "auto"),
@@ -1495,6 +1512,8 @@ pub const PROPERTIES: &[(&str, &str)] = &[
     ("grid-auto-rows", "auto"),
     ("grid-column-end", "auto"),
     ("grid-column-start", "auto"),
+    ("grid-lanes-direction", "normal"),
+    ("grid-lanes-pack", "normal"),
     ("grid-row-end", "auto"),
     ("grid-row-start", "auto"),
     ("grid-template-areas", "none"),

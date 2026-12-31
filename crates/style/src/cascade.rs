@@ -1012,6 +1012,16 @@ pub(crate) fn cascade_shared(
     use crate::{Display, Float};
     if matches!(parent.display, Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid) {
         style.float = Float::None;
+        // E213-M5: it is a block for what its text is decorated with, too (CSS Display §2.7).
+        if !matches!(style.position, crate::Position::Absolute | crate::Position::Fixed) {
+            style.display = match style.display {
+                Display::InlineBlock => Display::Block,
+                Display::InlineFlex => Display::Flex,
+                Display::InlineGrid => Display::Grid,
+                Display::InlineTable => Display::Table,
+                d => d,
+            };
+        }
     }
     let style = Rc::new(style);
     if let Some(key) = key.filter(|_| !uses_attr) {

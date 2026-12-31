@@ -90,6 +90,17 @@ pub(crate) fn size_tracks(
     need: &mut dyn FnMut(usize, Need) -> f32,
     stretch: bool,
 ) -> Vec<f32> {
+    // E213-M6: those in the same tracks count as one, with the most that any needs (Grid 3
+    // §3.4.2): in grid lanes an item is in every track.
+    let mut same = std::collections::BTreeMap::<(usize, usize), Vec<usize>>::new();
+    items.iter().enumerate().for_each(|(i, &at)| same.entry(at).or_default().push(i));
+    let (items, same): (Vec<_>, Vec<_>) = same.into_iter().unzip();
+    let items = &items[..];
+    let mut known = vec![[None; 3]; items.len()];
+    let need = &mut |i: usize, n: Need| -> f32 {
+        let most = || same[i].iter().map(|&i| need(i, n)).reduce(f32::max).unwrap_or(0.0);
+        *known[i][n as usize].get_or_insert_with(most)
+    };
     let definite = if let Room::Definite(v) = room { Some(v) } else { None };
     let mut tracks: Vec<Track> = list.iter().map(|&t| Track::new(t, definite)).collect();
 

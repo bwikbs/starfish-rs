@@ -268,6 +268,8 @@ pub struct LayoutBox {
     pub(crate) source: Option<Vec<LayoutBox>>,
     /// E108-M4: on a grid item, the columns `start..end` it is in.
     pub(crate) grid_cols: Option<(usize, usize)>,
+    /// E213-M5: on an item of grid lanes, the tracks it is in (Grid 3 §6.5).
+    pub(crate) lanes: (usize, usize),
     /// E108-M4: laid out only to measure its content (`content_widths`): its
     /// own width properties act as `auto` / none.
     pub(crate) probe: bool,
@@ -430,6 +432,7 @@ impl LayoutBox {
             captions: EdgeSizes::default(),
             legend: None,
             grid_cols: None,     // E108-M4
+            lanes: (0, 0),
             window: None,        // E108-M4
             flow: None,          // E103-M4
             flow_top: 0.0, // E133-M4

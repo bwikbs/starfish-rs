@@ -409,85 +409,85 @@ http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-ite
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-023.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-024.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-025.html
-# [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-grid/grid-lanes/animation/flow-tolerance-interpolation.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/animation/flow-tolerance-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-grid/grid-lanes/animation/grid-template-columns-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-grid/grid-lanes/animation/grid-template-rows-interpolation.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-lanes-container-minimum-size-single-axis-scroll-container.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-lanes-grid-template-columns-computed-withcontent.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-lanes-grid-template-columns-computed-withcontent.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-add-child-dynamic-change.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-change-intrinsic-size-with-auto-repeat-tracks-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-column-tracks-recompute-child-positions-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-direction-dynamic-change-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-direction-dynamic-change-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-grid-template-columns-changes-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-grid-template-rows-changes-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-remove-child-dynamic-change.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-row-tracks-recompute-child-positions-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-automatic-minimum-for-auto.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-fit-content-percentage.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-flex-track-intrinsic-sizes.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-intrinsic-track-sizes.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-add-child-dynamic-change.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-change-intrinsic-size-with-auto-repeat-tracks-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-column-tracks-recompute-child-positions-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-direction-dynamic-change-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-direction-dynamic-change-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-grid-template-columns-changes-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-grid-template-rows-changes-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-remove-child-dynamic-change.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-row-tracks-recompute-child-positions-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-automatic-minimum-for-auto.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-fit-content-percentage.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-flex-track-intrinsic-sizes.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-intrinsic-track-sizes.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-minimum-contribution-baseline-shim-vertical-lr.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-minimum-contribution-baseline-shim-vertical-rl.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-minimum-contribution-with-percentages.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-minimum-size-grid-items-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-minimum-size-grid-items-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-automatic-minimum-for-auto.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-minimum-size-grid-items-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-minimum-size-grid-items-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-automatic-minimum-for-auto.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-flex-track-intrinsic-sizes.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-intrinsic-track-sizes.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-intrinsic-track-sizes.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-minimum-contribution-baseline-shim.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-minimum-contribution-with-percentages.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-minimum-size-grid-items-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-minimum-size-grid-items-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-006.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/flow-tolerance-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/flow-tolerance-invalid.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-006.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-009.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/flow-tolerance-computed.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/flow-tolerance-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/flow-tolerance-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-direction-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-direction-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-direction-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-pack-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-pack-invalid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-pack-valid.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-direction-computed.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-direction-invalid.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-direction-valid.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-pack-computed.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-pack-invalid.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-pack-valid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-shorthand-computed.html
-# [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-shorthand-invalid.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-shorthand-invalid.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-shorthand-serialization.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-lanes-shorthand-valid.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-subgridded-to-grid-lanes/grid-lanes-column-subgrid-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-subgridded-to-grid-lanes/grid-lanes-row-subgrid-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-008.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-010.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-subgridded-to-grid-lanes/grid-lanes-column-subgrid-computed.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/parsing/grid-subgridded-to-grid-lanes/grid-lanes-row-subgrid-computed.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-008.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-009.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-010.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-011.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-012.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-019.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-020.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-024.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-025.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-010.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-015.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-016.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-020.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-021.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-012.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-019.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-020.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-024.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-025.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-009.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-010.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-015.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-016.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-020.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-021.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-027.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-009.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-010.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-015.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-016.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-020.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-021.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-007.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-008.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-009.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-010.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-011.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-017.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-018.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-022.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-023.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-015.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-016.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-020.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-021.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-007.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-008.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-009.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-010.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-011.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-017.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-018.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-022.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-023.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/dynamic-grid-track-direction.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-layout-properties.html
 http://web-platform.test:8000/css/css-grid/grid-model/compute-intrinsic-widths-scrollbar-001.html
@@ -576,10 +576,10 @@ http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-compute
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-computed-nogrid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-computed-withcontent.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-intrinsic-auto-repeat-computed-implicit-track.tentative.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-intrinsic-auto-repeat-computed-implicit-track.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-intrinsic-auto-repeat-computed-nogrid.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-intrinsic-auto-repeat-computed-withcontent.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-intrinsic-auto-repeat-computed.tentative.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-intrinsic-auto-repeat-computed.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-invalid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-repeat-intrinsic-valid.tentative.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-columns-valid.html
@@ -591,10 +591,10 @@ http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-computed-i
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-computed-nogrid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-computed-withcontent.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-computed.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-intrinsic-auto-repeat-computed-implicit-track.tentative.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-intrinsic-auto-repeat-computed-implicit-track.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-intrinsic-auto-repeat-computed-nogrid.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-intrinsic-auto-repeat-computed-withcontent.tentative.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-intrinsic-auto-repeat-computed.tentative.html
+http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-intrinsic-auto-repeat-computed.tentative.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-invalid.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-repeat-intrinsic-valid.tentative.html
 http://web-platform.test:8000/css/css-grid/parsing/grid-template-rows-valid.html

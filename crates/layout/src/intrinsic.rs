@@ -14,7 +14,7 @@
 use starfish_dom::Document;
 use starfish_style::{
     Clear, ColumnSpan, ComputedStyle, Visibility, ContentSize, Direction, Display, FlexWrap, Float, Length,
-    Position, StyledTree,
+    Position, StyledTree, TrackSize,
 };
 
 use crate::block::{clamp_size, content_from_specified, layout_block_sized, resolve_or_zero};
@@ -22,7 +22,7 @@ use crate::boxtree::{is_normal_flow, style_of, BoxKind, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
-use crate::grid::{automatic_minimum, start_edges, sub_lines, with_implicit};
+use crate::grid::{automatic_minimum, lanes, start_edges, sub_lines, with_implicit};
 use crate::measure::{ImageSource, TextMeasurer};
 use crate::tracks::{size_tracks, Need, Room};
 
@@ -151,7 +151,11 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
         let (left, right) = boxes.fold((f32::INFINITY, f32::NEG_INFINITY), span);
         return (right - left).max(0.0);
     }
-    if grid && !s.grid_masonry_rows {
+    // E213-M4: what is stacked along the row.
+    if let Some(v) = b.grid_tracks.as_ref().filter(|_| lanes::grid_axis(&s) == Some(1)).and_then(|t| t[0].stacked) {
+        return v;
+    }
+    if grid {
         return grid_extent(b, &s, styled, at_min);
     }
     let row_flex = matches!(s.display, Display::Flex | Display::InlineFlex)
@@ -287,16 +291,40 @@ fn grid_extent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree, at_min: bo
     let (template, auto) = (&s.grid_template_columns, &s.grid_auto_columns);
     let gap = resolve_or_zero(&s.column_gap, 0.0);
     let rtl = s.direction == Direction::Rtl;
-    column_needs(b, styled, (at_min, rtl), (0, usize::MAX), (gap, [0.0; 3]), &mut needs);
-    let (spans, widths): (Vec<_>, Vec<_>) = needs.into_iter().unzip();
+    let lead = b.grid_tracks.as_ref().map_or(0, |t| t[0].lead); // E201-M2
+    if lanes::grid_axis(s) == Some(0) {
+        // (A subgrid is not asked twice, or many in each other take for ever.)
+        let counts = lanes::by_content(&s.grid_template_columns, &s.grid_template_columns_autorepeat);
+        let width = |c: &LayoutBox| {
+            let s = style_of(styled, c);
+            let sub = !s.writing_mode.is_vertical() && c.grid_cols.is_some() && sub_lines(&s)[0].is_some();
+            if sub && !counts { Some(0.0) } else { contribution(c, styled, at_min) }
+        };
+        let widths: Vec<_> = b.children.iter().map(width).collect();
+        let items: Vec<_> = b.children.iter().zip(&widths).filter(|c| c.0.grid_cols.is_some()).map(|(c, w)| {
+            let at = c.grid_cols.unwrap_or((0, 1));
+            ((!lanes::is_auto(style_of(styled, c).grid_column)).then_some(at), at.1 - at.0, w.unwrap_or(0.0))
+        }).collect();
+        let (list, empty) = lanes::columns_for(s, lead, &items);
+        column_needs(b, styled, (at_min, rtl), (0, list.len()), (gap, [0.0; 3]), (&empty, &widths), &mut needs);
+        let open = |to: usize| to - empty.iter().take(to).filter(|e| **e).count();
+        let (spans, widths): (Vec<_>, Vec<_>) = needs.into_iter().map(|((s, e), _, w)| ((open(s), open(e)), w)).unzip();
+        let list: Vec<_> = (0..list.len()).filter(|&t| !empty.get(t).is_some_and(|e| *e)).map(|t| list[t]).collect();
+        return columns_extent(&list, gap, &spans, &widths, at_min);
+    }
+    column_needs(b, styled, (at_min, rtl), (0, usize::MAX), (gap, [0.0; 3]), (&[], &[]), &mut needs);
+    let (spans, widths): (Vec<_>, Vec<_>) = needs.into_iter().map(|(at, _, w)| (at, w)).unzip();
     if s.grid_template_columns_autorepeat.is_some() {
         return widths.into_iter().fold(crate::grid::repeated_width(s, gap), f32::max);
     }
-    let lead = b.grid_tracks.as_ref().map_or(0, |t| t[0].lead); // E201-M2
     let cols = spans.iter().map(|s| s.1).fold(lead + template.len(), usize::max);
     let mut list = crate::grid::before_first(auto, lead);
     list.extend_from_slice(template);
-    let list = with_implicit(&list, auto, cols);
+    columns_extent(&with_implicit(&list, auto, cols), gap, &spans, &widths, at_min)
+}
+
+/// The width of the columns `list` with items in the `spans` as wide as `widths`.
+fn columns_extent(list: &[TrackSize], gap: f32, spans: &[(usize, usize)], widths: &[f32], at_min: bool) -> f32 {
     let room = if at_min { Room::MinContent } else { Room::MaxContent(0.0) };
     // E141-M7: over several columns, one of them flexible, the automatic minimum
     // is 0 (Grid §6.6).
@@ -305,44 +333,79 @@ fn grid_extent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree, at_min: bo
         Need::Minimum if spans[i].1 - spans[i].0 > 1 && least(i) => 0.0,
         _ => widths[i],
     };
-    let sizes = size_tracks(&list, room, gap, &spans, &mut need, false);
-    sizes.iter().sum::<f32>() + gap * cols.saturating_sub(1) as f32
+    let sizes = size_tracks(list, room, gap, spans, &mut need, false);
+    sizes.iter().sum::<f32>() + gap * list.len().saturating_sub(1) as f32
 }
 
 /// The columns each item of grid container `b` is in, and its outer width.
 /// E141-M3: those of a subgrid in place of it, with what is around them there.
 /// `rtl`: the columns of the outermost grid run from the right. `range`: the
 /// columns of it that `b` itself is in; then its gap and what lies at its
-/// start, at its end and at its lines between them.
+/// start, at its end and at its lines between them. `empty`: E213-M4: the columns of grid
+/// lanes that no item to place is in; `widths`: of the children, where known. `out`: the
+/// columns, those of all of the item where it is an empty subgrid, the width.
 fn column_needs(
     b: &LayoutBox,
     styled: &StyledTree,
     (at_min, rtl): (bool, bool),
     range: (usize, usize),
     (gap, edges): (f32, [f32; 3]),
-    out: &mut Vec<((usize, usize), f32)>,
+    (empty, widths): (&[bool], &[Option<f32>]),
+    out: &mut Vec<((usize, usize), (usize, usize), f32)>,
 ) {
     let own = style_of(styled, b);
     let back = (own.direction == Direction::Rtl) != rtl;
-    for c in &b.children {
-        let (s, e) = match c.grid_cols {
+    for (n, c) in b.children.iter().enumerate() {
+        let style = style_of(styled, c);
+        let places = c.grid_cols.and_then(|_| lanes::column_places(&own, &style, range.1 - range.0, empty));
+        let auto = places.is_some();
+        let places: Vec<_> = places.map_or_else(|| vec![c.grid_cols], |p| p.into_iter().map(Some).collect());
+        let places: Vec<_> = places.into_iter().map(|at| match at {
             Some((s, e)) if back => (range.1 - e, range.1 - s),
             Some((s, e)) => (range.0 + s, range.0 + e),
             None => (0, 1),
+        }).collect();
+        let around = |(s, e): (usize, usize)| {
+            (if s == range.0 { edges[0] } else { edges[2] }, if e == range.1 { edges[1] } else { edges[2] })
         };
-        let before = if s == range.0 { edges[0] } else { edges[2] };
-        let after = if e == range.1 { edges[1] } else { edges[2] };
-        let style = style_of(styled, c);
         if !style.writing_mode.is_vertical() && c.grid_cols.is_some() && sub_lines(&style)[0].is_some() {
             let own = start_edges(&style, 0.0, 0, rtl);
             let inner = match &style.column_gap {
                 Length::Auto => gap,
                 l => resolve_or_zero(l, 0.0),
             };
-            let edges = [before + own.0, after + own.1, (inner - gap) / 2.0];
-            column_needs(c, styled, (at_min, rtl), (s, e), (inner, edges), out);
-        } else if let Some(w) = contribution(c, styled, at_min) {
-            out.push(((s, e), before + w + after));
+            let filled = c.children.iter().any(|c| c.grid_cols.is_some());
+            let auto = auto && filled;
+            let mut found = Vec::new();
+            let mut seen = Vec::new();
+            for &at in &places {
+                let (before, after) = around(at);
+                if auto && seen.contains(&(before, after)) {
+                    continue;
+                }
+                seen.push((before, after));
+                let edges = [before + own.0, after + own.1, edges[2] + (inner - gap) / 2.0];
+                column_needs(c, styled, (at_min, rtl), at, (inner, edges), (&[], &[]), &mut found);
+                if !filled {
+                    let side = |t: usize, of: usize, edge: f32| if t == of { edge } else { edges[2].max(0.0) };
+                    found.extend((at.0..at.1).map(|t| ((t, t + 1), at, side(t, at.0, edges[0]) + side(t + 1, at.1, edges[1]))));
+                }
+            }
+            if !auto {
+                out.append(&mut found);
+                continue;
+            }
+            // E213-M6: what is in a subgrid to place counts at each line it could be at.
+            let mut most = std::collections::BTreeMap::new();
+            for (at, whole, w) in found {
+                let m = most.entry((whole.1 - whole.0, at.0 - whole.0, at.1 - whole.0)).or_insert(w);
+                *m = w.max(*m);
+            }
+            for ((span, from, to), w) in most {
+                out.extend(lanes::starts_within(&places, span).into_iter().map(|s| ((s + from, s + to), (s, s + span), w)));
+            }
+        } else if let Some(w) = widths.get(n).copied().unwrap_or_else(|| contribution(c, styled, at_min)) {
+            out.extend(places.into_iter().map(|at| (at, at, around(at).0 + w + around(at).1)));
         }
     }
 }

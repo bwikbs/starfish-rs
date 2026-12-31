@@ -1,847 +1,854 @@
 [
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/animations/clip-path-interpolation-shape-arc-direction-agnostic-radius.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-absolute-positioned-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 122,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-absolute-positioned-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 129,
+    "ms": 147,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-filter-order.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 117,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-fixed-pos-transform-descendant-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-negative-values-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-negative-values-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-negative-values-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-negative-values-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-no-clipping-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-no-clipping-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 95,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-no-stacking-context.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-not-absolute-positioned-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-not-absolute-positioned-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-not-absolute-positioned-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-not-absolute-positioned-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-rect-auto-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-rect-comma-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-rect-comma-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-rect-comma-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-rect-comma-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 278,
+    "ms": 335,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-rect-scroll.html"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-transform-order-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip/clip-transform-order.html"
   },
   {
     "kind": "reftest",
-    "ms": 284,
+    "ms": 319,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-cancel.html"
   },
   {
     "kind": "reftest",
-    "ms": 265,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-circle-0-percent.html"
   },
   {
     "kind": "reftest",
-    "ms": 283,
+    "ms": 285,
+    "outcome": "pass",
+    "subtests": [],
+    "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-custom-property.html"
+  },
+  {
+    "kind": "reftest",
+    "ms": 273,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-custom-timing-function-reverse.html"
   },
   {
     "kind": "reftest",
-    "ms": 288,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-custom-timing-function.html"
   },
   {
     "kind": "reftest",
-    "ms": 305,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-ellipse-mixed-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 296,
+    "ms": 273,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-ellipse.html"
   },
   {
     "kind": "reftest",
-    "ms": 305,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-ensure-keyframe-update.html"
   },
   {
     "kind": "reftest",
-    "ms": 339,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-filter.html"
   },
   {
     "kind": "reftest",
-    "ms": 312,
+    "ms": 257,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-fixed-position-rounding-error.html"
   },
   {
     "kind": "reftest",
-    "ms": 418,
+    "ms": 261,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-fixed-position.html"
   },
   {
     "kind": "reftest",
-    "ms": 275,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-font-size-inherited.html"
   },
   {
     "kind": "reftest",
-    "ms": 328,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-font-size-mixed-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 266,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-font-size.html"
   },
   {
     "kind": "reftest",
-    "ms": 259,
+    "ms": 254,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-forward-fill-positive-delay.html"
   },
   {
     "kind": "reftest",
-    "ms": 266,
+    "ms": 282,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-forward-fill.html"
   },
   {
     "kind": "reftest",
-    "ms": 290,
+    "ms": 261,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-fragmented.html"
   },
   {
     "kind": "reftest",
-    "ms": 316,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-geometry-box-delay.html"
   },
   {
     "kind": "reftest",
-    "ms": 344,
+    "ms": 269,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-incompatible-shapes1.html"
   },
   {
     "kind": "reftest",
-    "ms": 294,
+    "ms": 279,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-incompatible-shapes2.html"
   },
   {
     "kind": "reftest",
-    "ms": 307,
+    "ms": 304,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-inherit.html"
   },
   {
     "kind": "reftest",
-    "ms": 291,
+    "ms": 266,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-initial.html"
   },
   {
     "kind": "reftest",
-    "ms": 271,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-inset-50-percent.html"
   },
   {
     "kind": "reftest",
-    "ms": 292,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-missing-0-percent.html"
   },
   {
     "kind": "reftest",
-    "ms": 423,
+    "ms": 297,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-mixed-calc.html"
   },
   {
     "kind": "reftest",
-    "ms": 368,
+    "ms": 277,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-mixed-interpolation.html"
   },
   {
     "kind": "reftest",
-    "ms": 288,
+    "ms": 292,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-no-inherit-clip-after-remove.html?force-repaint"
   },
   {
     "kind": "reftest",
-    "ms": 319,
+    "ms": 288,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-no-inherit-clip-after-remove.html?skip-repaint"
   },
   {
     "kind": "reftest",
-    "ms": 274,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-non-keyframe-timing-function.html"
   },
   {
     "kind": "reftest",
-    "ms": 295,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-none-backdrop-filter-subpixel-offset.html"
   },
   {
     "kind": "reftest",
-    "ms": 280,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-none.html"
   },
   {
     "kind": "reftest",
-    "ms": 313,
+    "ms": 345,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-offset-position-not-stuck.html"
   },
   {
     "kind": "reftest",
-    "ms": 423,
+    "ms": 264,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-overflow.html"
   },
   {
     "kind": "reftest",
-    "ms": 308,
+    "ms": 295,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-path.html"
   },
   {
     "kind": "reftest",
-    "ms": 345,
+    "ms": 376,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-polygon-mixed-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 388,
+    "ms": 283,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-polygon.html"
   },
   {
     "kind": "reftest",
-    "ms": 295,
+    "ms": 422,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-reference-delay.html"
   },
   {
     "kind": "reftest",
-    "ms": 265,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-retarget.html"
   },
   {
     "kind": "reftest",
-    "ms": 366,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-revert-layer.html"
   },
   {
     "kind": "reftest",
-    "ms": 332,
+    "ms": 272,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-revert.html"
   },
   {
     "kind": "reftest",
-    "ms": 297,
+    "ms": 272,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-set-currenttime-forward-finish.html"
   },
   {
     "kind": "reftest",
-    "ms": 304,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-set-currenttime-negative.html"
   },
   {
     "kind": "reftest",
-    "ms": 416,
+    "ms": 350,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-set-duration-animation-finish.html"
   },
   {
     "kind": "reftest",
-    "ms": 304,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-set-effect.html"
   },
   {
     "kind": "reftest",
-    "ms": 285,
+    "ms": 273,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-start-time.html"
   },
   {
     "kind": "reftest",
-    "ms": 472,
+    "ms": 286,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-svg-zoom.html"
   },
   {
     "kind": "reftest",
-    "ms": 433,
+    "ms": 312,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-svg.html"
   },
   {
     "kind": "reftest",
-    "ms": 273,
+    "ms": 288,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-three-keyframes1.html"
   },
   {
     "kind": "reftest",
-    "ms": 310,
+    "ms": 358,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-three-keyframes2.html"
   },
   {
     "kind": "reftest",
-    "ms": 295,
+    "ms": 272,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-unset.html"
   },
   {
     "kind": "reftest",
-    "ms": 298,
+    "ms": 288,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-zero-duration.html"
   },
   {
     "kind": "reftest",
-    "ms": 275,
+    "ms": 282,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-zoom.html"
   },
   {
     "kind": "reftest",
-    "ms": 428,
+    "ms": 277,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation.html"
   },
   {
     "kind": "reftest",
-    "ms": 277,
+    "ms": 308,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-path-interpolation-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 402,
+    "ms": 311,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-path-interpolation-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 370,
+    "ms": 284,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-rect-interpolation-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 272,
+    "ms": 292,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-shape-interpolation-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 273,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-shape-interpolation-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 293,
+    "ms": 277,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-shape-interpolation-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 327,
+    "ms": 271,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-shape-interpolation-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 385,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-transition-allow-discrete-shape.html"
   },
   {
     "kind": "reftest",
-    "ms": 332,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-transition-allow-discrete.html"
   },
   {
     "kind": "reftest",
-    "ms": 317,
+    "ms": 332,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-transition-custom-timing-function.html"
   },
   {
     "kind": "reftest",
-    "ms": 308,
+    "ms": 274,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-transition.html"
   },
   {
     "kind": "reftest",
-    "ms": 274,
+    "ms": 253,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-xywh-interpolation-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 313,
+    "ms": 303,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/two-clip-path-animation-diff-length1.html"
   },
   {
     "kind": "reftest",
-    "ms": 412,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/two-clip-path-animation-diff-length2.html"
   },
   {
     "kind": "reftest",
-    "ms": 445,
+    "ms": 267,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/two-clip-path-animation-diff-length3.html"
   },
   {
     "kind": "reftest",
-    "ms": 268,
+    "ms": 276,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/animations/two-clip-path-animation-diff-length4.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-blending-offset.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-borderBox-1a.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-borderBox-1b.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-borderBox-1c.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-borderBox-1d.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 71,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-closest-corner.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-circle-farthest-corner.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-columns-shape-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-columns-shape-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-contentBox-1a.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-contentBox-1b.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-contentBox-1c.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-contentBox-1d.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-contentBox-1e.html"
   },
   {
     "kind": "reftest",
-    "ms": 300,
+    "ms": 393,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-descendant-text-mutated-001.html"
@@ -855,91 +862,91 @@
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-document-element.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-element-userSpaceOnUse-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-element-userSpaceOnUse-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-element-userSpaceOnUse-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-ellipse-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-ellipse-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-ellipse-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-ellipse-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-ellipse-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 108,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-ellipse-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-ellipse-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-ellipse-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-fillBox-1a.html"
@@ -953,56 +960,56 @@
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-filter-radius-clips.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-fixed-nested.html"
   },
   {
     "kind": "reftest",
-    "ms": 600,
+    "ms": 488,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-fixed-scroll.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-geometryBox-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-inline-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 116,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-inline-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 120,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-inline-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-inline-007.html"
@@ -1016,406 +1023,406 @@
   },
   {
     "kind": "reftest",
-    "ms": 107,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-inline-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 105,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-inline-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-inset-round-percent.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-localRef-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-marginBox-1a.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-marginBox-1b.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-marginBox-1c.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-marginBox-1d.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-mix-blend-mode-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 481,
+    "ms": 604,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-on-fixed-position-scroll.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-paddingBox-1a.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-paddingBox-1b.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-paddingBox-1c.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-paddingBox-1d.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 81,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-paddingBox-1e.html"
   },
   {
     "kind": "reftest",
-    "ms": 100,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-path-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-path-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 78,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-path-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-012.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 106,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-polygon-013.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-rect-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-rect-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-rect-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 70,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-rect-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-reference-box-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-reference-box-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-reference-box-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-reference-restore.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-rotated-will-change-transform.html"
   },
   {
     "kind": "reftest",
-    "ms": 360,
+    "ms": 352,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-scaled-video.html"
   },
   {
     "kind": "reftest",
-    "ms": 444,
+    "ms": 297,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-scroll.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-002-units.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-004.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-005.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-006.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-007.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-008.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-009.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-010.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-011.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-hline-vline-keywords.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-shape-winding.html"
   },
   {
     "kind": "reftest",
-    "ms": 345,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-stacking-context-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-strokeBox-1a.html"
@@ -1429,77 +1436,77 @@
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-strokeBox-1c.html"
   },
   {
     "kind": "reftest",
-    "ms": 458,
+    "ms": 438,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-svg-invalidate.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-svg-text-css.html"
   },
   {
     "kind": "reftest",
-    "ms": 320,
+    "ms": 348,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-svg-text-font-loading.html"
   },
   {
     "kind": "reftest",
-    "ms": 283,
+    "ms": 299,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-transform-mutated-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 282,
+    "ms": 288,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-transform-mutated-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 327,
+    "ms": 289,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-url-reference-change-from-empty.html"
   },
   {
     "kind": "reftest",
-    "ms": 393,
+    "ms": 457,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-url-reference-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 426,
+    "ms": 339,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-url-reference-text-clip-no-inherit-after-remove.html?force-repaint"
   },
   {
     "kind": "reftest",
-    "ms": 372,
+    "ms": 327,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-url-reference-text-clip-no-inherit-after-remove.html?skip-repaint"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 66,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-viewBox-1a.html"
@@ -1513,140 +1520,140 @@
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-viewBox-1c.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-xywh-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-xywh-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 102,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/clip-path-xywh-003.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/reference-local-url-with-base-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 451,
+    "ms": 299,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/reference-mutated.html"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/reference-nonexisting-existing-local.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/svg-clip-path-circle-offset.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/svg-clip-path-ellipse-offset.html"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path/svg-clip-path-fixed-values.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-nested-twice.svg"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 71,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-004.svg"
   },
   {
     "kind": "reftest",
-    "ms": 109,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-005.svg"
   },
   {
     "kind": "reftest",
-    "ms": 106,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-006.svg"
   },
   {
     "kind": "reftest",
-    "ms": 64,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-007.svg"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-008.svg"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip-rule-009.svg"
@@ -1660,84 +1667,84 @@
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-clip.svg"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-clip-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-clip-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-clip-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-clip-004.svg"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-invisible.svg"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-syling.svg"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-004.svg"
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-005.svg"
@@ -1751,7 +1758,7 @@
   },
   {
     "kind": "reftest",
-    "ms": 79,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-content-use-007.svg"
@@ -1765,112 +1772,112 @@
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-css-transform-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-css-transform-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-css-transform-004.svg"
   },
   {
     "kind": "reftest",
-    "ms": 431,
+    "ms": 314,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-dom-child-changes.svg"
   },
   {
     "kind": "reftest",
-    "ms": 312,
+    "ms": 293,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-dom-clippathunits.svg"
   },
   {
     "kind": "reftest",
-    "ms": 462,
+    "ms": 291,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-dom-href.svg"
   },
   {
     "kind": "reftest",
-    "ms": 284,
+    "ms": 431,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-dom-id.svg"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-inset-stroke-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-inset-stroke-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 109,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-invalid-reference.svg"
   },
   {
     "kind": "reftest",
-    "ms": 69,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-invalid.svg"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-negative-scale.svg"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 71,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-no-content-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-no-content-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 71,
+    "ms": 69,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-no-content-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-no-content-004.svg"
@@ -1884,91 +1891,91 @@
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-objectboundingbox-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 77,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-objectboundingbox-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-objectboundingbox-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-objectboundingbox-004.svg"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-g-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-g-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-g-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 72,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-g-004.svg"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-g-005.svg"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-marker-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-marker-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 71,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-marker-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-svg-001.svg"
@@ -1982,574 +1989,574 @@
   },
   {
     "kind": "reftest",
-    "ms": 479,
+    "ms": 297,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-svg-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-svg-004.svg"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-svg-005.svg"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 63,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-use-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 70,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-on-use-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-precision-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 132,
+    "ms": 125,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-recursion-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-recursion-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-circle-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-circle-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-circle-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-circle-004.svg"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-ellipse-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-ellipse-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-inset-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 75,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-inset-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-polygon-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-polygon-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-shape-polygon-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 122,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 84,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-004.svg"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-text-005.svg"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-userspaceonuse-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 90,
+    "ms": 76,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-with-opacity.svg"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/clip-path-with-transform.svg"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-and-nested-clip-path.svg"
   },
   {
     "kind": "reftest",
-    "ms": 103,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-001.svg"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 112,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-004.svg"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-005.svg"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-006.svg"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 108,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-007.svg"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-008.svg"
   },
   {
     "kind": "reftest",
-    "ms": 95,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-009.svg"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-nested-clip-path-010.svg"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-objectboundingbox-content-clip-transform.svg"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-objectboundingbox-content-clip.svg"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 91,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-userspaceonuse-content-clip-transform.svg"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-path-svg-content/mask-userspaceonuse-content-clip.svg"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-rule/clip-rule-001.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/clip-rule/clip-rule-002.html"
   },
   {
     "kind": "reftest",
-    "ms": 113,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/backdrop-filter-good-and-bad-mask-image.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/bad-mask-image-svg-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/bad-mask-image-svg-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 72,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-clip-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-clip-8.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-composite-1a.html"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 102,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-composite-1b.html"
   },
   {
     "kind": "reftest",
-    "ms": 110,
+    "ms": 136,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-composite-1d.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 118,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-composite-2a.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-composite-2b.html"
   },
   {
     "kind": "reftest",
-    "ms": 105,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-1a.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-1b.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-1d.html"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-2.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 104,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-4a.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 88,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-4b.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 80,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-5.html"
   },
   {
     "kind": "reftest",
-    "ms": 97,
+    "ms": 107,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-6.html"
   },
   {
     "kind": "reftest",
-    "ms": 286,
+    "ms": 422,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-after-backdrop-filter-removal.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 96,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-backdrop-filter-with-border-radius.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-clip-exclude.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 105,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-data-url-image.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 92,
     "outcome": "fail",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-ib-split.html"
   },
   {
     "kind": "reftest",
-    "ms": 96,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-svg-child-will-change.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-svg-loading-error.html"
   },
   {
     "kind": "reftest",
-    "ms": 387,
+    "ms": 281,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-svg-viewport-changed.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-image-url-image.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-opacity-1a.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-opacity-1b.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 85,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-opacity-1c.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-opacity-1e.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-origin-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 78,
+    "ms": 111,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-position-1a.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-position-1b.html"
   },
   {
     "kind": "reftest",
-    "ms": 94,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-position-1c.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 98,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-position-2a.html"
   },
   {
     "kind": "reftest",
-    "ms": 91,
+    "ms": 81,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-position-2b.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-position-3a.html"
@@ -2563,245 +2570,245 @@
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-position-4a.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 83,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-position-4b.html"
   },
   {
     "kind": "reftest",
-    "ms": 101,
+    "ms": 75,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-position-4c.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-position-4d.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-position-5.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-position-6.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-position-7.html"
   },
   {
     "kind": "reftest",
-    "ms": 99,
+    "ms": 101,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-repeat-1.html"
   },
   {
     "kind": "reftest",
-    "ms": 89,
+    "ms": 110,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-repeat-3.html"
   },
   {
     "kind": "reftest",
-    "ms": 74,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-auto-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 92,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-auto-length.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-auto-percent.html"
   },
   {
     "kind": "reftest",
-    "ms": 73,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-contain-clip-border.html"
   },
   {
     "kind": "reftest",
-    "ms": 93,
+    "ms": 100,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-contain-clip-padding.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 90,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-contain-position-fifty-fifty.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 94,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-contain.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 87,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-cover.html"
   },
   {
     "kind": "reftest",
-    "ms": 83,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-length-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 85,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-length-length.html"
   },
   {
     "kind": "reftest",
-    "ms": 76,
+    "ms": 97,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-length-percent.html"
   },
   {
     "kind": "reftest",
-    "ms": 87,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-length.html"
   },
   {
     "kind": "reftest",
-    "ms": 84,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-percent-auto.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 96,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-percent-length.html"
   },
   {
     "kind": "reftest",
-    "ms": 82,
+    "ms": 99,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-percent-percent-stretch.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 93,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-percent-percent.html"
   },
   {
     "kind": "reftest",
-    "ms": 86,
+    "ms": 92,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-size-percent.html"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 103,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-image/mask-under-border-radius.html"
   },
   {
     "kind": "reftest",
-    "ms": 80,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-svg-content/mask-invalid-reference.svg"
   },
   {
     "kind": "reftest",
-    "ms": 98,
+    "ms": 89,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-svg-content/mask-negative-scale.svg"
   },
   {
     "kind": "reftest",
-    "ms": 88,
+    "ms": 79,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-svg-content/mask-type-002.svg"
   },
   {
     "kind": "reftest",
-    "ms": 81,
+    "ms": 95,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-svg-content/mask-type-003.svg"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 86,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-svg-content/mask-with-filter-clipped-to-region.svg"
   },
   {
     "kind": "reftest",
-    "ms": 77,
+    "ms": 82,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-svg-content/mask-with-filter.svg"
   },
   {
     "kind": "reftest",
-    "ms": 67,
+    "ms": 73,
     "outcome": "pass",
     "subtests": [],
     "url": "http://web-platform.test:8000/css/css-masking/mask-svg-content/mask-with-rotation.svg"

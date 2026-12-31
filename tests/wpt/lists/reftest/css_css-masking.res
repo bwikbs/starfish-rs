@@ -30,7 +30,7 @@ http://web-platform.test:8000/css/css-masking/clip/clip-transform-order-2.html
 http://web-platform.test:8000/css/css-masking/clip/clip-transform-order.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-cancel.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-circle-0-percent.html
-# [auto-fail:TIMEOUT] http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-custom-property.html
+http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-custom-property.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-custom-timing-function-reverse.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-custom-timing-function.html
 http://web-platform.test:8000/css/css-masking/clip-path/animations/clip-path-animation-ellipse-mixed-change.html

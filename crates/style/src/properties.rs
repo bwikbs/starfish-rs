@@ -10,7 +10,7 @@ use crate::space::{SpaceFn, TransformBox}; // E148-M1
 use crate::grid;
 use crate::computed::{ShapeCmd, ShapeControl, ShapeFrom, ShapeKind}; // E138-M4
 use crate::computed::{
-    ContentSize,     AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BackgroundLists, BgAttachment,
+    ContentSize, FitTolerance, LanesDirection, AlignItems, AlignSelf, AnchorData, AnchorDim, AnchorSide, AnchorSideKw, AnchorSizeRef, AreaBand, PositionArea, AnimDirection, AnimFillMode, Animation, BackgroundLayer, BackgroundLists, BgAttachment,
     BgGeometryBox, Break,
     BgImage,
     BgRepeat, BgSize, BgSizeAxis, BlendMode, BorderCollapse, BorderImage, BorderImageRepeat,
@@ -424,6 +424,7 @@ const PERTURBED: &str = "display:block;position:absolute;float:left;clear:both;\
     color:red;background-color:red;cursor:pointer;user-select:none;touch-action:none;\
     text-overflow:ellipsis;word-break:break-all;overflow-wrap:anywhere;tab-size:7;\
     border-collapse:collapse;table-layout:fixed;caption-side:bottom;empty-cells:hide;\
+    fit-tolerance:9px;grid-lanes-direction:row fill-reverse;grid-lanes-pack:dense;\
     grid-template-areas:\"a\";aspect-ratio:7;object-fit:cover;isolation:isolate;mix-blend-mode:multiply;\
     clip-path:circle(7px);outline-width:7px;outline-style:solid;outline-offset:7px;\
     border-image-outset:7px;border-image-width:7px;border-image-repeat:round;border-image-source:url(x);\
@@ -553,8 +554,20 @@ pub(crate) fn apply_declaration(
                 _ => None,
             };
             let d = webkit.or(item.then_some(Display::Block));
-            if let Some(d) = d.or_else(|| as_display(comps)) {
+            // E213-M1: a grid too for all but its layout.
+            let lanes = |k: &str| match k.to_ascii_lowercase().as_str() {
+                "grid-lanes" => Some("grid".to_string()),
+                "inline-grid-lanes" => Some("inline-grid".to_string()),
+                _ => None,
+            };
+            let is_lanes = |c: &Component| matches!(c, Component::Keyword(k) if lanes(k).is_some());
+            let as_grid = || comps.iter().map(|c| match c {
+                Component::Keyword(k) => Component::Keyword(lanes(k).unwrap_or_else(|| k.clone())),
+                c => c.clone(),
+            }).collect::<Vec<_>>();
+            if let Some(d) = d.or_else(|| as_display(&as_grid())) {
                 style.display = d;
+                style.grid_lanes = matches!(d, Display::Grid | Display::InlineGrid) && comps.iter().any(is_lanes);
                 style.list_item = item;
                 style.webkit_box = webkit.is_some();
             }
@@ -1939,13 +1952,6 @@ pub(crate) fn apply_declaration(
             }
         }
         "grid-template-rows" => {
-            // E31-M2: `masonry` packs items by column instead of forming rows.
-            if let [Component::Keyword(k)] = comps {
-                if k.eq_ignore_ascii_case("masonry") {
-                    style.grid_masonry_rows = true;
-                    return false;
-                }
-            }
             if let Some(list) = grid::track_list(comps, u) {
                 grid::set_rows(style, list);
             }
@@ -2025,6 +2031,50 @@ pub(crate) fn apply_declaration(
                 style.grid_auto_flow_column = column;
             }
         }
+        // E213-M1: (`flow-tolerance` is the former name.)
+        "fit-tolerance" | "flow-tolerance" => {
+            let value = match comps {
+                [Component::Keyword(k)] if k.eq_ignore_ascii_case("normal") => Some(FitTolerance::Normal),
+                [Component::Keyword(k)] if k.eq_ignore_ascii_case("infinite") => Some(FitTolerance::Infinite),
+                [one] => comp_length_pct(one, em_basis, rem, vp).map(FitTolerance::Within),
+                _ => None,
+            };
+            let negative = |v: &FitTolerance| matches!(v, FitTolerance::Within(LengthPct::Px(v) | LengthPct::Percent(v)) if *v < 0.0);
+            match value {
+                // Only a math function may come out below zero.
+                Some(v) if negative(&v) && matches!(comps, [Component::Function { .. }]) => {
+                    style.fit_tolerance = FitTolerance::Within(LengthPct::Px(0.0));
+                }
+                Some(v) if !negative(&v) => style.fit_tolerance = v,
+                _ => {}
+            }
+        }
+        "grid-lanes-direction" => {
+            let words: Vec<String> = comps.iter().filter_map(|c| match c {
+                Component::Keyword(k) => Some(k.to_ascii_lowercase()),
+                _ => None,
+            }).collect();
+            let words: Vec<&str> = if words.len() == comps.len() { words.iter().map(String::as_str).collect() } else { Vec::new() };
+            let of = |rows: &str, rest: &[&str]| {
+                let has = |w| rest.contains(&w);
+                let (fill_reverse, track_reverse) = (has("fill-reverse"), has("track-reverse"));
+                let known = rest.len() == usize::from(fill_reverse) + usize::from(track_reverse);
+                (known && matches!(rows, "row" | "column")).then_some(LanesDirection { rows: Some(rows == "row"), fill_reverse, track_reverse })
+            };
+            let value = match words[..] {
+                ["normal"] => Some(LanesDirection::default()),
+                [rows, ref rest @ ..] => of(rows, rest),
+                [] => None,
+            };
+            if let Some(v) = value {
+                style.grid_lanes_direction = v;
+            }
+        }
+        "grid-lanes-pack" => match comps {
+            [Component::Keyword(k)] if k.eq_ignore_ascii_case("normal") => style.grid_lanes_dense = false,
+            [Component::Keyword(k)] if k.eq_ignore_ascii_case("dense") => style.grid_lanes_dense = true,
+            _ => {}
+        },
         // E108-M4
         "grid-auto-columns" | "grid-auto-rows" => {
             let sizes = grid::auto_tracks(comps, u);
@@ -2430,7 +2480,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
                 (dst.dark, dst.normal_dark),
             ) = keep;
         }
-        "display" => c!(display, list_item, webkit_box),
+        "display" => c!(display, grid_lanes, list_item, webkit_box),
         "width" => {
             c!(width);
             b!(anchor: size_w);
@@ -2778,8 +2828,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
                 grid_template_rows,
                 grid_template_rows_autorepeat,
                 grid_row_names,
-                subgrid_rows,
-                grid_masonry_rows
+                subgrid_rows
             )
         }
         "grid-column" => c!(grid_column),
@@ -2806,8 +2855,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             grid_column_names,
             grid_template_areas,
             subgrid_columns,
-            subgrid_rows,
-            grid_masonry_rows
+            subgrid_rows
         ),
         // E108-M7
         "grid" => c!(
@@ -2820,13 +2868,15 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
             grid_template_areas,
             subgrid_columns,
             subgrid_rows,
-            grid_masonry_rows,
             grid_auto_rows,
             grid_auto_columns,
             grid_auto_flow_dense,
             grid_auto_flow_column
         ),
         "grid-auto-flow" => c!(grid_auto_flow_dense, grid_auto_flow_column),
+        "fit-tolerance" | "flow-tolerance" => c!(fit_tolerance),
+        "grid-lanes-direction" => c!(grid_lanes_direction),
+        "grid-lanes-pack" => c!(grid_lanes_dense),
         "grid-auto-columns" => c!(grid_auto_columns),
         "grid-auto-rows" => c!(grid_auto_rows),
         "transform" => {
@@ -9796,6 +9846,10 @@ mod e107_m7_tests {
             ("width", "fit-content"), // E108-M4
             ("grid-auto-flow", "column dense"),
             ("grid-auto-columns", "1fr 20px"),
+            ("fit-tolerance", "normal"), // E213-M1
+            ("grid-lanes-direction", "normal"),
+            ("grid-lanes-direction", "column track-reverse"),
+            ("grid-lanes-pack", "normal"),
             ("aspect-ratio", "auto 1 / 2"), // E108-M7
             ("empty-cells", "show"),
             ("width", "stretch"), // E122-M1: judged by the grammar
@@ -9806,6 +9860,11 @@ mod e107_m7_tests {
         }
         // Invalid for a judged longhand.
         for (p, v) in [
+            ("fit-tolerance", "10px 20px"),
+            ("flow-tolerance", "-1px"),
+            ("grid-lanes-direction", "normal track-reverse"),
+            ("grid-lanes-pack", "normal dense"),
+            ("grid-template-columns", "auto repeat(auto-fill, auto)"),
             ("max-height", "auto"),
             ("z-index", "1.5"),
             ("float", "middle"),

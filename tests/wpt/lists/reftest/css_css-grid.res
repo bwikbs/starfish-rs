@@ -379,7 +379,7 @@ http://web-platform.test:8000/css/css-grid/grid-items/grid-inline-z-axis-orderin
 http://web-platform.test:8000/css/css-grid/grid-items/grid-inline-z-axis-ordering-overlapped-items-004.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-inline-z-axis-ordering-overlapped-items-005.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-inline-z-axis-ordering-overlapped-items-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-items/grid-intrinsic-maximums.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-intrinsic-maximums.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-item-containing-block-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-item-containing-block-002.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-item-containing-block-003.html
@@ -502,157 +502,157 @@ http://web-platform.test:8000/css/css-grid/grid-items/replaced-element-016.tenta
 http://web-platform.test:8000/css/css-grid/grid-items/replaced-element-017.tentative.html
 http://web-platform.test:8000/css/css-grid/grid-items/table-with-infinite-max-intrinsic-width.html
 http://web-platform.test:8000/css/css-grid/grid-items/whitespace-in-grid-item-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/column-grid-lanes-alignment.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/column-grid-lanes-alignment.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/column-grid-lanes-intrinsic-sizing-oof.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/column-grid-lanes-out-of-flow-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/column-grid-lanes-out-of-flow-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/column-grid-lanes-out-of-flow-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/column-grid-lanes-out-of-flow-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/column-grid-lanes-out-of-flow-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/column-grid-lanes-out-of-flow-003.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/column-grid-lanes-out-of-flow-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/column-grid-lanes-positioned-item-dynamic-change.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/row-grid-lanes-alignment.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/column-grid-lanes-positioned-item-dynamic-change.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/row-grid-lanes-alignment.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/row-grid-lanes-intrinsic-sizing-oof.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/row-grid-lanes-out-of-flow-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/row-grid-lanes-out-of-flow-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/row-grid-lanes-out-of-flow-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/row-grid-lanes-positioned-item-dynamic-change.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-align-items-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-align-items-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/row-grid-lanes-out-of-flow-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/row-grid-lanes-out-of-flow-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/row-grid-lanes-out-of-flow-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/abspos/row-grid-lanes-positioned-item-dynamic-change.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-align-items-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-align-items-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-align-items-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-align-self-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-align-self-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-align-self-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-align-self-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-align-self-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-align-content-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-content-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-content-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-content-indefinite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-items-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-align-content-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-content-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-content-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-content-indefinite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-items-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-items-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-items-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-items-indefinite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-items-indefinite-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-items-indefinite-size-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-self-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-justify-self-indefinite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-stacking-alignment-indefinite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-grid-lanes-alignment-positioned-items-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-grid-lanes-alignment-positioned-items-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-grid-lanes-alignment-positioned-items-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-grid-lanes-alignment-positioned-items-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-grid-lanes-justify-self-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-grid-lanes-justify-self-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-grid-lanes-justify-self-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-justify-items-center-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-fill-reverse-stacking-alignment-indefinite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-grid-lanes-alignment-positioned-items-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-grid-lanes-alignment-positioned-items-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-grid-lanes-alignment-positioned-items-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-grid-lanes-alignment-positioned-items-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-grid-lanes-justify-self-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-grid-lanes-justify-self-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-grid-lanes-justify-self-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-justify-items-center-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-justify-items-end-justify-self-start-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/column-overflow-alignment-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-align-content-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-align-content-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-align-content-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-align-content-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-align-content-refinalize-row-geometry-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-align-content-refinalize-row-geometry-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-align-content-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-align-content-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-align-content-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-align-content-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-align-content-refinalize-row-geometry-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-align-content-refinalize-row-geometry-002.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-content-distribution-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-justify-content-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-justify-content-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-justify-content-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-justify-content-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-align-items-center-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-align-items-end-align-self-start-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-content-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-content-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-content-indefinite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-items-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-items-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-items-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-items-indefinite-size-001.html
-# [auto-fail:REF_LOAD_FAIL(TC_CRASH)] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-items-indefinite-size-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-self-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-self-indefinite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-justify-content-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-justify-content-indefinite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-grid-lanes-align-self-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-grid-lanes-align-self-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-grid-lanes-align-self-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-grid-lanes-alignment-positioned-items-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-grid-lanes-alignment-positioned-items-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-grid-lanes-alignment-positioned-items-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-grid-lanes-alignment-positioned-items-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-justify-items-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-justify-items-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-justify-content-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-justify-content-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-justify-content-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/grid-lanes-justify-content-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-align-items-center-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-align-items-end-align-self-start-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-content-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-content-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-content-indefinite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-items-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-items-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-items-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-items-indefinite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-items-indefinite-size-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-self-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-align-self-indefinite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-justify-content-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-fill-reverse-justify-content-indefinite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-grid-lanes-align-self-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-grid-lanes-align-self-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-grid-lanes-align-self-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-grid-lanes-alignment-positioned-items-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-grid-lanes-alignment-positioned-items-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-grid-lanes-alignment-positioned-items-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-grid-lanes-alignment-positioned-items-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-justify-items-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-justify-items-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-justify-items-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-justify-self-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-justify-self-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-justify-self-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-justify-self-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-justify-self-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-overflow-alignment-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/alignment/row-overflow-alignment-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/animation/grid-template-columns-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/animation/grid-template-rows-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-001a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-001b.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-001b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-002a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-002b.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-002b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-003a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-003b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-003c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-004a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-004b.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-003b.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-003c.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-004a.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-004b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-005a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-005b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-006a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-006b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-006c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-007a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-007b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-004a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-004b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-005b.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-006a.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-006b.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-006c.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-007a.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-007b.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-container-baseline-008.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-004a.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-004b.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-cyclic-dependency-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-cyclic-dependency-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-cyclic-dependency-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-synthesized-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-synthesized-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/grid-lanes-grid-item-content-baseline-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-synthesized-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/column-grid-lanes-item-baseline-synthesized-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/grid-lanes-grid-item-content-baseline-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/grid-lanes-grid-item-self-baseline-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/grid-lanes-grid-item-self-baseline-002a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/grid-lanes-grid-item-self-baseline-002b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-cyclic-dependency-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-cyclic-dependency-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-cyclic-dependency-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/grid-lanes-grid-item-self-baseline-002a.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/grid-lanes-grid-item-self-baseline-002b.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-cyclic-dependency-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-cyclic-dependency-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/baseline/row-grid-lanes-item-baseline-cyclic-dependency-003.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/column-empty-grid-lanes-container-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/column-empty-grid-lanes-container-002.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/column-empty-grid-lanes-container-content-editable-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/fragmentation/grid-lanes-fragmentation-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/fragmentation/grid-lanes-fragmentation-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/fragmentation/grid-lanes-fragmentation-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/gap/column-gaps-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/gap/grid-lanes-gap-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/gap/grid-lanes-gap-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/gap/row-gaps-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/gap/row-percentage-gap-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/gap/row-percentage-gap-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/gap/column-gaps-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/gap/grid-lanes-gap-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/gap/grid-lanes-gap-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/gap/row-gaps-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/gap/row-percentage-gap-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/gap/row-percentage-gap-002.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/grid-lanes-columns-item-containing-block-is-grid-content-width.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-lanes-not-inhibited-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/column-explicit-placement-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/column-explicit-placement-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/column-explicit-placement-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/grid-lanes-grid-placement-named-lines-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/grid-lanes-grid-placement-named-lines-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/grid-lanes-grid-placement-named-lines-dense-packing-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/column-intrinsic-inline-container-size.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-lanes-not-inhibited-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/column-explicit-placement-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/column-explicit-placement-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/column-explicit-placement-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/grid-lanes-grid-placement-named-lines-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/grid-lanes-grid-placement-named-lines-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/grid-lanes-grid-placement-named-lines-dense-packing-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-006.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-007.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/grid-placement/row-explicit-placement-008.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/column-intrinsic-inline-container-size.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-003.html
@@ -665,160 +665,160 @@ http://web-platform.test:8000/css/css-grid/grid-lanes/grid-lanes-columns-item-co
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-011.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-014.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-014.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-column-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-column-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-column-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-column-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-column-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-logical-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-row-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-row-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-row-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-row-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-row-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-row-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-row-004.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-contain-intrinsic-size-row-005.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-size-dynamic-block-size-column.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-size-dynamic-block-size-row.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-001-auto.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-001-fr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-001-mix1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-001-mix2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-002-auto.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-002-fr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-002-mix1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-002-mix2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-003-auto.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-003-fr.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-001-auto.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-001-fr.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-001-mix1.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-001-mix2.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-002-auto.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-002-fr.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-002-mix1.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-002-mix2.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-003-auto.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-003-fr.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-003-mix1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-003-mix2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-004-auto.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-004-fr.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-004-auto.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-004-fr.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-004-mix1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-004-mix2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-001-auto.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-001-fr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-001-mix1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-001-mix2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-002-auto.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-002-fr.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-002-mix1.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-002-mix2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-003-auto.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-003-fr.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-004-mix2.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-006.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-cols-007.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-001-auto.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-001-fr.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-001-mix1.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-001-mix2.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-002-auto.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-002-fr.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-002-mix1.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-002-mix2.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-003-auto.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-003-fr.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-003-mix1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-003-mix2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-004-auto.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-004-fr.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-004-auto.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-004-fr.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-004-mix1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-004-mix2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-007-ref.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-quirks-fill-viewport.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/row-defined-height.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-007-ref.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-intrinsic-sizing-rows-007.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/grid-lanes-quirks-fill-viewport.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/row-defined-height.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/intrinsic-sizing/row-intrinsic-inline-container-size.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-direction-dynamic-change-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-pack-dynamic-change.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-reorder-child-dynamic-change.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/column-auto-placement-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/column-negative-margin-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/column-negative-margin-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/column-negative-margin-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/column-negative-margin-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-direction-dynamic-change-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-pack-dynamic-change.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/invalidation/grid-lanes-reorder-child-dynamic-change.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/column-auto-placement-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/column-negative-margin-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/column-negative-margin-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/column-negative-margin-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/column-negative-margin-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-002.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-012.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-006.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-007.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-008.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-006.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-007.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-008.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-009.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-010.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-011.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-dense-packing-multi-span-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-fill-reverse-dense-packing-definite-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/column-fill-reverse-dense-packing-indefinite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-multi-span-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-multi-span-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-multi-span-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-multi-span-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-multi-span-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-multi-span-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-multi-span-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-multi-span-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-multi-span-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-dense-packing-multi-span-005.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-fill-reverse-dense-packing-definite-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/dense-packing/row-fill-reverse-dense-packing-indefinite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/column-flow-tolerance-infinite.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/column-initial-flow-tolerance.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-column-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-column-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-column-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-column-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/column-flow-tolerance-infinite.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/column-initial-flow-tolerance.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-column-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-column-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-column-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-column-004.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-dynamic-update.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-row-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-row-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-row-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-row-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/row-flow-tolerance-infinite.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/row-initial-flow-tolerance.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-rows-with-grid-width-changed.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-auto-placement-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-auto-placement-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-auto-placement-max-content.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-row-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-row-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-row-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/flow-tolerance-row-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/row-flow-tolerance-infinite.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/flow-tolerance/row-initial-flow-tolerance.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-006.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-007.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-item-placement-008.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/grid-lanes-rows-with-grid-width-changed.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-auto-placement-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-auto-placement-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-auto-placement-max-content.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-auto-placement-min-content.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-negative-margin-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-negative-margin-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-negative-margin-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-negative-margin-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-flex-and-intrinsic-sizes.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-flex-spanning-items.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-intrinsic-maximums.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-negative-margin-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-negative-margin-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-negative-margin-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/item-placement/row-negative-margin-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-flex-and-intrinsic-sizes.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-flex-spanning-items.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-intrinsic-maximums.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-intrinsic-track-sizes-min-size.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-item-minmax-img-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-item-minmax-img-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-item-minmax-img-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-item-percentage-sizes-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-item-percentage-sizes-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-item-percentage-sizes-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-minimum-size-grid-items-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-item-percentage-sizes-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-item-percentage-sizes-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-item-percentage-sizes-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/column-minimum-size-grid-items-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-flex-and-intrinsic-sizes.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-flex-spanning-items.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-item-minmax-img-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-item-minmax-img-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-item-minmax-img-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-item-percentage-sizes-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-item-percentage-sizes-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-item-percentage-sizes-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-item-percentage-sizes-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-item-percentage-sizes-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-item-percentage-sizes-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/items/row-minimum-size-grid-items-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/order/column-order-property-auto-placement-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/order/column-order-property-auto-placement-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/order/column-order-property-auto-placement-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/order/column-order-property-auto-placement-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/order/column-order-property-auto-placement-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/order/grid-lanes-order-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/order/row-order-property-auto-placement-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/order/row-order-property-auto-placement-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/order/row-order-property-auto-placement-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/order/row-order-property-auto-placement-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/order/row-order-property-auto-placement-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/order/column-order-property-auto-placement-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/order/column-order-property-auto-placement-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/order/column-order-property-auto-placement-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/order/column-order-property-auto-placement-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/order/column-order-property-auto-placement-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/order/grid-lanes-order-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/order/row-order-property-auto-placement-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/order/row-order-property-auto-placement-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/order/row-order-property-auto-placement-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/order/row-order-property-auto-placement-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/order/row-order-property-auto-placement-005.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/overflow/grid-lanes-overflow-modes-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/overflow/grid-lanes-overflowing-container-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/overflow/grid-lanes-overflowing-container-002.html
@@ -829,82 +829,82 @@ http://web-platform.test:8000/css/css-grid/grid-lanes/overflow/grid-lanes-overfl
 http://web-platform.test:8000/css/css-grid/grid-lanes/row-empty-grid-lanes-container-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/row-empty-grid-lanes-container-002.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/row-empty-grid-lanes-container-content-editable-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/row-min-max-content-container.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/row-min-max-content-container.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/track-sizing/grid-lanes-subgrid-flex.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/track-sizing/grid-lanes-subgrid-intrinsic-sizing.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/track-sizing/grid-lanes-subgrid.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-001a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-001b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-001c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-001d.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-002a.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-lanes-subgridded-to-grid-lanes/track-sizing/grid-lanes-subgrid.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-001a.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-001b.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-001c.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-001d.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-002a.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-002b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-002c.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-002c.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-002d.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-002e.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-002e.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column/grid-lanes-subgrid-002f.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column-subgrid-ignores-width-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column-subgrid-standalone-row-axis-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-006.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column-subgrid-ignores-width-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/column-subgrid-standalone-row-axis-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-009.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-009.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-010.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-012.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-larger-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-larger-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-normal-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-smaller-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-larger-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-larger-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-normal-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/column-subgrid-grid-gap-smaller-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-006.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-008.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-009.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-010.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-012.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-012.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-013.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-larger-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-larger-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-normal-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-smaller-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-001a.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-001b.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-larger-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-larger-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-normal-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/gap/row-subgrid-grid-gap-smaller-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-001a.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-001b.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-001c.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-001d.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-002a.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-001d.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-002a.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-002b.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-002c.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-002c.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-002d.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-002e.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row-subgrid-ignores-height-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row-subgrid-standalone-column-axis-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row/grid-lanes-subgrid-002e.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row-subgrid-ignores-height-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/row-subgrid-standalone-column-axis-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/auto-track-sizing-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/auto-track-sizing-002.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-auto-track-sizing-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-auto-track-sizing-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-auto-track-sizing-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-extra-margin-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-extra-margin-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-extra-margin-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-extra-margin-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-extra-margin-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-extra-margin-004.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-extra-margin-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-extra-margin-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-extra-margin-007.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-extra-margin-006.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-extra-margin-007.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-extra-margin-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-extra-margin-009.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-extra-margin-009.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-with-row-standalone-axis-size-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-with-row-standalone-axis-size-002.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-with-row-standalone-axis-size-003.html
@@ -914,20 +914,20 @@ http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-with-row-standalone-axis-size-007.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-with-row-standalone-axis-size-008.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/column-subgrid-with-row-standalone-axis-size-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/grid-lanes-subgrid-flex.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/grid-lanes-subgrid-intrinsic-sizing.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/grid-lanes-subgrid.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/grid-lanes-subgrid-flex.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/grid-lanes-subgrid-intrinsic-sizing.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/grid-lanes-subgrid.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-auto-track-sizing-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-auto-track-sizing-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-auto-track-sizing-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-004.html
 # [vacuous-pass:GRID_LANES_UNIMPLEMENTED] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-009.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-006.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-007.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-008.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-extra-margin-009.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-002.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-003.html
@@ -937,211 +937,211 @@ http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-007.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-008.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/subgrid/grid-subgridded-to-grid-lanes/track-sizing/row-subgrid-with-column-standalone-axis-size-009.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-010.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-definite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-definite-size-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-indefinite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-orthogonal-container-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-orthogonal-container-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-out-of-flow-definite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-out-of-flow-indefinite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-track-reverse-definite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-track-reverse-indefinite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-multi-span-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-multi-span-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-multi-span-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-multi-span-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-multi-span-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-multi-span-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-definite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-definite-size-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-indefinite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-orthogonal-container-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-orthogonal-container-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-out-of-flow-definite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-out-of-flow-indefinite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-track-reverse-definite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-track-reverse-indefinite-size-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-dense-packing-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-dense-packing-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-008.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/intrinsic-sizing/grid-lanes-baseline-alignment-affects-intrinsic-size-010.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-definite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-definite-size-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-indefinite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-orthogonal-container-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-orthogonal-container-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-out-of-flow-definite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-out-of-flow-indefinite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-track-reverse-definite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-fill-reverse-track-reverse-indefinite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-multi-span-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-multi-span-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-multi-span-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-multi-span-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-multi-span-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/column-reverse-dense-packing-multi-span-006.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-definite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-definite-size-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-indefinite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-orthogonal-container-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-orthogonal-container-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-out-of-flow-definite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-out-of-flow-indefinite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-track-reverse-definite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-fill-reverse-track-reverse-indefinite-size-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-dense-packing-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-dense-packing-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-dense-packing-multi-span-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-dense-packing-multi-span-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-dense-packing-multi-span-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-dense-packing-multi-span-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-dense-packing-multi-span-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-dense-packing-multi-span-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-dense-packing-multi-span-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-dense-packing-multi-span-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/tentative/item-placement/row-reverse-dense-packing-multi-span-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-005.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-006.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-022.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-023.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-026.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-013.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-014.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-015.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-016.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-017.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-018.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-021.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-022.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-023.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-026.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-027.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-028.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-029.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-030.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-006.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-028.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-029.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/column-auto-repeat-030.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-006.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-007.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-014.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-011.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-012.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-013.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-014.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-017.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-019.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-022.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-023.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-024.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-025.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-019.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-022.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-023.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-024.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-025.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-026.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-028.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-029.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-028.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-029.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-030.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-031.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-032.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-auto-033.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-fit-content-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-fit-content-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-fit-content-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-fit-content-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-fit-content-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-max-content-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-max-content-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-max-content-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-max-content-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-fit-content-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-fit-content-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-fit-content-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-fit-content-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-fit-content-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-max-content-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-max-content-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-max-content-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-max-content-004.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-max-content-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-min-content-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-min-content-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-min-content-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-min-content-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-min-content-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-minmax-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-minmax-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-minmax-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-minmax-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-minmax-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-mixed-intrinsic-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-mixed-intrinsic-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-mixed-intrinsic-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-mixed-intrinsic-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-006.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-min-content-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-min-content-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-min-content-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-min-content-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-min-content-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-minmax-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-minmax-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-minmax-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-minmax-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-minmax-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-mixed-intrinsic-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-mixed-intrinsic-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-mixed-intrinsic-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/column-auto-repeat-mixed-intrinsic-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-006.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-007.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-008.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-011.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-014.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-008.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-011.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-012.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-013.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-014.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-017.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-018.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-019.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-022.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-019.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-022.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-023.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-024.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-025.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-025.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-026.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-027.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-028.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-029.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-030.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-029.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-030.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-031.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-032.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-auto-032.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-fit-content-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-fit-content-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-fit-content-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-fit-content-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-fit-content-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-fit-content-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-max-content-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-max-content-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-max-content-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-max-content-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-max-content-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-min-content-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-min-content-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-min-content-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-min-content-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-min-content-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-minmax-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-minmax-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-minmax-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-minmax-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-minmax-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-mixed-intrinsic-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-fit-content-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-max-content-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-max-content-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-max-content-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-max-content-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-max-content-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-min-content-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-min-content-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-min-content-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-min-content-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-min-content-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-minmax-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-minmax-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-minmax-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-minmax-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-minmax-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-mixed-intrinsic-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/intrinsic-auto-repeat/row-auto-repeat-mixed-intrinsic-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-003.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-005.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-012.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-013.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-014.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-015.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-016.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-019.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-020.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-021.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-024.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-012.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-013.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-014.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-015.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-016.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-019.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-020.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-021.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-024.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-025.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-026.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-027.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-028.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/column-track-sizing-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/column-track-sizing-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/column-track-sizing-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/column-track-sizing-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/column-track-sizing-005.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-flex-sizing-rows-min-max-height-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-026.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-027.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/auto-repeat/row-auto-repeat-028.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/column-track-sizing-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/column-track-sizing-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/column-track-sizing-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/column-track-sizing-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/column-track-sizing-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-flex-sizing-rows-min-max-height-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-fr-rows-indefinite-001.html
 http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-percentage-rows-indefinite-height-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-percentage-rows-indefinite-height-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-percentage-rows-indefinite-height-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-percentage-rows-indefinite-height-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-track-sizing-check-grid-height-on-resize.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-track-sizing-explicit-block.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-track-sizing-overflow-left-side.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-track-sizing-overflow-right-side.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-track-sizing-span-row.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-within-flexbox-indefinite-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/row-track-sizing-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/row-track-sizing-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/row-track-sizing-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/row-track-sizing-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/row-track-sizing-005.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-percentage-rows-indefinite-height-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-percentage-rows-indefinite-height-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-track-sizing-check-grid-height-on-resize.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-track-sizing-explicit-block.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-track-sizing-overflow-left-side.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-track-sizing-overflow-right-side.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-track-sizing-span-row.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/grid-lanes-within-flexbox-indefinite-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/row-track-sizing-001.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/row-track-sizing-002.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/row-track-sizing-003.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/row-track-sizing-004.html
+http://web-platform.test:8000/css/css-grid/grid-lanes/track-sizing/row-track-sizing-005.html
 http://web-platform.test:8000/css/css-grid/grid-model/column-property-should-not-apply-on-grid-container-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/display-grid.html
 http://web-platform.test:8000/css/css-grid/grid-model/display-inline-grid.html
@@ -1341,7 +1341,7 @@ http://web-platform.test:8000/css/css-grid/subgrid/subgrid-button.html
 http://web-platform.test:8000/css/css-grid/subgrid/subgrid-item-block-size-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-item-with-margin-left-auto.html
 http://web-platform.test:8000/css/css-grid/subgrid/subgrid-no-items-on-edges-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-no-items-on-edges-002.html
+http://web-platform.test:8000/css/css-grid/subgrid/subgrid-no-items-on-edges-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-grid/subgrid/subgrid-stretch.html
 http://web-platform.test:8000/css/css-grid/subgrid/writing-directions-001.html
 http://web-platform.test:8000/css/css-grid/subgrid/writing-directions-002.html

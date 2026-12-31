@@ -4385,7 +4385,28 @@ fn line_baseline(b: &LayoutBox, last: bool, i: usize, doc: &Document, styled: &S
             lines.sort_by(|a, c| before(a[0], c[0], 1 - main));
             lines.iter_mut().for_each(|l| l.sort_by(|a, c| before(a, c, main)));
         }
-        let line = if last { lines.last() } else { lines.first() }?;
+        // E213-M5: of lanes that are columns, of the first or the last item with one in each;
+        // else of the items in the first or the last row.
+        let lanes = crate::grid::lanes::grid_axis(&style);
+        let mut items: Vec<&LayoutBox> = lines.iter().flatten().copied().filter(|_| lanes.is_some()).collect();
+        if lanes == Some(0) && i == 1 {
+            items.sort_by(|a, c| side(a, 1).0.total_cmp(&side(c, 1).0));
+            if last {
+                items.reverse();
+            }
+            let mut done = vec![false; items.iter().map(|c| c.lanes.1).max().unwrap_or(0)];
+            let mut found: Option<f32> = None;
+            for c in items {
+                let tracks = c.lanes.0..c.lanes.1;
+                let Some(at) = of(c).filter(|_| done[tracks.clone()].contains(&false)) else { continue };
+                done[tracks].fill(true);
+                found = Some(found.map_or(at, |f| if last { f.max(at) } else { f.min(at) }));
+            }
+            return found.map(clamp);
+        }
+        let row = if last { items.iter().map(|c| c.lanes.1).max() } else { items.iter().map(|c| c.lanes.0).min() };
+        items.retain(|c| Some(if last { c.lanes.1 } else { c.lanes.0 }) == row);
+        let line = if lanes.is_some() { Some(&items) } else if last { lines.last() } else { lines.first() }?;
         // (Along a column nothing is aligned by it.)
         let aligned = |to: AlignItems| {
             line.iter().filter(|_| main != i).find(|c| style_of(styled, c).align_self.or(style.align_items) == to)

@@ -105,6 +105,19 @@ pub(crate) fn track_list(comps: &[Component], u: Units) -> Option<TrackList> {
         }
     }
     tracks(&text_of(comps)?, u, true, &mut list)?;
+    // E213-M3: beside an auto-repeat the tracks have a definite size (Grid §7.2.3); in it
+    // they may be sized by the items (Grid 3 §3.1.1), but are not `fr`.
+    if let Some(r) = &list.repeat {
+        let px = |s: &MinMaxSize| matches!(s, MinMaxSize::Px(_) | MinMaxSize::Percent(_) | MinMaxSize::Calc { .. });
+        let fixed = |t: &TrackSize| match t {
+            TrackSize::MinMax(a, b) => px(a) || px(b),
+            t => matches!(t, TrackSize::Px(_) | TrackSize::Percent(_) | TrackSize::Calc { .. }),
+        };
+        let flex = |t: &TrackSize| matches!(t, TrackSize::Fr(_)) || matches!(t, TrackSize::MinMax(a, MinMaxSize::Fr(_)) if !px(a));
+        if !list.sizes.iter().all(fixed) || r.tracks.iter().any(flex) {
+            return None;
+        }
+    }
     (!list.sizes.is_empty() || list.repeat.is_some()).then_some(list)
 }
 
@@ -326,7 +339,6 @@ pub(crate) fn valid(prop: &str, value: &str) -> Option<bool> {
         "grid-row-start" | "grid-row-end" | "grid-column-start" | "grid-column-end" => integers() && placement(&comps).is_some(),
         "grid-row" | "grid-column" => integers() && lines(&comps).is_some(),
         "grid-area" => integers() && sides().count() <= 4 && sides().all(|s| placement(s).is_some()),
-        "grid-template-rows" if value.eq_ignore_ascii_case("masonry") => true,
         "grid-template-columns" | "grid-template-rows" => track_list(&comps, u).is_some(),
         "grid-template-areas" => template_areas(&comps).is_some(),
         "grid-auto-columns" | "grid-auto-rows" => auto_tracks(&comps, u).is_some_and(|t| !t.is_empty()),
@@ -686,7 +698,6 @@ pub(crate) fn set_rows(style: &mut ComputedStyle, list: TrackList) {
     style.grid_template_rows_autorepeat = list.repeat;
     style.grid_row_names = list.names;
     style.subgrid_rows = list.subgrid;
-    style.grid_masonry_rows = false;
 }
 
 /// `grid-template-areas`: a list of quoted row strings → a 2D name grid, names
