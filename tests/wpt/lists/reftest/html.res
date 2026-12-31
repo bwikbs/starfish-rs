@@ -848,7 +848,7 @@ http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-
 http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/audio-controls-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/audio-without-controls.html
 http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/canvas-fallback.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/canvas-update-with-border-object-fit.html
+http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/canvas-update-with-border-object-fit.html
 http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/canvas_scale.html
 http://web-platform.test:8000/html/rendering/replaced-elements/embedded-content-rendering-rules/canvas_without_context_a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/html/rendering/replaced-elements/images/abs-pos-transferred-max-width-from-percentage-max-height-in-auto-height-containing-block.html

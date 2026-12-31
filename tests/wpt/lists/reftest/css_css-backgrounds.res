@@ -46,7 +46,7 @@ http://web-platform.test:8000/css/css-backgrounds/background-334.html
 http://web-platform.test:8000/css/css-backgrounds/background-attachment-fixed-block-002.html
 http://web-platform.test:8000/css/css-backgrounds/background-attachment-fixed-border-radius-offset.html
 http://web-platform.test:8000/css/css-backgrounds/background-attachment-fixed-inline-002.html
-# [vacuous-pass:BG_ATTACHMENT_FIXED_INLINE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-backgrounds/background-attachment-fixed-inline-scrolled.html
+http://web-platform.test:8000/css/css-backgrounds/background-attachment-fixed-inline-scrolled.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/background-attachment-fixed-inside-transform-1.html
 http://web-platform.test:8000/css/css-backgrounds/background-attachment-local/attachment-local-clipping-color-1.html
 http://web-platform.test:8000/css/css-backgrounds/background-attachment-local/attachment-local-clipping-color-2.html
@@ -157,7 +157,7 @@ http://web-platform.test:8000/css/css-backgrounds/background-image-003.html
 http://web-platform.test:8000/css/css-backgrounds/background-image-004.html
 http://web-platform.test:8000/css/css-backgrounds/background-image-005.html
 http://web-platform.test:8000/css/css-backgrounds/background-image-006.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/background-image-007.html
+http://web-platform.test:8000/css/css-backgrounds/background-image-007.html
 http://web-platform.test:8000/css/css-backgrounds/background-image-centered-with-border-radius.html
 http://web-platform.test:8000/css/css-backgrounds/background-image-centered.html
 http://web-platform.test:8000/css/css-backgrounds/background-image-cover-zoomed-1.html
@@ -168,7 +168,7 @@ http://web-platform.test:8000/css/css-backgrounds/background-image-gradient-curr
 http://web-platform.test:8000/css/css-backgrounds/background-image-gradient-currentcolor-radial-repaint.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/background-image-gradient-currentcolor-visited.html
 http://web-platform.test:8000/css/css-backgrounds/background-image-gradient-interpolation-repaint.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/background-image-image-function.html
+http://web-platform.test:8000/css/css-backgrounds/background-image-image-function.html
 http://web-platform.test:8000/css/css-backgrounds/background-image-large-with-auto.html
 http://web-platform.test:8000/css/css-backgrounds/background-image-none-gradient-repaint.html
 http://web-platform.test:8000/css/css-backgrounds/background-image-shared-stylesheet.html
@@ -672,11 +672,11 @@ http://web-platform.test:8000/css/css-backgrounds/box-shadow-table-border-collap
 http://web-platform.test:8000/css/css-backgrounds/box-shadow-table-row-display.html
 http://web-platform.test:8000/css/css-backgrounds/child-move-reveals-parent-background.html
 http://web-platform.test:8000/css/css-backgrounds/color-mix-currentcolor-background-repaint-parent.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/color-mix-currentcolor-background-repaint.html
+http://web-platform.test:8000/css/css-backgrounds/color-mix-currentcolor-background-repaint.html
 http://web-platform.test:8000/css/css-backgrounds/color-mix-currentcolor-border-repaint-parent.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/color-mix-currentcolor-border-repaint.html
+http://web-platform.test:8000/css/css-backgrounds/color-mix-currentcolor-border-repaint.html
 http://web-platform.test:8000/css/css-backgrounds/color-mix-currentcolor-outline-repaint-parent.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/color-mix-currentcolor-outline-repaint.html
+http://web-platform.test:8000/css/css-backgrounds/color-mix-currentcolor-outline-repaint.html
 http://web-platform.test:8000/css/css-backgrounds/css-border-radius-001.html
 http://web-platform.test:8000/css/css-backgrounds/css-box-shadow-001.html
 http://web-platform.test:8000/css/css-backgrounds/css3-background-clip-border-box.html

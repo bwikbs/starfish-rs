@@ -8,8 +8,8 @@
 ## 0. 현재 상태 요약
 
 - 저장소: `git@github.com:bwikbs/starfish-rs.git`, 브랜치 `main` (`origin/main`과 같음).
-- 마지막 기능 PR: Epic 214. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
-- **Epic 1–214 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
+- 마지막 기능 PR: Epic 215. 그 뒤는 `git log --first-parent`와 열린 PR(`gh pr list`)을 봅니다.
+- **Epic 1–215 완료.** (Epic 97–106 계획: 추적 이슈 #2. 순서는 `docs/WPT.md` "Order of the next epics") 최근 작업:
   - Epic 87: 테두리 변별, 시스템 글꼴 대체, UA 기본 스타일
   - Epic 88: 한중일 줄바꿈, 인라인 배경/테두리 장식, 합성 기울임, 블록 대체 요소
   - Epic 89: shrink-to-fit 고유 폭, flex 블록화·자동 최소 크기, 표 열 폭·세로 정렬, HTML 표현 속성 힌트, 인라인 `vertical-align`
@@ -439,6 +439,11 @@ WPT_DIR=<고정 커밋 WPT 사본> ./target/release/starfish wpt run tests/wpt/l
       `properties.rs`, `serialize.rs`, `shorthands.rs`, `animate.rs`는 `gap_rules::is(name)`으로 넘기기만 합니다. 레이아웃은 간격을 교차점에서
       자른 `Gap`(조각과 `Joint`)으로 알려 주고, `layout/src/gaps.rs`가 `*-break`, `*-inset-*`에 따라 잇고 줄여 `LayoutBox::gap_lines`를
       만듭니다. 감기는 단의 행은 `multicol.rs`의 `OwnRows`입니다. 남은 것은 `docs/ROADMAP-epic214.md`.
+    - 215: CSS 이미지. `object-fit`/`object-position`/`object-view-box`는 이미지, SVG, 포스터, 캔버스 모두 `paint/src/display.rs`의 `fitted`
+      한 곳에서 계산합니다. 이미지 함수의 문법 검사와 직렬화는 `style/src/images.rs`(지정값 `specified`, 계산값 `computed`)에 있고, 그리는 값은
+      `properties.rs`의 `bg_image_from_function`이 만듭니다. `image-set()`에서 고른 해상도는 URL 끝의 `starfish_style::DENSITY`로 전달되므로
+      자연 크기는 `ImageSource::natural_size`로 읽어야 합니다. `contain-intrinsic-size`는 `ComputedStyle::size_contained()`에 들어 있습니다.
+      두 번째 캐스케이드 단계는 `all`이 없으면 `color`를 다시 적용하지 않습니다. 남은 것은 `docs/ROADMAP-epic215.md`.
   - 요청 범위 밖은 고치지 않고 보고만 합니다.
   - 알려진 한계를 남길 때는 `// shortcut: <한계>, <언제 고칠지>` 주석을 답니다.
   - 마일스톤 코드에는 `// E90-M2: …`처럼 에픽 번호 주석을 다는 것이 관례입니다.

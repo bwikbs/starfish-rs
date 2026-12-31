@@ -8,16 +8,16 @@ http://web-platform.test:8000/css/css-content/content-none-select-1.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-content/element-replacement-alt.html
 http://web-platform.test:8000/css/css-content/element-replacement-display-contents.html
 http://web-platform.test:8000/css/css-content/element-replacement-display-none.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-content/element-replacement-dynamic.html
+http://web-platform.test:8000/css/css-content/element-replacement-dynamic.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-content/element-replacement-gradient.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-content/element-replacement-image-alt.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-content/element-replacement-image-no-src.tentative.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-content/element-replacement-image-src.tentative.html
+http://web-platform.test:8000/css/css-content/element-replacement-image-alt.html
+http://web-platform.test:8000/css/css-content/element-replacement-image-no-src.tentative.html
+http://web-platform.test:8000/css/css-content/element-replacement-image-src.tentative.html
 http://web-platform.test:8000/css/css-content/element-replacement-on-replaced-element.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-content/element-replacement-root-canvas-bg-from-body.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-content/element-replacement-root-canvas-bg.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-content/element-replacement-root.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-content/element-replacement.html
+http://web-platform.test:8000/css/css-content/element-replacement.html
 http://web-platform.test:8000/css/css-content/pseudo-element-inline-box.html
 http://web-platform.test:8000/css/css-content/quotes-001.html
 http://web-platform.test:8000/css/css-content/quotes-002.html

@@ -91,7 +91,7 @@ http://web-platform.test:8000/svg/geometry/reftests/rect-003.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/geometry/reftests/rect-004.svg
 http://web-platform.test:8000/svg/geometry/reftests/rect-calc-dynamic-viewport.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/interact/use-instance-hover.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/layout/svg-embed-intrinsic-size-min-size.html
+http://web-platform.test:8000/svg/layout/svg-embed-intrinsic-size-min-size.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/layout/svg-foreign-relayout-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/layout/svg-foreign-relayout-002.html
 http://web-platform.test:8000/svg/layout/svg-intrinsic-size-invalidation.html
@@ -269,8 +269,8 @@ http://web-platform.test:8000/svg/pservers/reftests/stroke-fallback-invalid-uri.
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/pservers/scripted/pattern-transform-clear.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/render/order/clip-path-filter-order.svg
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/render/order/z-index.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/render/reftests/blending-001.svg
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/render/reftests/blending-002.svg
+http://web-platform.test:8000/svg/render/reftests/blending-001.svg
+http://web-platform.test:8000/svg/render/reftests/blending-002.svg
 http://web-platform.test:8000/svg/render/reftests/blending-svg-foreign-object.html
 http://web-platform.test:8000/svg/render/reftests/blending-svg-root.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/svg/render/reftests/change-sync-for-nested-use.html

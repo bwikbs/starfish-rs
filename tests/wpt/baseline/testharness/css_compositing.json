@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 270,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -39,7 +39,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 562,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -257,7 +257,100 @@
   },
   {
     "kind": "testharness",
-    "ms": 356,
+    "ms": 270,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Mix-blend-mode normal",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode multiply",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode screen",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode overlay",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode darken",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode lighten",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode color-dodge",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode color-burn",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode hard-light",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode soft-light",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode difference",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode exclusion",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode hue",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode saturation",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode color",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode luminosity",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": "Mix-blend-mode plus-lighter",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/compositing/mix-blend-mode/mix-blend-mode-parsing.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -300,7 +393,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 296,
+    "ms": 290,
     "outcome": "pass",
     "subtests": [
       {
@@ -403,7 +496,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 286,
+    "ms": 361,
     "outcome": "pass",
     "subtests": [
       {
@@ -496,7 +589,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 412,
+    "ms": 306,
     "outcome": "pass",
     "subtests": [
       {
@@ -514,7 +607,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 254,
+    "ms": 301,
     "outcome": "pass",
     "subtests": [
       {
@@ -532,7 +625,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 321,
+    "ms": 249,
     "outcome": "pass",
     "subtests": [
       {
@@ -620,7 +713,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 417,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -643,7 +736,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 280,
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
