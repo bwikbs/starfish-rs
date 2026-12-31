@@ -309,7 +309,7 @@ http://web-platform.test:8000/css/css-fonts/rem-in-monospace.html
 http://web-platform.test:8000/css/css-fonts/size-adjust-01.html
 http://web-platform.test:8000/css/css-fonts/size-adjust-02.html
 http://web-platform.test:8000/css/css-fonts/size-adjust-03.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-fonts/size-adjust-text-decoration.tentative.html
+http://web-platform.test:8000/css/css-fonts/size-adjust-text-decoration.tentative.html
 http://web-platform.test:8000/css/css-fonts/size-adjust-unicode-range-system-fallback.html
 http://web-platform.test:8000/css/css-fonts/size-adjust.tentative.html
 http://web-platform.test:8000/css/css-fonts/standard-font-family-10.html

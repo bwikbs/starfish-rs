@@ -32,7 +32,7 @@ http://web-platform.test:8000/css/css-ruby/pseudo-first-letter.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/ruby-align-002a.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/ruby-align-space-around.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/ruby-annotation-pairing-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/ruby-annotation-with-margin.html
+http://web-platform.test:8000/css/css-ruby/ruby-annotation-with-margin.html
 http://web-platform.test:8000/css/css-ruby/ruby-autohide-001.html
 http://web-platform.test:8000/css/css-ruby/ruby-autohide-002.html
 http://web-platform.test:8000/css/css-ruby/ruby-autohide-003.html
@@ -40,7 +40,7 @@ http://web-platform.test:8000/css/css-ruby/ruby-autohide-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/ruby-base-container-abs.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/ruby-base-container-float.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/ruby-base-different-size.html
-# [vacuous-pass:RUBY_UNIMPLEMENTED] http://web-platform.test:8000/css/css-ruby/ruby-bidi-001.html
+http://web-platform.test:8000/css/css-ruby/ruby-bidi-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-ruby/ruby-bidi-002.html
 http://web-platform.test:8000/css/css-ruby/ruby-bidi-003.html
 http://web-platform.test:8000/css/css-ruby/ruby-bidi-004.html

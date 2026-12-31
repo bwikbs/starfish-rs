@@ -1058,6 +1058,9 @@ pub(crate) fn layout_inline_block(
     layout_block_at_width(b, cb, fit, styled, doc, m, images, &mut local_floats, cache);
     b.dimensions.margin.left = resolve_or_zero(&style.margin_left, edge_base(cbw));
     b.dimensions.margin.right = resolve_or_zero(&style.margin_right, edge_base(cbw));
+    if let Some(base) = b.ruby_base {
+        crate::ruby::annotate(b, base, styled, cache.frame.get() == crate::turn::Frame::Left, m);
+    }
 }
 
 /// E89-M2: the shrink-to-fit content width (CSS 2.1 §10.3.5, §10.3.7, §10.3.9)

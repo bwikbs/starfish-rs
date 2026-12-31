@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use starfish_dom::{Document, NodeKind};
 use starfish_style::{
     ComputedStyle, Content, Direction, Display, Float, Length, ListStylePosition, ListStyleType, NodeId, Position,
-    PseudoElement, StyledTree, TextTransform, Viewport, Visibility, WhiteSpace,
+    PseudoElement, StyledTree, TextTransform, Viewport, Visibility, WhiteSpace, WritingMode,
 };
 
 use crate::dimensions::{Dimensions, EdgeSizes};
@@ -330,6 +330,15 @@ pub struct LayoutBox {
     /// How far before the run its outermost decorating box starts on the line:
     /// waves go on from there.
     pub deco_start: f32,
+    /// E216-M1: on a `TextRun`, how far its emphasis marks are from it: ruby is between.
+    pub mark_gap: f32,
+    /// E216-M3: whether what is before and after the text of a `TextRun` on its line is space
+    /// (some, also of its own).
+    pub deco_blank: (bool, bool),
+    /// E216-M3: see `deco::insets`.
+    pub deco_ends: Option<crate::DecoEnds>,
+    /// E216-M1: a column of ruby, and which child its base is.
+    pub(crate) ruby_base: Option<usize>,
     /// E108-M4: on a `LineBox`, the width of the preserved spaces it starts with.
     pub(crate) lead: f32,
     /// E108-M7: on a `LineBox`, the baseline from its top.
@@ -414,6 +423,10 @@ impl LayoutBox {
             deco_lead: (0.0, 0, 0),
             deco_span: (0.0, 0.0),
             deco_start: 0.0,
+            mark_gap: 0.0,
+            deco_blank: (false, false),
+            deco_ends: None,
+            ruby_base: None,
             unlaid: None,        // E103-M3
             pins: None,
             stuck: (0.0, 0.0),
@@ -1083,6 +1096,7 @@ fn build_ruby(
     type Rows = Vec<Vec<LayoutBox>>;
     let (mut bases, mut rows) = (Rows::new(), Rows::new());
     let mut over: Vec<LayoutBox> = Vec::new();
+    let below = styled.get(id).is_some_and(|s| s.ruby_under() != (s.writing_mode == WritingMode::VerticalLr));
     let column = |rows: Vec<LayoutBox>, mut base: Vec<LayoutBox>| {
         let mut column = LayoutBox::new(BoxKind::InlineBlock, BoxStyleRef::Anonymous(id));
         column.children = rows;
@@ -1091,7 +1105,7 @@ fn build_ruby(
         let text = text_in(&base);
         for row in &mut column.children {
             let gone = style_of(styled, row).visibility == Visibility::Collapse;
-            if gone || text_in(&row.children) == text {
+            if gone || !text.is_empty() && text_in(&row.children) == text {
                 row.children.clear();
             }
         }
@@ -1103,7 +1117,13 @@ fn build_ruby(
         }
         let mut last = LayoutBox::new(BoxKind::AnonymousBlock, BoxStyleRef::Anonymous(id));
         last.children = base;
-        column.children.push(last);
+        // E216-M1: in `vertical-lr` lines go on to the right, where `over` is.
+        let at = if below { 0 } else { column.children.len() };
+        if below {
+            column.children.reverse();
+        }
+        column.children.insert(at, last);
+        column.ruby_base = Some(at);
         column
     };
     let mut end = |bases: &mut Rows, rows: &mut Rows, over: &mut Vec<LayoutBox>| {
@@ -1182,7 +1202,12 @@ fn build_ruby(
     let one = matches!(&out[..], [b] if is_column(b));
     let kind = if one { BoxKind::InlineBlock } else { BoxKind::InlineBox };
     let mut b = LayoutBox::new(kind, BoxStyleRef::Node(id));
-    b.children = if one { out.remove(0).children } else { out };
+    if one {
+        let column = out.remove(0);
+        (b.children, b.ruby_base) = (column.children, column.ruby_base);
+    } else {
+        b.children = out;
+    }
     b
 }
 

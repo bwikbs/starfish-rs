@@ -1,0 +1,132 @@
+//! E216-M2: the values of the properties of decoration lines and emphasis marks that take
+//! several words (CSS Text Decoration 4 §2, §3).
+
+use starfish_css::split_ws_top;
+
+use crate::grammar::length;
+use crate::ComputedStyle;
+
+/// `words` in the order of `slots`, each of which takes one of its words.
+fn ordered(words: &[&str], slots: &[&[&str]]) -> Option<String> {
+    let mut found = vec![None; slots.len()];
+    for w in words {
+        let i = slots.iter().position(|s| s.contains(w))?;
+        if found[i].replace(*w).is_some() {
+            return None;
+        }
+    }
+    let all: Vec<_> = found.into_iter().flatten().collect();
+    (!all.is_empty()).then(|| all.join(" "))
+}
+
+/// `value` of `prop` as CSSOM writes it. `None`: not a property of here; `Some(None)`: not a
+/// value of it.
+pub fn specified(prop: &str, value: &str) -> Option<Option<String>> {
+    let lower = value.to_ascii_lowercase();
+    let words = &split_ws_top(&lower)[..];
+    let one = |of: &[&str]| matches!(words, [w] if of.contains(w)).then(|| lower.trim().to_string());
+    let size = |w: &str, pct: bool| match w {
+        "0" => Some("0px".to_string()),
+        w => (length(w, false, pct) == Some(true)).then(|| w.to_string()),
+    };
+    let sized = |word: &[&str]| one(word).or_else(|| if let [w] = words { size(w, true) } else { None });
+    Some(match prop {
+        "text-decoration-line" => one(&["none", "spelling-error", "grammar-error"])
+            .or_else(|| ordered(words, &[&["underline"], &["overline"], &["line-through"], &["blink"]])),
+        "text-decoration-style" => one(&["solid", "double", "dotted", "dashed", "wavy"]),
+        "text-decoration-skip-ink" => one(&["auto", "none", "all"]),
+        "text-decoration-skip-spaces" => one(&["none", "all"]).or_else(|| ordered(words, &[&["start"], &["end"]])),
+        "text-decoration-inset" => one(&["auto"]).or_else(|| match words {
+            [a] => size(a, false),
+            [a, b] => {
+                let (a, b) = (size(a, false)?, size(b, false)?);
+                Some(if a == b { a } else { format!("{a} {b}") })
+            }
+            _ => None,
+        }),
+        "text-decoration-thickness" => sized(&["auto", "from-font"]),
+        "text-underline-offset" => sized(&["auto"]),
+        "text-underline-position" => {
+            one(&["auto"]).or_else(|| ordered(words, &[&["from-font", "under"], &["left", "right"]]))
+        }
+        "text-emphasis-position" => one(&["auto"]).or_else(|| {
+            let v = ordered(words, &[&["over", "under"], &["left", "right"]])?;
+            let v = v.strip_suffix(" right").unwrap_or(&v);
+            (!matches!(v, "left" | "right")).then(|| v.to_string())
+        }),
+        _ => return None,
+    })
+}
+
+/// Whether the engine has a value of its own for `value` (written as above).
+pub(crate) fn known(prop: &str, value: &str) -> bool {
+    match prop {
+        "text-decoration-line" => !["blink", "error"].iter().any(|w| value.contains(w)),
+        "text-decoration-skip-ink" => value != "all",
+        "text-decoration-inset" => value == "0px",
+        "text-decoration-thickness" | "text-underline-offset" => value == "0%" || value != "from-font" && !value.contains('%'),
+        "text-underline-position" => value != "from-font" && !value.contains(' '),
+        _ => false,
+    }
+}
+
+impl ComputedStyle {
+    /// `text-decoration-inset`, at the start and at the end of the line.
+    pub fn decoration_inset(&self) -> [f32; 2] {
+        let Some(v) = self.kept("text-decoration-inset") else { return [0.0; 2] };
+        if v == "auto" {
+            // Enough to tell two lines beside each other apart.
+            return [(self.font_size / 16.0).max(1.0); 2];
+        }
+        let mut px = v.split(' ').map(|l| l.strip_suffix("px").and_then(|l| l.parse().ok()).unwrap_or(0.0));
+        let start = px.next().unwrap_or(0.0);
+        [start, px.next().unwrap_or(start)]
+    }
+
+    /// `box-decoration-break: clone`
+    pub fn cloned_edges(&self) -> bool {
+        self.kept("box-decoration-break") == Some("clone")
+    }
+
+    /// `text-decoration-skip-spaces`: at the start of a line, at its end, and all.
+    pub fn skipped_spaces(&self) -> [bool; 3] {
+        match self.kept("text-decoration-skip-spaces") {
+            // shortcut: `start end` at first says the specification; so when browsers leave out
+            // spaces where nothing asks for it.
+            None => [false; 3],
+            Some("all") => [true; 3],
+            Some(v) => [v.contains("start"), v.contains("end"), false],
+        }
+    }
+
+    /// `text-decoration-skip-ink: all`
+    pub fn skips_all_ink(&self) -> bool {
+        self.kept("text-decoration-skip-ink") == Some("all")
+    }
+
+    /// Whether the thickness, and the place, of its lines are those its font has.
+    pub(crate) fn lines_from_font(&self) -> (bool, bool) {
+        (
+            self.kept("text-decoration-thickness") == Some("from-font"),
+            self.kept("text-underline-position").is_some_and(|v| v.starts_with("from-font")),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn words_in_their_order() {
+        let of = |p, v| specified(p, v).unwrap();
+        assert_eq!(of("text-decoration-line", "blink underline").as_deref(), Some("underline blink"));
+        assert_eq!(of("text-decoration-line", "underline underline"), None);
+        assert_eq!(of("text-emphasis-position", "right under").as_deref(), Some("under"));
+        assert_eq!(of("text-emphasis-position", "left"), None);
+        assert_eq!(of("text-decoration-inset", "0 0px").as_deref(), Some("0px"));
+        assert_eq!(of("text-decoration-inset", "1px 2%"), None);
+        assert_eq!(of("text-underline-position", "under from-font"), None);
+        assert_eq!(specified("color", "red"), None);
+    }
+}

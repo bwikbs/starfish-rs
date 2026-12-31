@@ -1193,6 +1193,9 @@ pub struct DecorationPaint {
     pub thickness: f32,
     /// E134-M3: `thickness` is `auto`: of `font_size`.
     pub auto: bool,
+    /// E216-M3: `text-decoration-inset`; and if the thickness and the place are the font's.
+    pub inset: [f32; 2],
+    pub from_font: (bool, bool),
     /// E108-M9: `text-underline-offset` and `-position` of that box.
     pub offset: Option<f32>,
     pub position: UnderlinePosition,
@@ -1224,6 +1227,8 @@ impl DecorationPaint {
         style: TextDecorationStyle::Solid,
         thickness: 1.0,
         auto: false,
+        inset: [0.0; 2],
+        from_font: (false, false),
         offset: None,
         position: UnderlinePosition::Auto,
         shift: 0.0,
@@ -1277,6 +1282,22 @@ impl DecorationBoxes {
 pub struct EmphasisMark {
     pub filled: bool,
     pub shape: EmphasisShape,
+}
+
+impl EmphasisMark {
+    /// E216-M1: the character it is (CSS Text Decoration 4 §3.1).
+    pub fn text(&self, vertical: bool) -> &str {
+        let [filled, open] = match &self.shape {
+            EmphasisShape::Str(s) => return s,
+            EmphasisShape::Auto if vertical => ["\u{FE45}", "\u{FE46}"],
+            EmphasisShape::Dot => ["\u{2022}", "\u{25E6}"],
+            EmphasisShape::Auto | EmphasisShape::Circle => ["\u{25CF}", "\u{25CB}"],
+            EmphasisShape::DoubleCircle => ["\u{25C9}", "\u{25CE}"],
+            EmphasisShape::Triangle => ["\u{25B2}", "\u{25B3}"],
+            EmphasisShape::Sesame => ["\u{FE45}", "\u{FE46}"],
+        };
+        if self.filled { filled } else { open }
+    }
 }
 
 /// `border-image-slice` (E68-M1): the four 9-slice offsets into the source
@@ -1515,6 +1536,8 @@ impl Default for BorderImage {
 /// (drawn small, centered) instead of a predefined mark.
 #[derive(Debug, Clone, PartialEq)]
 pub enum EmphasisShape {
+    /// A circle, in vertical text a sesame.
+    Auto,
     Dot,
     Circle,
     DoubleCircle,
@@ -2609,6 +2632,8 @@ pub struct ComputedStyle {
     /// `text-emphasis-position` (E41-M3). INHERITED; `true` = over (initial),
     /// `false` = under.
     pub text_emphasis_over: bool,
+    /// E216-M1: the side in vertical text.
+    pub text_emphasis_right: bool,
     /// `accent-color` (E51-M1). INHERITED; `None` = `auto` (UA default colors),
     /// `Some` tints the accented fill of form controls (checked checkbox/radio,
     /// range fill, progress/meter fill).
@@ -2920,7 +2945,7 @@ pub const REFLOW_FIELDS: &[&str] = &[
     "letter_spacing", "word_spacing", "word_break", "line_break", "overflow_wrap", "tab_size", "hyphens", "hyphenate_character",
     "font_variant_east_asian", "text_spacing_trim",
     "hanging_punctuation_first", "text_wrap", "text_decoration_line",
-    "text_decoration_propagated", "text_emphasis", "text_emphasis_over", "text_overflow",
+    "text_decoration_propagated", "text_emphasis", "text_emphasis_over", "text_emphasis_right", "text_overflow",
     "scrollbar_width", "scrollbar_gutter", "line_clamp", "top", "right", "bottom", "left",
     "order", "justify_content", "align_items", "align_self", "flex_grow", "flex_shrink",
     "flex_basis", "row_gap", "column_gap", "gap_rules", "justify_items", "justify_self",
@@ -3080,6 +3105,7 @@ impl ComputedStyle {
                 "text_decoration_propagated" => self.text_decoration_propagated.clone_from(&old.text_decoration_propagated),
                 "text_emphasis" => self.text_emphasis.clone_from(&old.text_emphasis),
                 "text_emphasis_over" => self.text_emphasis_over.clone_from(&old.text_emphasis_over),
+                "text_emphasis_right" => self.text_emphasis_right = old.text_emphasis_right,
                 "text_overflow" => self.text_overflow.clone_from(&old.text_overflow),
                 "scrollbar_width" => self.scrollbar_width.clone_from(&old.scrollbar_width),
                 "scrollbar_gutter" => self.scrollbar_gutter.clone_from(&old.scrollbar_gutter),
@@ -3132,6 +3158,15 @@ impl ComputedStyle {
     /// E208-M5: whether its lines start at the right or, vertical ones, at the bottom.
     pub fn starts_far(&self) -> bool {
         (self.lines_direction() == Direction::Rtl) != (self.writing_mode == WritingMode::SidewaysLr)
+    }
+
+    /// E216-M1: whether emphasis marks are on the side of its lines where text has its top.
+    pub fn marks_above(&self) -> bool {
+        match self.writing_mode {
+            WritingMode::SidewaysLr => !self.text_emphasis_right,
+            w if w.is_vertical() => self.text_emphasis_right,
+            _ => self.text_emphasis_over,
+        }
     }
 
     /// E208-M5: whether all text on its vertical lines lies on its side.
@@ -3305,7 +3340,7 @@ impl ComputedStyle {
                 }
             }
         }
-        if !self.text_decoration_line.is_none() {
+        if !self.text_decoration_line.is_none() && self.display != Display::Contents {
             boxes.push(self.own_decoration());
         }
         boxes
@@ -3323,6 +3358,8 @@ impl ComputedStyle {
                 .text_decoration_thickness
                 .map_or(auto_thickness(self.font_size), |t| t.floor().max(1.0)),
             auto: self.text_decoration_thickness.is_none(),
+            inset: self.decoration_inset(),
+            from_font: self.lines_from_font(),
             offset: self.text_underline_offset,
             position: self.text_underline_position,
             shift: 0.0,
@@ -3597,6 +3634,7 @@ impl ComputedStyle {
             text_emphasis: None,             // E41-M3: no marks
             text_emphasis_color: None,       // E41-M3: default = element's color
             text_emphasis_over: true,        // E41-M3: initial position over
+            text_emphasis_right: true,
             accent_color: None,              // E51-M1: auto = UA default colors
             appearance_none: false,          // E51-M2: auto = keep UA chrome
             appearance_fallback: false,      // E116-M1
@@ -3787,6 +3825,7 @@ impl ComputedStyle {
         child.text_emphasis = self.text_emphasis.clone();
         child.text_emphasis_color = self.text_emphasis_color;
         child.text_emphasis_over = self.text_emphasis_over;
+        child.text_emphasis_right = self.text_emphasis_right;
         // E51-M1 accent-color is inherited.
         child.accent_color = self.accent_color;
         // E51-M3 caret-color + pointer-events are inherited (appearance is NOT).

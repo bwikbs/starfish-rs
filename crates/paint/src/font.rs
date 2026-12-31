@@ -1471,6 +1471,19 @@ impl FontDb {
         self.face_metrics(self.first_available(q), q)
     }
 
+    /// E216-M3: how far below the baseline the font has its underline, and how thick.
+    pub(crate) fn underline(&self, q: &FontQuery) -> Option<(f32, f32)> {
+        let id = self.first_available(q);
+        let axes = self.axes(id, q);
+        let size = sane_size(q.size) * self.adjust(id, q);
+        self.db.borrow().with_face_data(id, |bytes, index| unharmed(|| {
+            let mut f = Face::parse(bytes, index).ok()?;
+            axes.iter().for_each(|v| _ = f.set_variation(v.tag, v.value));
+            let (m, scale) = (f.underline_metrics()?, size / f32::from(f.units_per_em().max(1)));
+            Some((-f32::from(m.position) * scale, f32::from(m.thickness) * scale))
+        })).flatten()
+    }
+
     /// E108-M7: see `TextMeasurer::fallback_metrics`.
     fn fallback_metrics(&self, text: &str, q: &FontQuery) -> Vec<LineMetrics> {
         let mut seen = vec![self.first_available(q)];

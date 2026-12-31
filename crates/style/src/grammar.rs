@@ -24,7 +24,13 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
             return Some(valid);
         }
     }
+    // E216-M2
+    if let Some(v) = crate::text_lines::specified(prop, value) {
+        return Some(v.is_some());
+    }
     let shape = match prop {
+        // (One it can read may still be none: the probe tells.)
+        "text-decoration" if crate::shorthands::expand(prop, value).is_none() => Some(false),
         "align-items" => Some(items(&w, false)),
         "justify-items" => Some(items(&w, true)),
         "align-self" => Some(self_align(&w, false)),

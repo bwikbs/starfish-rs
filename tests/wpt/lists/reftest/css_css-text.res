@@ -1176,7 +1176,7 @@ http://web-platform.test:8000/css/css-text/white-space/pre-wrap-014.html
 http://web-platform.test:8000/css/css-text/white-space/pre-wrap-015.html
 http://web-platform.test:8000/css/css-text/white-space/pre-wrap-016.html
 http://web-platform.test:8000/css/css-text/white-space/pre-wrap-017.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/white-space/pre-wrap-018.html
+http://web-platform.test:8000/css/css-text/white-space/pre-wrap-018.html
 http://web-platform.test:8000/css/css-text/white-space/pre-wrap-019.html
 http://web-platform.test:8000/css/css-text/white-space/pre-wrap-020.html
 http://web-platform.test:8000/css/css-text/white-space/pre-wrap-051.html

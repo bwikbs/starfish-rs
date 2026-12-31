@@ -80,7 +80,16 @@ fn longhand(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         return Some(v.into());
     }
     // Chrome lists these among the longhands; they are written from theirs.
-    if matches!(name, "text-decoration" | "font-variant" | "contain-intrinsic-size") {
+    if name == "text-decoration" {
+        // E216-M2: (`currentcolor` goes without saying.)
+        let color = c.text_decoration_color.is_none().then_some("currentcolor");
+        let of = |n: &str| match color {
+            Some(c) if n == "text-decoration-color" => c.into(),
+            _ => longhand(c, used, n).unwrap_or_default(),
+        };
+        return shorthand(name, &of);
+    }
+    if matches!(name, "font-variant" | "contain-intrinsic-size") {
         return shorthand(name, &|n| longhand(c, used, n).unwrap_or_default());
     }
     initial(name).map(str::to_string)
@@ -664,6 +673,14 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "text-underline-offset" => c.text_underline_offset.map_or("auto".into(), px),
         "text-underline-position" => kw(&c.text_underline_position)?,
         "text-decoration-skip-ink" => if c.text_decoration_skip_ink { "auto" } else { "none" }.into(),
+        // E216-M2: a circle, in vertical text a sesame.
+        "text-emphasis-style" => match c.kept(name)? {
+            "filled" | "open" => {
+                let shape = if c.writing_mode.is_vertical() { "sesame" } else { "circle" };
+                if c.kept(name) == Some("open") { format!("open {shape}") } else { shape.into() }
+            }
+            v => v.into(),
+        },
         "text-emphasis-color" => color(c.text_emphasis_color.unwrap_or(c.color)),
         "text-shadow" => list(&c.text_shadow, "none", |s| {
             format!("{} {} {} {}", color(s.color), px(s.offset_x), px(s.offset_y), px(s.blur))
@@ -1219,20 +1236,12 @@ pub fn shorthand(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
             if on.is_empty() { "normal".into() } else { on.join(" ") }
         }
         "list-style" => format!("{} {} {}", get("list-style-position"), get("list-style-image"), get("list-style-type")),
-        "text-decoration" => match get("text-decoration-line") {
-            l if l == "none" => l,
-            l => {
-                let mut v = vec![l];
-                for (p, initial) in [("text-decoration-thickness", "auto"), ("text-decoration-style", "solid")] {
-                    let x = get(p);
-                    if x != initial {
-                        v.push(x);
-                    }
-                }
-                v.push(get("text-decoration-color"));
-                v.join(" ")
-            }
-        },
+        "text-decoration" => {
+            let parts = [("line", "none"), ("thickness", "auto"), ("style", "solid"), ("color", "currentcolor")];
+            let v = parts.map(|(p, initial)| Some(get(&format!("text-decoration-{p}"))).filter(|v| v != initial));
+            let v: Vec<_> = v.into_iter().flatten().collect();
+            if v.is_empty() { "none".into() } else { v.join(" ") }
+        }
         "text-emphasis" => format!("{} {}", get("text-emphasis-style"), get("text-emphasis-color")),
         "white-space" => match (get("white-space-collapse").as_str(), get("text-wrap-mode").as_str()) {
             ("collapse", "wrap") => "normal",
@@ -1711,10 +1720,11 @@ pub const PROPERTIES: &[(&str, &str)] = &[
     ("text-decoration-inset", "0px"),
     ("text-decoration-line", "none"),
     ("text-decoration-skip-ink", "auto"),
+    ("text-decoration-skip-spaces", "none"),
     ("text-decoration-style", "solid"),
     ("text-decoration-thickness", "auto"),
     ("text-emphasis-color", "rgb(0, 0, 0)"),
-    ("text-emphasis-position", "over"),
+    ("text-emphasis-position", "auto"),
     ("text-emphasis-style", "none"),
     ("text-fit", "none"),
     ("text-indent", "0px"),

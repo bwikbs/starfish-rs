@@ -18,7 +18,8 @@ mod grid;
 mod hints;
 mod images; // E215-M7
 mod interpolate;
-mod kept; // E200-M1
+mod kept;
+pub mod text_lines; // E216-M2 // E200-M1
 mod matching;
 mod validity;
 mod media;

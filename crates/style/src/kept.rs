@@ -27,6 +27,8 @@ enum Kind {
     Image,
     /// Of CSS Box Alignment: kept when the engine takes it for another.
     Align,
+    /// E216-M2: of `text_lines`: kept when the engine has no value of its own for it.
+    TextLine,
 }
 use Kind::*;
 
@@ -125,11 +127,17 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("speak", true, Words(&["normal", "none", "spell-out"])),
     ("text-autospace", true, Any),
     ("text-combine-upright", true, Words(&["none", "all"])),
-    ("text-decoration-inset", false, Length),
-    ("text-emphasis-position", true, Any),
+    ("text-decoration-inset", false, TextLine),
+    ("text-decoration-line", false, TextLine),
+    ("text-decoration-skip-ink", true, TextLine),
+    ("text-decoration-skip-spaces", true, TextLine),
+    ("text-decoration-thickness", false, TextLine),
+    ("text-emphasis-position", true, TextLine),
     ("text-emphasis-style", true, Any),
     ("text-rendering", true, Words(&["auto", "optimizespeed", "optimizelegibility", "geometricprecision"])),
     ("text-size-adjust", true, Any),
+    ("text-underline-offset", true, TextLine),
+    ("text-underline-position", true, TextLine),
     ("timeline-scope", false, Names),
     ("view-timeline-axis", false, Words(&["block", "inline", "x", "y"])),
     ("view-timeline-inset", false, Any),
@@ -150,12 +158,17 @@ fn property(name: &str) -> Option<&'static (&'static str, bool, Kind)> {
 
 /// Whether the kept value goes before the one the engine computes.
 pub(crate) fn is_own(name: &str) -> bool {
-    property(name).is_some_and(|p| matches!(p.2, Align | Image) || name == "content")
+    property(name).is_some_and(|p| matches!(p.2, Align | Image | TextLine) || name == "content")
 }
 
 impl ComputedStyle {
     pub(crate) fn kept(&self, name: &str) -> Option<&str> {
         self.kept.as_ref()?.iter().find(|p| p.0 == name).map(|p| &*p.1)
+    }
+
+    /// E216-M1: `ruby-position: under`.
+    pub fn ruby_under(&self) -> bool {
+        self.kept("ruby-position") == Some("under")
     }
 
     fn keep(&mut self, name: &'static str, value: Option<String>) {
@@ -250,6 +263,7 @@ pub(crate) fn apply(
             // The words the engine knows need no room.
             let same = matches!(kind, Align) && !comps.iter().any(|c| word(c, ALIGN));
             let same = same || v == "legacy" || matches!(kind, Image) && !v.contains(['(', ',']);
+            let same = same || matches!(kind, TextLine) && crate::text_lines::known(name, &v);
             style.keep(name, (!same).then_some(v));
         }
         return;
@@ -289,12 +303,18 @@ pub(crate) fn apply(
             };
             (0..to.len()).map(side).collect()
         }
-        "text-emphasis" | "border-image" | "list-style" | "-webkit-text-stroke" => {
+        "text-emphasis" | "border-image" | "list-style" | "-webkit-text-stroke" | "text-decoration" => {
             let fits = |n: &str, c: &Component| match n {
                 "border-image-source" | "list-style-image" => is_image(c),
                 "text-emphasis-style" => {
                     matches!(c, Component::Keyword(k) if !k.eq_ignore_ascii_case("currentcolor"))
                         || matches!(c, Component::Str(_))
+                }
+                "text-decoration-line" => {
+                    word(c, &["none", "underline", "overline", "line-through", "blink", "spelling-error", "grammar-error"])
+                }
+                "text-decoration-thickness" => {
+                    word(c, &["auto", "from-font"]) || length(std::slice::from_ref(c)).is_some_and(|l| l != Length::Auto)
                 }
                 "-webkit-text-stroke-width" => length(std::slice::from_ref(c)).is_some(),
                 "-webkit-text-stroke-color" => matches!(c, Component::Color(_)),
@@ -366,11 +386,10 @@ fn value(
             let v = text(comps, matches!(kind, Names), length);
             // The words that go without saying.
             let v = match name {
-                "text-emphasis-position" => v.replace(" right", "").replace("right ", ""),
-                "text-emphasis-style" if v == "filled" || v == "open" => format!("{v} circle"),
+                // (`filled` and `open` alone: the shape goes with the writing mode.)
+                "text-emphasis-style" if v != "filled" => v.replace("filled", "").trim().into(),
                 _ => v,
             };
-            let v = if name == "text-emphasis-style" { v.replace("filled", "").trim().into() } else { v };
             (crate::grammar::check(name, &v) != Some(false)).then_some(v)
         }
         Image => {
@@ -386,6 +405,10 @@ fn value(
             };
             let ok = comps.iter().all(valid) && comps.split(|c| *c == Component::Comma).all(one);
             ok.then(|| text(comps, false, length))
+        }
+        TextLine => {
+            let v = len().unwrap_or_else(|| text(comps, false, length));
+            crate::text_lines::specified(name, &v).flatten()
         }
         Align => {
             let v = text(comps, false, length);

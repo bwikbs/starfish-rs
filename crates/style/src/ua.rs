@@ -39,7 +39,7 @@ summary { counter-increment: list-item 0 } /* HTML §15.5.5: no number in a list
    centered) above the base text; <rp> parenthesis fallback is not rendered. */
 ruby { display: inline-block; text-align: center }
 rb   { display: inline }
-rt, rtc { display: block; font-size: 50%; text-align: center }
+rt, rtc { display: block; font-size: 50%; text-align: center; line-height: normal; text-emphasis: none }
 rp   { display: none }
 
 /* E36-M2: a <dialog> is block when open, hidden otherwise; the global `hidden`

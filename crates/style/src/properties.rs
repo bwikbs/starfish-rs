@@ -496,6 +496,9 @@ pub(crate) fn apply_declaration(
     let schemed = resolve_scheme(comps, style.dark, &decl.name); // E149-M5
     let comps = schemed.as_deref().unwrap_or(comps);
     let unresolved = comps; // E214-M1
+    // E216-M2: what a child inherits is `currentcolor`, too (CSS Color 4 §4.4).
+    let bare = |c: &Component| matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case("currentcolor"));
+    let own_color = decl.name.starts_with("text-") && comps.iter().any(bare);
     let comps = match resolve_current_color(comps, style.color) {
         Some(v) => {
             with_color = v;
@@ -1420,7 +1423,7 @@ pub(crate) fn apply_declaration(
         // initial (E108-M9).
         "text-decoration" => {
             let line = text_decoration_of(comps);
-            let color = first_color(comps);
+            let color = first_color(comps).filter(|_| !own_color);
             let kind = text_decoration_style_of(comps);
             let thickness = comps
                 .iter()
@@ -1434,7 +1437,7 @@ pub(crate) fn apply_declaration(
         }
         "text-decoration-color" => {
             if let Some(c) = first_color(comps) {
-                style.text_decoration_color = Some(c);
+                style.text_decoration_color = Some(c).filter(|_| !own_color);
             }
         }
         "text-decoration-style" => {
@@ -1481,19 +1484,20 @@ pub(crate) fn apply_declaration(
         }
         "text-emphasis-color" => {
             if let Some(c) = first_color(comps) {
-                style.text_emphasis_color = Some(c);
+                style.text_emphasis_color = Some(c).filter(|_| !own_color);
             }
         }
         "text-emphasis-position" => {
             if let Some(over) = text_emphasis_position_of(comps) {
                 style.text_emphasis_over = over;
+                style.text_emphasis_right = !comps.iter().any(|c| matches!(c, Component::Keyword(k) if k.eq_ignore_ascii_case("left")));
             }
         }
         // The `text-emphasis` shorthand sets style + color (not position).
         "text-emphasis" => {
             style.text_emphasis = text_emphasis_style_of(comps).map(Box::new);
             if let Some(c) = first_color(comps) {
-                style.text_emphasis_color = Some(c);
+                style.text_emphasis_color = Some(c).filter(|_| !own_color);
             }
         }
         // E51-M1: accent-color — `auto` = UA default (None), else a color.
@@ -2743,7 +2747,7 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "text-decoration-skip-ink" => c!(text_decoration_skip_ink),
         "text-emphasis-style" => c!(text_emphasis),
         "text-emphasis-color" => c!(text_emphasis_color),
-        "text-emphasis-position" => c!(text_emphasis_over),
+        "text-emphasis-position" => c!(text_emphasis_over, text_emphasis_right),
         "text-emphasis" => c!(text_emphasis, text_emphasis_color),
         "accent-color" => c!(accent_color),
         "appearance" => c!(appearance_none, appearance_textfield),
@@ -8219,7 +8223,7 @@ fn text_line_length(comps: &[Component], em: f32, rem: f32, vp: Viewport) -> Opt
 
 /// E41-M3: `text-emphasis-style: none | [filled|open] || <shape> | <string>`.
 /// A quoted string → `EmphasisShape::Str`. Otherwise `filled`/`open` set the
-/// fill (default `filled`) and a shape keyword sets the shape (default `dot`).
+/// fill (default `filled`) and a shape keyword sets the shape (default `Auto`).
 /// `none` (or nothing recognizable) → `None`.
 fn text_emphasis_style_of(comps: &[Component]) -> Option<EmphasisMark> {
     // A quoted string is its own value (ignores fill/shape keywords).
@@ -8275,7 +8279,7 @@ fn text_emphasis_style_of(comps: &[Component]) -> Option<EmphasisMark> {
     }
     Some(EmphasisMark {
         filled,
-        shape: shape.unwrap_or(EmphasisShape::Dot),
+        shape: shape.unwrap_or(EmphasisShape::Auto),
     })
 }
 
