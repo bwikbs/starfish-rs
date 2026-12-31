@@ -14343,7 +14343,7 @@ mod e96_tests {
         let rects = |k| format!("<rect width='9' height='9' clip-path='url(#c{k})'/>").repeat(10);
         let all: String = (0..12).map(|k| format!("<clipPath id='c{k}'>{}</clipPath>", rects(k + 1))).collect();
         let html = format!("<svg>{all}<rect width='9' height='9' clip-path='url(#c0)'/></svg>");
-        assert!(list(&html, "").len() < 1000);
+        assert!(list(&html).len() < 1000);
     }
 
     #[test]
