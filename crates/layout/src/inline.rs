@@ -799,7 +799,7 @@ fn break_opportunities(
 /// run's own or ancestors) with their own `text-decoration-line`.
 // shortcut: a `::before` / `::after` run is matched through its originating
 // element; give generated boxes their own entry when one is decorated itself.
-fn decorating_boxes(r: &BoxStyleRef, styled: &StyledTree, doc: &Document) -> Vec<NodeId> {
+pub(crate) fn decorating_boxes(r: &BoxStyleRef, styled: &StyledTree, doc: &Document) -> Vec<NodeId> {
     let mut n = styled
         .get(r.node())
         .map_or(0, |s| s.decoration_boxes().as_slice().len());
@@ -808,7 +808,7 @@ fn decorating_boxes(r: &BoxStyleRef, styled: &StyledTree, doc: &Document) -> Vec
     while let (true, Some(id)) = (n > 0, node) {
         if styled
             .get(id)
-            .is_some_and(|s| !s.text_decoration_line.is_none())
+            .is_some_and(|s| !s.text_decoration_line.is_none() && s.display != Display::Contents)
         {
             out.push(id);
             n -= 1;
@@ -1106,7 +1106,7 @@ fn cjk_units(word: String, word_break: WordBreak, line_break: LineBreak) -> Vec<
 /// conjuncts are not parted.
 // shortcut: without the prepended marks and Hangul made of jamo; use a segmenter when a
 // page parts those.
-fn clusters(word: &str) -> Vec<String> {
+pub fn clusters(word: &str) -> Vec<String> {
     use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
     let flag = |c: char| matches!(c, '\u{1F1E6}'..='\u{1F1FF}');
     let virama = |c: char| {
@@ -3510,7 +3510,11 @@ pub(crate) fn layout_inline(
                 continue;
             }
             let a = lb.children[i.saturating_sub(1)].dimensions.content;
-            let gap = k.dimensions.content.x - (a.x + a.width);
+            // (E216-M3: before the first one, the spaces it keeps.)
+            let gap = match i {
+                0 => k.space.map_or(0.0, |s| s.1),
+                _ => k.dimensions.content.x - (a.x + a.width),
+            };
             let from = k.space.map_or(k.style.node(), |s| s.0);
             let holds = |d: &&NodeId| std::iter::successors(Some(from), |&n| doc.parent(n)).any(|n| n == **d);
             // Outer boxes cover whenever an inner one does: a prefix.
@@ -3521,7 +3525,7 @@ pub(crate) fn layout_inline(
             }
             let now = decorating_boxes(&lb.children[i].style, styled, doc);
             let lead = now.iter().take_while(holds).count();
-            if lead > covered && i > 0 && gap > 0.0 {
+            if lead > covered && gap > 0.0 {
                 lb.children[i].deco_lead = (gap, covered as u8, lead as u8);
             }
             let x = lb.children[i].dimensions.content.x;
@@ -3531,6 +3535,26 @@ pub(crate) fn layout_inline(
             lb.children[i].deco_start = x - start;
             prev = now;
         }
+        // E216-M3: the spaces at the ends of the line.
+        let (count, space) = (lb.children.len(), |c: char| c.is_whitespace());
+        let mut blank = |i: &mut dyn Iterator<Item = usize>, left: bool| {
+            let mut some = false;
+            for i in i {
+                let k = &mut lb.children[i];
+                if is_edge(k) {
+                    continue;
+                }
+                let Some(t) = k.text.as_ref().filter(|_| k.kind == BoxKind::TextRun) else { break };
+                let own = if left { k.space.is_some() && i == 0 || t.starts_with(space) } else { t.ends_with(space) };
+                *(if left { &mut k.deco_blank.0 } else { &mut k.deco_blank.1 }) = some || own;
+                if !t.chars().all(space) {
+                    break;
+                }
+                some = true;
+            }
+        };
+        blank(&mut (0..count), true);
+        blank(&mut (0..count).rev(), false);
         // E108-M9: the runs of one element, with nothing else between them;
         // E134-M3: also of more, that the same boxes decorate.
         let end = |k: &LayoutBox| k.dimensions.content.x + k.dimensions.content.width + k.deco_trail;
@@ -3622,7 +3646,11 @@ fn clamp_line_ellipsis(
             boxes
                 .iter()
                 .rev()
-                .find_map(|c| last_text(&c.children).or(Some(c).filter(text)))
+                .find_map(|c| {
+                    // (E216-M1: not that of an annotation.)
+                    let of = c.ruby_base.map_or(&c.children[..], |i| &c.children[i..=i]);
+                    last_text(of).or(Some(c).filter(text))
+                })
         }
         let lm = m.line_metrics(&q);
         let line = lb.dimensions.content;
@@ -4081,6 +4109,15 @@ impl<'a> Aligner<'a> {
                             include(&mut extents, &p.subtree, top, top + height);
                         }
                     }
+                    // E216-M1
+                    let marks = crate::ruby::marks_height(style, self.m);
+                    if marks > 0.0 && text.chars().any(crate::takes_emphasis_mark) {
+                        let (top, bottom) = (p.baseline - p.ascent, p.baseline + p.descent);
+                        match style.text_emphasis_over {
+                            true => include(&mut extents, &p.subtree, top - marks, bottom),
+                            false => include(&mut extents, &p.subtree, top, bottom + marks),
+                        }
+                    }
                     join(p, &mut extents);
                     Some(at)
                 }
@@ -4260,6 +4297,9 @@ fn atomic_baseline_from_top(
     let found = match sub.kind {
         BoxKind::FormControl => control_baseline(sub, style, doc, m),
         BoxKind::InlineBlock if last && !style.overflow.visible() && !button => None,
+        BoxKind::InlineBlock if sub.ruby_base.is_some() => {
+            line_baseline(&sub.children[sub.ruby_base?], last, 1, doc, styled, m)
+        }
         BoxKind::InlineBlock => line_baseline(sub, last, 1, doc, styled, m),
         _ => None,
     };

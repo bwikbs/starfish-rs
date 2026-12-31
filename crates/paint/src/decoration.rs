@@ -2,7 +2,7 @@
 
 use starfish_css::Rgba;
 use starfish_layout::{FontQuery, LayoutBox, Rect};
-use starfish_style::{BlendMode, ComputedStyle, DecorationPaint, TextDecorationLine, TextDecorationStyle, UnderlinePosition};
+use starfish_style::{BlendMode, ComputedStyle, DecorationPaint, Direction, TextOrientation, TextDecorationLine, TextDecorationStyle, UnderlinePosition};
 use tiny_skia::{Path, PathBuilder, PathSegment, Point};
 
 use crate::display::PaintCmd;
@@ -50,7 +50,9 @@ impl Run<'_> {
                 if !p.line.contains(which) || hidden {
                     continue;
                 }
-                let t = p.thickness;
+                // E216-M3
+                let font = (p.from_font != (false, false)).then(|| self.fonts.underline(self.q)).flatten();
+                let t = font.filter(|_| p.from_font.0).map_or(p.thickness, |f| f.1.floor().max(1.0));
                 let right = self.vertical && !self.style.on_its_side();
                 let under = right || p.position == UnderlinePosition::Under;
                 // `second`: how far another line is, for `double` and `wavy`.
@@ -59,9 +61,17 @@ impl Run<'_> {
                         (-t.floor() - p.offset.unwrap_or(0.0).round(), -(t + 1.0))
                     }
                     TextDecorationLine::UNDERLINE => {
-                        let gap = if p.offset.is_some() { 0.0 } else { (t / 2.0).ceil().max(1.0) };
+                        let gap = match font.filter(|_| p.from_font.1) {
+                            Some(f) => f.0,
+                            None if p.offset.is_some() => 0.0,
+                            None => (t / 2.0).ceil().max(1.0),
+                        };
                         let below = if under { self.descent } else { gap };
                         (self.ascent + p.shift + below + p.offset.unwrap_or(0.0).round(), t + 1.0)
+                    }
+                    // E216-M3: it changes sides with an underline at the right (§2.6).
+                    TextDecorationLine::OVERLINE if right && p.position == UnderlinePosition::Right => {
+                        (self.ascent + p.shift + self.descent, t + 1.0)
                     }
                     TextDecorationLine::OVERLINE => (-t.floor(), -(t + 1.0)),
                     // shortcut: as if the box had the text's font family.
@@ -72,8 +82,18 @@ impl Run<'_> {
                     _ => (2.0 * self.ascent / 3.0 - t / 2.0, (t + 1.0).floor()),
                 };
                 let color = color.unwrap_or(p.color);
-                let len = lead(i) + self.len + trail(i);
-                let line = Line { run: self, x: self.x - lead(i), y: self.y + y, t, len, color, ink: which != TextDecorationLine::LINE_THROUGH && self.style.text_decoration_skip_ink };
+                // E216-M3: its part of the line of an inset box.
+                let (mut from, mut to) = (self.x - lead(i), self.x + self.len + trail(i));
+                let ends = self.b.deco_ends.as_ref().filter(|_| p.inset != [0.0; 2]).and_then(|e| e.get(i));
+                if let Some(&(left, right, first, last)) = ends {
+                    let (left, right) = (self.x + left, self.x + right);
+                    from = if first { left } else { from.max(left) };
+                    to = if last { right } else { to.min(right) };
+                    if from >= to {
+                        continue;
+                    }
+                }
+                let line = Line { run: self, x: from, y: self.y + y, t, len: to - from, color, ink: which != TextDecorationLine::LINE_THROUGH && self.style.text_decoration_skip_ink };
                 match p.style {
                     TextDecorationStyle::Solid => line.solid(&[0.0], out),
                     TextDecorationStyle::Double => line.solid(&[0.0, second], out),
@@ -89,12 +109,16 @@ impl Run<'_> {
     fn ink(&self, top: f32, bottom: f32, by: f32) -> Vec<(f32, f32)> {
         let mut x = self.x;
         let mut out: Vec<(f32, f32)> = Vec::new();
+        if self.vertical && self.style.text_orientation == TextOrientation::Upright && !self.style.on_its_side() {
+            return self.upright_ink(top, bottom, by);
+        }
+        let all = self.style.skips_all_ink();
         for g in self.fonts.shape(self.text, self.q).iter() {
             let at = x + g.x_offset;
             x += g.x_advance;
             // Ideographs stand on the line.
             let ideograph = self.text.get(g.cluster..).and_then(|t| t.chars().next());
-            if ideograph.is_some_and(|c| matches!(c, '\u{2E80}'..='\u{9FFF}' | '\u{AC00}'..='\u{D7AF}' | '\u{F900}'..='\u{FAFF}' | '\u{FF00}'..='\u{FFEF}' | '\u{20000}'..='\u{3FFFF}')) {
+            if !all && ideograph.is_some_and(|c| matches!(c, '\u{2E80}'..='\u{9FFF}' | '\u{AC00}'..='\u{D7AF}' | '\u{F900}'..='\u{FAFF}' | '\u{FF00}'..='\u{FFEF}' | '\u{20000}'..='\u{3FFFF}')) {
                 continue;
             }
             let q = g.query(self.q); // E149-M1
@@ -104,6 +128,61 @@ impl Run<'_> {
             }
         }
         out.sort_by(|a, b| a.0.total_cmp(&b.0));
+        out
+    }
+
+    /// E216-M3: the same of text that stands upright in a vertical line, a character below
+    /// the other: turned as the line is, whose top is at the right.
+    fn upright_ink(&self, top: f32, bottom: f32, by: f32) -> Vec<(f32, f32)> {
+        let mut out = Vec::new();
+        let width = self.b.dimensions().content.width;
+        let right = ((width + self.ascent + self.descent) / 2.0).round();
+        for (i, c) in self.text.chars().enumerate() {
+            let text = c.to_string();
+            let from = right - (width - self.fonts.advance_width(&text, self.q)) / 2.0 - self.ascent;
+            for g in self.fonts.shape(&text, self.q).iter() {
+                let Some(path) = self.fonts.glyph_outline(g.face, g.glyph_id, &g.query(self.q)) else { continue };
+                let turned = tiny_skia::Transform::from_row(0.0, -1.0, 1.0, 0.0, self.ascent, from);
+                let Some(path) = (*path).clone().transform(turned) else { continue };
+                if let Some((l, r)) = crossing(&path, top, bottom) {
+                    let at = self.x + i as f32 * self.q.size;
+                    out.push((at + l - by, at + r + by));
+                }
+            }
+        }
+        out
+    }
+
+    /// E216-M3: from where to where there are spaces the lines leave out.
+    fn spaces(&self) -> Vec<(f32, f32)> {
+        const FAR: f32 = 1e7;
+        let ([mut left, mut right, all], blank) = (self.style.skipped_spaces(), self.b.deco_blank);
+        if self.style.direction == Direction::Rtl {
+            (left, right) = (right, left);
+        }
+        let (left, right) = (all || left && blank.0, all || right && blank.1);
+        if !left && !right || self.vertical && self.style.text_orientation == TextOrientation::Upright {
+            return Vec::new();
+        }
+        if self.text.trim().is_empty() {
+            return vec![(-FAR, FAR)];
+        }
+        let at = |i: usize| self.x + self.fonts.advance_width(&self.text[..i], self.q);
+        let (first, last) = (self.text.len() - self.text.trim_start().len(), self.text.trim_end().len());
+        let mut out = Vec::new();
+        if left && (blank.0 || first > 0 || self.b.deco_lead.0 > 0.0) {
+            out.push((-FAR, at(first)));
+        }
+        if all {
+            let inner = self.text[first..last].match_indices(char::is_whitespace);
+            out.extend(inner.map(|(i, s)| (at(first + i), at(first + i + s.len()))));
+        }
+        let over = blank.1 || last < self.text.len() || self.b.deco_trail > 0.0;
+        // (The space after the last letter, too.)
+        let extra = if all && self.b.deco_span.1 <= 0.0 { self.q.letter_spacing.max(0.0) } else { 0.0 };
+        if right && (over || extra > 0.0) {
+            out.push((at(last) - extra, FAR));
+        }
         out
     }
 }
@@ -131,13 +210,18 @@ impl Line<'_> {
             end = end.round();
         }
         let baseline = self.run.y + self.run.ascent;
-        let ink = match self.ink {
+        let mut ink = match self.ink {
             true => self.run.ink(top - baseline, bottom - baseline, self.t.min(13.0)),
             false => Vec::new(),
         };
+        let spaces = self.run.spaces();
+        if !spaces.is_empty() {
+            ink.extend(spaces);
+            ink.sort_by(|a, b| a.0.total_cmp(&b.0));
+        }
         let mut out = Vec::new();
         for (l, r) in ink {
-            if l > from {
+            if l.min(end) > from {
                 out.push((from, l.min(end)));
             }
             from = from.max(r);

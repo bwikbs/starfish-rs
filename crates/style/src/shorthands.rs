@@ -419,10 +419,30 @@ fn split(name: &str, value: &str) -> Option<Vec<(&'static str, String)>> {
         }
         "text-decoration" => {
             let (mut lines, mut th, mut st, mut co) = (Vec::new(), None, None, None);
-            for x in &t {
+            for (i, x) in t.iter().enumerate() {
                 let l = x.to_ascii_lowercase();
-                if ["underline", "overline", "line-through", "blink", "none"].contains(&l.as_str()) { lines.push(l) } else if ["solid", "double", "dotted", "dashed", "wavy"].contains(&l.as_str()) { st = Some(l) } else if is_length(x) || l == "auto" || l == "from-font" { th = Some(x.to_string()) } else if is_color(x) { co = Some(color(x)) } else { return None }
+                let line = |l: &str| ["underline", "overline", "line-through", "blink", "none", "spelling-error", "grammar-error"].contains(&l);
+                let before = if line(&l) {
+                    // (The words of the lines are together.)
+                    let apart = !lines.is_empty() && !line(&t[i - 1].to_ascii_lowercase());
+                    lines.push(l);
+                    if apart { return None }
+                    None
+                } else if ["solid", "double", "dotted", "dashed", "wavy"].contains(&l.as_str()) {
+                    st.replace(l)
+                } else if is_length(x) || l == "auto" || l == "from-font" {
+                    th.replace(crate::text_lines::specified("text-decoration-thickness", x)??)
+                } else if is_color(x) {
+                    co.replace(color(x))
+                } else {
+                    return None;
+                };
+                if before.is_some() { return None }
             }
+            let lines = match lines.is_empty() {
+                true => lines,
+                false => vec![crate::text_lines::specified("text-decoration-line", &lines.join(" "))??],
+            };
             let init = || "initial".to_string();
             all(vec![if lines.is_empty() { init() } else { lines.join(" ") }, th.unwrap_or_else(init), st.unwrap_or_else(init), co.unwrap_or_else(init)])
         }
@@ -643,7 +663,13 @@ pub fn specified(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
             let kept = skip(vec![(get("outline-color"), &[]), (get("outline-style"), &[]), (get("outline-width"), &[])]);
             if kept.is_empty() { "medium".into() } else { kept.join(" ") }
         }
-        "list-style" | "text-decoration" => {
+        "text-decoration" => {
+            // E216-M2
+            let initial: [&[&str]; 4] = [&["none"], &["auto"], &["solid"], &["currentcolor"]];
+            let kept = skip(names.iter().zip(initial).map(|(n, i)| (get(n), i)).collect());
+            if kept.is_empty() { "none".into() } else { kept.join(" ") }
+        }
+        "list-style" => {
             let kept = skip(names.iter().map(|n| (get(n), &[][..])).collect());
             if kept.is_empty() { "none".into() } else { kept.join(" ") }
         }

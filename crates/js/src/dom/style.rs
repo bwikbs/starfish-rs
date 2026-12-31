@@ -119,8 +119,8 @@ const STYLE_PROPS: &[&str] = &[
     "stop-color", "stop-opacity", "stroke", "stroke-dasharray", "stroke-dashoffset",
     "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity", "stroke-width",
     "tab-size", "table-layout", "text-align", "text-align-last", "text-anchor", "text-decoration",
-    "text-decoration-color", "text-decoration-line", "text-decoration-skip-ink",
-    "text-decoration-style", "text-decoration-thickness", "text-emphasis", "text-emphasis-color",
+    "text-decoration-color", "text-decoration-inset", "text-decoration-line",
+    "text-decoration-skip-ink", "text-decoration-skip-spaces", "text-decoration-style", "text-decoration-thickness", "text-emphasis", "text-emphasis-color",
     "text-emphasis-position", "text-emphasis-style", "text-indent", "text-justify",
     "text-orientation", "text-overflow", "text-shadow", "text-size-adjust", "text-spacing-trim",
     "text-transform", "text-underline-offset", "text-underline-position", "text-wrap",
@@ -210,6 +210,10 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     }
     if (prop == "box-shadow" || prop == "text-shadow") && lower != "none" {
         return Some(shadow_order(raw)); // E113-M2: text-shadow too
+    }
+    // E216-M2
+    if let Some(v) = starfish_style::text_lines::specified(prop, raw) {
+        return v;
     }
     // E149-M4
     if prop == "object-position" || ["gradient(", "image(", "image-set(", "cross-fade("].iter().any(|f| lower.contains(f)) {

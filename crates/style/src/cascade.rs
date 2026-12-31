@@ -1322,9 +1322,13 @@ fn auto_by_language(
         of.iter().any(|l| lang.eq_ignore_ascii_case(l))
     };
     let emphasis = matched.iter().rev().find(|m| m.declaration.name == "text-emphasis-position");
-    let emphasis = emphasis.is_some_and(|m| keyword(m.declaration, "auto"));
+    // E216-M1: `auto` is what it is at first, too.
+    let marks = |m: &MatchedDecl| matches!(&*m.declaration.name, "text-emphasis" | "text-emphasis-style");
+    let auto = style.kept("text-emphasis-position").is_none_or(|v| v == "auto");
+    let emphasis = emphasis.map_or(auto && matched.iter().any(marks), |m| keyword(m.declaration, "auto"));
     if emphasis {
         style.text_emphasis_over = !is(&["zh"]);
+        style.text_emphasis_right = true;
     }
     let underline = style.writing_mode.is_vertical()
         && !style.text_decoration_line.is_none()

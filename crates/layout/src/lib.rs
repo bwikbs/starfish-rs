@@ -8,6 +8,7 @@
 mod block;
 mod boxtree;
 mod cache;
+mod deco; // E216-M3
 mod dimensions;
 #[cfg(test)]
 mod e103_tests; // E103-M3
@@ -28,6 +29,7 @@ mod pin;
 mod rendered; // E191-M3
 mod responsive;
 mod rects;
+mod ruby; // E216-M1
 pub mod shape; // E212-M1
 mod space; // E148-M1
 pub mod svg_path;
@@ -37,6 +39,7 @@ pub use space::{moves_svg, svg_transform}; // E148-M4
 pub use space::{has_plane, in_inline, invert3, lens, preserves_3d, Map, Place}; // E148-M1
 pub use rects::{transform_matrix, transform_of, untransform, Line, Rects}; // E108-M7
 pub use gaps::GapLine; // E214-M2
+pub use deco::DecoEnds;
 pub use table::{BorderLine, ColumnBox}; // E108-M7
 mod tracks;
 
@@ -59,7 +62,7 @@ pub use form::{
     select_listbox_rows_list, select_option_label, selected_option_text, textarea_lines, textarea_value,
     FormControl, MeterRegion, SelectRow, TextFlavor, FILE_BUTTON_LABEL, FILE_BUTTON_PAD_H, FILE_BUTTON_PAD_V,
 };
-pub use inline::{marker_symbol, used_line_height, view_box};
+pub use inline::{clusters, marker_symbol, used_line_height, view_box};
 pub use measure::{
     canvas_words, extra_spacing, set_font_units, DefaultMeasurer, FontQuery, ImageSource, LineMetrics, NaturalSize, NoImages,
     font_of, want_fonts, FaceState, TextMeasurer, WebFace, WebFonts,
@@ -548,6 +551,9 @@ fn lay_out(
         b.children.iter_mut().for_each(drop_sources);
     }
     drop_sources(&mut root); // E108-M4
+    if styled.has(|s| s.decoration_inset() != [0.0; 2]) {
+        deco::insets(&mut root, styled, doc);
+    }
     (root, cache.measures.into_inner())
 }
 
@@ -794,7 +800,7 @@ pub fn first_difference(a: &LayoutBox, b: &LayoutBox) -> Option<String> {
             b.split_edges,
             b.oof_on_line,
             b.cb_height,
-            (b.deco_trail, b.deco_trail_boxes, b.deco_lead, b.deco_span, b.deco_start, b.space),
+            (b.deco_trail, b.deco_trail_boxes, b.deco_lead, b.deco_span, b.deco_start, b.space, b.mark_gap, b.deco_blank),
             b.children.len(),
         )
     }

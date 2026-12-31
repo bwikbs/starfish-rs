@@ -16,7 +16,7 @@ use starfish_style::{
     BgGeometryBox, BgImage, BlendMode, SvgValue,
     BorderStyle, BoxShadow,
     BgSize, ClipGeometryBox, ClipShape,
-    ComputedStyle, ConicGradient, Direction, EmphasisMark, EmphasisShape, FilterFn, Float,
+    ComputedStyle, ConicGradient, Direction, FilterFn, Float,
     FontKerning, FontStyle, FontWeight, GradientStop, GradientStopPos,
     Isolation, Length,
     LengthPct,
@@ -5776,7 +5776,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     let run = decoration::Run {
         b,
         style,
-        text: if vertical && !style.on_its_side() { "" } else { text }, // (upright ones do not reach it)
+        text,
         q: &q,
         fonts,
         x: c.x,
@@ -5823,6 +5823,9 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
                 variations: style.font_variations().to_vec(), // E46-M3
                 blur: s.blur.max(0.0),
             });
+            if !vertical {
+                emit_emphasis_marks(b, style, text, fonts, &q, Some(s), out);
+            }
         }
     }
     // E18-M3 vertical writing modes: the layout slot is a tall narrow box
@@ -5839,6 +5842,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
         };
         lines(&decoration::UNDER_TEXT, out);
         emit_text_vertical(b, style, text, &q, fonts, out);
+        emit_emphasis_marks(b, style, text, fonts, &q, None, out);
         lines(&decoration::OVER_TEXT, out);
         return;
     }
@@ -5863,12 +5867,7 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     });
     crate::selection::paint(b, style, lm.ascent, out); // E101-M2: its selected part
 
-    // E41-M3: text-emphasis marks — only for real text runs, never markers.
-    if b.kind() == BoxKind::TextRun {
-        if let Some(mark) = &style.text_emphasis {
-            emit_emphasis_marks(text, &c, style, mark, &lm, fonts, &q, out);
-        }
-    }
+    emit_emphasis_marks(b, style, text, fonts, &q, None, out);
 
     // text-decoration lines — only for real text runs, never markers (§4.1).
     if has_lines {
@@ -5876,152 +5875,91 @@ fn emit_text(b: &LayoutBox, styled: &StyledTree, fonts: &FontDb, out: &mut Vec<P
     }
 }
 
-/// E41-M3: draw a `text-emphasis` mark centered over (or under) each non-space
-/// base character of the run. The mark color defaults to the element's `color`.
-///
-/// Per-char x-centers come from cumulative `advance_width` of the char prefix
-/// (so letter/word-spacing are honored). Shapes:
-/// - `Dot`/`Sesame`: a small disc, radius ~0.1em. `open` → a stroked ring.
-///   (Sesame is approximated by a dot.)
-/// - `Circle`: a slightly larger disc/ring (~0.13em).
-/// - `DoubleCircle`: an outer ring + an inner disc/ring (approximation).
-/// - `Triangle`: a small filled/stroked triangle (`SvgGeom::Path`).
-/// - `Str(s)`: the string drawn as a tiny `GlyphRun` (~0.5em) centered per char.
-#[allow(clippy::too_many_arguments)]
+/// E41-M3, E216-M1: the emphasis marks of the text run `b`: each a character of half the
+/// size, in the middle of the one it marks, on the side `ComputedStyle::marks_above` tells.
+/// (In vertical text before that is turned.) `shadow`: draw that of them.
 fn emit_emphasis_marks(
-    text: &str,
-    c: &Rect,
+    b: &LayoutBox,
     style: &ComputedStyle,
-    mark: &EmphasisMark,
-    lm: &starfish_layout::LineMetrics,
+    text: &str,
     fonts: &FontDb,
     q: &FontQuery,
+    shadow: Option<&starfish_style::TextShadow>,
     out: &mut Vec<PaintCmd>,
 ) {
+    let Some(mark) = style.text_emphasis.as_ref().filter(|_| b.kind() == BoxKind::TextRun) else {
+        return;
+    };
     let color = style.text_emphasis_color.unwrap_or(style.color);
-    if color.a == 0 {
+    let vertical = style.writing_mode.is_vertical();
+    let mark = mark.text(vertical);
+    if color.a == 0 || mark.is_empty() {
         return;
     }
-    let em = style.font_size;
-    // Mark band: over → above the content top; under → below the descent.
-    let mark_size = em * 0.25;
-    let cy = if style.text_emphasis_over {
-        c.y - mark_size * 0.6
-    } else {
-        c.y + lm.ascent + lm.descent + mark_size * 0.6
+    let (c, lm) = (b.dimensions().content, fonts.line_metrics(q));
+    let small = FontQuery { size: q.size / 2.0, letter_spacing: 0.0, word_spacing: 0.0, ..*q };
+    let own = fonts.line_metrics(&small);
+    let own_height = own.ascent + own.descent;
+    let stands = vertical && !style.on_its_side();
+    let stacked = stands && style.text_orientation == TextOrientation::Upright;
+    // (Letters stand upright beside turned text, too.)
+    let upright = stacked || stands && mark.chars().all(char::is_alphanumeric);
+    let above = style.marks_above();
+    let turn = (vertical && !upright).then(|| vertical_turn(&c, style, &lm));
+    // Where the text starts and its top is, and how far apart its sides are.
+    let (x, y, height) = match &turn {
+        Some((x, _)) => (*x, 0.0, lm.ascent + lm.descent),
+        None if upright => (c.x, c.y, c.width),
+        None => (c.x, c.y, lm.ascent + lm.descent),
     };
-
-    let chars: Vec<char> = text.chars().collect();
-    let mut prefix = String::new();
-    let mut prev_w = 0.0f32;
-    for ch in chars {
-        prefix.push(ch);
-        let cum = fonts.advance_width(&prefix, q);
-        let advance = cum - prev_w;
-        let center_x = c.x + prev_w + advance / 2.0;
-        prev_w = cum;
-        if !starfish_layout::takes_emphasis_mark(ch) {
+    let width = fonts.advance_width(mark, &small);
+    if let Some((_, matrix)) = &turn {
+        out.push(PaintCmd::PushTransform { matrix: *matrix });
+    }
+    let (mut from, mut prefix, mut row) = (0.0, String::new(), 0);
+    for letter in starfish_layout::clusters(text) {
+        prefix.push_str(&letter);
+        let to = fonts.advance_width(&prefix, q);
+        let (middle, chars) = ((from + to) / 2.0, letter.chars().count());
+        from = to;
+        let at = row as f32 * q.size;
+        row += chars;
+        if !letter.chars().next().is_some_and(starfish_layout::takes_emphasis_mark) {
             continue;
         }
-        emit_one_mark(center_x, cy, em, mark, color, q, fonts, out);
+        let origin = if upright {
+            let x = if above { x + height + b.mark_gap } else { x - b.mark_gap - own_height };
+            let middle = if stacked { at + q.size / 2.0 } else { middle };
+            (x + (own_height - width) / 2.0, y + middle - small.size / 2.0)
+        } else {
+            let y = if above { y - b.mark_gap - own_height } else { y + height + b.mark_gap };
+            (x + middle - width / 2.0, y)
+        };
+        let run = PaintCmd::GlyphRun {
+            origin,
+            text: mark.to_string(),
+            font_size: small.size,
+            weight: q.weight,
+            style: q.style,
+            family: style.font_family.clone(),
+            color,
+            ascent: own.ascent,
+            letter_spacing: 0.0,
+            word_spacing: 0.0,
+            features: q.features.to_vec(),
+            kerning: q.kerning,
+            variations: q.variations.to_vec(),
+        };
+        out.push(match (shadow, run) {
+            (Some(s), PaintCmd::GlyphRun { origin, text, font_size, weight, style, family, ascent, letter_spacing, word_spacing, features, kerning, variations, .. }) => {
+                let origin = (origin.0 + s.offset_x, origin.1 + s.offset_y);
+                PaintCmd::GlyphShadow { origin, text, font_size, weight, style, family, color: s.color, ascent, letter_spacing, word_spacing, features, kerning, variations, blur: s.blur.max(0.0) }
+            }
+            (_, run) => run,
+        });
     }
-}
-
-/// E41-M3: emit one emphasis mark centered at `(cx, cy)`.
-#[allow(clippy::too_many_arguments)]
-fn emit_one_mark(
-    cx: f32,
-    cy: f32,
-    em: f32,
-    mark: &EmphasisMark,
-    color: Rgba,
-    q: &FontQuery,
-    fonts: &FontDb,
-    out: &mut Vec<PaintCmd>,
-) {
-    let (fill_c, stroke_c, sw) = if mark.filled {
-        (Some(color), None, 0.0)
-    } else {
-        (None, Some(color), (em * 0.04).max(0.75))
-    };
-    match &mark.shape {
-        // Sesame is approximated by a dot (a small disc).
-        EmphasisShape::Dot | EmphasisShape::Sesame => {
-            let r = em * 0.1;
-            emit_shape(
-                SvgGeom::Ellipse { cx, cy, rx: r, ry: r },
-                fill_c,
-                stroke_c,
-                sw,
-                out,
-            );
-        }
-        EmphasisShape::Circle => {
-            let r = em * 0.13;
-            emit_shape(
-                SvgGeom::Ellipse { cx, cy, rx: r, ry: r },
-                fill_c,
-                stroke_c,
-                sw,
-                out,
-            );
-        }
-        // Approximation: an outer ring + an inner disc/ring.
-        EmphasisShape::DoubleCircle => {
-            let r = em * 0.14;
-            emit_shape(
-                SvgGeom::Ellipse { cx, cy, rx: r, ry: r },
-                None,
-                Some(color),
-                (em * 0.04).max(0.75),
-                out,
-            );
-            let ri = em * 0.06;
-            emit_shape(
-                SvgGeom::Ellipse { cx, cy, rx: ri, ry: ri },
-                fill_c,
-                stroke_c,
-                sw,
-                out,
-            );
-        }
-        EmphasisShape::Triangle => {
-            let r = em * 0.13;
-            // Upward-pointing equilateral-ish triangle centered on (cx, cy).
-            let pts = [
-                (cx, cy - r),
-                (cx - r, cy + r),
-                (cx + r, cy + r),
-            ];
-            emit_shape(
-                SvgGeom::Path(crate::svg_path::points_to_ops(&pts, true)),
-                fill_c,
-                stroke_c,
-                sw,
-                out,
-            );
-        }
-        // Draw the string small + centered as its own glyph run.
-        EmphasisShape::Str(s) => {
-            let size = (em * 0.5).max(1.0);
-            let w = fonts.advance_width(s, q) * (size / em.max(1.0));
-            let mark_lm = fonts.line_metrics(&FontQuery { size, ..*q });
-            out.push(PaintCmd::GlyphRun {
-                origin: (cx - w / 2.0, cy - mark_lm.ascent / 2.0),
-                text: s.clone(),
-                font_size: size,
-                weight: q.weight,
-                style: q.style,
-                family: q.family.to_vec(),
-                color,
-                ascent: mark_lm.ascent,
-                letter_spacing: 0.0,
-                word_spacing: 0.0,
-                features: q.features.to_vec(), // E46-M1
-                kerning: q.kerning,
-                variations: q.variations.to_vec(), // E46-M3
-            });
-        }
+    if turn.is_some() {
+        out.push(PaintCmd::PopTransform);
     }
 }
 
@@ -6340,110 +6278,84 @@ mod tests {
         assert_eq!(offset, base - 1.0 + 6.0, "offset:6px → underline 6px lower");
     }
 
-    // --- E41-M3: text-emphasis marks ---
+    // --- E41-M3, E216-M1: text-emphasis marks ---
 
-    #[test]
-    fn emphasis_emits_one_mark_per_nonspace_char() {
-        // "abcd" → 4 base chars → 4 emphasis-mark SvgShapes (above the run).
-        let cmds = list(
-            "<html><body><p>abcd</p></body></html>",
-            "body{margin:0} p{margin:0;font-size:20px;text-emphasis:filled dot}",
-        );
-        let gy = cmds
-            .iter()
-            .find_map(|c| match c {
-                PaintCmd::GlyphRun { origin, .. } => Some(origin.1),
-                _ => None,
-            })
-            .expect("a glyph run");
-        let marks: Vec<&PaintCmd> = cmds
-            .iter()
-            .filter(|c| matches!(c, PaintCmd::SvgShape { .. }))
-            .collect();
-        assert_eq!(marks.len(), 4, "one mark per base char: {cmds:?}");
-        // Over marks sit above the content top (≈ glyph origin y).
-        for m in &marks {
-            if let PaintCmd::SvgShape { bbox, .. } = m {
-                assert!(bbox.y < gy, "over mark above run top: {bbox:?} vs {gy}");
-            }
-        }
+    /// The glyph runs of a 20px `<p>` that say `mark`: where they are and their colour.
+    fn marks(text: &str, css: &str, mark: &str) -> Vec<((f32, f32), Rgba)> {
+        let css = format!("body {{ margin: 0 }} p {{ margin: 0; font-size: 20px; {css} }}");
+        let cmds = list(&format!("<p>{text}</p>"), &css);
+        let of = |c: &PaintCmd| match c {
+            PaintCmd::GlyphRun { origin, text, color, .. } if text == mark => Some((*origin, *color)),
+            _ => None,
+        };
+        cmds.iter().filter_map(of).collect()
     }
 
     #[test]
-    fn emphasis_skips_invisible_characters() {
-        let cmds = list(
-            "<html><body><p>a\u{AD}\u{200D}\u{80}\u{1FFFE}b</p></body></html>",
-            "body{margin:0} p{margin:0;font-size:20px;text-emphasis:filled dot}",
-        );
-        let marks = cmds.iter().filter(|c| matches!(c, PaintCmd::SvgShape { .. })).count();
-        assert_eq!(marks, 2, "{cmds:?}");
+    fn emphasis_marks_each_letter() {
+        let count = |text: &str| marks(text, "text-emphasis: filled dot", "\u{2022}").len();
+        assert_eq!(count("abcd"), 4);
+        assert_eq!(count("a\u{AD}\u{200D}\u{80}\u{1FFFE}b"), 2);
+        assert_eq!(count("e\u{301}x"), 2);
+        assert_eq!(count("(a-b)&amp;c!"), 4); // E134-M4: `&` is a word
+        assert_eq!(marks("ab", "", "\u{2022}").len(), 0);
+        let red = marks("x", "text-emphasis: open circle red", "\u{25CB}");
+        assert_eq!((red.len(), red[0].1.r), (1, 255));
+        assert_eq!(marks("x", "text-emphasis: filled; writing-mode: vertical-rl", "\u{FE45}").len(), 1);
     }
 
     #[test]
-    fn emphasis_skips_punctuation() {
-        // E134-M4: but `&` is a word.
-        let cmds = list(
-            "<html><body><p>(a-b)&amp;c!</p></body></html>",
-            "body{margin:0} p{margin:0;font-size:20px;text-emphasis:filled dot}",
-        );
-        let marks = cmds.iter().filter(|c| matches!(c, PaintCmd::SvgShape { .. })).count();
-        assert_eq!(marks, 4, "{cmds:?}");
+    fn emphasis_makes_room_outside_the_ruby() {
+        let y = |text: &str, css: &str, of: &str| marks(text, &format!("text-emphasis: dot; line-height: 1; {css}"), of)[0].0.1;
+        // Above and below the text, whose line grows.
+        assert!(y("x", "", "\u{2022}") >= 0.0 && y("x", "", "\u{2022}") < y("x", "", "x"));
+        assert!(y("x", "text-emphasis-position: under", "\u{2022}") > y("x", "text-emphasis-position: under", "x"));
+        // Marks, then the annotation, then the text; or the other way.
+        let ruby = "<ruby>x<rt>r</rt></ruby>";
+        let of = |css: &str| ["\u{2022}", "r", "x"].map(|t| y(ruby, css, t));
+        let [m, r, x] = of("");
+        assert!(0.0 <= m && m < r && r < x, "{m} {r} {x}");
+        let [m, r, x] = of("text-emphasis-position: under; ruby-position: under");
+        assert!(x < r && r < m, "{m} {r} {x}");
+    }
+
+    /// E216-M3: from where to where the underlines in `<body>` go.
+    fn underlines(html: &str, css: &str) -> Vec<(f32, f32)> {
+        let css = format!("body {{ margin: 0; font: 20px/1 monospace }} u {{ text-decoration-skip-ink: none; {css} }}");
+        let of = |c: &PaintCmd| match c {
+            PaintCmd::FillRect { rect, .. } => Some((rect.x, rect.x + rect.width)),
+            _ => None,
+        };
+        list(html, &css).iter().filter_map(of).collect()
     }
 
     #[test]
-    fn emphasis_color_overrides_text_color() {
-        let cmds = list(
-            "<html><body><p>x</p></body></html>",
-            "body{margin:0} p{margin:0;color:#000000;font-size:20px;\
-             text-emphasis:filled dot red}",
-        );
-        let colored = cmds.iter().any(|c| matches!(
-            c,
-            PaintCmd::SvgShape { fill: Some(SvgPaint::Color(col)), .. }
-                if col.r == 255 && col.g == 0 && col.b == 0
-        ));
-        assert!(colored, "expected a red emphasis mark: {cmds:?}");
+    fn lines_are_inset() {
+        let [(from, to)] = underlines("<u>abcd</u>", "")[..] else { panic!() };
+        assert_eq!(underlines("<u>abcd</u>", "text-decoration-inset: 5px -3px"), [(from + 5.0, to + 3.0)]);
+        assert_eq!(underlines("<u dir=rtl>abcd</u>", "text-decoration-inset: 5px -3px"), [(from - 3.0, to - 5.0)]);
+        // Only where the box starts and ends, unless each part has its own edges.
+        let two = "<u>ab<br>cd</u>";
+        let half = to / 2.0;
+        assert_eq!(underlines(two, "text-decoration-inset: 5px"), [(5.0, half), (0.0, half - 5.0)]);
+        let cloned = underlines(two, "text-decoration-inset: 5px; box-decoration-break: clone");
+        assert_eq!(cloned, [(5.0, half - 5.0); 2]);
+        assert_eq!(underlines("<u>ab</u>", "text-decoration-inset: 90px"), []);
+        // What is on a line in a box that starts with a float is not of that line's block.
+        let box_ = "<u>ab<span style='display: inline-block'><b style='float: left'>x</b>c<br>d</span>ef</u>";
+        assert_eq!(underlines(box_, "text-decoration-inset: 5px").len(), 2);
     }
 
     #[test]
-    fn emphasis_open_uses_stroke() {
-        let cmds = list(
-            "<html><body><p>x</p></body></html>",
-            "body{margin:0} p{margin:0;font-size:20px;text-emphasis:open circle}",
-        );
-        let stroked = cmds.iter().any(|c| matches!(
-            c,
-            PaintCmd::SvgShape { fill: None, stroke: Some(_), .. }
-        ));
-        assert!(stroked, "open mark → stroked (no fill): {cmds:?}");
-    }
-
-    #[test]
-    fn emphasis_under_below_run() {
-        let cmds = list(
-            "<html><body><p>x</p></body></html>",
-            "body{margin:0} p{margin:0;font-size:20px;\
-             text-emphasis:filled dot;text-emphasis-position:under}",
-        );
-        let (_, gy, _) = glyph_with_origin(&cmds, "x");
-        let below = cmds.iter().any(|c| matches!(
-            c,
-            PaintCmd::SvgShape { bbox, .. } if bbox.y > gy
-        ));
-        assert!(below, "under mark below run top: {cmds:?}");
-    }
-
-    #[test]
-    fn no_emphasis_emits_no_marks() {
-        // No text-emphasis → no SvgShape marks (byte-identical text path).
-        let cmds = list(
-            "<html><body><p>hi</p></body></html>",
-            "body{margin:0} p{margin:0;font-size:20px}",
-        );
-        assert!(
-            !cmds.iter().any(|c| matches!(c, PaintCmd::SvgShape { .. })),
-            "no marks without text-emphasis: {cmds:?}"
-        );
+    fn lines_leave_out_spaces() {
+        let [(_, to)] = underlines("<u>ab</u>", "")[..] else { panic!() };
+        let one = to / 2.0;
+        let sum = |css: &str| underlines("<u>  a b </u>", &format!("white-space: pre; {css}")).iter().map(|l| l.1 - l.0).sum::<f32>();
+        let near = |a: f32, letters: f32| assert!((a - letters * one).abs() < 1.5, "{a} is not {letters} of {one}");
+        near(sum(""), 6.0);
+        near(sum("text-decoration-skip-spaces: end start"), 3.0);
+        near(sum("text-decoration-skip-spaces: end"), 5.0);
+        near(sum("text-decoration-skip-spaces: all"), 2.0);
     }
 
     #[test]

@@ -279,6 +279,7 @@ fn turned_style(s: &ComputedStyle, to: Frame) -> ComputedStyle {
     t.border_color = to.sides().map(|i| s.border_color[i]);
     t.border_current = to.sides().map(|i| s.border_current[i]);
     t.direction = s.lines_direction();
+    t.text_emphasis_over = s.marks_above(); // E216-M1
     std::mem::swap(&mut t.width, &mut t.height);
     std::mem::swap(&mut t.min_width, &mut t.min_height);
     std::mem::swap(&mut t.max_width, &mut t.max_height);
