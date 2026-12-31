@@ -212,8 +212,8 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
         return Some(shadow_order(raw)); // E113-M2: text-shadow too
     }
     // E149-M4
-    if prop == "object-position" || lower.contains("-gradient(") {
-        return Some(starfish_style::positions_text(prop, raw));
+    if prop == "object-position" || ["gradient(", "image(", "image-set(", "cross-fade("].iter().any(|f| lower.contains(f)) {
+        return Some(starfish_style::images_text(prop, raw));
     }
     if prop.starts_with("grid-") {
         if let Some(v) = starfish_style::specified_grid(prop, raw) {
@@ -223,6 +223,9 @@ fn normalize_value(prop: &str, raw: &str) -> Option<String> {
     // E113-M2: canonical orders.
     let words = starfish_css::split_ws_top(&lower);
     match (prop, words.as_slice()) {
+        // E215-M8
+        ("object-fit", ["contain", "scale-down"] | ["scale-down", "contain"]) => return Some("scale-down".into()),
+        ("object-fit", ["scale-down", "cover"]) => return Some("cover scale-down".into()),
         // E200-M2
         (_, ["first", "baseline"]) if prop.starts_with("align-") || prop.starts_with("justify-") => {
             return Some("baseline".into());

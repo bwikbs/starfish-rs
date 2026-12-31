@@ -9,6 +9,7 @@
 
 use starfish_css::parse_media_query;
 use starfish_dom::{Document, NodeId};
+use crate::NaturalSize;
 use starfish_style::BgImage;
 use starfish_style::{media_matches, Viewport};
 
@@ -109,12 +110,14 @@ fn sizes_width(sizes: &str, vp: Viewport) -> Option<f32> {
 ///
 /// DENSITY mode (otherwise): missing density counts as 1.0. Choose density
 /// `>= dpr` with the smallest density; if none, the largest density.
+///
+/// E215-M6: with how many pixels of the file are one px of the page.
 fn select_candidate(
     cands: Vec<Candidate>,
     sizes: Option<&str>,
     vp: Viewport,
     dpr: f32,
-) -> Option<String> {
+) -> Option<(String, f32)> {
     if cands.is_empty() {
         return None;
     }
@@ -129,7 +132,7 @@ fn select_candidate(
             .filter(|c| c.width.unwrap() as f32 >= target)
             .min_by_key(|c| c.width.unwrap());
         let chosen = above.or_else(|| widthed.iter().max_by_key(|c| c.width.unwrap()));
-        chosen.map(|c| c.url.clone())
+        chosen.map(|c| (c.url.clone(), if eff > 0.0 { c.width.unwrap() as f32 / eff } else { 1.0 }))
     } else {
         let density = |c: &Candidate| c.density.unwrap_or(1.0);
         let above = cands
@@ -141,7 +144,7 @@ fn select_candidate(
                 .iter()
                 .max_by(|a, b| density(a).partial_cmp(&density(b)).unwrap())
         });
-        chosen.map(|c| c.url.clone())
+        chosen.map(|c| (c.url.clone(), density(c)))
     }
 }
 
@@ -158,7 +161,7 @@ fn is_supported_image_mime(t: &str) -> bool {
 /// (b) has a matching/absent `media`, and (c) yields a candidate from its
 /// `srcset` wins. Returns `None` if `img_id` is not under `<picture>` or no
 /// source produced a url.
-fn picture_source_url(doc: &Document, img_id: NodeId, vp: Viewport, dpr: f32) -> Option<String> {
+fn picture_source_url(doc: &Document, img_id: NodeId, vp: Viewport, dpr: f32) -> Option<(String, f32)> {
     let parent = doc.parent(img_id)?;
     if doc.tag_name(parent) != Some("picture") {
         return None;
@@ -200,6 +203,10 @@ fn picture_source_url(doc: &Document, img_id: NodeId, vp: Viewport, dpr: f32) ->
 /// Used identically by paint's `decode_images` and the box tree's `<img>`
 /// branch, so the decoded url == the blitted url.
 pub fn resolve_img_src(doc: &Document, img_id: NodeId, vp: Viewport, dpr: f32) -> Option<String> {
+    resolve(doc, img_id, vp, dpr).map(|(url, _)| url)
+}
+
+fn resolve(doc: &Document, img_id: NodeId, vp: Viewport, dpr: f32) -> Option<(String, f32)> {
     if let Some(url) = picture_source_url(doc, img_id, vp, dpr) {
         return Some(url);
     }
@@ -209,7 +216,7 @@ pub fn resolve_img_src(doc: &Document, img_id: NodeId, vp: Viewport, dpr: f32) -
             return Some(url);
         }
     }
-    doc.get_attribute(img_id, "src").map(str::to_string)
+    doc.get_attribute(img_id, "src").map(|src| (src.to_string(), 1.0))
 }
 
 /// E145-M7: at the end of the URL of an image that is asked for with CORS: with
@@ -217,14 +224,34 @@ pub fn resolve_img_src(doc: &Document, img_id: NodeId, vp: Viewport, dpr: f32) -
 const CORS: [(&str, &str); 2] =
     [("use-credentials", "#starfish-cors-cookies"), ("anonymous", "#starfish-cors")];
 
-/// E145-M7: what the image element `id` shows of `src`: another file than an element
-/// without `crossorigin` does, as the server may refuse one of them.
-pub fn image_key(doc: &Document, id: NodeId, src: String) -> String {
+/// E145-M7: what the image element `id` shows: another file than an element without
+/// `crossorigin` does, as the server may refuse one of them.
+pub fn image_key(doc: &Document, id: NodeId, vp: Viewport) -> Option<String> {
+    let (mut src, density) = resolve(doc, id, vp, DEVICE_PIXEL_RATIO)?;
+    if density != 1.0 {
+        src += &format!("{}{density}", starfish_style::DENSITY); // E215-M6
+    }
     let Some(mode) = doc.get_attribute(id, "crossorigin") else {
-        return src;
+        return Some(src);
     };
     let cookies = usize::from(!mode.eq_ignore_ascii_case(CORS[0].0));
-    src + CORS[cookies].1
+    Some(src + CORS[cookies].1)
+}
+
+/// E215-M3: the image an `<embed>` or an `<object>` shows, as its `type` or its URL says.
+// shortcut: one without a `type` whose URL has no extension of an image stays a box with its
+// URL; ask the server for the type when a page has one.
+pub fn embedded_image(doc: &Document, id: NodeId) -> Option<&str> {
+    let src = doc.get_attribute(id, match doc.tag_name(id)? {
+        "embed" => "src",
+        "object" => "data",
+        _ => return None,
+    })?;
+    let kind = doc.get_attribute(id, "type").map(|t| t.trim().to_ascii_lowercase()).filter(|t| !t.is_empty());
+    let path = src.split(['?', '#']).next().unwrap_or(src).to_ascii_lowercase();
+    let named = path.starts_with("data:image/")
+        || [".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg"].iter().any(|e| path.ends_with(e));
+    kind.map_or(named, |t| t.starts_with("image/")).then_some(src)
 }
 
 /// E212-M3: `image` with its files asked for as a shape needs it: where the lines go tells
@@ -232,8 +259,8 @@ pub fn image_key(doc: &Document, id: NodeId, src: String) -> String {
 pub fn shape_image(image: &BgImage) -> BgImage {
     match image {
         BgImage::Url(src) => BgImage::Url(format!("{src}{}", CORS[1].1)),
-        BgImage::CrossFade { a, b, p } => {
-            BgImage::CrossFade { a: Box::new(shape_image(a)), b: Box::new(shape_image(b)), p: *p }
+        BgImage::CrossFade(parts) => {
+            BgImage::CrossFade(parts.iter().map(|(i, w)| (shape_image(i), *w)).collect())
         }
         other => other.clone(),
     }
@@ -243,12 +270,33 @@ pub fn shape_image(image: &BgImage) -> BgImage {
 pub fn image_file(key: &str) -> (&str, Option<&'static str>) {
     let key = key.strip_suffix(starfish_style::AS_STORED).unwrap_or(key);
     let mut found = CORS.iter().filter_map(|(mode, mark)| Some((key.strip_suffix(mark)?, *mode)));
-    found.next().map_or((key, None), |(url, mode)| (url, Some(mode)))
+    let (key, mode) = found.next().map_or((key, None), |(url, mode)| (url, Some(mode)));
+    (key.rsplit_once(starfish_style::DENSITY).map_or(key, |(url, _)| url), mode)
+}
+
+/// E215-M6: the `size` in px of an image whose file is that large.
+pub fn at_density(key: &str, size: NaturalSize) -> NaturalSize {
+    let density = key.rsplit_once(starfish_style::DENSITY).and_then(|(_, d)| d.split('#').next()?.parse().ok());
+    let at: f32 = density.unwrap_or(1.0);
+    NaturalSize { width: size.width.map(|w| w / at), height: size.height.map(|h| h / at), ..size }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// E215-M6
+    #[test]
+    fn keys_of_images() {
+        let key = |end: &str| format!("a.png{}0.5{end}", starfish_style::DENSITY);
+        let whole = key(&format!("{}{}", CORS[1].1, starfish_style::AS_STORED));
+        assert_eq!(image_file(&whole), ("a.png", Some("anonymous")));
+        assert_eq!(image_file(&key("")), ("a.png", None));
+        for key in [whole, key("")] {
+            assert_eq!(at_density(&key, NaturalSize::of(4.0, 2.0)), NaturalSize::of(8.0, 4.0));
+        }
+        assert_eq!(at_density("a.png", NaturalSize::of(4.0, 2.0)), NaturalSize::of(4.0, 2.0));
+    }
 
     fn vp(w: f32) -> Viewport {
         Viewport::from_width(w)
@@ -342,18 +390,18 @@ mod tests {
         let cands = || parse_srcset("a.png 1x, b.png 2x");
         // dpr 1 → smallest density >= 1 → 1x.
         assert_eq!(
-            select_candidate(cands(), None, vp(800.0), 1.0).as_deref(),
-            Some("a.png")
+            select_candidate(cands(), None, vp(800.0), 1.0),
+            Some(("a.png".to_string(), 1.0))
         );
         // dpr 2 → smallest density >= 2 → 2x.
         assert_eq!(
-            select_candidate(cands(), None, vp(800.0), 2.0).as_deref(),
-            Some("b.png")
+            select_candidate(cands(), None, vp(800.0), 2.0),
+            Some(("b.png".to_string(), 2.0))
         );
         // dpr 3 → none >= 3 → largest density (2x).
         assert_eq!(
-            select_candidate(cands(), None, vp(800.0), 3.0).as_deref(),
-            Some("b.png")
+            select_candidate(cands(), None, vp(800.0), 3.0),
+            Some(("b.png".to_string(), 2.0))
         );
     }
 
@@ -363,20 +411,20 @@ mod tests {
         let sizes = "(max-width:600px) 100vw, 50vw";
         // vp 500: media matches → 100vw = 500; target 500*1 = 500 → smallest >= 500 = 500 (m).
         assert_eq!(
-            select_candidate(cands(), Some(sizes), vp(500.0), 1.0).as_deref(),
-            Some("m.png")
+            select_candidate(cands(), Some(sizes), vp(500.0), 1.0),
+            Some(("m.png".to_string(), 500.0 / 500.0))
         );
         // vp 800: media (max-width:600) fails → default 50vw = 400; target 400 →
         // smallest >= 400 = 500 (m).
         assert_eq!(
-            select_candidate(cands(), Some(sizes), vp(800.0), 1.0).as_deref(),
-            Some("m.png")
+            select_candidate(cands(), Some(sizes), vp(800.0), 1.0),
+            Some(("m.png".to_string(), 500.0 / 400.0))
         );
         // no sizes → eff = vp.width.
         // vp 280: target 280 → smallest >= 280 = 300 (s).
         assert_eq!(
-            select_candidate(cands(), None, vp(280.0), 1.0).as_deref(),
-            Some("s.png")
+            select_candidate(cands(), None, vp(280.0), 1.0),
+            Some(("s.png".to_string(), 300.0 / 280.0))
         );
     }
 

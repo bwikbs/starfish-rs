@@ -893,10 +893,7 @@ fn finish_images(style: &mut ComputedStyle, parent: &ComputedStyle) {
     fn name(image: &mut crate::BgImage, of: &ComputedStyle) {
         match image {
             crate::BgImage::Url(src) => *src = of.image_src(std::mem::take(src)),
-            crate::BgImage::CrossFade { a, b, .. } => {
-                name(a, of);
-                name(b, of);
-            }
+            crate::BgImage::CrossFade(parts) => parts.iter_mut().for_each(|(i, _)| name(i, of)),
             _ => {}
         }
     }
@@ -1248,9 +1245,14 @@ fn apply_rules(
     }
     monospace_size(style, parent);
     before.again();
+    // E215-M8: `currentcolor` is the colour that wins, also in a rule before that one.
+    // shortcut: not where there is an `all`, which sets the colour again; have the first pass
+    // apply it when a page has both.
+    let all = matched.iter().any(|m| m.declaration.name == "all");
     for m in matched
         .iter()
         .filter(|m| !matches!(m.declaration.name.as_str(), "font-size" | "color-scheme"))
+        .filter(|m| all || m.declaration.name != "color")
         .filter(|m| !m.declaration.name.starts_with("--"))
     {
         before.keep(m, || (style.clone(), border_color_set));
@@ -1634,9 +1636,11 @@ pub(crate) fn cascade_pseudo(
     }
     monospace_size(&mut style, element_style);
     before.again();
+    let all = matched.iter().any(|m| m.declaration.name == "all");
     for m in matched
         .iter()
         .filter(|m| !matches!(m.declaration.name.as_str(), "font-size" | "color-scheme"))
+        .filter(|m| all || m.declaration.name != "color")
         .filter(|m| !m.declaration.name.starts_with("--"))
     {
         before.keep(m, || (style.clone(), border_color_set));

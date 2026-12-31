@@ -768,7 +768,9 @@ pub(crate) fn item_content_widths(
         return ContentWidths { min: w, max: w };
     }
     if child.children.is_empty() {
-        return ContentWidths { min: 0.0, max: 0.0 };
+        // E215-M4
+        let w = child.own_style(styled).and_then(|s| s.size_contained().0).unwrap_or(0.0);
+        return ContentWidths { min: w, max: w };
     }
     // E96-M6: `content_widths` probes its own lazy clone (E89-M7), only on a
     // cache miss, so `child` is never left laid out at a probe width.

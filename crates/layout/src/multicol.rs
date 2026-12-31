@@ -940,7 +940,7 @@ fn monolithic(b: &LayoutBox, styled: &StyledTree) -> bool {
     }
     style(b, styled).is_some_and(|s| {
         let scrolls = s.overflow.scrolls() && !lets_out(b, styled);
-        s.size_contained().1 || scrolls || s.writing_mode.is_vertical()
+        s.size_contained().1.is_some() || scrolls || s.writing_mode.is_vertical()
     })
 }
 

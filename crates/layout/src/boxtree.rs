@@ -773,6 +773,15 @@ fn build_node(
                 b.text = Some("\u{200B}".to_string());
                 return Some(b);
             }
+            // E215-M6: `content: url()` of an element, once that is there.
+            let content = styled.get(id).filter(|s| s.display != Display::None).map(|s| &s.content);
+            if let Some(Content::Url(src)) = content.filter(|_| doc.parent(id) != Some(doc.root())) {
+                if images.natural_size(src).is_some() {
+                    let mut b = replaced_box(BoxKind::Image, id, styled);
+                    b.text = Some(src.clone());
+                    return Some(b);
+                }
+            }
             // Replaced element: <img> with a src → a leaf Image box (no children).
             if doc.is_image(id) {
                 let display = styled.get(id).map(|s| s.display).unwrap_or(Display::Inline);
@@ -782,14 +791,8 @@ fn build_node(
                 // E15-M2: responsive source selection (srcset/sizes/<picture>);
                 // a plain `<img src=x>` resolves to `x` exactly as the raw
                 // `get_attribute("src")` did. E108-M7: without one, an empty box.
-                let src = crate::responsive::resolve_img_src(
-                    doc,
-                    id,
-                    vp,
-                    crate::responsive::DEVICE_PIXEL_RATIO,
-                );
                 let mut b = replaced_box(BoxKind::Image, id, styled);
-                let src = src.map(|s| crate::responsive::image_key(doc, id, s)); // E145-M7
+                let src = crate::responsive::image_key(doc, id, vp); // E145-M7
                 // E108-M9
                 b.text = src.map(|s| styled.get(id).map_or(s.clone(), |st| st.image_src(s)));
                 return Some(b);
@@ -836,6 +839,15 @@ fn build_node(
                 let display = styled.get(id).map(|s| s.display).unwrap_or(Display::Inline);
                 if display == Display::None {
                     return None;
+                }
+                // E215-M3: (it has no size while the image is on its way, as an `<img>`).
+                if let Some(src) = crate::responsive::embedded_image(doc, id) {
+                    // (Those respect the orientation of the file whatever the style says.)
+                    if !images.missing(src) {
+                        let mut b = replaced_box(BoxKind::Image, id, styled);
+                        b.text = Some(src.to_string());
+                        return Some(b);
+                    }
                 }
                 let attr = if doc.tag_name(id) == Some("object") {
                     "data"

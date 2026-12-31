@@ -315,6 +315,11 @@ impl crate::ImageSource for AskedImages<'_> {
         self.inner.intrinsic_size(src)
     }
 
+    fn missing(&self, src: &str) -> bool {
+        self.asked.set(true);
+        self.inner.missing(src)
+    }
+
     fn natural_size(&self, src: &str) -> Option<crate::NaturalSize> {
         self.asked.set(true);
         self.inner.natural_size(src)

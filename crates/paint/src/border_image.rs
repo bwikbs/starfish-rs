@@ -41,7 +41,7 @@ pub(crate) fn emit(b: &LayoutBox, style: &ComputedStyle, src: Sources<'_>, out: 
             (None, None) => return false,
         },
         // shortcut: no `cross-fade()`; draw it in two layers when a page has one.
-        BgImage::CrossFade { .. } => return false,
+        BgImage::CrossFade(_) => return false,
         _ => (area.width, area.height),
     };
     let side = |i: usize, (w, h): (f32, f32)| if i == 0 || i == 2 { h } else { w };

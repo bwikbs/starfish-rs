@@ -283,6 +283,7 @@ fn turned_style(s: &ComputedStyle, to: Frame) -> ComputedStyle {
     std::mem::swap(&mut t.min_width, &mut t.min_height);
     std::mem::swap(&mut t.max_width, &mut t.max_height);
     std::mem::swap(&mut t.overflow.x, &mut t.overflow.y);
+    t.contain_intrinsic.reverse(); // E215-M4
     t.aspect_ratio = s.aspect_ratio.map(|r| 1.0 / r);
     let block = match s.display {
         Display::Flex => Some(Display::Block),

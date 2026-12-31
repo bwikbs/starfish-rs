@@ -841,6 +841,12 @@ fn mix(
                 .then(|| interpolate::mix_shapes(&a.clip_path, &b.clip_path, t));
             style.clip_path = mixed.flatten().or_else(|| near.clip_path.clone());
         }
+        // E215-M2
+        "object-view-box" => {
+            let mixed = a.object_view_box.as_deref().zip(b.object_view_box.as_deref());
+            let mixed = mixed.and_then(|(a, b)| interpolate::between(a, b, t)).map(Box::new);
+            style.object_view_box = mixed.or_else(|| near.object_view_box.clone());
+        }
         // CSS Sizing 4 §5.1: the logarithms of the ratios.
         "aspect-ratio" => {
             style.aspect_ratio = match (a.aspect_ratio, b.aspect_ratio) {
@@ -921,6 +927,7 @@ fn interpolable(prop: &str, a: &ComputedStyle, b: &ComputedStyle) -> bool {
             a.clip_geometry_box == b.clip_geometry_box
                 && interpolate::mix_shapes(&a.clip_path, &b.clip_path, 0.5).is_some()
         }
+        "object-view-box" => a.object_view_box.is_some() && b.object_view_box.is_some(),
         "display" => false,
         _ => {
             let v = |s| computed_text(s, prop).unwrap_or_default();
@@ -1187,6 +1194,7 @@ fn signed(prop: &str) -> bool {
         "outline-offset",
         "background-position",
         "object-position",
+        "object-view-box",
         "transform",
         "translate",
         "rotate",

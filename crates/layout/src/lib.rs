@@ -59,13 +59,13 @@ pub use form::{
     select_listbox_rows_list, select_option_label, selected_option_text, textarea_lines, textarea_value,
     FormControl, MeterRegion, SelectRow, TextFlavor, FILE_BUTTON_LABEL, FILE_BUTTON_PAD_H, FILE_BUTTON_PAD_V,
 };
-pub use inline::{marker_symbol, used_line_height};
+pub use inline::{marker_symbol, used_line_height, view_box};
 pub use measure::{
     canvas_words, extra_spacing, set_font_units, DefaultMeasurer, FontQuery, ImageSource, LineMetrics, NaturalSize, NoImages,
     font_of, want_fonts, FaceState, TextMeasurer, WebFace, WebFonts,
 };
 pub use rendered::{rendered_text, selected_text}; // E191-M3
-pub use responsive::{image_file, image_key, shape_image, resolve_img_src, DEVICE_PIXEL_RATIO};
+pub use responsive::{at_density, embedded_image, image_file, image_key, shape_image, resolve_img_src, DEVICE_PIXEL_RATIO};
 pub use starfish_dom::{Document as DomDocument, NodeId};
 pub use starfish_style::{ComputedStyle, FontKerning, FontStyle, FontWeight};
 // E149
@@ -3911,6 +3911,13 @@ mod tests {
                 src != "late"
             }
         }
+        // E215-M3: an `<object>` has the size of its image, once that is there.
+        for (src, width) in [("late", 0.0), ("gone", 300.0)] {
+            let (doc, t) = build(&format!("<object type=image/png data={src}></object>"), "");
+            let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &Late);
+            let object = box_for(&root, find(&doc, "object")).unwrap();
+            assert_eq!(object.dimensions.content.width, width, "{src}");
+        }
         let size = |img: &str, css: &str| {
             let (doc, t) = build(&format!("<p id=p><img {img}></p>"), &format!("body,p{{margin:0}} img{{{css}}}"));
             let root = layout(&doc, &t, 400.0, &FixedMeasurer { per: 10.0 }, &Late);
@@ -5781,6 +5788,9 @@ mod tests {
         box_for(&root, find(&doc, "img"))
             .unwrap()
             .text()
+            .unwrap()
+            .split(starfish_style::DENSITY)
+            .next()
             .unwrap()
             .to_string()
     }
@@ -8796,6 +8806,11 @@ mod tests {
         assert_eq!(size(""), (70.0, 30.0));
         assert_eq!(size("contain:size"), (0.0, 0.0));
         assert_eq!(size("contain:size;min-width:5px;min-height:20px"), (5.0, 20.0));
+        // E215-M4
+        assert_eq!(size("contain:size;contain-intrinsic-size:auto 9px 8px"), (9.0, 8.0));
+        assert_eq!(size("contain:inline-size;contain-intrinsic-size:9px 8px"), (9.0, 30.0));
+        assert_eq!(size("contain-intrinsic-size:9px"), (70.0, 30.0));
+        assert_eq!(size("display:grid;contain:size;contain-intrinsic-height:9px;min-height:12px"), (0.0, 12.0));
         assert_eq!(size("contain:inline-size"), (0.0, 30.0));
         assert_eq!(size("container-type:inline-size"), (0.0, 30.0));
         assert_eq!(size("contain:size;display:table"), (70.0, 30.0));

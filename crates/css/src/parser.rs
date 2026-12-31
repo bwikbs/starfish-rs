@@ -3804,19 +3804,41 @@ pub fn font_tech_supported(name: &str) -> bool {
 
 /// E152-M1: `css` of a sheet at `base` with every `url()` in it absolute, for a sheet
 /// that is used in a document elsewhere. A `url(#id)` stays: it is of the document.
-// shortcut: the strings of `image-set()` stay as they are; make those absolute too
-// when a page has them in a sheet of its own.
+/// E215-M6: the strings of an `image-set()` that are images become a `url()`.
 pub fn absolute_urls(css: &str, join: impl Fn(&str) -> Option<String>) -> String {
     let mut out = String::with_capacity(css.len());
     let mut rest = css;
     let mut done = 0; // of `rest`, copied with the next piece
+    let mut set = 0; // how many brackets of an `image-set()` are open
     while let Some(c) = rest[done..].chars().next() {
         let at = &rest[done..];
         let next = match c {
             '/' if at.starts_with("/*") => at[2..].find("*/").map_or(at.len(), |i| i + 4),
+            '"' | '\'' if set == 1 => {
+                let url = strip_quotes(&at[..string_end(at)]);
+                let to = Some(url).filter(|u| !u.is_empty() && !u.contains('\\')).and_then(|u| join(&u));
+                if let Some(to) = to {
+                    out.push_str(&rest[..done]);
+                    out.push_str(&format!("url(\"{}\")", to.replace('"', "%22").replace('\\', "%5C")));
+                    (rest, done) = (&at[string_end(at)..], 0);
+                    continue;
+                }
+                string_end(at)
+            }
             '"' | '\'' => string_end(at),
             '\\' => 1 + at[1..].chars().next().map_or(0, char::len_utf8),
+            '(' => {
+                let before = &rest.as_bytes()[..done];
+                let name = before.len().checked_sub(9).map(|i| &before[i..]);
+                set += i32::from(set > 0 || name.is_some_and(|n| n.eq_ignore_ascii_case(b"image-set")));
+                1
+            }
+            ')' => {
+                set = (set - 1).max(0);
+                1
+            }
             'u' | 'U' if at.get(..4).is_some_and(|w| w.eq_ignore_ascii_case("url(")) => {
+                set += i32::from(set > 0);
                 let word = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_') || !c.is_ascii();
                 let inner = at[4..].trim_start();
                 let end = match inner.starts_with(['"', '\'']) {

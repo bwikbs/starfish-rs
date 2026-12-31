@@ -554,6 +554,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "isolation" => kw(&c.isolation)?,
         "mix-blend-mode" => kw(&c.mix_blend_mode)?,
         "background-blend-mode" => list(&c.background_blend_mode, "normal", |m| keyword(m).unwrap_or_default()),
+        "object-fit" if c.object_fit == ObjectFit::CoverScaleDown => "cover scale-down".into(),
         "object-fit" => kw(&c.object_fit)?,
         "object-position" => format!("{} {}", length_pct(&c.object_position.0), length_pct(&c.object_position.1)),
         "image-rendering" => kw(&c.image_rendering)?,
@@ -780,6 +781,7 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
         "pointer-events" => kw(&c.pointer_events)?,
         "touch-action" => c.touch_action.to_string(), // E177-M2
         "clip-path" => clip_path(c)?, // E139-M15
+        "object-view-box" => c.object_view_box.as_deref().map_or("none".into(), inset), // E215-M2
         "scrollbar-width" => kw(&c.scrollbar_width)?,
         "scrollbar-gutter" => match c.scrollbar_gutter {
             ScrollbarGutter::StableBothEdges => "stable both-edges".into(),
@@ -1053,19 +1055,35 @@ pub fn known(name: &str) -> bool {
     name.starts_with("--") || OTHER_NAMES.binary_search(&name).is_ok() || PROPERTIES.iter().any(|p| p.0 == name)
 }
 
+fn px_percent(px_: f32, percent: f32) -> String {
+    match (px_, percent) {
+        (_, 0.0) => px(px_),
+        (0.0, _) => num(percent) + "%",
+        _ => calc(px_, percent),
+    }
+}
+
+/// An `inset()` shape.
+fn inset(shape: &ClipShape) -> String {
+    let ClipShape::Inset { top, right, bottom, left, round } = shape else { return "none".into() };
+    let round = round.as_ref().map_or(String::new(), |r| {
+        let of = |[px, pct]: [[f32; 4]; 2]| four(std::array::from_fn(|i| px_percent(px[i], pct[i])));
+        let (h, v) = (of([r.px, r.pct]), r.v.as_deref().map(|v| of(*v)));
+        let v = v.filter(|v| *v != h).map_or(String::new(), |v| format!(" / {v}"));
+        if h == "0px" && v.is_empty() { v } else { format!(" round {h}{v}") }
+    });
+    let side = |l: &LengthPct| px_percent(l.parts().0, l.parts().1);
+    format!("inset({}{round})", four([top, right, bottom, left].map(side)))
+}
+
 /// Four sides as one value: `1px` for four equal ones, and so on.
 /// E139-M15: `clip-path`.
 // shortcut: `none` where it is a `path()` or a `shape()`, so it has no transition
 // from one to another; write their commands when a page has one.
 fn clip_path(c: &ComputedStyle) -> Option<String> {
-    let one = |px_: f32, percent: f32| match (px_, percent) {
-        (_, 0.0) => px(px_),
-        (0.0, _) => num(percent) + "%",
-        _ => calc(px_, percent),
-    };
     let len = |l: &LengthPct| {
         let (px, percent) = l.parts();
-        one(px, percent)
+        px_percent(px, percent)
     };
     let at = |r: String, x: &LengthPct, y: &LengthPct| match r.as_str() {
         "closest-side" | "closest-side closest-side" => format!("at {} {}", len(x), len(y)),
@@ -1092,17 +1110,7 @@ fn clip_path(c: &ComputedStyle) -> Option<String> {
         s => s,
     };
     let text = match shape {
-        ClipShape::Inset { top, right, bottom, left, round } => {
-            let round = round.as_ref().map_or(String::new(), |r| {
-                let of = |[px, pct]: [[f32; 4]; 2]| {
-                    four(std::array::from_fn(|i| one(px[i], pct[i])))
-                };
-                let (h, v) = (of([r.px, r.pct]), r.v.as_deref().map(|v| of(*v)));
-                let v = v.filter(|v| *v != h).map_or(String::new(), |v| format!(" / {v}"));
-                if h == "0px" && v.is_empty() { v } else { format!(" round {h}{v}") }
-            });
-            format!("inset({}{round})", four([top, right, bottom, left].map(len)))
-        }
+        shape @ ClipShape::Inset { .. } => inset(shape),
         ClipShape::Circle { r, cx, cy } => format!("circle({})", at(radius(r), cx, cy)),
         ClipShape::Ellipse { rx, ry, cx, cy } => {
             format!("ellipse({})", at(format!("{} {}", radius(rx), radius(ry)), cx, cy))

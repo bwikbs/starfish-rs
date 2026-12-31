@@ -113,7 +113,7 @@ pub(crate) fn emit(
 }
 
 pub(crate) fn is_smooth(style: &ComputedStyle) -> bool {
-    matches!(style.image_rendering, ImageRendering::Auto | ImageRendering::Smooth)
+    !matches!(style.image_rendering, ImageRendering::Pixelated | ImageRendering::CrispEdges)
 }
 
 /// What to draw for each `mask` layer of `style`, in the boxes of `d`.
@@ -178,17 +178,19 @@ const MAX_TILES_PER_AXIS: usize = 4096;
 
 impl Tiling<'_> {
     fn emit(&self, image: &BgImage, src: Sources<'_>, out: &mut Vec<PaintCmd>) {
-        // E48-M3: `cross-fade(a p, b)` = `a*p + b*(1-p)`: `a` at `p` over `b`,
-        // exact for opaque images.
-        if let BgImage::CrossFade { a, b, p } = image {
-            self.emit(b, src, out);
-            out.push(PaintCmd::PushLayer {
-                opacity: p.clamp(0.0, 1.0),
-                filter: Vec::new(),
-                blend: BlendMode::Normal,
-                mask: None,
-            });
-            Tiling { blend: BlendMode::Normal, ..*self }.emit(a, src, out);
+        // E48-M3, E215-M5: the sum of the images, all as large as the whole.
+        if let BgImage::CrossFade(parts) = image {
+            let area = (self.origin.width, self.origin.height);
+            let (w, h) = tile_size(self.layer.size, natural_size(image, src.images), area);
+            let px = |v| BgSizeAxis::Length(LengthPct::Px(v));
+            let layer = BackgroundLayer { size: BgSize::Explicit(px(w), px(h)), ..self.layer.clone() };
+            let group = |opacity, blend| PaintCmd::PushLayer { opacity, filter: Vec::new(), blend, mask: None };
+            out.push(group(1.0, self.blend));
+            for (part, weight) in parts {
+                out.push(group(*weight, BlendMode::PlusLighter));
+                Tiling { layer: &layer, blend: BlendMode::Normal, ..*self }.emit(part, src, out);
+                out.push(PaintCmd::PopLayer);
+            }
             out.push(PaintCmd::PopLayer);
             return;
         }
@@ -201,13 +203,10 @@ impl Tiling<'_> {
             BgImage::Url(url) => src.images.peek(url),
             _ => None,
         };
-        let natural = match (image, raster, svg) {
-            (BgImage::Url(_), None, None) => return,
-            (_, Some(img), _) => NaturalSize::of(img.width as f32, img.height as f32),
-            (_, _, Some(p)) => p.natural,
-            // A gradient has no size of its own.
-            _ => NaturalSize::default(),
-        };
+        if matches!(image, BgImage::Url(_)) && raster.is_none() && svg.is_none() {
+            return;
+        }
+        let natural = natural_size(image, src.images);
         let (origin, (clip, radius)) = (self.origin, self.clip);
         let (mut w, mut h) = tile_size(self.layer.size, natural, (origin.width, origin.height));
         if w <= 0.0 || h <= 0.0 || clip.width <= 0.0 || clip.height <= 0.0 {
@@ -277,19 +276,23 @@ impl Tiling<'_> {
             });
             return;
         }
+        let mut tiles = Vec::new();
+        for y in tile_starts(y, step.1, clip.y, clip.height, again.1) {
+            let xs = tile_starts(x, step.0, clip.x, clip.width, again.0);
+            tiles.extend(xs.iter().map(|&x| Rect { x, y, width: w, height: h }));
+        }
+        // (A clip takes a little off the colours at the edges of what is drawn in it.)
+        let clips = !radius.is_zero() || tiles.iter().any(|t| crate::display::leaves(clip, *t));
         // shortcut: an SVG tile ignores `background-blend-mode` and is drawn
         // again for each tile; rasterise it once if a page repeats many.
-        out.push(PaintCmd::PushClip { rect: clip, radius });
-        for y in tile_starts(y, step.1, clip.y, clip.height, again.1) {
-            for &x in &tile_starts(x, step.0, clip.x, clip.width, again.0) {
-                let tile = Rect { x, y, width: w, height: h };
-                match svg {
-                    Some(p) => emit_svg_into(p, src.fonts, src.images, tile, out),
-                    None => out.push(one(tile, [0.0; 4].into(), self.blend)),
-                }
+        out.extend(clips.then_some(PaintCmd::PushClip { rect: clip, radius }));
+        for tile in tiles {
+            match svg {
+                Some(p) => emit_svg_into(p, src.fonts, src.images, tile, out),
+                None => out.push(one(tile, [0.0; 4].into(), self.blend)),
             }
         }
-        out.push(PaintCmd::PopClip);
+        out.extend(clips.then_some(PaintCmd::PopClip));
     }
 
     /// `image` drawn over `rect`.
@@ -312,7 +315,7 @@ impl Tiling<'_> {
                 smooth: self.smooth,
                 blend,
             },
-            BgImage::CrossFade { .. } => unreachable!("drawn as two images"),
+            BgImage::CrossFade(_) => unreachable!("drawn as its images"),
         }
     }
 }
@@ -324,6 +327,25 @@ impl Tiling<'_> {
 fn space_axis(tile: f32, start: f32, len: f32) -> Option<(f32, f32)> {
     let n = (len / tile).floor();
     (n >= 2.0).then(|| (start, tile + (len - n * tile) / (n - 1.0)))
+}
+
+/// The natural size of `image`; a gradient has none.
+fn natural_size(image: &BgImage, images: &ImageStore) -> NaturalSize {
+    match image {
+        BgImage::Url(url) => starfish_layout::ImageSource::natural_size(images, url).unwrap_or_default(),
+        // E215-M5: the mean of those of its images that have one, by their weights.
+        BgImage::CrossFade(parts) => {
+            let sizes = parts.iter().map(|(i, weight)| (natural_size(i, images), *weight));
+            let sized: Vec<_> = sizes.filter_map(|(n, by)| Some((n.width?, n.height?, by))).collect();
+            let all: f32 = sized.iter().map(|s| s.2).sum();
+            if all <= 0.0 {
+                return NaturalSize::default();
+            }
+            let mean = |of: fn(&(f32, f32, f32)) -> f32| sized.iter().map(|s| of(s) * s.2).sum::<f32>() / all;
+            NaturalSize::of(mean(|s| s.0), mean(|s| s.1))
+        }
+        _ => NaturalSize::default(),
+    }
 }
 
 /// `background-size` of an image of `natural` size in a box of `(bw, bh)`.

@@ -4,7 +4,7 @@
 use starfish_dom::{Document, NodeId};
 use starfish_style::{
     AlignItems,
-    ComputedStyle, Direction, Display, Hyphens, Length, LineBreak, LineHeight, ListStylePosition, Overflow, OverflowWrap, Position,
+    ClipShape, ComputedStyle, Direction, Display, Hyphens, Length, LineBreak, LineHeight, ListStylePosition, Overflow, OverflowWrap, Position,
     StyledTree, TabSize, TextAlign, TextJustify, TextOverflow, TextWrap, UnicodeBidi, VerticalAlign, WhiteSpace,
     TextSpacingTrim, WordBreak, WritingMode,
 };
@@ -332,13 +332,20 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
         match child.kind {
             // E108-M7: an inside marker is a word. The room of a symbol is that
             // which browsers give it, the others have a space after them.
-            // shortcut: an image marker hangs outside all the same.
             BoxKind::Marker
-                if style_of(c.styled, child).list_style_position == ListStylePosition::Inside
-                    && style_of(c.styled, child).list_style_image.is_none() =>
+                if style_of(c.styled, child).list_style_position == ListStylePosition::Inside =>
             {
                 let style = style_of(c.styled, child);
                 let mut text = child.text.clone().unwrap_or_default();
+                // E215-M6
+                if style.list_style_image.as_deref() == Some(&*text) {
+                    let mut image = child.clone();
+                    image.kind = BoxKind::Image;
+                    let (w, h) = c.images.intrinsic_size(&text).unwrap_or_default();
+                    (image.dimensions.content.width, image.dimensions.content.height) = (w, h);
+                    c.push_atomic(image);
+                    continue;
+                }
                 let mut letter_spacing = style.letter_spacing;
                 if let Some((_, size)) = marker_symbol(&text, style_line_metrics(&style, c.m).ascent) {
                     letter_spacing += size + 1.0 + style.font_size - c.m.measure(&text, &font_query(&style, &[]));
@@ -473,11 +480,11 @@ fn collect_items(c: &mut Collector, b: &LayoutBox) {
                     // arrow. E72-M1: a listbox (`size`>1 / `multiple`) is `rows`
                     // lines tall.
                     Some(crate::form::FormControl::Select) => {
-                        let mut text_w = 0.0f32;
                         // E142-M5: as if it were empty.
                         let empty = style.size_contained().0;
+                        let mut text_w = empty.unwrap_or(0.0);
                         let rows = crate::form::select_listbox_rows_list(c.doc, id);
-                        for row in rows.into_iter().filter(|_| !empty) {
+                        for row in rows.into_iter().filter(|_| empty.is_none()) {
                             let (text, pad) = match row {
                                 crate::form::SelectRow::Group(label) => (label, 0.0),
                                 crate::form::SelectRow::Option { id, indented, .. } => {
@@ -1598,7 +1605,7 @@ struct Natural {
     default: (f32, f32),
 }
 
-fn natural_size(b: &LayoutBox, doc: &Document, images: &dyn ImageSource) -> Natural {
+fn natural_size(b: &LayoutBox, style: &ComputedStyle, doc: &Document, images: &dyn ImageSource) -> Natural {
     let id = b.style.node();
     let of_attrs = || {
         let (w, h) = (attr_px(doc, id, "width")?, attr_px(doc, id, "height")?);
@@ -1636,7 +1643,27 @@ fn natural_size(b: &LayoutBox, doc: &Document, images: &dyn ImageSource) -> Natu
         }
         _ => (none, (300.0, 150.0)),
     };
+    let view = view_box(style, size);
+    let size = view.map_or(size, |v| NaturalSize::of(v.width, v.height));
+    // E215-M4: contained, it has no natural size, and no ratio but that of its attributes
+    // (what the tests of `contain-intrinsic-size` want of a canvas is none).
+    let size = match style.size_contained() {
+        (None, None) => size,
+        (w, h) => NaturalSize { width: w.or(size.width), height: h.or(size.height), ratio: of_attrs().filter(|_| b.kind != BoxKind::Canvas) },
+    };
     Natural { size, default }
+}
+
+/// E215-M2: the part of what is `natural` large that `object-view-box` shows (CSS Images 4
+/// §5.4), if any is left.
+pub fn view_box(style: &ComputedStyle, natural: NaturalSize) -> Option<Rect> {
+    let Some(ClipShape::Inset { top, right, bottom, left, .. }) = style.object_view_box.as_deref() else {
+        return None;
+    };
+    let (w, h) = (natural.width?, natural.height?);
+    let (x, y) = (left.resolve(w), top.resolve(h));
+    let (width, height) = (w - x - right.resolve(w), h - y - bottom.resolve(h));
+    (width > 0.0 && height > 0.0).then_some(Rect { x, y, width, height })
 }
 
 /// E108-M7: the ratio of width and height a replaced element keeps.
@@ -1648,7 +1675,7 @@ pub(crate) fn replaced_ratio(
     images: &dyn ImageSource,
 ) -> Option<f32> {
     let given = style.aspect_ratio.filter(|r| *r > 0.0);
-    let natural = || natural_size(b, doc, images).size.ratio;
+    let natural = || natural_size(b, style, doc, images).size.ratio;
     if style.aspect_ratio_auto {
         natural().or(given)
     } else {
@@ -1676,7 +1703,7 @@ pub(crate) fn replaced_size(
     doc: &Document,
     images: &dyn ImageSource,
 ) -> (f32, f32) {
-    let Natural { mut size, default } = natural_size(b, doc, images);
+    let Natural { mut size, default } = natural_size(b, style, doc, images);
     let mut ratio = replaced_ratio(b, style, doc, images);
     // E212-M6: an SVG document is as large as the window, unless it says else.
     if b.kind == BoxKind::Svg && doc.parent(b.style.node()) == Some(doc.root()) {
