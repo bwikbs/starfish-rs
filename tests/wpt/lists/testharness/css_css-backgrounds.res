@@ -9,7 +9,7 @@ http://web-platform.test:8000/css/css-backgrounds/animations/background-color-in
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/animations/background-color-transition-colormix.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-backgrounds/animations/background-image-interpolation.html
 http://web-platform.test:8000/css/css-backgrounds/animations/background-position-composition.html
-# [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-backgrounds/animations/background-position-interpolation.html
+http://web-platform.test:8000/css/css-backgrounds/animations/background-position-interpolation.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-backgrounds/animations/background-position-origin-interpolation.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-backgrounds/animations/background-position-x-interpolation.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-backgrounds/animations/background-position-y-interpolation.html
@@ -22,7 +22,7 @@ http://web-platform.test:8000/css/css-backgrounds/animations/border-color-interp
 http://web-platform.test:8000/css/css-backgrounds/animations/border-image-outset-composition.html
 http://web-platform.test:8000/css/css-backgrounds/animations/border-image-outset-interpolation.html
 http://web-platform.test:8000/css/css-backgrounds/animations/border-image-slice-composition.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/animations/border-image-slice-interpolation-stability.html
+http://web-platform.test:8000/css/css-backgrounds/animations/border-image-slice-interpolation-stability.html
 http://web-platform.test:8000/css/css-backgrounds/animations/border-image-slice-interpolation.html
 http://web-platform.test:8000/css/css-backgrounds/animations/border-image-source-interpolation.html
 http://web-platform.test:8000/css/css-backgrounds/animations/border-image-width-composition.html
@@ -38,13 +38,13 @@ http://web-platform.test:8000/css/css-backgrounds/animations/border-top-width-co
 http://web-platform.test:8000/css/css-backgrounds/animations/box-shadow-composition.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-backgrounds/animations/box-shadow-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-backgrounds/animations/discrete-no-interpolation.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/background-332.html
+http://web-platform.test:8000/css/css-backgrounds/background-332.html
 http://web-platform.test:8000/css/css-backgrounds/background-335.html
 http://web-platform.test:8000/css/css-backgrounds/background-336.html
 http://web-platform.test:8000/css/css-backgrounds/background-clip-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/background-image-cors-no-reload.html
 http://web-platform.test:8000/css/css-backgrounds/background-origin-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-backgrounds/background-size-001.html
+http://web-platform.test:8000/css/css-backgrounds/background-size-001.html
 http://web-platform.test:8000/css/css-backgrounds/border-image-slice-shorthand-reset.html
 http://web-platform.test:8000/css/css-backgrounds/border-radius-css-text.html
 http://web-platform.test:8000/css/css-backgrounds/border-width-cssom.html

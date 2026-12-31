@@ -21,7 +21,9 @@ pub(crate) enum What {
     Module,
     /// E162-M2: an external `async` script, on its way still.
     Async,
-    /// The parser is at the end.
+    /// E210-M1: the parser is at the end; what follows are `async` scripts.
+    Parsed,
+    /// It is, and what follows are `defer` scripts and modules.
     End,
 }
 
@@ -165,6 +167,10 @@ pub(crate) fn collect_scripts(
             stack.push(c);
         }
     }
+    if let Some(id) = later.first().map(|s| s.id) {
+        let (what, code, base, from) = (What::Parsed, None, None, None);
+        out.push(ScriptSource { what, code, base, from, id, external: false });
+    }
     out.append(&mut later);
     if let Some(id) = deferred.first().map(|s| s.id) {
         let (what, code, base, from) = (What::End, None, None, None);
@@ -219,13 +225,24 @@ pub(crate) fn kind(doc: &Document, id: NodeId) -> Kind {
     if doc.tag_name(id) != Some("script") {
         return Kind::Other;
     }
-    let ty = doc.get_attribute(id, "type");
+    let attr = |n| doc.get_attribute(id, n);
+    let ty = attr("type");
     let is = |name| ty.is_some_and(|t| t.eq_ignore_ascii_case(name));
     match () {
         _ if is("module") => Kind::Module,
         _ if is("importmap") => Kind::ImportMap,
-        _ if is_runnable_type(ty) && doc.get_attribute(id, "nomodule").is_none() => Kind::Classic,
-        _ => Kind::Other,
+        _ if !is_runnable_type(ty, attr("language")) || attr("nomodule").is_some() => Kind::Other,
+        // E210-M2: one for an event (of old) is for the load of the window, or for none.
+        _ => match (attr("for"), attr("event")) {
+            (Some(target), Some(event)) => {
+                let is = |s: &str, of: &str| s.trim_matches(ASCII_SPACE).eq_ignore_ascii_case(of);
+                match is(target, "window") && (is(event, "onload") || is(event, "onload()")) {
+                    true => Kind::Classic,
+                    false => Kind::Other,
+                }
+            }
+            _ => Kind::Classic,
+        },
     }
 }
 
@@ -235,22 +252,28 @@ pub(crate) fn preloads_module(doc: &Document, id: NodeId) -> bool {
     rel.is_some_and(|r| r.split_ascii_whitespace().any(|t| t.eq_ignore_ascii_case("modulepreload")))
 }
 
-/// Run a script iff its `type` is absent or a classic-script MIME type. Any other
-/// value (e.g. `application/json`) is skipped — not
+const ASCII_SPACE: [char; 5] = [' ', '\t', '\n', '\x0c', '\r'];
+
+/// Run a script iff its `type`, or else its `language` (E210-M2), is of JavaScript or not
+/// there. Any other value (e.g. `application/json`) is skipped — not
 /// an error, just not executed.
-fn is_runnable_type(t: Option<&str>) -> bool {
-    match t {
-        None => true,
-        Some(t) => {
-            let t = t.trim().to_ascii_lowercase();
-            matches!(
-                t.as_str(),
-                "" | "text/javascript"
-                    | "application/javascript"
-                    | "application/ecmascript"
-                    | "text/ecmascript"
-            )
+fn is_runnable_type(ty: Option<&str>, language: Option<&str>) -> bool {
+    let ty = match (ty, language) {
+        (None | Some(""), None) | (Some(""), _) | (None, Some("")) => return true,
+        (Some(ty), _) => ty.trim_matches(ASCII_SPACE).to_ascii_lowercase(),
+        (None, Some(language)) => format!("text/{}", language.to_ascii_lowercase()),
+    };
+    match ty.split_once('/') {
+        Some(("application", of)) => {
+            matches!(of, "javascript" | "ecmascript" | "x-javascript" | "x-ecmascript")
         }
+        Some(("text", of)) => matches!(
+            of,
+            "javascript" | "ecmascript" | "x-javascript" | "x-ecmascript" | "jscript" | "livescript"
+                | "javascript1.0" | "javascript1.1" | "javascript1.2" | "javascript1.3"
+                | "javascript1.4" | "javascript1.5"
+        ),
+        _ => false,
     }
 }
 
@@ -305,13 +328,13 @@ mod tests {
 
     #[test]
     fn runnable_type_gating() {
-        assert!(is_runnable_type(None));
-        assert!(is_runnable_type(Some("")));
-        assert!(is_runnable_type(Some("text/javascript")));
-        assert!(is_runnable_type(Some(" Application/JavaScript ")));
-        assert!(is_runnable_type(Some("application/ecmascript")));
-        assert!(!is_runnable_type(Some("module")));
-        assert!(!is_runnable_type(Some("application/json")));
-        assert!(!is_runnable_type(Some("text/coffeescript")));
+        for ty in ["", "text/javascript", " Application/JavaScript ", "text/jscript", "text/javascript1.5"] {
+            assert!(is_runnable_type(Some(ty), None), "{ty}");
+        }
+        for ty in [" ", "module", "application/json", "text/coffeescript", "javascript", "text/javascript;a=b"] {
+            assert!(!is_runnable_type(Some(ty), None), "{ty}");
+        }
+        assert!(is_runnable_type(None, None) && is_runnable_type(None, Some("JavaScript1.2")));
+        assert!(!is_runnable_type(None, Some("vbscript")) && !is_runnable_type(None, Some(" ")));
     }
 }

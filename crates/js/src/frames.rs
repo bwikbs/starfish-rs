@@ -1283,6 +1283,7 @@ pub(crate) fn adopt(ctx: &mut Context, value: Option<&JsValue>) -> JsResult<()> 
     let Some(from) = subtree(&top_of(&here)).into_iter().find(is_from) else {
         return Err(dom::type_err("The document of the node is gone")); // E146-M1
     };
+    host(&from, |_, ds| dom::write::leaves(ds, node.id)); // E210-M1
     // (old id, new id) of every node of the subtree.
     let mut pairs = Vec::new();
     {

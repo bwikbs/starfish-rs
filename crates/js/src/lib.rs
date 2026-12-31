@@ -1330,6 +1330,7 @@ fn run_collected(
         match src.what {
             What::Classic => {}
             What::Load | What::Preload => {
+                dom::write::stop_at(ctx, src.id);
                 let (mut links, mut modules) = (Vec::new(), Vec::new());
                 let mut next = Some(src);
                 while let Some(src) = next {
@@ -1340,7 +1341,12 @@ fn run_collected(
                 dom::module::start(ctx, &links, &modules, true);
                 continue;
             }
+            What::Parsed => {
+                dom::write::parse_rest(ctx);
+                continue;
+            }
             What::ImportMap => {
+                dom::write::stop_at(ctx, src.id);
                 dom::module::import_map(ctx, src.id);
                 continue;
             }
@@ -1355,8 +1361,16 @@ fn run_collected(
                 continue;
             }
             What::End => {
+                dom::write::parse_rest(ctx);
                 ended = true;
                 dom::write::become_ready(ctx, "interactive");
+                continue;
+            }
+        }
+        // E210-M1: one the parser meets in what was taken out of the document does not run.
+        if dom::write::stop_at(ctx, src.id) {
+            run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
+            if !dom::script::in_document(ctx, src.id) {
                 continue;
             }
         }
@@ -1374,7 +1388,7 @@ fn run_collected(
         dom::script::checkpoint(ctx, src.id, |ctx, e| thrown(ctx, e, errors));
         if src.external {
             let ended = if src.code.is_some() { "load" } else { "error" };
-            dom::script::fire(ctx, src.id, ended);
+            dom::write::tell(ctx, src.id, ended);
         }
         run_jobs(ctx, |ctx, e| thrown(ctx, e, errors));
         // E105-M3b: the parser waits for scripts `document.write()` made.
@@ -1382,6 +1396,7 @@ fn run_collected(
             dom::script::run_pending(ctx, true);
         }
     }
+    dom::write::parse_rest(ctx);
     dom::script::run_written(ctx, None); // E147-M7
     dom::write::set_loading(ctx, false);
     executed
@@ -2264,7 +2279,34 @@ console.log(slot.assignedNodes().length, slot.assignedNodes()[0] === c, c.assign
              const x = new DOMParser().parseFromString('<r><Q/></r>', 'text/xml');\
              console.log(document.head.children.length, body, d.nodeType, d.documentElement.tagName, d.body.innerHTML, x.documentElement.localName)</script></head><body><b></b>",
         );
-        assert_eq!(js, "2 <p>one two</p><i>x</i><b></b> 9 HTML <p>a</p> r");
+        assert_eq!(js, "2 <p>one two</p><i>x</i> 9 HTML <p>a</p> r");
+    }
+
+    /// E210-M1: a script sees the document as far as the parser is, and an observer what comes.
+    #[test]
+    fn a_script_sees_what_is_before_it() {
+        let js = lines_of(
+            "<!DOCTYPE html><head><script>const seen = () => [...document.querySelectorAll('[id]')].map((e) => e.id).join('');\
+             console.log(document.body, seen());\
+             new MutationObserver((l) => l.forEach((r) => r.addedNodes.forEach((n) => n.id && console.log('+' + n.id))))\
+               .observe(document, { childList: true, subtree: true });</script></head>\
+             <body id=a><div id=b><p id=c></p><script>console.log(seen()); document.write('<i id=w></i>')</script><p id=d></p></div>\
+             <p id=e></p><script>console.log(seen()); a.append(b)</script><p id=f></p>\
+             <script>addEventListener('load', () => console.log(seen()))</script><p id=g></p>",
+        );
+        let want = ["null ", "+a", "+b", "+c", "abc", "+w", "+d", "+e", "abcwde", "+b", "+f", "+g", "aebcwdfg"];
+        assert_eq!(js, want);
+    }
+
+    /// E210-M1: what a script took out of the document goes on being filled there.
+    #[test]
+    fn the_parser_goes_on_in_an_element_a_script_moved() {
+        let js = lines_of(
+            "<body><div id=b><script>window.kept = b; b.remove()</script><p id=c></p>\
+             <script>console.log('never')</script></div><p id=d></p>\
+             <script>console.log(kept.children.length, document.getElementById('c'), d.id)</script>",
+        );
+        assert_eq!(js, ["3 null d"]);
     }
 
     /// E108-M4: a query is about what is below its element, which is `:scope`.

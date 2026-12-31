@@ -36,10 +36,10 @@ http://web-platform.test:8000/css/css-align/blocks/align-content-block-break-con
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-block-break-overflow-020.html
 http://web-platform.test:8000/css/css-align/blocks/align-content-block-dynamic-content.html
 http://web-platform.test:8000/css/css-align/blocks/align-content-block-overflow-000.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell-002.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell-003.html
+http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell-002.html
+http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell-003.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell-004.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell-005.html
+http://web-platform.test:8000/css/css-align/blocks/align-content-table-cell-005.html
 http://web-platform.test:8000/css/css-align/blocks/justify-items-anonymous.html
 http://web-platform.test:8000/css/css-align/blocks/justify-self-auto-margins-1.html
 http://web-platform.test:8000/css/css-align/blocks/justify-self-auto-margins-2.html
@@ -60,4 +60,4 @@ http://web-platform.test:8000/css/css-align/self-alignment/self-align-normal-fle
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/self-alignment/self-align-safe-unsafe-grid-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/self-alignment/self-align-safe-unsafe-grid-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/self-alignment/self-align-safe-unsafe-grid-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-align/self-alignment/self-align-start-end-flex-001.html
+http://web-platform.test:8000/css/css-align/self-alignment/self-align-start-end-flex-001.html

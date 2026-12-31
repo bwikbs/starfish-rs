@@ -1,5 +1,5 @@
 # source: bwikbs/starfish bfb7295 tool/wpt/reftest_lists/css_css-text.res
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/bidi/bidi-lines-001.html
+http://web-platform.test:8000/css/css-text/bidi/bidi-lines-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/bidi/bidi-lines-002.html
 http://web-platform.test:8000/css/css-text/bidi/bidi-tab-001.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text/bidi/empty-span-001.html

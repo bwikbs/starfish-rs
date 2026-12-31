@@ -651,6 +651,33 @@ fn child_list(target: NodeId, added: Vec<NodeId>, removed: Vec<NodeId>, prev: Op
     }
 }
 
+/// E210-M1: what the document's own nodes were moved for is nobody's to know.
+pub(crate) fn forget(ctx: &Context) {
+    journal(ctx);
+}
+
+/// E210-M1: the parser put `added` at the end of `parent`, one after another.
+pub(crate) fn parsed(ctx: &mut Context, parent: NodeId, added: Vec<NodeId>) {
+    journal(ctx);
+    let shared = ctx.realm().host_defined().get::<DomState>().map(|s| s.doc.clone());
+    let Some(shared) = shared else { return };
+    let observed = ctx.realm().host_defined().get::<DomState>().is_some_and(|s| !s.observers.borrow().observers.is_empty());
+    if observed {
+        // An element is there before what is in it.
+        let mut stack: Vec<(NodeId, NodeId)> = added.iter().rev().map(|&n| (parent, n)).collect();
+        while let Some((parent, n)) = stack.pop() {
+            let prev = shared.borrow().prev_sibling(n);
+            notify(ctx, child_list(parent, vec![n], Vec::new(), prev, None));
+            stack.extend(shared.borrow().children(n).into_iter().rev().map(|c| (n, c)));
+        }
+    } else {
+        notify(ctx, child_list(parent, added.clone(), Vec::new(), None, None)); // (for slots)
+    }
+    if super::custom_elements::active(ctx) {
+        super::custom_elements::react_childlist(ctx, &added, &[]);
+    }
+}
+
 /// Record a childList mutation on `parent` (coarse: the ids the mutator handled).
 pub(crate) fn record_childlist(
     ctx: &mut Context,

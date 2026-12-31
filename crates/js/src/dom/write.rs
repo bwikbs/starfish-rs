@@ -32,6 +32,142 @@ pub(crate) struct WriteState {
     blocked: Cell<Option<NodeId>>,
     /// `close()` was called while some waited.
     closed: Cell<bool>,
+    /// E210-M2: the parser's script an event tells of: what is written then goes after it.
+    told: Cell<Option<NodeId>>,
+    /// E210-M1: nothing is to be taken out any more.
+    parsed: Cell<bool>,
+    /// E210-M1: what comes after the script that runs, out of the tree until the parser
+    /// would get there: nodes to append to a parent, those of the innermost one last.
+    ahead: RefCell<Vec<(NodeId, VecDeque<NodeId>)>>,
+}
+
+/// Take what follows `at` in its tree out of it. `out`: as `WriteState::ahead`.
+fn cut(doc: &mut Document, at: NodeId, out: &mut Vec<(NodeId, VecDeque<NodeId>)>) {
+    let mut levels = Vec::new();
+    let mut node = at;
+    while let Some(parent) = doc.parent(node) {
+        let after: VecDeque<NodeId> = std::iter::successors(doc.next_sibling(node), |&n| doc.next_sibling(n)).collect();
+        after.iter().for_each(|&n| doc.detach(n));
+        levels.push((parent, after));
+        node = parent;
+    }
+    out.extend(levels.into_iter().rev().filter(|l| !l.1.is_empty()));
+}
+
+/// E210-M1: the document is parsed as far as the script `id`, which is about to run. Was it
+/// not parsed to its end?
+pub(crate) fn stop_at(ctx: &mut Context, id: NodeId) -> bool {
+    let shared = ctx.realm().host_defined().get::<DomState>().map(|s| s.doc.clone());
+    let Some(shared) = shared.filter(|_| with(ctx, |w| w.parsed.get()) == Some(false)) else { return false };
+    let top = |n| std::iter::successors(Some(n), |&n| shared.borrow().parent(n)).last();
+    let root = top(id);
+    if root == Some(shared.borrow().root()) {
+        with(ctx, |w| {
+            let mut ahead = w.ahead.borrow_mut();
+            if ahead.is_empty() {
+                cut(&mut shared.borrow_mut(), id, &mut ahead); // the first one
+            }
+        });
+        super::observer::forget(ctx);
+        return true;
+    }
+    let waits = |w: &WriteState| w.ahead.borrow().iter().any(|l| l.1.iter().any(|&n| Some(n) == root));
+    if with(ctx, waits) == Some(true) {
+        advance_to(ctx, &shared, root.map(|root| (root, id)));
+    }
+    true
+}
+
+/// All of the document is parsed.
+pub(crate) fn parse_rest(ctx: &mut Context) {
+    let shared = ctx.realm().host_defined().get::<DomState>().map(|s| s.doc.clone());
+    if let Some(shared) = shared {
+        advance_to(ctx, &shared, None);
+        with(ctx, |w| w.parsed.set(true));
+    }
+}
+
+/// Put the nodes back up to a script, given with the node it is under.
+fn advance_to(ctx: &mut Context, shared: &std::rc::Rc<RefCell<Document>>, to: Option<(NodeId, NodeId)>) {
+    loop {
+        let step = with(ctx, |w| {
+            let mut ahead = w.ahead.borrow_mut();
+            let (parent, nodes) = ahead.last_mut()?;
+            let parent = *parent;
+            let mut doc = shared.borrow_mut();
+            let mut added = Vec::new();
+            let mut there = false;
+            let mut inner = Vec::new();
+            while let Some(n) = nodes.pop_front() {
+                if let Some((_, script)) = to.filter(|t| t.0 == n) {
+                    cut(&mut doc, script, &mut inner);
+                    there = true;
+                }
+                doc.append_child(parent, n);
+                added.push(n);
+                if there {
+                    break;
+                }
+            }
+            if nodes.is_empty() {
+                ahead.pop();
+            }
+            ahead.extend(inner);
+            Some((parent, added, there))
+        });
+        let Some((parent, added, there)) = step.flatten() else { return };
+        super::observer::parsed(ctx, parent, added);
+        if there {
+            return;
+        }
+    }
+}
+
+/// E210-M2: `load` or `error` at the script `id` of the parser.
+pub(crate) fn tell(ctx: &mut Context, id: NodeId, ty: &str) {
+    with(ctx, |w| w.told.set(Some(id)));
+    script::fire(ctx, id, ty);
+    with(ctx, |w| w.told.take());
+}
+
+/// E210-M1: `node` goes to another document, with all that the parser has for it.
+// shortcut: the scripts in that do not run; follow the node if a page waits for one.
+pub(crate) fn leaves(s: &DomState, node: NodeId) {
+    let mut ahead = s.write.ahead.borrow_mut();
+    let mut doc = s.doc.borrow_mut();
+    let within = |doc: &Document, n| std::iter::successors(Some(n), |&n| doc.parent(n)).any(|n| n == node);
+    let (inside, rest) = ahead.drain(..).partition::<Vec<_>, _>(|l| within(&doc, l.0));
+    *ahead = rest;
+    for (parent, nodes) in inside.into_iter().rev() {
+        nodes.into_iter().for_each(|n| doc.append_child(parent, n));
+    }
+}
+
+/// E210-M1: the `<body>` if the parser did not get to it, without what is in it: written text
+/// that cannot be in the `<head>` starts it.
+fn start_body(ctx: &mut Context, h: &NodeHandle) -> Option<NodeId> {
+    let (html, body) = with(ctx, |w| {
+        let mut ahead = w.ahead.borrow_mut();
+        let mut doc = h.shared.borrow_mut();
+        let i = ahead.iter().position(|l| l.1.iter().any(|&n| doc.tag_name(n) == Some("body")))?;
+        let html = ahead[i].0;
+        while let Some(n) = ahead[i].1.pop_front() {
+            if doc.tag_name(n) != Some("body") {
+                doc.append_child(html, n);
+                continue;
+            }
+            let inside: VecDeque<NodeId> = doc.children(n).into();
+            inside.iter().for_each(|&c| doc.detach(c));
+            doc.append_child(html, n);
+            ahead.insert(i + 1, (n, inside));
+            ahead.retain(|l| !l.1.is_empty());
+            return Some((html, n));
+        }
+        None
+    })
+    .flatten()?;
+    super::observer::parsed(ctx, html, vec![body]);
+    Some(body)
 }
 
 /// Markup written in pieces: what a piece means depends on those before it, so
@@ -108,8 +244,12 @@ fn complete(html: &str) -> bool {
 }
 
 /// The document `this`, when it is the one shown.
-fn own_document(this: &JsValue, ctx: &Context) -> JsResult<NodeHandle> {
+fn own_document(this: &JsValue, ctx: &mut Context) -> JsResult<NodeHandle> {
     let h = NodeHandle::from_this(this)?;
+    let xml = with_doc(ctx, |d| starfish_net::is_xml(d.content_type())) == Some(true);
+    if xml {
+        return Err(super::interfaces::dom_err(ctx, "InvalidStateError", "This is an XML document.")); // E210-M2
+    }
     let root = with_doc(ctx, Document::root);
     if Some(h.id) == root {
         return Ok(h);
@@ -174,7 +314,7 @@ fn put(this: &JsValue, args: &[JsValue], end: &str, ctx: &mut Context) -> JsResu
     text += end;
     let (open, loading, closed) =
         with(ctx, |w| (w.whole.borrow().is_some(), w.loading.get(), w.closed.get())).unwrap_or_default();
-    let running = script::running(ctx);
+    let running = script::running(ctx).or_else(|| with(ctx, |w| w.told.get()).flatten());
     if running.is_some() && (open || loading) {
         return inline(ctx, &h, running, &text);
     }
@@ -357,14 +497,15 @@ fn inline(
     });
     let mut w = old.flatten().unwrap_or_else(|| Writer::new(running));
     w.html += text;
-    let ((parsed, roots), body) = {
+    let (parsed, body) = {
         let doc = h.shared.borrow();
         let parent = w.after.and_then(|a| doc.parent(a));
         let head = parent.filter(|&p| doc.tag_name(p) == Some("head"));
         let body = head.and_then(|h| doc.next_sibling(h));
         let parsed = super::node::parse_fragment(&w.html, &doc, parent.unwrap_or(doc.root()));
-        (parsed, body.filter(|&b| doc.tag_name(b) == Some("body")))
+        ((parsed, head), body.filter(|&b| doc.tag_name(b) == Some("body")))
     };
+    let ((parsed, roots), head) = parsed;
     // E108-M7: the first text that cannot be in the head starts the body.
     let in_head = |n: NodeId| match parsed.kind(n) {
         NodeKind::Element(e) => {
@@ -374,7 +515,8 @@ fn inline(
         NodeKind::Text(t) => t.trim().is_empty(),
         _ => !w.html.to_ascii_lowercase().contains("<body"),
     };
-    let in_body = body.and_then(|_| roots.iter().position(|&n| !in_head(n)));
+    let in_body = head.and_then(|_| roots.iter().position(|&n| !in_head(n)));
+    let body = body.or_else(|| in_body.and_then(|_| start_body(ctx, h)));
     let after = w.after;
     let changes = {
         let mut doc = h.shared.borrow_mut();

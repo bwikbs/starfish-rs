@@ -55,7 +55,7 @@ http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-descendants-01
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-descendants-015.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-descendants-016.html
 http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-should-not-create-implicit-tracks-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-should-not-take-up-space-001.html
+http://web-platform.test:8000/css/css-grid/abspos/positioned-grid-items-should-not-take-up-space-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-002.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-003.html
@@ -63,13 +63,13 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-004.htm
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-fieldset-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-fieldset-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-fieldset-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-flex-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-flex-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-flex-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-flex-004.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-grid-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-grid-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-grid-003.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-flex-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-flex-002.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-flex-003.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-flex-004.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-grid-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-grid-002.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-grid-003.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-line-clamp-001.tentative.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-line-clamp-002.tentative.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-line-clamp-003.tentative.html
@@ -77,11 +77,11 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-004.htm
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-multicol-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-multicol-003.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-overflow-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-overflow-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-overflow-003.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-overflow-002.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-overflow-003.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-table-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-table-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-table-003.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-table-002.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-table-003.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline-vertical.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-align-baseline.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-align-content-distribution-vertical-lr.html
@@ -180,7 +180,7 @@ http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-and-
 http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-auto-sized-tracks-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-overflow-001.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-overflow-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-second-pass-001.html
+http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-second-pass-001.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-second-pass-002.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-with-abspos-001.html
 http://web-platform.test:8000/css/css-grid/alignment/grid-content-alignment-with-span-001.html
@@ -405,9 +405,9 @@ http://web-platform.test:8000/css/css-grid/grid-items/grid-items-percentage-padd
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-relative-offsets-001.html
 http://web-platform.test:8000/css/css-grid/grid-items/grid-items-relative-offsets-002.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-021.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-022.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-022.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-023.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-024.html
+http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-024.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-items/grid-minimum-size-grid-items-025.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-grid/grid-lanes/animation/flow-tolerance-interpolation.html
 # [auto-fail:HARNESS_STATUS_1] http://web-platform.test:8000/css/css-grid/grid-lanes/animation/grid-template-columns-interpolation.html
@@ -498,7 +498,7 @@ http://web-platform.test:8000/css/css-grid/grid-model/grid-computed-value-displa
 http://web-platform.test:8000/css/css-grid/grid-model/grid-container-ignores-first-letter-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-container-ignores-first-line-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-container-margin-border-padding-scrollbar-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/grid-model/grid-container-sizing-constraints-001.html
+http://web-platform.test:8000/css/css-grid/grid-model/grid-container-sizing-constraints-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-float-002.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-gutters-and-flex-content-001.html
 http://web-platform.test:8000/css/css-grid/grid-model/grid-gutters-and-tracks-001.html
@@ -526,7 +526,7 @@ http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-automatic-minim
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-container-percentage-001.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-container-percentage-002.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-content-distribution-must-account-for-track-sizing-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-content-distribution-must-account-for-track-sizing-002.html
+http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-content-distribution-must-account-for-track-sizing-002.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-content-distribution-must-account-for-track-sizing-003.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-content-distribution-must-account-for-track-sizing-004.html
 http://web-platform.test:8000/css/css-grid/layout-algorithm/grid-find-fr-size-gutters-001.html

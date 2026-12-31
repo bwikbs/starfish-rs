@@ -369,21 +369,21 @@ http://web-platform.test:8000/css/CSS2/backgrounds/background-root-103.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-008.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-009.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-010.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-001.xht
+http://web-platform.test:8000/css/CSS2/bidi-text/bidi-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-002.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-003.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-004.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-005a.xht
+http://web-platform.test:8000/css/CSS2/bidi-text/bidi-005a.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-005b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-006a.xht
+http://web-platform.test:8000/css/CSS2/bidi-text/bidi-006a.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-006b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-007a.xht
+http://web-platform.test:8000/css/CSS2/bidi-text/bidi-007a.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-007b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-008a.xht
+http://web-platform.test:8000/css/CSS2/bidi-text/bidi-008a.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-008b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-009a.xht
+http://web-platform.test:8000/css/CSS2/bidi-text/bidi-009a.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-009b.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-010a.xht
+http://web-platform.test:8000/css/CSS2/bidi-text/bidi-010a.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-010b.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/bidi-011.xht
 http://web-platform.test:8000/css/CSS2/bidi-text/bidi-box-model-001.xht
@@ -451,8 +451,8 @@ http://web-platform.test:8000/css/CSS2/bidi-text/direction-applies-to-007.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/direction-applies-to-008.xht
 http://web-platform.test:8000/css/CSS2/bidi-text/direction-applies-to-009.xht
 http://web-platform.test:8000/css/CSS2/bidi-text/direction-applies-to-012.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/direction-applies-to-013.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/bidi-text/direction-applies-to-014.xht
+http://web-platform.test:8000/css/CSS2/bidi-text/direction-applies-to-013.xht
+http://web-platform.test:8000/css/CSS2/bidi-text/direction-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/bidi-text/direction-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/bidi-text/line-breaking-bidi-001.xht
 http://web-platform.test:8000/css/CSS2/bidi-text/line-breaking-bidi-002.xht
@@ -1142,8 +1142,8 @@ http://web-platform.test:8000/css/CSS2/cascade/specificity-008.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade/specificity-011.xht
 http://web-platform.test:8000/css/CSS2/cascade/specificity-013.xht
 # [auto-fail:TC_CRASH] http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-001.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-002.xht
+http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-001.xht
+http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-002.xht
 http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-003.xht
 http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-004.xht
 http://web-platform.test:8000/css/CSS2/cascade-import/cascade-import-dynamic-005.xht
@@ -1293,26 +1293,26 @@ http://web-platform.test:8000/css/CSS2/css1/c5510-ipadn-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c5510-padn-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c5510-padn-001.xht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5510-padn-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5511-brdr-tw-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5511-brdr-tw-001.xht
 http://web-platform.test:8000/css/CSS2/css1/c5511-brdr-tw-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5511-brdr-tw-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c5511-brdr-tw-003.xht
 http://web-platform.test:8000/css/CSS2/css1/c5511-ibrdr-tw-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5512-brdr-rw-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5512-brdr-rw-001.xht
 http://web-platform.test:8000/css/CSS2/css1/c5512-brdr-rw-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5512-brdr-rw-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c5512-brdr-rw-003.xht
 http://web-platform.test:8000/css/CSS2/css1/c5512-ibrdr-rw-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5513-brdr-bw-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5513-brdr-bw-001.xht
 http://web-platform.test:8000/css/CSS2/css1/c5513-brdr-bw-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5513-brdr-bw-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c5513-brdr-bw-003.xht
 http://web-platform.test:8000/css/CSS2/css1/c5513-ibrdr-bw-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5514-brdr-lw-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c5514-brdr-lw-001.xht
 http://web-platform.test:8000/css/CSS2/css1/c5514-brdr-lw-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5514-brdr-lw-003.xht
+http://web-platform.test:8000/css/CSS2/css1/c5514-brdr-lw-003.xht
 http://web-platform.test:8000/css/CSS2/css1/c5514-ibrdr-lw-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c5515-brdr-w-001.xht
 http://web-platform.test:8000/css/CSS2/css1/c5515-brdr-w-002.xht
 http://web-platform.test:8000/css/CSS2/css1/c5515-ibrdr-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c5516-brdr-c-000.xht
+http://web-platform.test:8000/css/CSS2/css1/c5516-brdr-c-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c5516-ibrdr-c-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c5522-brdr-001.xht
 http://web-platform.test:8000/css/CSS2/css1/c5525-fltblck-000.xht
@@ -1330,7 +1330,7 @@ http://web-platform.test:8000/css/CSS2/css1/c61-rel-len-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c62-percent-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c64-uri-000.xht
 http://web-platform.test:8000/css/CSS2/css1/c71-fwd-parsing-000.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/css1/c71-fwd-parsing-001.xht
+http://web-platform.test:8000/css/CSS2/css1/c71-fwd-parsing-001.xht
 http://web-platform.test:8000/css/CSS2/css1/c71-fwd-parsing-002.xht
 http://web-platform.test:8000/css/CSS2/css1/c71-fwd-parsing-003.xht
 http://web-platform.test:8000/css/CSS2/css1/c71-fwd-parsing-004.xht
@@ -2236,7 +2236,7 @@ http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-014.xht
 http://web-platform.test:8000/css/CSS2/linebox/vertical-align-applies-to-015.xht
 http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-001.xht
 http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-003.xht
+http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-003.xht
 http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-004a.xht
 http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-005a.xht
 http://web-platform.test:8000/css/CSS2/linebox/vertical-align-baseline-006.xht
@@ -4474,8 +4474,8 @@ http://web-platform.test:8000/css/CSS2/selectors/combinator-003.xht
 http://web-platform.test:8000/css/CSS2/selectors/combinator-004.xht
 http://web-platform.test:8000/css/CSS2/selectors/default-attribute-selector-001.xht
 http://web-platform.test:8000/css/CSS2/selectors/default-attribute-selector-002.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/default-attribute-selector-003.xht
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/CSS2/selectors/default-attribute-selector-004.xht
+http://web-platform.test:8000/css/CSS2/selectors/default-attribute-selector-003.xht
+http://web-platform.test:8000/css/CSS2/selectors/default-attribute-selector-004.xht
 http://web-platform.test:8000/css/CSS2/selectors/descendent-selector-001.xht
 http://web-platform.test:8000/css/CSS2/selectors/descendent-selector-002.xht
 http://web-platform.test:8000/css/CSS2/selectors/descendent-selector-003.xht

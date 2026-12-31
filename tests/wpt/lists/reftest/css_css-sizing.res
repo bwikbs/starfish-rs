@@ -481,7 +481,7 @@ http://web-platform.test:8000/css/css-sizing/margin-collapse-with-indefinite-blo
 http://web-platform.test:8000/css/css-sizing/min-content-le-max-content.tentative.html
 http://web-platform.test:8000/css/css-sizing/min-content-min-width-000.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/nested-flexbox-image-percentage-max-height-computes-as-none.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/ortho-writing-mode-001.html
+http://web-platform.test:8000/css/css-sizing/ortho-writing-mode-001.html
 http://web-platform.test:8000/css/css-sizing/orthogonal-writing-mode-float-in-inline.html
 http://web-platform.test:8000/css/css-sizing/percentage-width-subpixels.tentative.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/range-percent-intrinsic-size-1.html
@@ -554,7 +554,7 @@ http://web-platform.test:8000/css/css-sizing/svg-intrinsic-size-007.tentative.ht
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/svg-no-ar-min-height-min-content.html
 http://web-platform.test:8000/css/css-sizing/table-child-percentage-height-with-border-box.html
 http://web-platform.test:8000/css/css-sizing/thin-element-render.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-sizing/vert-block-size-small-or-larger-than-container-with-min-or-max-content-1.html
+http://web-platform.test:8000/css/css-sizing/vert-block-size-small-or-larger-than-container-with-min-or-max-content-1.html
 http://web-platform.test:8000/css/css-sizing/vert-block-size-small-or-larger-than-container-with-min-or-max-content-2a.html
 http://web-platform.test:8000/css/css-sizing/vert-block-size-small-or-larger-than-container-with-min-or-max-content-2b.html
 http://web-platform.test:8000/css/css-sizing/whitespace-and-break.html

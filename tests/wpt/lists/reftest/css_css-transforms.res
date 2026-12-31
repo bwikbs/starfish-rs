@@ -424,7 +424,7 @@ http://web-platform.test:8000/css/css-transforms/transform-box/svgbox-stroke-box
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-box/svgbox-stroke-box-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-box/svgbox-stroke-box-005.html
 http://web-platform.test:8000/css/css-transforms/transform-box/svgbox-view-box.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-box/value-changed.html
+http://web-platform.test:8000/css/css-transforms/transform-box/value-changed.html
 http://web-platform.test:8000/css/css-transforms/transform-box/view-box-mutation-001.html
 http://web-platform.test:8000/css/css-transforms/transform-box/view-box-mutation-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-transforms/transform-box/view-box-mutation-003.html

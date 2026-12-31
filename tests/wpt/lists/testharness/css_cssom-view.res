@@ -53,7 +53,7 @@ http://web-platform.test:8000/css/cssom-view/elementsFromPoint-shadowroot.html
 http://web-platform.test:8000/css/cssom-view/elementsFromPoint-simple.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-svg-text.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-svg.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/elementsFromPoint-table.html
+http://web-platform.test:8000/css/cssom-view/elementsFromPoint-table.html
 http://web-platform.test:8000/css/cssom-view/elementsFromPoint.html
 # [vacuous-pass:CONTAIN_UNIMPLEMENTED] http://web-platform.test:8000/css/cssom-view/getBoundingClientRect-content-visibility-hidden.html
 http://web-platform.test:8000/css/cssom-view/getBoundingClientRect-empty-inline-002.html
@@ -144,10 +144,10 @@ http://web-platform.test:8000/css/cssom-view/scrollIntoView-scrollPadding.html
 http://web-platform.test:8000/css/cssom-view/scrollIntoView-scrolling-box-with-large-border.html
 http://web-platform.test:8000/css/cssom-view/scrollIntoView-scrolling-container.html
 http://web-platform.test:8000/css/cssom-view/scrollIntoView-shadow.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-sideways-lr-writing-mode-and-rtl-direction.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-sideways-lr-writing-mode.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-sideways-rl-writing-mode-and-rtl-direction.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/cssom-view/scrollIntoView-sideways-rl-writing-mode.html
+http://web-platform.test:8000/css/cssom-view/scrollIntoView-sideways-lr-writing-mode-and-rtl-direction.html
+http://web-platform.test:8000/css/cssom-view/scrollIntoView-sideways-lr-writing-mode.html
+http://web-platform.test:8000/css/cssom-view/scrollIntoView-sideways-rl-writing-mode-and-rtl-direction.html
+http://web-platform.test:8000/css/cssom-view/scrollIntoView-sideways-rl-writing-mode.html
 http://web-platform.test:8000/css/cssom-view/scrollIntoView-smooth.html
 http://web-platform.test:8000/css/cssom-view/scrollIntoView-stuck.tentative.html
 http://web-platform.test:8000/css/cssom-view/scrollIntoView-svg-shape.html

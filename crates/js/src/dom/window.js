@@ -422,7 +422,7 @@
   const parentLike = [g.Document, g.DocumentFragment, g.Element];
   for (const C of parentLike) {
     // shortcut: what `insertBefore` keeps, no more (focus, transitions, a frame's
-    // document); keep the rest when a page moves such nodes.
+    // document), and text moved into an empty script runs; keep the rest when a page moves such nodes.
     methods(C.prototype, {
       moveBefore(node, child) {
         if (!(node instanceof g.Element || node instanceof g.CharacterData) || node instanceof g.Text && this instanceof g.Document) {

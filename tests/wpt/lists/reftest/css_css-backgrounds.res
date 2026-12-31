@@ -537,10 +537,10 @@ http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-004.htm
 http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-005.html
 http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-1.html
 http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-repeat-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-round-003.html
+http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-round-003.html
 http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-round-1.html
 http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-round-2.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-round-stretch-001.html
+http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-round-stretch-001.html
 http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-round.html
 http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-011.html
 http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-1.html
@@ -555,7 +555,7 @@ http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-6.ht
 http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-7.html
 http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-8.html
 http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-space-9.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-stretch-round-001.html
+http://web-platform.test:8000/css/css-backgrounds/border-image-repeat-stretch-round-001.html
 http://web-platform.test:8000/css/css-backgrounds/border-image-round-and-stretch.html
 http://web-platform.test:8000/css/css-backgrounds/border-image-shorthand-001.htm
 http://web-platform.test:8000/css/css-backgrounds/border-image-shorthand-002.htm

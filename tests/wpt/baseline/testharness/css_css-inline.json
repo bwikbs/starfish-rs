@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 438,
+    "ms": 341,
     "outcome": "pass",
     "subtests": [
       {
@@ -219,7 +219,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 456,
+    "ms": 321,
     "outcome": "pass",
     "subtests": [
       {
@@ -377,7 +377,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 537,
+    "ms": 336,
     "outcome": "pass",
     "subtests": [
       {
@@ -595,7 +595,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 555,
+    "ms": 331,
     "outcome": "pass",
     "subtests": [
       {
@@ -813,7 +813,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 364,
+    "ms": 296,
     "outcome": "pass",
     "subtests": [
       {
@@ -831,7 +831,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 354,
+    "ms": 285,
     "outcome": "pass",
     "subtests": [
       {
@@ -899,7 +899,143 @@
   },
   {
     "kind": "testharness",
-    "ms": 391,
+    "ms": 265,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".target > * 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 8",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 9",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 10",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 11",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 12",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-002.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 315,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": ".target > * 1",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 2",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 3",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 4",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 5",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 6",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 7",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 8",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 9",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 10",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 11",
+        "pass": true
+      },
+      {
+        "message": null,
+        "name": ".target > * 12",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/baseline-source/baseline-source-last-textarea-003.tentative.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 320,
     "outcome": "pass",
     "subtests": [
       {
@@ -1117,7 +1253,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 403,
+    "ms": 239,
     "outcome": "pass",
     "subtests": [
       {
@@ -1130,7 +1266,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 339,
+    "ms": 240,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Property initial-letter value 'calc(sign(1rem - 1px) * 1.5)'",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-inline/initial-letter/initial-letter-sign-function.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 235,
     "outcome": "pass",
     "subtests": [
       {
@@ -1143,7 +1292,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 318,
+    "ms": 255,
     "outcome": "pass",
     "subtests": [
       {
@@ -1196,7 +1345,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 315,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -1249,7 +1398,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 440,
+    "ms": 244,
     "outcome": "pass",
     "subtests": [
       {
@@ -1322,7 +1471,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 436,
+    "ms": 264,
     "outcome": "fail",
     "subtests": [
       {
@@ -1370,7 +1519,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 339,
+    "ms": 265,
     "outcome": "pass",
     "subtests": [
       {

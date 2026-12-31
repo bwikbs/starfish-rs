@@ -1,7 +1,7 @@
 [
   {
     "kind": "testharness",
-    "ms": 747,
+    "ms": 402,
     "outcome": "pass",
     "subtests": [
       {
@@ -429,7 +429,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 693,
+    "ms": 357,
     "outcome": "pass",
     "subtests": [
       {
@@ -717,7 +717,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 1146,
+    "ms": 459,
     "outcome": "pass",
     "subtests": [
       {
@@ -1285,7 +1285,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 709,
+    "ms": 362,
     "outcome": "pass",
     "subtests": [
       {
@@ -1533,7 +1533,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 534,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -1581,7 +1581,20 @@
   },
   {
     "kind": "testharness",
-    "ms": 561,
+    "ms": 260,
+    "outcome": "pass",
+    "subtests": [
+      {
+        "message": null,
+        "name": "Unrelated mutation does not affect object-view-box transition",
+        "pass": true
+      }
+    ],
+    "url": "http://web-platform.test:8000/css/css-images/object-view-box-transition-mutation.html"
+  },
+  {
+    "kind": "testharness",
+    "ms": 260,
     "outcome": "pass",
     "subtests": [
       {
@@ -1619,7 +1632,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 765,
+    "ms": 275,
     "outcome": "pass",
     "subtests": [
       {
@@ -1672,7 +1685,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 472,
+    "ms": 305,
     "outcome": "pass",
     "subtests": [
       {
@@ -1770,7 +1783,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 572,
+    "ms": 325,
     "outcome": "pass",
     "subtests": [
       {
@@ -1788,7 +1801,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 441,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {
@@ -1806,7 +1819,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 457,
+    "ms": 270,
     "outcome": "pass",
     "subtests": [
       {
@@ -1839,7 +1852,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 466,
+    "ms": 250,
     "outcome": "pass",
     "subtests": [
       {
@@ -1927,7 +1940,7 @@
   },
   {
     "kind": "testharness",
-    "ms": 382,
+    "ms": 245,
     "outcome": "pass",
     "subtests": [
       {

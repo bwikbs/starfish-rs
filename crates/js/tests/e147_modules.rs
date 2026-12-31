@@ -220,11 +220,12 @@ fn module_scripts_run_after_the_parser() {
            s.textContent = 'import { x } from \"./x.js\"; console.log(x, evals)'; \
            document.body.append(s);</script>\
          <script>console.log('classic')</script><body>";
+    // (E210-M1: the observer sees what the parser adds, and sets their handlers anew.)
     assert_eq!(
         site.lines(html),
         [
-            "classic", "async", "m true null", "error Uncaught ReferenceError", "loaded m", "d",
-            "error Uncaught SyntaxError", "loaded bad", "failed gone", "1 2", "1 2", "dcl",
+            "classic", "async", "m true null", "error Uncaught ReferenceError", "load m", "d", "load",
+            "error Uncaught SyntaxError", "load", "fail", "1 2", "1 2", "dcl",
         ]
     );
 }

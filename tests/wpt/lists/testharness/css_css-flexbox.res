@@ -86,8 +86,8 @@ http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-flex
 http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-flex-003.html
 http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-flex-004.html
 http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-grid-001.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-grid-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-grid-003.html
+http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-grid-002.html
+http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-grid-003.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-line-clamp-001.tentative.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-line-clamp-002.tentative.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-flexbox/alignment/flex-align-baseline-line-clamp-003.tentative.html
@@ -225,8 +225,8 @@ http://web-platform.test:8000/css/css-flexbox/max-width-violation.html
 http://web-platform.test:8000/css/css-flexbox/multiline-min-max.html
 http://web-platform.test:8000/css/css-flexbox/multiline-min-preferred-width.html
 http://web-platform.test:8000/css/css-flexbox/negative-overflow-002.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/negative-overflow-003.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-flexbox/negative-overflow-004-no-padding.html
+http://web-platform.test:8000/css/css-flexbox/negative-overflow-003.html
+http://web-platform.test:8000/css/css-flexbox/negative-overflow-004-no-padding.html
 http://web-platform.test:8000/css/css-flexbox/negative-overflow.html
 # [vacuous-pass:WRITING_MODE_UNIMPLEMENTED] http://web-platform.test:8000/css/css-flexbox/orthogonal-writing-modes-and-intrinsic-sizing.html
 http://web-platform.test:8000/css/css-flexbox/overflow-auto-002.html

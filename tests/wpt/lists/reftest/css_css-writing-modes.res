@@ -962,19 +962,19 @@ http://web-platform.test:8000/css/css-writing-modes/table-column-order-005.xht
 http://web-platform.test:8000/css/css-writing-modes/table-column-order-slr-007.xht
 http://web-platform.test:8000/css/css-writing-modes/table-column-order-srl-006.xht
 http://web-platform.test:8000/css/css-writing-modes/table-progression-htb-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/table-progression-htb-002.html
+http://web-platform.test:8000/css/css-writing-modes/table-progression-htb-002.html
 http://web-platform.test:8000/css/css-writing-modes/table-progression-slr-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/table-progression-slr-002.html
+http://web-platform.test:8000/css/css-writing-modes/table-progression-slr-002.html
 http://web-platform.test:8000/css/css-writing-modes/table-progression-srl-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/table-progression-srl-002.html
+http://web-platform.test:8000/css/css-writing-modes/table-progression-srl-002.html
 http://web-platform.test:8000/css/css-writing-modes/table-progression-vlr-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/table-progression-vlr-002.html
+http://web-platform.test:8000/css/css-writing-modes/table-progression-vlr-002.html
 http://web-platform.test:8000/css/css-writing-modes/table-progression-vlr-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/table-progression-vlr-004.html
+http://web-platform.test:8000/css/css-writing-modes/table-progression-vlr-004.html
 http://web-platform.test:8000/css/css-writing-modes/table-progression-vrl-001.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/table-progression-vrl-002.html
+http://web-platform.test:8000/css/css-writing-modes/table-progression-vrl-002.html
 http://web-platform.test:8000/css/css-writing-modes/table-progression-vrl-003.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/table-progression-vrl-004.html
+http://web-platform.test:8000/css/css-writing-modes/table-progression-vrl-004.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/tcy-white-space-processing-001.html
 http://web-platform.test:8000/css/css-writing-modes/tcy-white-space-processing-002.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-writing-modes/tcy-white-space-processing-003.html

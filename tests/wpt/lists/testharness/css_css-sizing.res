@@ -35,7 +35,7 @@ http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-036.h
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-042.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-043.html
 http://web-platform.test:8000/css/css-sizing/aspect-ratio/replaced-element-044.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-sizing/aspect-ratio/sign-function-aspect-ratio.html
+http://web-platform.test:8000/css/css-sizing/aspect-ratio/sign-function-aspect-ratio.html
 http://web-platform.test:8000/css/css-sizing/available-height-for-replaced-content-001.html
 http://web-platform.test:8000/css/css-sizing/button-min-width.html
 http://web-platform.test:8000/css/css-sizing/contain-intrinsic-size/animation/contain-intrinsic-size-interpolation.html

@@ -42,7 +42,7 @@ http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-021.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-023.html
 # [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-024.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-025.html
-# [auto-fail:IMG_MISMATCH] http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-orthogonal-block-001.html
+http://web-platform.test:8000/css/css-text-decor/text-decoration-inset-orthogonal-block-001.html
 http://web-platform.test:8000/css/css-text-decor/text-decoration-line-010.xht
 http://web-platform.test:8000/css/css-text-decor/text-decoration-line-011.xht
 http://web-platform.test:8000/css/css-text-decor/text-decoration-line-012.xht

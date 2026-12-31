@@ -11,7 +11,7 @@ http://web-platform.test:8000/css/css-logical/animations/margin-inline-interpola
 http://web-platform.test:8000/css/css-logical/animations/padding-block-interpolation.html
 http://web-platform.test:8000/css/css-logical/animations/padding-inline-interpolation.html
 http://web-platform.test:8000/css/css-logical/getComputedStyle-listing.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/inheritance.html
+http://web-platform.test:8000/css/css-logical/inheritance.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-border-color.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-border-radius.html
 # [auto-fail:NO_COMPLETION] http://web-platform.test:8000/css/css-logical/logical-box-border-shorthands.html
@@ -20,7 +20,7 @@ http://web-platform.test:8000/css/css-logical/getComputedStyle-listing.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-inset.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-margin.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-padding.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-box-size.html
+http://web-platform.test:8000/css/css-logical/logical-box-size.html
 http://web-platform.test:8000/css/css-logical/logical-values-float-clear.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logical-values-resize.html
 http://web-platform.test:8000/css/css-logical/logicalprops-block-size-vlr.html
@@ -28,8 +28,8 @@ http://web-platform.test:8000/css/css-logical/logicalprops-block-size.html
 http://web-platform.test:8000/css/css-logical/logicalprops-inline-size-vlr.html
 http://web-platform.test:8000/css/css-logical/logicalprops-inline-size.html
 # [vacuous-pass:LOGICAL_SIZE_PROPS_UNIMPLEMENTED] http://web-platform.test:8000/css/css-logical/logicalprops-quirklength.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-with-deferred-writing-mode.html
-# [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-with-variables-revert.html
+http://web-platform.test:8000/css/css-logical/logicalprops-with-deferred-writing-mode.html
+http://web-platform.test:8000/css/css-logical/logicalprops-with-variables-revert.html
 # [auto-fail:SUBTESTS_FAILED] http://web-platform.test:8000/css/css-logical/logicalprops-with-variables.html
 http://web-platform.test:8000/css/css-logical/parsing/block-size-computed.html
 # [vacuous-pass:PROPERTY_UNSUPPORTED] http://web-platform.test:8000/css/css-logical/parsing/block-size-invalid.html
