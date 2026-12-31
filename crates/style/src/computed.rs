@@ -438,6 +438,15 @@ pub enum ColumnSpan {
     All,
 }
 
+/// `column-wrap` (CSS Multicol 2 §4.4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ColumnWrap {
+    #[default]
+    Auto,
+    Nowrap,
+    Wrap,
+}
+
 /// `column-fill` (E66-M3). Initial `Balance`; NOT inherited. `Balance` (default)
 /// distributes content evenly across columns; `Auto` fills each column to the
 /// container's definite content height in order before moving to the next.
@@ -2702,12 +2711,13 @@ pub struct ComputedStyle {
     pub column_count: Option<u32>,
     /// `column-width`; initial `None` (auto).
     pub column_width: Option<Length>,
-    /// `column-rule-width`; initial `0`.
-    pub column_rule_width: f32,
-    /// `column-rule-style`; initial `None` (reuse the border enum).
-    pub column_rule_style: BorderStyle,
-    /// `column-rule-color`; initial black.
-    pub column_rule_color: Rgba,
+    /// E214-M1: the lines in the gaps, and apart from them, as they move nothing, their
+    /// colours; `None`: as they are initially.
+    pub(crate) gap_rules: Option<std::rc::Rc<crate::gap_rules::GapRules>>,
+    pub(crate) rule_colors: Option<std::rc::Rc<crate::gap_rules::RuleColors>>,
+    /// E214-M4: `column-height`; `None`: `auto`.
+    pub column_height: Option<Length>,
+    pub column_wrap: ColumnWrap,
     /// `column-span`; initial `None`. E66-M2.
     pub column_span: ColumnSpan,
     /// `column-fill`; initial `Balance`. E66-M3.
@@ -2882,7 +2892,7 @@ pub const REPAINT_FIELDS: &[&str] = &[
     "text_decoration_style", "text_decoration_thickness", "text_underline_offset",
     "text_underline_position", "text_decoration_skip_ink",
     "text_emphasis_color", "accent_color", "scrollbar_color", "caret_color", "pointer_events",
-    "visibility", "cursor", "user_select", "touch_action", "column_rule_color", "clip_path", "clip",
+    "visibility", "cursor", "user_select", "touch_action", "rule_colors", "clip_path", "clip",
     "clip_geometry_box", "appearance_fallback", // E116-M1
     "svg", // E137-M1
     "kept", // E200-M1
@@ -2910,7 +2920,7 @@ pub const REFLOW_FIELDS: &[&str] = &[
     "text_decoration_propagated", "text_emphasis", "text_emphasis_over", "text_overflow",
     "scrollbar_width", "scrollbar_gutter", "line_clamp", "top", "right", "bottom", "left",
     "order", "justify_content", "align_items", "align_self", "flex_grow", "flex_shrink",
-    "flex_basis", "row_gap", "column_gap", "column_rule_width", "justify_items", "justify_self",
+    "flex_basis", "row_gap", "column_gap", "gap_rules", "justify_items", "justify_self",
     "align_self_safe", "justify_self_safe", "align_content_safe", "justify_content_safe",
     "align_content", "border_spacing",
 ];
@@ -2920,6 +2930,19 @@ pub const REFLOW_FIELDS: &[&str] = &[
 pub const AS_STORED: &str = "#starfish-as-stored";
 
 impl ComputedStyle {
+    /// Whether a block with this style is a multi-column container.
+    pub fn is_multicol(&self) -> bool {
+        self.column_count.is_some() || self.column_width.is_some() || self.column_height.is_some()
+    }
+
+    /// E214-M4: whether columns that do not fit go on in a row below.
+    pub fn columns_wrap(&self) -> bool {
+        match self.column_wrap {
+            ColumnWrap::Auto => self.column_height.is_some(),
+            wrap => wrap == ColumnWrap::Wrap,
+        }
+    }
+
     /// E108-M9: `src` as an image of this style.
     pub fn image_src(&self, src: String) -> String {
         match (self.image_orientation_none, src.strip_suffix(AS_STORED)) {
@@ -2981,7 +3004,7 @@ impl ComputedStyle {
                 "cursor" => self.cursor.clone_from(&old.cursor),
                 "user_select" => self.user_select.clone_from(&old.user_select),
                 "touch_action" => self.touch_action = old.touch_action,
-                "column_rule_color" => self.column_rule_color.clone_from(&old.column_rule_color),
+                "rule_colors" => self.rule_colors.clone_from(&old.rule_colors),
                 "clip_path" => self.clip_path.clone_from(&old.clip_path),
                 "clip" => self.clip.clone_from(&old.clip),
                 "svg" => self.svg.clone_from(&old.svg),
@@ -3066,7 +3089,7 @@ impl ComputedStyle {
                 "flex_basis" => self.flex_basis.clone_from(&old.flex_basis),
                 "row_gap" => self.row_gap.clone_from(&old.row_gap),
                 "column_gap" => self.column_gap.clone_from(&old.column_gap),
-                "column_rule_width" => self.column_rule_width.clone_from(&old.column_rule_width),
+                "gap_rules" => self.gap_rules.clone_from(&old.gap_rules),
                 "justify_items" => self.justify_items.clone_from(&old.justify_items),
                 "justify_self" => self.justify_self.clone_from(&old.justify_self),
                 "justify_content_safe" => self.justify_content_safe = old.justify_content_safe,
@@ -3605,9 +3628,10 @@ impl ComputedStyle {
             column_gap: Length::Auto,
             column_count: None,
             column_width: None,
-            column_rule_width: 0.0,
-            column_rule_style: BorderStyle::None,
-            column_rule_color: BLACK,
+            gap_rules: None,
+            rule_colors: None,
+            column_height: None,
+            column_wrap: ColumnWrap::Auto,
             column_span: ColumnSpan::None,
             column_fill: ColumnFill::Balance,
             breaks: (Break::Auto, Break::Auto, Break::Auto),

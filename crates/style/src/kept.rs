@@ -102,7 +102,6 @@ const PROPS: &[(&str, bool, Kind)] = &[
     ("position-visibility", false, Words(&["always", "anchors-visible", "anchors-valid", "no-overflow"])),
     ("print-color-adjust", true, Words(&["economy", "exact"])),
     ("reading-order", false, Number),
-    ("row-rule-color", false, Color),
     ("ruby-align", true, Words(&["space-around", "start", "center", "space-between"])),
     ("ruby-position", true, Words(&["over", "under", "inter-character", "alternate"])),
     ("scroll-behavior", false, Words(&["auto", "smooth"])),

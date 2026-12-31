@@ -21,6 +21,7 @@ use crate::boxtree::{is_out_of_flow, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::LayoutCache;
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
+use crate::gaps::{in_columns, ColumnRow, Room, Rules};
 use crate::inline::{slack, translate_box};
 use crate::margins::independent;
 use crate::measure::{ImageSource, TextMeasurer};
@@ -84,7 +85,7 @@ pub(crate) fn layout_multicol(
     let content = b.dimensions.content;
     let gap = column_gap(s, content.width);
     let col_width_px = s.column_width.as_ref().and_then(|l| match l {
-        Length::Px(p) => Some(*p),
+        Length::Px(p) => Some(p.max(1.0)),
         _ => None,
     });
     let (n, col_w) = resolve_columns(content.width, gap, s.column_count, col_width_px);
@@ -102,24 +103,42 @@ pub(crate) fn layout_multicol(
 
     let source: Vec<LayoutBox> = b.children.iter().map(LayoutBox::fresh).collect();
     let (parts, last) = at_spanners(std::mem::take(&mut b.children), styled, doc);
-    let (mut placed, mut rules) = (Vec::new(), Vec::new());
+    let (mut placed, rules) = (Vec::new(), Rules::of(s));
     let mut y = content.y;
     // In a column itself: the room to the end of that one, below `y`.
     let known = match b.style {
         BoxStyleRef::Node(n) => cache.rows.borrow().get(&n).copied(),
         _ => None,
     };
-    let left = |y: f32| {
+    let around = |y: f32| {
         known.map(|(first, others)| match y - content.y - first {
             past if past < -EPS => -past,
             past => others - (past + EPS).rem_euclid(others) + EPS,
         })
     };
+    // E214-M4
+    let high = s.column_height.as_ref().map(|h| resolve_or_zero(h, 0.0));
+    let own = s.columns_wrap().then(|| OwnRows {
+        top: content.y,
+        high: high.or(room),
+        gap: match &s.row_gap {
+            Length::Auto => s.font_size,
+            g => resolve_or_zero(g, own_h.unwrap_or(0.0)),
+        },
+    });
+    let room = high.or(room);
+    let left = |y: f32| {
+        let own_left = own.as_ref().and_then(|o| o.left(y));
+        around(y).map_or(own_left, |a| Some(own_left.map_or(a, |o| o.min(a))))
+    };
+    let begin = |y: f32| own.as_ref().map_or(y, |o| o.begin(y));
+    let mut cuts: Vec<ColumnRow> = Vec::new();
     // The bottom margin of the spanner just above.
     let mut open = 0.0_f32;
     let parts = parts.into_iter().map(|(kids, spanner)| (kids, Some(spanner)));
     for (mut kids, spanner) in parts.chain([(last, None)]) {
         if !kids.is_empty() {
+            y = begin(y);
             let mut nested = Vec::new();
             nested_in(&kids, styled, &mut nested);
             // To lay it out again with the ends of the columns known to those in it.
@@ -148,9 +167,9 @@ pub(crate) fn layout_multicol(
                 put_absolutes(&mut long, styled, doc, m, images, cache);
                 lift_floats(&mut long, styled);
                 relative_boxes(&mut long, styled, -1.0);
-                let room = room.map(|h| (content.y + h - y).max(0.0));
+                let room = room.filter(|_| own.is_none()).map(|h| (content.y + h - y).max(0.0));
                 let fills = s.column_fill == ColumnFill::Auto && spanner.is_none();
-                let rows = rows(&Long::new(&long, styled), n, room, fills, &left);
+                let rows = rows(&Long::new(&long, styled), n, room, fills, &left, own.as_ref());
                 match &again {
                     Some(k) if laps < 4 && plan_rows(&long, &rows, styled, cache) => {
                         (laps, kids) = (laps + 1, k.clone());
@@ -180,16 +199,18 @@ pub(crate) fn layout_multicol(
                 let last = spanner.is_none() && nth + 1 == rows.len();
                 let bottom = own_h.filter(|_| last).map(|h| (content.y + h - row.y).max(0.0));
                 let rule = bottom.unwrap_or(row.h);
+                let rtl = s.direction == Direction::Rtl;
+                // E214-M2
+                let to = match own.as_ref().and_then(|o| o.left(row.y)).filter(|_| last) {
+                    Some(left) => row.y + left,
+                    None => row.y + rule,
+                };
+                let after = rows.get(nth + 1).filter(|_| own.is_some());
+                let mut filled = 0;
                 for (i, part) in row.parts.iter().enumerate() {
                     k += 1;
                     let along = i as f32 * (col_w + gap);
-                    let rtl = s.direction == Direction::Rtl;
                     let dx = if rtl { content.width - col_w - along } else { along };
-                    if i > 0 {
-                        let mid = along - gap / 2.0;
-                        let x = if rtl { content.width - mid } else { mid };
-                        rules.push(Rect { x, y: row.y - content.y, width: 0.0, height: rule });
-                    }
                     let mut column = LayoutBox::new(BoxKind::BlockContainer, b.style.clone());
                     (column.dimensions.content.width, column.cb_height) = (col_w, long.cb_height);
                     column.children = std::mem::take(&mut long.children);
@@ -210,16 +231,29 @@ pub(crate) fn layout_multicol(
                         translate_box(c, dx, row.y - part.origin);
                     }
                     relative_boxes(&mut column, styled, 1.0);
+                    if !column.children.is_empty() {
+                        filled = i + 1;
+                    }
                     placed.append(&mut column.children);
                 }
+                cuts.push(ColumnRow {
+                    from: row.y - content.y,
+                    to: to - content.y,
+                    filled,
+                    after: after.map(|next| next.y - to),
+                });
             }
             let end = rows.last().map_or(y, |r| r.y + r.h);
             if end > y {
                 open = 0.0;
             }
             y = end;
+            // E214-M4: the last row is as high as the others.
+            let to = rows.last().and_then(|r| own.as_ref()?.end(r.y)).filter(|_| spanner.is_none());
+            y = to.filter(|to| y <= to + 1.0).unwrap_or(y);
         }
         let Some(mut spanner) = spanner else { break };
+        y = begin(y);
         // The margins of two spanners in a row collapse.
         if let Some(s) = spanner.own_style(styled) {
             y -= open.min(resolve_or_zero(&s.margin_top, content.width)).max(0.0);
@@ -229,7 +263,8 @@ pub(crate) fn layout_multicol(
         let floats = &mut FloatContext::default();
         layout_block(&mut spanner, cb, styled, doc, m, images, floats, cache);
         let height = spanner.dimensions.margin_box().height;
-        let whole = monolithic(&spanner, styled) || avoids_break(&spanner, styled);
+        // (E214-M4: one goes on through the gap below its row.)
+        let whole = own.is_some() || monolithic(&spanner, styled) || avoids_break(&spanner, styled);
         let to = match whole {
             true => height,
             false => {
@@ -239,6 +274,7 @@ pub(crate) fn layout_multicol(
             }
         };
         if let Some(l) = left(y).filter(|l| to > l + EPS && left(y + l) > Some(l + EPS)) {
+            let l = begin(y + l) - y;
             translate_box(&mut spanner, 0.0, l);
             y += l;
         }
@@ -249,7 +285,10 @@ pub(crate) fn layout_multicol(
     b.children = placed;
     b.source = Some(source);
     b.in_rows = known.is_some();
-    b.column_rules = rules;
+    if let Some(rules) = rules {
+        let room = Room { size: (content.width, 0.0), far: (s.direction == Direction::Rtl, false) };
+        b.gap_lines = in_columns(rules, &cuts, (n as usize, s.column_count.is_some()), (col_w, gap), room);
+    }
     y - content.y
 }
 
@@ -400,6 +439,41 @@ struct Row {
     parts: Vec<Part>,
 }
 
+/// E214-M4: the rows of columns that wrap (CSS Multicol 2 §4.4): `high` where that is known,
+/// from `top` on, with a gap after each.
+struct OwnRows {
+    top: f32,
+    high: Option<f32>,
+    gap: f32,
+}
+
+impl OwnRows {
+    /// The start and the end of the row at `y`, or of the next where `y` is behind its end.
+    // shortcut: a row is 1px high at least, or nothing would fit in any of them; as columns
+    // with nothing in them do not end, that shows only with a `column-height` below that.
+    fn at(&self, y: f32) -> Option<(f32, f32)> {
+        let high = self.high?;
+        let (each, high) = ((high + self.gap).max(1.0), high.max(1.0));
+        let from = self.top + ((y - self.top + EPS) / each).floor() * each;
+        let from = if y - from < high - EPS || y - from <= EPS { from } else { from + each };
+        Some((from, from + high))
+    }
+
+    /// `y`, or the start of the next row where this one is full.
+    fn begin(&self, y: f32) -> f32 {
+        self.at(y).map_or(y, |(from, _)| y.max(from))
+    }
+
+    /// Where the row at `y` ends.
+    fn end(&self, y: f32) -> Option<f32> {
+        self.at(y).map(|(from, to)| to.min(from + self.high.unwrap_or(0.0)))
+    }
+
+    fn left(&self, y: f32) -> Option<f32> {
+        self.at(y).map(|(from, to)| to - y.max(from))
+    }
+}
+
 /// The rows of `n` columns `long` is cut into, in `room`. There is more than one
 /// when the box is in a column itself and does not fit in what is `left` of it.
 fn rows(
@@ -408,11 +482,13 @@ fn rows(
     room: Option<f32>,
     fills: bool,
     left: &dyn Fn(f32) -> Option<f32>,
+    own: Option<&OwnRows>,
 ) -> Vec<Row> {
     let top = long.b.dimensions.content.y;
     let (mut y, mut start) = (top, (top, top));
     let mut rows = Vec::new();
     loop {
+        y = own.map_or(y, |o| o.begin(y));
         let room = room.map(|r| (top + r - y).max(0.0));
         let left_here = left(y).filter(|_| rows.len() < 1000);
         // Most rows are too low for the rest without a search for its height.
@@ -422,11 +498,18 @@ fn rows(
             Some(l) => l,
             None => {
                 let (h, parts) = columns(long, n, room, fills, start);
-                let Some(l) = left_here.filter(|l| h > l + EPS) else {
-                    rows.push(Row { y, h, parts });
-                    return rows;
-                };
-                l
+                // (E214-M4: more columns than that by forced breaks go on below too.)
+                let more = own.is_some() && parts.len() > n as usize && rows.len() < 1000;
+                let first = parts.iter().take(n as usize).map(|p| p.end - p.origin).fold(1.0, f32::max);
+                let low = more.then_some(if fills { h } else { first });
+                let low = low.filter(|&l| left_here.is_none_or(|left| l < left));
+                match low.or(left_here).filter(|l| more || h > l + EPS) {
+                    Some(l) => l,
+                    None => {
+                        rows.push(Row { y, h, parts });
+                        return rows;
+                    }
+                }
             }
         };
         let mut parts = long.parts(l, start, MOST.min(n as usize));
@@ -447,7 +530,8 @@ fn rows(
         }
         parts.truncate(fit);
         rows.push(Row { y, h: l, parts });
-        y += l;
+        // (The next row starts below the end of this one, however low its columns are.)
+        y += l.max(left_here.unwrap_or(0.0)) + own.filter(|o| o.high.is_none()).map_or(0.0, |o| o.gap);
     }
 }
 
@@ -475,7 +559,7 @@ fn needed(p: &LayoutBox, styled: &StyledTree, levels: &Levels, from: f32) -> Opt
 fn has_columns(b: &LayoutBox, styled: &StyledTree) -> bool {
     use starfish_style::Display::*;
     style(b, styled).is_some_and(|s| {
-        (s.column_count.is_some() || s.column_width.is_some())
+        s.is_multicol()
             && !matches!(s.display, Flex | InlineFlex | Grid | InlineGrid | Table | InlineTable)
     })
 }
@@ -1196,10 +1280,13 @@ fn trim(b: &mut LayoutBox, lo: f32, hi: f32) {
     (d.padding.bottom, d.border.bottom) = (kept(3), kept(4));
     d.content.y = top.max(lo).min(hi) + d.border.top + d.padding.top;
     let up = d.content.y - tops[2];
-    for r in &mut b.column_rules {
+    // (One across is in the part that its middle is in.)
+    b.gap_lines.retain_mut(|l| {
+        let r = &mut l.rect;
         let (from, to) = ((r.y - up).max(0.0), (r.y - up + r.height).min(d.content.height));
-        (r.y, r.height) = (from, (to - from).max(0.0));
-    }
+        (r.y, r.height) = if l.vertical { (from, (to - from).max(0.0)) } else { (r.y - up, 0.0) };
+        l.vertical || (0.0..d.content.height).contains(&r.y)
+    });
     if top < lo {
         d.margin.top = 0.0;
     }

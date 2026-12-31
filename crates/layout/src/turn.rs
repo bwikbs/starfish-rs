@@ -161,7 +161,10 @@ impl Turn {
             Rect { x: r.x - new.x - to_l, y: r.y - new.y - to_t, ..r }
         };
         let grid = ((captions.left, captions.top), (b.captions.left, b.captions.top));
-        b.column_rules.iter_mut().for_each(|r| *r = inside(*r, (0.0, 0.0), (0.0, 0.0)));
+        for line in &mut b.gap_lines {
+            line.rect = inside(line.rect, (0.0, 0.0), (0.0, 0.0));
+            line.vertical ^= self.crosses();
+        }
         for c in &mut b.columns {
             c.rect = inside(c.rect, grid.0, grid.1);
             c.cells.iter_mut().for_each(|r| *r = inside(*r, grid.0, grid.1));

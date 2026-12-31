@@ -1023,6 +1023,11 @@ fn calc(v: &str) -> Option<Token> {
 /// Computed values `a` and `b` of `prop`, so much of each, added: their
 /// numbers and colours, when all else in them is the same.
 fn mix_text(prop: &str, a: &str, b: &str, (wa, wb): (f32, f32)) -> Option<String> {
+    // E214-M1
+    let list = |v: &str| shorthands::commas(v).len() > 1 || v.starts_with("repeat(");
+    if matches!(prop, "row-rule-width" | "column-rule-width" | "row-rule-color" | "column-rule-color") && (list(a) || list(b)) {
+        return crate::gap_rules::mix(a, b, &|a, b| mix_text(prop, a, b, (wa, wb)));
+    }
     // The values that stand for a neutral one, and lists as long as each other.
     let neutral = |v: &str, other: &str| -> String {
         let pad = |fill: &str, n: usize| vec![fill; n].join(" ");
@@ -1193,6 +1198,8 @@ fn signed(prop: &str) -> bool {
         "stroke-dashoffset",
         "perspective-origin",
         "mask-position",
+        "row-rule-inset",
+        "column-rule-inset",
         "clip",
         "scroll-margin",
         "font-variation-settings",
@@ -2005,6 +2012,8 @@ fn current(s: &ComputedStyle, prop: &str) -> bool {
         "caret-color" => s.caret_color.is_none(),
         "text-decoration-color" => s.text_decoration_color.is_none(),
         "text-emphasis-color" => s.text_emphasis_color.is_none(),
+        "row-rule-color" => s.plain_rules(0), // E214-M1
+        "column-rule-color" => s.plain_rules(1),
         _ => {
             let sides = ["top", "right", "bottom", "left"];
             let side = prop

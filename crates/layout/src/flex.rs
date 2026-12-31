@@ -25,6 +25,7 @@ use crate::boxtree::{is_normal_flow, style_of, BoxKind, BoxStyleRef, LayoutBox};
 use crate::cache::{LayoutCache, MeasureKey, MeasureKind};
 use crate::dimensions::{Dimensions, Rect};
 use crate::float::FloatContext;
+use crate::gaps::{in_strips, Room, Rules, Strip};
 use crate::grid::content_offsets;
 use crate::inline::{
     drop_percent, item_baseline, replaced_ratio, replaced_size, slack, translate_box,
@@ -369,6 +370,8 @@ pub(crate) fn layout_flex(
     let turned = self_style.flex_wrap == FlexWrap::WrapReverse;
     let flip = turned != cross_end;
     let mut line_start = lead;
+    let rules = Rules::of(self_style); // E214-M2
+    let mut strips: Vec<Strip> = Vec::new();
     for line in &lines {
         let items = &items[line.items.clone()];
         let used: f32 = items.iter().map(|it| it.used + it.main_edges).sum();
@@ -379,7 +382,8 @@ pub(crate) fn layout_flex(
             _ => (0.0, 0.0),
         };
         let mut at = start;
-        for it in items {
+        let mut strip = Strip { from: line_start, to: line_start + line.cross, gaps: Vec::new() };
+        for (nth, it) in items.iter().enumerate() {
             let child = &mut children[it.idx];
             let main = auto_margins(it.auto_main, free, autos);
             let free = line.cross - it.cross;
@@ -409,6 +413,9 @@ pub(crate) fn layout_flex(
             let main_at = place(at, main_outer, main_size, reverse);
             let cross_at = place(line_start + aligned, cross_outer, cross_size, flip);
             at += main_outer + main_gap + spread;
+            if rules.is_some() && nth + 1 < items.len() {
+                strip.gaps.push((at - main_gap - spread, at, true));
+            }
 
             let shift = relative_offset(&it.style, content.width, child.cb_height, rtl);
             let cur = child.dimensions.margin_box();
@@ -422,7 +429,16 @@ pub(crate) fn layout_flex(
             translate_box(child, dx, dy);
         }
         line_start += line.cross + cross_gap + between;
+        strips.push(strip);
     }
+    b.gap_lines = rules.map_or(Vec::new(), |rules| {
+        let (size, far) = ((main_size, cross_size), (main_end, cross_end));
+        let room = match row {
+            true => Room { size, far },
+            false => Room { size: (size.1, size.0), far: (far.1, far.0) },
+        };
+        in_strips(rules, &strips, usize::from(dir.is_row()), row, size, (dir.is_reverse(), turned), room)
+    });
 
     b.children = children;
     let (width, height) = if row { (main_size, cross_size) } else { (cross_size, main_size) };

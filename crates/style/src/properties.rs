@@ -497,6 +497,7 @@ pub(crate) fn apply_declaration(
     let with_color;
     let schemed = resolve_scheme(comps, style.dark, &decl.name); // E149-M5
     let comps = schemed.as_deref().unwrap_or(comps);
+    let unresolved = comps; // E214-M1
     let comps = match resolve_current_color(comps, style.color) {
         Some(v) => {
             with_color = v;
@@ -535,6 +536,22 @@ pub(crate) fn apply_declaration(
 
     // E200-M1
     crate::kept::apply(style, &decl.name, comps, &|c| as_length(c, em_basis, rem, vp));
+
+    // E214-M1
+    if crate::gap_rules::is(&decl.name) {
+        let current = style.color;
+        let read = crate::gap_rules::Read {
+            width: &|c| {
+                let px = as_px_with(c, em_basis, rem, vp).or_else(|| border_width_keyword(c))?;
+                Some(crate::cascade::line_width(px.max(0.0)))
+            },
+            length: &|c| as_length(c, em_basis, rem, vp),
+            color: &|c| first_color(resolve_current_color(c, current).as_deref().unwrap_or(c)),
+            style: &style_keyword,
+        };
+        crate::gap_rules::apply(style, &decl.name, &crate::serialize::components(unresolved), &read);
+        return false;
+    }
 
     // E87-M2: every `border[-side][-width|-style|-color]` property.
     if let Some((sides, part)) = border_sides(style, &decl.name) {
@@ -1836,8 +1853,8 @@ pub(crate) fn apply_declaration(
                     style.column_count = None;
                 }
             } else if let Some(n) = single_number(comps) {
-                if n >= 1.0 {
-                    style.column_count = Some(n.floor() as u32);
+                if n >= 1.0 && !decl.value.raw.contains('.') {
+                    style.column_count = Some(n as u32);
                 }
             }
         }
@@ -1846,25 +1863,8 @@ pub(crate) fn apply_declaration(
                 if k.eq_ignore_ascii_case("auto") {
                     style.column_width = None;
                 }
-            } else if let Some(l) = as_length(comps, em_basis, rem, vp) {
-                style.column_width = Some(l);
-            }
-        }
-        "column-rule-width" => {
-            if let Some(px) =
-                as_px_with(comps, em_basis, rem, vp).or_else(|| border_width_keyword(comps))
-            {
-                style.column_rule_width = px;
-            }
-        }
-        "column-rule-style" => {
-            if let [Component::Keyword(k)] = comps {
-                style.column_rule_style = style_keyword(k);
-            }
-        }
-        "column-rule-color" => {
-            if let Some(c) = first_color(comps) {
-                style.column_rule_color = c;
+            } else if let Some(Length::Px(px)) = column_size(comps, em_basis, rem, vp) {
+                style.column_width = Some(Length::Px(px));
             }
         }
         // E66-M2: column-span: none | all
@@ -1887,7 +1887,32 @@ pub(crate) fn apply_declaration(
                 }
             }
         }
-        "columns" => apply_columns_shorthand(style, comps, em_basis, rem, vp),
+        // E214-M4
+        "column-height" => match comps {
+            [Component::Keyword(k)] if k.eq_ignore_ascii_case("auto") => style.column_height = None,
+            _ => {
+                if let Some(Length::Px(px)) = column_size(comps, em_basis, rem, vp) {
+                    style.column_height = Some(Length::Px(px));
+                }
+            }
+        },
+        "column-wrap" => {
+            if let [Component::Keyword(k)] = comps {
+                style.column_wrap = match k.to_ascii_lowercase().as_str() {
+                    "auto" => crate::ColumnWrap::Auto,
+                    "nowrap" => crate::ColumnWrap::Nowrap,
+                    "wrap" => crate::ColumnWrap::Wrap,
+                    _ => style.column_wrap,
+                };
+            }
+        }
+        "columns" => {
+            for (name, value) in crate::shorthands::expand("columns", &crate::serialize::components(comps)).unwrap_or_default() {
+                let value = starfish_css::Value { components: starfish_css::parse_component_values(&value), raw: value };
+                let longhand = Declaration { name: name.into(), value, important: decl.important };
+                apply_declaration(style, &longhand, ctx, custom);
+            }
+        }
         // E142-M3 (the old names: CSS Break 3 §3.4, Compatibility)
         "break-before" | "page-break-before" | "-webkit-column-break-before" => {
             let Some(b) = break_of(comps, &decl.name) else { return false };
@@ -1910,7 +1935,6 @@ pub(crate) fn apply_declaration(
                 _ => style.widows = n as u32,
             }
         }
-        "column-rule" => apply_column_rule_shorthand(style, comps, em_basis, rem, vp),
 
         "border-spacing" => apply_border_spacing(style, comps, em_basis, rem, vp),
         "border-collapse" => {
@@ -2792,9 +2816,8 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         "gap" => c!(row_gap, column_gap),
         "column-count" => c!(column_count),
         "column-width" => c!(column_width),
-        "column-rule-width" => c!(column_rule_width),
-        "column-rule-style" => c!(column_rule_style),
-        "column-rule-color" => c!(column_rule_color),
+        "column-height" => c!(column_height),
+        "column-wrap" => c!(column_wrap),
         "column-span" => c!(column_span),
         "column-fill" => c!(column_fill),
         "break-before" | "page-break-before" | "-webkit-column-break-before" => {
@@ -2808,8 +2831,8 @@ pub(crate) fn copy_property(dst: &mut ComputedStyle, src: &ComputedStyle, name: 
         }
         "orphans" => c!(orphans),
         "widows" => c!(widows),
-        "columns" => c!(column_count, column_width),
-        "column-rule" => c!(column_rule_width, column_rule_style, column_rule_color),
+        "columns" => c!(column_count, column_width, column_height, column_wrap),
+        n if crate::gap_rules::is(n) => crate::gap_rules::copy(dst, src, n), // E214-M1
         "border-spacing" => c!(border_spacing),
         "border-collapse" => c!(border_collapse),
         "table-layout" => c!(table_layout),
@@ -3873,7 +3896,7 @@ pub(crate) fn dark_scheme(value: &str, prefs: crate::MediaPrefs, normal: bool) -
 /// Whether a word in the value of `name` may be a colour, not a name of the page's own.
 fn takes_color(name: &str) -> bool {
     let all = [
-        "background", "border", "outline", "box-shadow", "text-shadow", "column-rule",
+        "background", "border", "outline", "box-shadow", "text-shadow", "column-rule", "row-rule", "rule",
         "text-decoration", "text-emphasis", "list-style-image", "mask", "filter", "fill", "stroke",
     ];
     name.contains("color") || all.iter().any(|p| name.starts_with(p))
@@ -4368,7 +4391,7 @@ fn single_percent(comps: &[Component]) -> Option<f32> {
 pub(crate) fn negative_line(decl: &Declaration) -> bool {
     let name = decl.name.as_str();
     let line = name.starts_with("border") && !["radius", "spacing", "image"].iter().any(|n| name.contains(n))
-        || matches!(name, "outline" | "outline-width" | "column-rule" | "column-rule-width");
+        || matches!(name, "outline" | "outline-width");
     line && decl.value.components.iter().any(|c| matches!(c, Component::Dimension { value, .. } if *value < 0.0))
 }
 
@@ -5975,6 +5998,12 @@ fn in_range(l: Length, comps: &[Component]) -> Length {
         (Length::Percent(v), [Component::Function { .. }]) => Length::Percent(v.max(0.0)),
         (l, _) => l,
     }
+}
+
+/// `column-width` or `column-height`; none is negative.
+fn column_size(comps: &[Component], em_basis: f32, rem: f32, vp: Viewport) -> Option<Length> {
+    let size = in_range(as_length(comps, em_basis, rem, vp)?, comps);
+    (!matches!(size, Length::Px(px) if px < 0.0)).then_some(size)
 }
 
 /// One value of `gap`. E141-M3: `normal` is `Length::Auto`.
@@ -8045,77 +8074,6 @@ fn apply_outline_shorthand(
     }
 }
 
-/// `columns` shorthand (E18-M2): `<integer>` → column-count, `<length>` →
-/// column-width, `auto` resets the matching slot it would otherwise fill.
-fn apply_columns_shorthand(
-    style: &mut ComputedStyle,
-    comps: &[Component],
-    em_basis: f32,
-    rem: f32,
-    vp: Viewport,
-) {
-    let mut count_set = false;
-    let mut width_set = false;
-    for c in comps {
-        match c {
-            // Bare integer → column-count.
-            Component::Number(n) if *n >= 1.0 && n.fract() == 0.0 => {
-                style.column_count = Some(*n as u32);
-                count_set = true;
-            }
-            Component::Dimension { .. } => {
-                if let Some(l) = as_length(std::slice::from_ref(c), em_basis, rem, vp) {
-                    style.column_width = Some(l);
-                    width_set = true;
-                }
-            }
-            Component::Keyword(k) if k.eq_ignore_ascii_case("auto") => {
-                // `auto` resets whichever slot has not yet been filled.
-                if !count_set {
-                    style.column_count = None;
-                }
-                if !width_set {
-                    style.column_width = None;
-                }
-            }
-            _ => {}
-        }
-    }
-}
-
-/// `column-rule` shorthand (E18-M2): width || style || color in any order.
-/// Mirrors `apply_outline_shorthand`, writing into the `column_rule_*` slots.
-fn apply_column_rule_shorthand(
-    style: &mut ComputedStyle,
-    comps: &[Component],
-    em_basis: f32,
-    rem: f32,
-    vp: Viewport,
-) {
-    for c in comps {
-        match c {
-            Component::Dimension { .. } | Component::Number(_) => {
-                if let Some(px) = as_px_with(std::slice::from_ref(c), em_basis, rem, vp) {
-                    style.column_rule_width = px;
-                }
-            }
-            Component::Color(rgba) => style.column_rule_color = *rgba,
-            Component::Keyword(k) if k.eq_ignore_ascii_case("transparent") => {
-                style.column_rule_color = TRANSPARENT;
-            }
-            Component::Keyword(k) if is_style_keyword(k) => {
-                style.column_rule_style = style_keyword(k);
-            }
-            Component::Keyword(_) => {
-                if let Some(px) = border_width_keyword(std::slice::from_ref(c)) {
-                    style.column_rule_width = px;
-                }
-            }
-            _ => {}
-        }
-    }
-}
-
 // --- M1: text-decoration / list-style ---
 
 /// Parse `none | [underline || overline || line-through]`. For the
@@ -9836,6 +9794,11 @@ mod e107_m7_tests {
     fn declaration_validity_probe() {
         // Valid, including values equal to the initial value.
         for (p, v) in [
+            ("columns", "10px 2 / 100px"), // E214-M4
+            ("column-height", "auto"),
+            ("row-rule", "1px solid red, repeat(auto, 2px dashed)"), // E214-M1
+            ("rule-inset", "1px 2px / overlap-join"),
+            ("column-rule", "1px solid color-mix(in srgb, currentcolor, white)"),
             ("max-height", "none"),
             ("max-height", "10px"),
             ("z-index", "auto"),

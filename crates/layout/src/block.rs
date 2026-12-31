@@ -545,7 +545,7 @@ pub(crate) fn layout_block_sized(
         // Table container: the table algorithm replaces the children+height phase.
         let h = crate::table::layout_table(b, containing, &style, def_h, styled, doc, m, images, cache);
         b.dimensions.content.height = h;
-    } else if (style.column_count.is_some() || style.column_width.is_some())
+    } else if style.is_multicol()
         && !b.children.is_empty()
     {
         // Multi-column container (E18-M2).

@@ -155,7 +155,7 @@ pub fn num(n: f32) -> String {
 }
 
 /// A custom property's value as written, near enough: its parts, spaced.
-fn components(v: &[starfish_css::Component]) -> String {
+pub(crate) fn components(v: &[starfish_css::Component]) -> String {
     use starfish_css::Component as C;
     let mut out = String::new();
     for c in v {
@@ -802,12 +802,11 @@ fn computed(c: &ComputedStyle, used: Option<&Used>, name: &str) -> Option<String
             (edge, 0.0) => kw(&edge)?,
             (edge, by) => format!("{} {}", kw(&edge)?, px(by)),
         },
-        "column-rule-width" if c.column_rule_style == BorderStyle::None && c.column_rule_width == 0.0 => "3px".into(),
-        "column-rule-width" => px(c.column_rule_width),
-        "column-rule-style" => kw(&c.column_rule_style)?,
-        "column-rule-color" => color(c.column_rule_color),
+        n if n.contains("rule-") && crate::gap_rules::is(n) => return crate::gap_rules::text(c, n), // E214-M1
         "column-count" => c.column_count.map_or("auto".into(), |n| n.to_string()),
         "column-width" => c.column_width.as_ref().map_or("auto".into(), length),
+        "column-height" => c.column_height.as_ref().map_or("auto".into(), length),
+        "column-wrap" => kw(&c.column_wrap)?,
         "column-span" => kw(&c.column_span)?,
         "column-fill" => kw(&c.column_fill)?,
         "break-before" => kw(&c.breaks.0)?,
@@ -1173,16 +1172,12 @@ pub fn shorthand(name: &str, get: &dyn Fn(&str) -> String) -> Option<String> {
         | "scroll-margin-block" | "scroll-margin-inline" | "scroll-padding-block" | "scroll-padding-inline" => logical(&format!("{name}-*")),
         "border-spacing" => two(get("-webkit-border-horizontal-spacing"), get("-webkit-border-vertical-spacing")),
         "outline" => format!("{} {} {}", get("outline-color"), get("outline-style"), get("outline-width")),
-        "column-rule" => {
-            let style = get("column-rule-style");
-            let style = if style == "none" { String::new() } else { style + " " };
-            format!("{} {style}{}", get("column-rule-width"), get("column-rule-color"))
-        }
-        "columns" => match (get("column-width"), get("column-count")) {
-            (w, c) if c == "auto" => w,
-            (w, c) if w == "auto" => c,
-            (w, c) => format!("{w} {c}"),
-        },
+        // E214-M1
+        n if crate::gap_rules::is(n) => crate::gap_rules::shorthand(n, get, &|[w, s, c]| match s {
+            "none" => format!("{w} {c}"),
+            _ => format!("{w} {s} {c}"),
+        }),
+        "columns" => crate::shorthands::columns(get),
         "overflow" => two(get("overflow-x"), get("overflow-y")),
         "overscroll-behavior" => two(get("overscroll-behavior-x"), get("overscroll-behavior-y")),
         "flex" => format!("{} {} {}", get("flex-grow"), get("flex-shrink"), get("flex-basis")),

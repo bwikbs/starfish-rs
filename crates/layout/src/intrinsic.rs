@@ -169,7 +169,7 @@ fn content_extent(b: &LayoutBox, styled: &StyledTree, at_min: bool) -> f32 {
     let lines = !at_min && s.flex_wrap != FlexWrap::Nowrap && !row_flex
         && matches!(s.display, Display::Flex | Display::InlineFlex);
     let (mut before, mut end) = (0.0_f32, None::<(f32, f32)>);
-    let columns = s.column_count.is_some() || s.column_width.is_some();
+    let columns = s.is_multicol();
     let mut spanners = 0.0_f32;
     let block = !at_min && !matches!(s.display, Display::Flex | Display::InlineFlex);
     for c in &b.children {

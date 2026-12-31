@@ -67,8 +67,7 @@ pub(crate) fn independent(b: &LayoutBox, s: &ComputedStyle, styled: &StyledTree,
                 || b.overflow(styled).scrolls()
                 || is_out_of_flow(s)
                 || matches!(doc.tag_name(b.style.node()), Some("button" | "fieldset"))
-                || s.column_count.is_some()
-                || s.column_width.is_some()
+                || s.is_multicol()
                 || s.align_content != starfish_style::JustifyContent::Normal // E203-M3
                 || s.contain_layout
                 || s.contain_paint

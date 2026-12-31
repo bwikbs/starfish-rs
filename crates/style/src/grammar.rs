@@ -55,6 +55,28 @@ pub(crate) fn check(prop: &str, value: &str) -> Option<bool> {
             let ok = |t: &str| t == "normal" || length(t, false, true) == Some(true);
             Some(matches!(w.as_slice(), [t] if ok(t)))
         }
+        // E214-M4
+        "column-height" | "column-width" => {
+            Some(matches!(w[..], [h] if h == "auto" || length(h, true, false) == Some(true)))
+        }
+        "column-count" if math == 0 => {
+            Some(matches!(w[..], [n] if n == "auto" || n.parse::<u32>().is_ok_and(|n| n > 0)))
+        }
+        "column-fill" => Some(matches!(w[..], ["auto" | "balance" | "balance-all"])),
+        "column-span" => Some(matches!(w[..], ["none" | "all"])),
+        "columns" if math == 0 => Some(crate::shorthands::expand("columns", value).is_some()),
+        "column-wrap" => Some(matches!(w[..], ["auto" | "nowrap" | "wrap"])),
+        // E214-M1
+        n if crate::gap_rules::is(n) => Some(match crate::shorthands::longhands(n) {
+            Some(_) => crate::gap_rules::expand(n, value)
+                .is_some_and(|p| p.iter().all(|(n, v)| check(n, v) == Some(true))),
+            None => crate::gap_rules::valid(n, &lower, |part, t| match part {
+                "width" => border_width(t),
+                "style" => border_style(t),
+                "color" => color(t),
+                _ => length_pct(t),
+            }),
+        }),
         "gap" | "grid-gap" => Some(matches!(w.as_slice(), [a] if gap(a)) || matches!(w.as_slice(), [a, b] if gap(a) && gap(b))),
         "color-scheme" => Some(color_scheme(&w)),
         // E156-M6: `auto` alone, or names, of which these are none.
@@ -260,8 +282,9 @@ fn border_style(t: &str) -> bool {
             | "outset"
     )
 }
-fn color(t: &str) -> bool {
-    t == "currentcolor" || starfish_css::parse_color(t).is_some()
+pub(crate) fn color(t: &str) -> bool {
+    // (`currentcolor` can be in a function; any colour does for it here.)
+    starfish_css::parse_color(&t.replace("currentcolor", "black")).is_some()
 }
 /// `<line-width> || <line-style> || <color>`.
 fn border_line(w: &[&str]) -> bool {

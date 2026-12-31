@@ -199,7 +199,7 @@ impl Rects<'_> {
             let of = |c: &&crate::ColumnBox| c.node == id;
             out.extend(b.columns.iter().find(of).map(|c| (Rect { x: at.x + c.rect.x, y: at.y + c.rect.y, ..c.rect }, None)));
             // E142-M3: a box can go on in the next column.
-            let columns = !b.column_rules.is_empty();
+            let columns = b.own_style(self.styled).is_some_and(ComputedStyle::is_multicol);
             for c in &b.children {
                 // (E151-M3: also an image that is a block, in a link.)
                 let block = (c.kind == BoxKind::BlockContainer || c.replaced_block)
