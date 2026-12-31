@@ -308,7 +308,9 @@ fn draw(face: &Face, id: u16, px: f32, hint: bool) -> GlyphBitmap {
     let (min, max) = (outline.min, outline.max);
     // (Its horizontal edges are not in there.)
     let whole = |l: &Line| l.vertical && (l.from.y - l.to.y).abs() == max.y - min.y;
-    let boxed = hint && outline.lines.len() == 2 && outline.lines.iter().all(whole);
+    // (One that does not fill its cell is `l` or a dash, and looks like the text beside it.)
+    let wide = max.x - min.x >= face.glyph_hor_advance(GlyphId(id)).unwrap_or(0) as f32;
+    let boxed = hint && wide && outline.lines.len() == 2 && outline.lines.iter().all(whole);
     let (xmin, ymin) = (min.x * scale, min.y * scale);
     let (w, h) = ((max.x - min.x) * scale, (max.y - min.y) * scale);
     let up = |v: f32| if v.is_sign_negative() { v + 1.0 } else { v };

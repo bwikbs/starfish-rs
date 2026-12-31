@@ -732,10 +732,9 @@ fn break_opportunities(
                 (LineBreak::Loose, _) | (_, LineBreak::Loose) => LineBreak::Loose,
                 _ => LineBreak::Normal,
             };
-            let strict = line_break == LineBreak::Strict;
             // E211-M5: after such a space, not before it.
             if other_space(p) {
-                return !glues(p) && !glues(c) && (other_space(c) || !cjk_no_break_before(c, strict));
+                return !glues(p) && !glues(c) && (other_space(c) || c == ' ' || break_all_between(p, c, line_break));
             }
             if other_space(c) && p != ' ' {
                 return false;
@@ -2737,22 +2736,21 @@ pub(crate) fn layout_inline(
             // E118-M3: so do ideographic spaces at the end of a line, but
             // with `break-spaces`.
             hanging = wraps && hangs(text, ws) && (sp_before > 0 || !text.is_empty());
-            if wraps && sp_before > 0 && ws == WhiteSpace::PreWrap {
-                if !hanging && cur.is_empty() && !wrapped && space_w + with_stuck > line_avail + FITS {
-                    cur.push(PlacedItem::Word {
-                        text: String::new(),
-                        style_ref: style_ref.clone(),
-                        y: 0.0,
-                        x: line_start + space_w,
-                        width: 0.0,
-                        spaces_before: sp_before,
-                        space_w: per_space,
-                        half: false,
-                        space_from: space_from.filter(|_| sp_before > 0),
-                    });
-                    commit_line(&mut cur, &mut line_start, &mut line_avail, &mut line_y, false);
-                    (space_w, sp_before) = (0.0, 0);
-                }
+            let ends = cur.is_empty() && !wrapped && space_w + with_stuck > line_avail + FITS;
+            if wraps && sp_before > 0 && ws == WhiteSpace::PreWrap && !hanging && ends {
+                cur.push(PlacedItem::Word {
+                    text: String::new(),
+                    style_ref: style_ref.clone(),
+                    y: 0.0,
+                    x: line_start + space_w,
+                    width: 0.0,
+                    spaces_before: sp_before,
+                    space_w: per_space,
+                    half: false,
+                    space_from: space_from.filter(|_| sp_before > 0),
+                });
+                commit_line(&mut cur, &mut line_start, &mut line_avail, &mut line_y, false);
+                (space_w, sp_before) = (0.0, 0);
             }
         }
         let x = if cur.is_empty() {
@@ -3137,7 +3135,9 @@ pub(crate) fn layout_inline(
             _ => None,
         };
         // E211-M5: how much of what ends the line hangs, and how many items that is.
-        let last = idx + 1 == n_lines || forced_end;
+        // (The line that `line-clamp` cuts the rest off after is not the last one.)
+        let clamped = clamp_idx == Some(idx);
+        let last = idx + 1 == n_lines && !clamped || forced_end;
         let right = |l: &[PlacedItem]| l.last().map_or(l_start, |i| i.right_edge());
         let trails = |i: &&PlacedItem| match i {
             PlacedItem::Word { text, style_ref, .. } => {
@@ -3179,7 +3179,8 @@ pub(crate) fn layout_inline(
         // (What hangs is at the left in a line from right to left.)
         let rtl = dir == Direction::Rtl && turns;
         if align == TextAlign::Justify && text_justify != TextJustify::None {
-            let slack = (l_avail - used(&line)).max(0.0);
+            let ellipsis = if clamped { m.measure("…", &block_font) } else { 0.0 };
+            let slack = (l_avail - used(&line) - ellipsis).max(0.0);
             let (spaces, words) = match (hang > 0.0, rtl) {
                 (false, _) => (0..0, 0..line.len()),
                 (_, true) => (0..0, n_hang..line.len()),

@@ -2,7 +2,7 @@
 
 | Milestone | What | Where | ✅ |
 |---|---|---|---|
-| **E211-M1** | A glyph whose outline is one box (Ahem, dashes, block elements) covers whole rows of pixels, so there is no soft edge at a baseline between two pixels. | `bar` in `paint/src/glyph.rs` | ✅ |
+| **E211-M1** | A glyph whose outline is one box as wide as its cell (Ahem, the em dash, block elements) covers whole rows of pixels, so there is no soft edge at a baseline between two pixels. The golden image has the em dash of the demo page anew. | `bar` in `paint/src/glyph.rs` | ✅ |
 | **E211-M2** | `text-align-last`, `justify-all` and `match-parent`. The last line, and one that ends in a forced break, has an alignment of its own; one that is justified and has no gap is in the middle. | `match_parent` in `style/src/cascade.rs`; `inline.rs` | ✅ |
 | **E211-M3** | A line breaks after a zero width space, not before it. Glue (U+202F, U+2060, U+2011, …) holds text to an image or inline block beside it; U+00A0 does not. | `glues`, `word_break` | ✅ |
 | **E211-M4** | `white-space: break-spaces`: each space takes room, may end a line, and stays with the word before it. | `collect_segment` | ✅ |
